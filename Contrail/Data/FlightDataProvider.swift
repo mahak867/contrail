@@ -58,6 +58,34 @@ extension FlightDataProvider {
         return out
     }
 
+    /// Every leg a number flies on this day (one number can serve A-B-C), earliest first, with listings
+    /// of the same leg collapsed. The add-flight UI asks which leg when more than one comes back.
+    func lookupAll(number: String, day: DateComponents, origin: AirportRef? = nil) async throws -> [Flight] {
+        let all = try await flights(number: number, day: day)
+        var legs: [Flight] = []
+        for f in all.sorted(by: { $0.departure.scheduled < $1.departure.scheduled }) {
+            if let i = legs.firstIndex(where: {
+                $0.departure.airport.code == f.departure.airport.code && $0.arrival.airport.code == f.arrival.airport.code
+                    && abs($0.departure.scheduled.timeIntervalSince(f.departure.scheduled)) < 3600 }) {
+                // Prefer the operating listing over a codeshare one.
+                if legs[i].isCodeshared == true && f.isCodeshared != true { legs[i] = f }
+            } else {
+                legs.append(f)
+            }
+        }
+        if let o = origin, legs.contains(where: { $0.departure.airport.code == o.code }) {
+            // Matching origin first, the rest after, so `first` is the best guess.
+            legs = legs.filter { $0.departure.airport.code == o.code } + legs.filter { $0.departure.airport.code != o.code }
+        }
+        return legs
+    }
+
+    /// One leg: the one whose origin matches when given, otherwise the earliest.
+    func lookup(number: String, day: DateComponents, origin: AirportRef? = nil) async throws -> Flight {
+        guard let f = try await lookupAll(number: number, day: day, origin: origin).first else { throw NetError.notFound }
+        return f
+    }
+
     /// Flights between two airports, from the origin's departures board.
     func route(from: AirportRef, to: AirportRef, day: Date) async throws -> [BoardRow] {
         var cal = Calendar(identifier: .gregorian)

@@ -1,5 +1,9 @@
 import Foundation
 import SwiftUI
+import BackgroundTasks
+#if canImport(UIKit)
+import UIKit
+#endif
 
 @MainActor
 final class AppModel: ObservableObject {
@@ -11,6 +15,12 @@ final class AppModel: ObservableObject {
     @Published var lastError: String?
     @Published var selectedFlightID: UUID?
     @Published var pendingFriendImport: Flight?
+    /// When the last refresh finished without an error, foreground or background.
+    @Published var lastCheck: Date?
+    /// When iOS may next run our background refresh (earliest, not a promise).
+    @Published var nextCheckAfter: Date?
+    @Published var lastForegroundCheck: Date?
+    @Published var lastBackgroundCheck: Date?
 
     // Caches for airport conditions.
     @Published var weather: [String: AirportWeather] = [:]
@@ -35,6 +45,10 @@ final class AppModel: ObservableObject {
     private init() {
         settings = AppSettings.load()
         flights = SharedStore.loadFlights()
+        lastForegroundCheck = SharedStore.defaults.object(forKey: "lastForegroundRefresh") as? Date
+        lastBackgroundCheck = SharedStore.defaults.object(forKey: "lastBackgroundRefresh") as? Date
+        nextCheckAfter = SharedStore.defaults.object(forKey: "nextBackgroundRefreshAfter") as? Date
+        lastCheck = [lastForegroundCheck, lastBackgroundCheck].compactMap { $0 }.max()
         if flights.isEmpty && !SharedStore.defaults.bool(forKey: "seeded") {
             flights = DemoProvider.sampleFlights()
             SharedStore.defaults.set(true, forKey: "seeded")
@@ -66,8 +80,16 @@ final class AppModel: ObservableObject {
 
     func add(_ f: Flight) {
         var f = f
+        if f.stamps == nil, f.source == .manual || f.source == .imported {
+            // Hand-entered times are stamped as such, so the UI never presents them as live.
+            f.setStamp(.depTime, source: f.source == .manual ? "You" : "Import", at: .now, changed: true)
+            f.setStamp(.arrTime, source: f.source == .manual ? "You" : "Import", at: .now, changed: true)
+        }
         if f.events.isEmpty { f.events.append(FlightEvent(date: .now, kind: .added, message: f.isFriend ? "Shared by \(f.friendName ?? "a friend")" : "Added to your flights")) }
-        if let i = flights.firstIndex(where: { FlightNumber.compact($0.number) == FlightNumber.compact(f.number) && Calendar.current.isDate($0.departure.scheduled, inSameDayAs: f.departure.scheduled) && $0.isFriend == f.isFriend }) {
+        if let i = flights.firstIndex(where: { existing in
+            existing.sharesNumber(with: f)
+                && existing.departure.airport.code == f.departure.airport.code
+                && Calendar.current.isDate(existing.departure.scheduled, inSameDayAs: f.departure.scheduled) && existing.isFriend == f.isFriend }) {
             f.id = flights[i].id
             flights[i] = merge(old: flights[i], new: f)
         } else {
@@ -132,6 +154,33 @@ final class AppModel: ObservableObject {
         }
         await LiveActivities.autoManage(flights, enabled: settings.autoLiveActivities)
         persist()
+        recordCheck(success: lastError == nil, at: now)
+    }
+
+    /// Notes a finished refresh for the "alerts armed" status, and reads when iOS may next wake us.
+    private func recordCheck(success: Bool, at date: Date) {
+        if success {
+            var background = false
+            #if canImport(UIKit)
+            background = UIApplication.shared.applicationState == .background
+            #endif
+            let key = background ? "lastBackgroundRefresh" : "lastForegroundRefresh"
+            SharedStore.defaults.set(date, forKey: key)
+            if background { lastBackgroundCheck = date } else { lastForegroundCheck = date }
+            lastCheck = date
+        }
+        refreshNextCheck()
+    }
+
+    /// Reads the earliest date of the pending background refresh request. Call after scheduling one.
+    func refreshNextCheck() {
+        BGTaskScheduler.shared.getPendingTaskRequests { requests in
+            let next = requests.compactMap(\.earliestBeginDate).min()
+            Task { @MainActor in
+                self.nextCheckAfter = next
+                if let next { SharedStore.defaults.set(next, forKey: "nextBackgroundRefreshAfter") }
+            }
+        }
     }
 
     func refresh(id: UUID, force: Bool = false) async {
@@ -154,7 +203,8 @@ final class AppModel: ObservableObject {
         // Aircraft details (age, first flight) once per registration.
         if let reg = f.aircraft?.registration, f.aircraft?.ageYears == nil, !p.isDemo,
            let info = try? await p.aircraft(registration: reg) {
-            f.aircraft = mergeAircraft(f.aircraft, info)
+            f.aircraft = FlightReconciler.mergeAircraft(f.aircraft, info)
+            f.setStamp(.aircraft, source: p.displayName, at: .now, changed: false)
         }
         // Where's my plane: 25 hours before departure until we leave.
         if hoursToDep < 25 && !FlightClock.phase(f).hasDeparted {
@@ -167,7 +217,8 @@ final class AppModel: ObservableObject {
         // Live position from ADS-B while airborne.
         if settings.useOpenSky, FlightClock.phase(f) == .enRoute || FlightClock.phase(f) == .taxiOut, let hex = f.aircraft?.icao24,
            let pos = await OpenSky.position(icao24: hex) {
-            f.position = pos
+            OpenSky.apply(pos, to: &f)
+            detectDiversion(&f)
         }
         // Airport conditions for the next 24 hours.
         if hoursToDep < 24 && !FlightClock.phase(f).isFinished {
@@ -185,11 +236,25 @@ final class AppModel: ObservableObject {
 
         let events = diff(old: old, new: f)
         f.events.append(contentsOf: events)
+        ForecastLedger.record(f)
+        ForecastLedger.resolve(f)
         if let i = flights.firstIndex(where: { $0.id == id }) { flights[i] = f }
         notify(events, for: f, previous: old)
         Notifier.scheduleReminders(for: f, settings: settings, leaveAt: leavePlans[f.id]?.leaveAt, plan: leavePlans[f.id])
         await LiveActivities.update(f)
         persist()
+    }
+
+    /// An aircraft sitting on the ground at an airport that is neither end of the trip has diverted.
+    private func detectDiversion(_ f: inout Flight) {
+        guard f.divertedTo == nil, let p = f.position, p.onGround, FlightClock.phase(f).hasDeparted,
+              Date().timeIntervalSince(p.reportedAt) < 10 * 60 else { return }
+        let here = p.coordinate
+        guard GeoMath.distanceKm(here, f.departure.airport.coordinate) > 50 else { return }
+        if GeoMath.distanceKm(here, f.arrival.airport.coordinate) < 10 { return }
+        let nearest = AirportDatabase.shared.all.filter { !$0.iata.isEmpty }
+            .map { ($0, GeoMath.distanceKm(here, $0.coordinate)) }.min { $0.1 < $1.1 }
+        if let (a, d) = nearest, d < 10, a.code != f.departure.airport.code, a.code != f.arrival.airport.code { f.divertedTo = a }
     }
 
     func loadConditions(_ a: AirportRef) async {
@@ -218,97 +283,9 @@ final class AppModel: ObservableObject {
 
     // MARK: Merging and change detection
 
-    func merge(old: Flight, new: Flight) -> Flight {
-        var m = new
-        m.id = old.id
-        m.seat = old.seat ?? new.seat
-        m.cabin = old.cabin ?? new.cabin
-        m.bookingCode = old.bookingCode ?? new.bookingCode
-        m.notes = old.notes ?? new.notes
-        m.travelReason = old.travelReason ?? new.travelReason
-        m.friendName = old.friendName
-        m.events = old.events
-        m.forecast = old.forecast
-        m.inbound = new.inbound ?? old.inbound
-        if m.position == nil { m.position = old.position }
-        m.aircraft = mergeAircraft(old.aircraft?.registration == new.aircraft?.registration ? old.aircraft : nil, new.aircraft) ?? old.aircraft
-        // Data sources sometimes drop a gate or belt they reported earlier; keep the last known value.
-        m.departure.gate = new.departure.gate ?? old.departure.gate
-        m.departure.terminal = new.departure.terminal ?? old.departure.terminal
-        m.arrival.gate = new.arrival.gate ?? old.arrival.gate
-        m.arrival.terminal = new.arrival.terminal ?? old.arrival.terminal
-        m.arrival.baggageBelt = new.arrival.baggageBelt ?? old.arrival.baggageBelt
-        if old.source == .imported || old.source == .manual, new.source == .demo { m.source = old.source }
-        return m
-    }
+    func merge(old: Flight, new: Flight) -> Flight { FlightReconciler.merge(old: old, new: new) }
 
-    private func mergeAircraft(_ a: AircraftInfo?, _ b: AircraftInfo?) -> AircraftInfo? {
-        guard var x = a ?? b else { return nil }
-        guard let y = b else { return x }
-        x.registration = y.registration ?? x.registration
-        x.icao24 = y.icao24 ?? x.icao24
-        x.model = y.model ?? x.model
-        x.typeCode = y.typeCode ?? x.typeCode
-        x.ageYears = y.ageYears ?? x.ageYears
-        x.firstFlight = y.firstFlight ?? x.firstFlight
-        x.deliveryDate = y.deliveryDate ?? x.deliveryDate
-        x.seats = y.seats ?? x.seats
-        x.engines = y.engines ?? x.engines
-        x.operatorName = y.operatorName ?? x.operatorName
-        x.photoURL = y.photoURL ?? x.photoURL
-        x.photoCredit = y.photoCredit ?? x.photoCredit
-        return x
-    }
-
-    func diff(old o: Flight, new n: Flight) -> [FlightEvent] {
-        var e: [FlightEvent] = []
-        let now = Date()
-        let dTZ = n.departure.airport.timeZone
-        if o.departure.gate != n.departure.gate, let g = n.departure.gate {
-            e.append(.init(date: now, kind: .gateChange, message: o.departure.gate == nil ? "Departure gate assigned: \(g)" : "Gate changed from \(o.departure.gate!) to \(g)"))
-        }
-        if o.departure.terminal != n.departure.terminal, o.departure.terminal != nil, let t = n.departure.terminal {
-            e.append(.init(date: now, kind: .terminalChange, message: "Departure terminal changed to \(t)"))
-        }
-        let dd = n.departure.best.timeIntervalSince(o.departure.best) / 60
-        if dd >= 10 { e.append(.init(date: now, kind: .delay, message: "Departure moved \(Int(dd)) min later, now \(Fmt.time(n.departure.best, tz: dTZ))")) }
-        if dd <= -10 { e.append(.init(date: now, kind: .earlier, message: "Departure moved \(Int(-dd)) min earlier, now \(Fmt.time(n.departure.best, tz: dTZ))")) }
-        if o.phase != .cancelled && n.phase == .cancelled { e.append(.init(date: now, kind: .cancelled, message: "\(n.number) is cancelled")) }
-        if o.phase != .diverted && n.phase == .diverted { e.append(.init(date: now, kind: .diverted, message: "\(n.number) diverted")) }
-        if let a = o.aircraft?.registration, let b = n.aircraft?.registration, a != b {
-            e.append(.init(date: now, kind: .aircraftChange, message: "Aircraft swapped: \(b)\(n.aircraft?.model.map { " (\($0))" } ?? "")"))
-        }
-        if let reg = n.aircraft?.registration, !reg.isEmpty, reg != o.aircraft?.registration {
-            var detail = [n.aircraft?.model, n.aircraft?.ageYears.map { "\(Fmt.number($0, digits: 1)) yrs" }].compactMap { $0 }.joined(separator: ", ")
-            if !detail.isEmpty { detail = " (\(detail))" }
-            var msg = "Aircraft \(reg)\(detail) assigned"
-            let times = flights.filter {
-                !$0.isFriend && $0.id != n.id && $0.arrival.best < now && $0.aircraft?.registration?.uppercased() == reg.uppercased()
-            }.count
-            if times > 0 { msg += ". You've flown this plane before (\(times) time\(times == 1 ? "" : "s"))" }
-            e.append(.init(date: now, kind: .tailAssigned, message: msg))
-        }
-        if o.arrival.baggageBelt == nil, let b = n.arrival.baggageBelt, FlightClock.phase(n).hasDeparted {
-            e.append(.init(date: now, kind: .baggageBelt, message: "Bags on belt \(b)"))
-        }
-        let po = FlightClock.phase(o, at: o.lastUpdated ?? now), pn = FlightClock.phase(n, at: now)
-        if po != pn {
-            switch pn {
-            case .taxiOut: e.append(.init(date: now, kind: .departed, message: "Left the gate\(FlightClock.taxiOutMinutes(n).map { ", \($0) min taxi" } ?? "")"))
-            case .enRoute: e.append(.init(date: now, kind: .takeoff, message: "Took off from \(n.departure.airport.code)"))
-            case .landed: e.append(.init(date: now, kind: .landed, message: "Landed at \(n.arrival.airport.code)"))
-            case .arrived: e.append(.init(date: now, kind: .arrived, message: "Arrived at the gate\(n.arrival.gate.map { " \($0)" } ?? "")"))
-            default: break
-            }
-        }
-        if let ni = n.inbound, ni.arrivalDelayMinutes >= 20, (o.inbound?.arrivalDelayMinutes ?? 0) < 20 {
-            e.append(.init(date: now, kind: .inboundLate, message: "Your plane is coming from \(ni.from.code) \(ni.arrivalDelayMinutes) min late"))
-        }
-        if let fo = n.forecast, fo.expectedMinutes >= 20, (o.forecast?.expectedMinutes ?? 0) < 20, n.departure.delayMinutes < 15 {
-            e.append(.init(date: now, kind: .delay, message: "Likely delay of about \(fo.expectedMinutes) min before the airline says so"))
-        }
-        return e
-    }
+    func diff(old o: Flight, new n: Flight) -> [FlightEvent] { FlightReconciler.diff(old: o, new: n, others: flights) }
 
     /// Whether a friend's alert level lets this event through.
     private func friendAllows(_ ev: FlightEvent, for f: Flight) -> Bool {
@@ -332,6 +309,7 @@ final class AppModel: ObservableObject {
         // Crew (global or per flight) don't need passenger-only alerts such as baggage.
         let crew = s.crewMode || f.travelReason == .crew
         let hasTail = events.contains { $0.kind == .tailAssigned }
+        var toSend: [FlightEvent] = []
         for ev in events {
             if f.isFriend && !friendAllows(ev, for: f) { continue }
             let allowed: Bool
@@ -349,9 +327,13 @@ final class AppModel: ObservableObject {
             case .boarding: allowed = s.alertBoarding && !crew
             default: allowed = false
             }
-            guard allowed else { continue }
+            if allowed { toSend.append(ev) }
+        }
+        // One notification per flight per refresh, however many things changed.
+        if !toSend.isEmpty {
             let who = f.friendName.map { "\($0)'s flight " } ?? ""
-            Notifier.post("\(who)\(f.number) \(f.departure.airport.code) → \(f.arrival.airport.code)", ev.message, flight: f)
+            let body = toSend.count == 1 ? toSend[0].message : FlightReconciler.combinedBody(toSend)
+            Notifier.post("\(who)\(f.number) \(f.departure.airport.code) → \(f.arrival.airport.code)", body, flight: f)
         }
         if !f.isFriend, s.alertConnections, let c = connection(after: f), c.rating == .risky || c.rating == .tight,
            let old = ConnectionAnalyzer.plans(for: active().map { $0.id == f.id ? previous : $0 }, citizenship: s.citizenship).first(where: { $0.first.id == f.id }),
@@ -433,8 +415,13 @@ final class AppModel: ObservableObject {
         var f = Flight(number: c.number, airlineName: c.airlineName ?? "", airlineIATA: FlightNumber.parse(c.number)?.airline ?? "",
                        departure: FlightEndpoint(airport: a, scheduled: dep), arrival: FlightEndpoint(airport: b, scheduled: arr))
         f.seat = c.seat; f.cabin = c.cabin; f.bookingCode = c.bookingCode; f.notes = c.notes
+        f.travelReason = c.travelReason
         if c.aircraft != nil || c.registration != nil { f.aircraft = AircraftInfo(registration: c.registration, model: c.aircraft) }
         f.source = c.source == "CSV import" ? .imported : .manual
+        // Only times the file or pass actually gave us are stamped; a bare date isn't a time.
+        if c.departureTime != nil { f.setStamp(.depTime, source: c.source, at: .now, changed: true) }
+        if c.arrivalTime != nil { f.setStamp(.arrTime, source: c.source, at: .now, changed: true) }
+        if f.aircraft != nil { f.setStamp(.aircraft, source: c.source, at: .now, changed: true) }
         return f
     }
 
@@ -444,7 +431,8 @@ final class AppModel: ObservableObject {
             var cal = Calendar(identifier: .gregorian)
             cal.timeZone = c.from?.timeZone ?? .current
             let day = cal.dateComponents([.year, .month, .day], from: d)
-            if let hits = try? await provider.flights(number: c.number, day: day), !provider.isDemo || c.from == nil {
+            // All legs of the number that day; prefer the one leaving from the airport we parsed.
+            if let hits = try? await provider.lookupAll(number: c.number, day: day, origin: c.from), !provider.isDemo || c.from == nil {
                 var best = hits.first { $0.departure.airport.code == c.from?.code } ?? hits.first
                 best?.seat = c.seat; best?.cabin = c.cabin; best?.bookingCode = c.bookingCode; best?.notes = c.notes
                 if let best { return best }

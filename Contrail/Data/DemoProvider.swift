@@ -56,6 +56,7 @@ struct DemoProvider: FlightDataProvider {
                                   firstFlight: Calendar.current.date(byAdding: .year, value: -Int(2 + seed % 18), to: now),
                                   deliveryDate: nil, seats: wide ? 296 : 190, engines: "2 × jet", operatorName: airlineName, photoURL: nil, photoCredit: nil)
         f.callsign = "\(airline)\(f.flightNumberDigits)"
+        Provenance.stampProvided(&f, source: "Demo", at: now)
         return f
     }
 
@@ -76,6 +77,7 @@ struct DemoProvider: FlightDataProvider {
         if now > f.departure.best, f.departure.actual == nil { f.departure.actual = f.departure.best; f.departure.runway = f.departure.best.addingTimeInterval(14 * 60) }
         if now > f.arrival.best, f.arrival.actual == nil { f.arrival.actual = f.arrival.best; f.arrival.runway = f.arrival.best.addingTimeInterval(-7 * 60) }
         f.lastUpdated = now
+        if f.source == .demo { Provenance.stampProvided(&f, source: "Demo", at: now) }
         return f
     }
 

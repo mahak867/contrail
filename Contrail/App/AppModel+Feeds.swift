@@ -59,8 +59,7 @@ extension AppModel {
             for c in ImportParser.parseICS(text) {
                 guard c.number != "—", let day = c.date ?? c.departureTime, day >= cutoff else { continue }
                 report.found += 1
-                let key = FlightNumber.compact(c.number)
-                let present = myFlights.contains { FlightNumber.compact($0.number) == key && Calendar.current.isDate($0.departure.scheduled, inSameDayAs: day) }
+                let present = myFlights.contains { $0.matches(number: c.number) && Calendar.current.isDate($0.departure.scheduled, inSameDayAs: day) }
                 guard !present, report.added < Self.feedMaxAddsPerSync else { continue }
                 if var f = await resolve(c) {
                     f.travelReason = f.travelReason ?? c.travelReason

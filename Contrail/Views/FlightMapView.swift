@@ -180,7 +180,7 @@ struct FlightMapView: View {
         let ph = FlightClock.phase(f, at: t)
         let estimated = isEstimated(at: t)
         // When the position is an estimate, the solid line stops at the last real fix and a dashed one runs on to the estimate.
-        let fix: Coord? = estimated ? f.position.flatMap { (p: LivePosition) -> Coord? in p.onGround ? nil : p.coordinate } : nil
+        let fix: Coord? = estimated ? FlightClock.positionEstimate(f, at: t).lastFix : nil
         let flown = GeoMath.greatCircle(a, fix ?? pos.coord, segments: 64)
         let diverted = f.divertedTo
         let originCoord = fix ?? pos.coord

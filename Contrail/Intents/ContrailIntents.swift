@@ -29,7 +29,7 @@ struct FlightStatusIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
         let wanted = FlightNumber.compact(number)
         let now = Date()
-        let matches = SharedStore.loadFlights().filter { FlightNumber.compact($0.number) == wanted }
+        let matches = SharedStore.loadFlights().filter { FlightNumber.compact($0.number) == wanted || $0.matches(number: number) }
         let f = matches.filter { $0.arrival.best > now.addingTimeInterval(-6 * 3600) }.min { $0.departure.best < $1.departure.best }
             ?? matches.max { $0.departure.best < $1.departure.best }
         guard let f else {
@@ -89,7 +89,7 @@ struct NextGateIntent: AppIntent {
             line = "The gate for \(f.number) at \(f.departure.airport.code) hasn't been announced yet."
             if let t = f.departure.terminal { line += " It is in terminal \(t)." }
             let history = await MainActor.run { AppModel.shared.histories[f.id] ?? [] }
-            let past = SharedStore.loadFlights().filter { !$0.isFriend && $0.id != f.id && FlightNumber.compact($0.number) == FlightNumber.compact(f.number) }
+            let past = SharedStore.loadFlights().filter { !$0.isFriend && $0.id != f.id && $0.sharesNumber(with: f) }
             if let p = GatePredictor.likelyGate(f, history: history + past) { line += " It's usually gate \(p.gate)." }
         }
         return .result(value: line, dialog: IntentDialog(stringLiteral: line))

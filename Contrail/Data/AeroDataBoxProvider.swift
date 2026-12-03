@@ -38,16 +38,49 @@ struct AeroDataBoxProvider: FlightDataProvider {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = flight.departure.airport.timeZone
         let day = cal.dateComponents([.year, .month, .day], from: flight.departure.scheduled)
-        let candidates = try await flights(number: flight.number, day: day)
-        guard let match = candidates.min(by: {
-            score($0, flight) < score($1, flight)
-        }) else { throw NetError.notFound }
-        return match
+        // Track the operating flight when the number the user entered is a codeshare.
+        let lookupNumber = flight.operatingNumber ?? flight.number
+        let candidates: [Flight]
+        do { candidates = try await flights(number: lookupNumber, day: day) }
+        catch NetError.notFound where lookupNumber != flight.number { candidates = try await flights(number: flight.number, day: day) }
+        guard let first = candidates.min(by: { score($0, flight) < score($1, flight) }) else { throw NetError.notFound }
+
+        var data = first
+        var operating: String?
+        var verified: Bool?
+        if FlightNumber.compact(first.number) != FlightNumber.compact(flight.number) {
+            // We asked for the operating number directly.
+            operating = first.number
+            verified = true
+        } else if first.isCodeshared == true {
+            if let op = first.operatingNumber, FlightNumber.compact(op) != FlightNumber.compact(first.number),
+               let legs = try? await flights(number: op, day: day), let leg = legs.min(by: { score($0, flight) < score($1, flight) }) {
+                data = leg
+                operating = leg.number
+                verified = true
+            } else {
+                operating = first.operatingNumber
+                verified = false
+            }
+        } else if first.isCodeshared == false {
+            verified = true
+        }
+        let marketing = Set((flight.marketingNumbers ?? []) + (first.marketingNumbers ?? []) + (data.marketingNumbers ?? []))
+        var m = data
+        m.number = flight.number
+        m.operatingNumber = operating.map(FlightNumber.display)
+        m.isCodeshared = operating != nil ? true : first.isCodeshared
+        m.operatingVerified = verified
+        let others = marketing.subtracting([flight.number, operating ?? ""]).sorted()
+        m.marketingNumbers = others.isEmpty ? nil : others
+        return m
     }
 
+    /// Prefers the same origin and destination, then the closest scheduled time. This picks the right leg of a multi-leg number.
     private func score(_ a: Flight, _ b: Flight) -> Double {
         var s = abs(a.departure.scheduled.timeIntervalSince(b.departure.scheduled))
-        if a.departure.airport.code != b.departure.airport.code { s += 1e7 }
+        if a.departure.airport.code != b.departure.airport.code { s += 1e8 }
+        if a.arrival.airport.code != b.arrival.airport.code && a.arrival.airport.code != b.divertedTo?.code { s += 1e6 }
         return s
     }
 
@@ -166,7 +199,9 @@ struct AeroDataBoxProvider: FlightDataProvider {
 
         func endpoint(_ e: JSONDict, _ ap: AirportRef, _ sched: Date, departed: Bool) -> FlightEndpoint {
             let revised = time(e, "revisedTime") ?? time(e, "predictedTime")
-            return FlightEndpoint(airport: ap, scheduled: sched, revised: revised, actual: departed ? revised : nil,
+            // Only a time in the past can be an actual; an estimate for later is never labelled actual.
+            let actual = departed ? revised.flatMap { $0 <= Date().addingTimeInterval(120) ? $0 : nil } : nil
+            return FlightEndpoint(airport: ap, scheduled: sched, revised: revised, actual: actual,
                                   runway: time(e, "runwayTime"), terminal: e.str("terminal"), gate: e.str("gate"),
                                   baggageBelt: e.str("baggageBelt"), checkInDesk: e.str("checkInDesk"), runwayName: e.str("runway"))
         }
@@ -181,6 +216,7 @@ struct AeroDataBoxProvider: FlightDataProvider {
         f.phaseIsReported = true
         f.source = .live
         f.lastUpdated = .now
+        parseCodeshare(j, into: &f)
         if let ac = j.dict("aircraft") {
             var info = AircraftInfo()
             info.registration = ac.str("reg")
@@ -198,7 +234,35 @@ struct AeroDataBoxProvider: FlightDataProvider {
                                       verticalRateFpm: nil, onGround: false,
                                       reportedAt: DateParse.parse(loc.str("reportedAtUtc")) ?? .now, source: "AeroDataBox")
         }
+        Provenance.stampProvided(&f, source: "AeroDataBox", at: .now)
         return f
+    }
+
+    /// Reads the codeshare status and, where the API exposes them, the operating and marketing numbers.
+    static func parseCodeshare(_ j: JSONDict, into f: inout Flight) {
+        switch (j.str("codeshareStatus") ?? "").lowercased() {
+        case "iscodeshared": f.isCodeshared = true
+        case "isoperator": f.isCodeshared = false
+        default: break
+        }
+        func number(_ d: JSONDict) -> String? {
+            guard let raw = d.str("flightNumber") ?? d.str("number") else { return nil }
+            if raw.contains(where: \.isLetter) { return FlightNumber.display(raw) }
+            guard let iata = d.dict("airline")?.str("iata") ?? d.str("airlineIata") ?? d.str("iata") else { return nil }
+            return FlightNumber.display(iata + raw)
+        }
+        let own = FlightNumber.compact(f.number)
+        for key in ["operatingFlight", "operatedBy", "operator", "codeshareOperator"] {
+            if let d = j.dict(key), let n = number(d), FlightNumber.compact(n) != own { f.operatingNumber = n; break }
+            if let s = j[key] as? String, FlightNumber.parse(s) != nil, FlightNumber.compact(s) != own { f.operatingNumber = FlightNumber.display(s); break }
+        }
+        var marketing: [String] = []
+        for key in ["codeshared", "codeshares", "marketingFlights"] {
+            if let list = j[key] as? [JSONDict] { marketing += list.compactMap(number) }
+            else if let d = j.dict(key), let n = number(d) { marketing.append(n) }
+        }
+        marketing = marketing.filter { FlightNumber.compact($0) != own && $0 != f.operatingNumber }
+        if !marketing.isEmpty { f.marketingNumbers = Array(Set(marketing)).sorted() }
     }
 
     static func parseBoardRow(_ j: JSONDict) -> BoardRow? {

@@ -19,6 +19,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		7F2F93404545C9FCF2526787 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595;
+			proxyType = 1;
+			remoteGlobalIDString = ABB284311088A62429994026;
+			remoteInfo = Contrail;
+		};
 		C54237C23C4829236B5C09C7 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 46F86FAA6BBF9AC94A7E4595;
@@ -80,6 +87,13 @@
 			path = Base.xcconfig;
 			sourceTree = "<group>";
 		};
+		C8A5CC583AD466AEE889B971 /* ContrailTests.xctest */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			includeInIndex = 0;
+			path = ContrailTests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
 		EE16762285408DB9BE4D4D26 /* ContrailWatch-Info.plist */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = text.plist.xml;
@@ -129,10 +143,22 @@
 			path = ContrailWidgets;
 			sourceTree = "<group>";
 		};
+		BA246C087363BEFB22999311 /* ContrailTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ContrailTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		21D3DFCA87F44C4831D1018B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		78CC3B506CC328276FAEF09C /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -162,6 +188,7 @@
 				F612D4CAEBB431B21B0DD333,
 				FBAFCDE3AF6B9B6BDB22B2B7,
 				858078DA2ED02FE3BEC6D3FA,
+				C8A5CC583AD466AEE889B971,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -187,6 +214,7 @@
 				19AA90C05D5E51C61B554CC6,
 				52099513D02C3195C50B0A15,
 				405ACA9F4B8CE8EC3FFC2FA1,
+				BA246C087363BEFB22999311,
 				BD13AA3ACFF3D0C2ED6E4720,
 				2F3A6B1E78F896718625FF06,
 			);
@@ -195,6 +223,27 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		77EA31BF98C93D9603D9A0A8 /* ContrailTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2DACF2FFDC79BB5CD1B22ABF;
+			buildPhases = (
+				87561D59ED5225BB8B811FEA,
+				78CC3B506CC328276FAEF09C,
+				3E0F54EE5CF4D9F058B99A9F,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0B73FFE1F42579736C8ED511,
+			);
+			fileSystemSynchronizedGroups = (
+				BA246C087363BEFB22999311,
+			);
+			name = ContrailTests;
+			productName = ContrailTests;
+			productReference = C8A5CC583AD466AEE889B971;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		9CF9487A2620DB1434346163 /* ContrailWatch */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = EA46991D70D2B8CBA6AA3A94;
@@ -279,6 +328,10 @@
 					9CF9487A2620DB1434346163 = {
 						CreatedOnToolsVersion = 16.0;
 					};
+					77EA31BF98C93D9603D9A0A8 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = ABB284311088A62429994026;
+					};
 				};
 			};
 			buildConfigurationList = 13D09B01D2021B0C2E08F80F;
@@ -297,12 +350,20 @@
 				ABB284311088A62429994026,
 				ADB8F5B8F855B1CA79FFA198,
 				9CF9487A2620DB1434346163,
+				77EA31BF98C93D9603D9A0A8,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		370D0EA6D1BED571ED11DA55 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3E0F54EE5CF4D9F058B99A9F /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -340,6 +401,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		87561D59ED5225BB8B811FEA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9805EC6FCEDB48ED50DC3FE6 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -350,6 +418,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		0B73FFE1F42579736C8ED511 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = ABB284311088A62429994026;
+			targetProxy = 7F2F93404545C9FCF2526787;
+		};
 		6F5CCB147D61AACDF984F6CE /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = ADB8F5B8F855B1CA79FFA198;
@@ -381,6 +454,27 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 			};
 			name = Debug;
+		};
+		502D165FF31851FCBF6B154E /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 98CA829FDBE0BFDE5DE7F735;
+			buildSettings = {
+				MARKETING_VERSION = 1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).contrail.tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Contrail.app/Contrail";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+			};
+			name = Release;
 		};
 		5DF848CD98C07A6B8E8B14A1 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -530,6 +624,27 @@
 			};
 			name = Release;
 		};
+		C859E9A4C1DBE532BD167834 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 98CA829FDBE0BFDE5DE7F735;
+			buildSettings = {
+				MARKETING_VERSION = 1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).contrail.tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Contrail.app/Contrail";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+			};
+			name = Debug;
+		};
 		DA966B228CD574F02BDA849F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 98CA829FDBE0BFDE5DE7F735;
@@ -647,6 +762,15 @@
 			buildConfigurations = (
 				6F8E3CA524605D11D8B862D6,
 				EB4A8271648496AEBC7BD409,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		2DACF2FFDC79BB5CD1B22ABF /* Build configuration list for PBXNativeTarget "ContrailTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C859E9A4C1DBE532BD167834,
+				502D165FF31851FCBF6B154E,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
