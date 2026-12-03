@@ -6,11 +6,11 @@ enum NetError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noKey: return "Add a flight-data API key in Settings to get live data."
-        case .http(let code, let body): return "The flight-data service answered \(code). \(body.prefix(140))"
-        case .decoding(let what): return "Couldn't read the \(what) response."
-        case .notFound: return "No flight found for that number and date."
-        case .rateLimited: return "The flight-data service's rate limit was reached. Try again in a minute."
+        case .noKey: return String(localized: "Add a flight-data API key in Settings to get live data.")
+        case .http(let code, let body): return String(localized: "The flight-data service answered \(code). \(String(body.prefix(140)))")
+        case .decoding(let what): return String(localized: "Couldn't read the \(what) response.")
+        case .notFound: return String(localized: "No flight found for that number and date.")
+        case .rateLimited: return String(localized: "The flight-data service's rate limit was reached. Try again in a minute.")
         }
     }
 }

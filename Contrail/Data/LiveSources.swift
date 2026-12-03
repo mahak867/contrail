@@ -79,11 +79,11 @@ struct AirportWeather: Hashable {
     var concerns: [String] {
         var c: [String] = []
         let wx = (weather ?? "").uppercased()
-        if wx.contains("TS") { c.append("Thunderstorms") }
-        if wx.contains("SN") || wx.contains("FZ") { c.append("Snow or freezing precipitation (de-icing likely)") }
-        if wx.contains("FG") { c.append("Fog") }
-        if let g = gustKt, g >= 30 { c.append("Gusts to \(Int(g)) kt") } else if let w = windKt, w >= 25 { c.append("Strong wind \(Int(w)) kt") }
-        if category == "IFR" || category == "LIFR" { c.append("Low clouds or visibility (\(category!))") }
+        if wx.contains("TS") { c.append(String(localized: "Thunderstorms")) }
+        if wx.contains("SN") || wx.contains("FZ") { c.append(String(localized: "Snow or freezing precipitation (de-icing likely)")) }
+        if wx.contains("FG") { c.append(String(localized: "Fog")) }
+        if let g = gustKt, g >= 30 { c.append(String(localized: "Gusts to \(Int(g)) kt")) } else if let w = windKt, w >= 25 { c.append(String(localized: "Strong wind \(Int(w)) kt")) }
+        if category == "IFR" || category == "LIFR" { c.append(String(localized: "Low clouds or visibility (\(category!))")) }
         return c
     }
 
@@ -132,10 +132,23 @@ struct FAAProgram: Hashable, Identifiable {
     var detail: String?
     var averageMinutes: Int?
 
+    /// `kind` is a stable English identifier (it is compared in several places); this is the text to show.
+    var kindLabel: String {
+        switch kind {
+        case "Ground stop": return String(localized: "Ground stop")
+        case "Ground delay program": return String(localized: "Ground delay program")
+        case "Airport closure": return String(localized: "Airport closure")
+        case "Arrival delays": return String(localized: "Arrival delays")
+        case "Departure delays": return String(localized: "Departure delays")
+        case "Arrival/departure delays": return String(localized: "Arrival/departure delays")
+        default: return kind
+        }
+    }
+
     var plain: String {
-        var s = kind
-        if let a = averageMinutes { s += ", averaging \(Fmt.duration(Double(a) * 60))" }
-        if let r = reason { s += ". Reason: \(r.lowercased())" }
+        var s = kindLabel
+        if let a = averageMinutes { s += ", " + String(localized: "averaging \(Fmt.duration(Double(a) * 60))") }
+        if let r = reason { s += ". " + String(localized: "Reason: \(r.lowercased())") }
         return s
     }
 }

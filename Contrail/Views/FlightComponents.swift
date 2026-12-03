@@ -63,7 +63,7 @@ struct EmptyValue: View {
 /// A predicted value. Dashed outline and the word "predicted", so it is never mistaken for a confirmed one.
 struct PredictedChip: View {
     var value: String
-    var kind = "gate"
+    var kind = String(localized: "gate", comment: "Noun used in 'Likely gate B12': the thing being predicted")
 
     var body: some View {
         HStack(spacing: 6) {
@@ -108,7 +108,7 @@ struct TimesBlock: View {
     enum TimeState {
         case actual, estimated, scheduled
         var label: String {
-            switch self { case .actual: return "Actual"; case .estimated: return "Estimated"; case .scheduled: return "Scheduled" }
+            switch self { case .actual: return String(localized: "Actual"); case .estimated: return String(localized: "Estimated"); case .scheduled: return String(localized: "Scheduled") }
         }
         var tint: Color {
             switch self { case .actual: return Theme.ok; case .estimated: return Theme.warn; case .scheduled: return Theme.muted }
@@ -139,10 +139,10 @@ struct TimesBlock: View {
         let dTZ = f.departure.airport.timeZone, aTZ = f.arrival.airport.timeZone
         func off(_ d: Date) -> String? { Fmt.dayOffset(from: f.departure.best, aTZ: dTZ, to: d, bTZ: aTZ) }
         return [
-            Row(label: "Gate out", date: f.departure.best, tz: dTZ, state: gateState(f.departure), scheduled: f.departure.scheduled, offset: nil),
-            Row(label: "Takeoff", date: FlightClock.takeoff(f), tz: dTZ, state: f.departure.runway != nil ? .actual : .estimated, scheduled: nil, offset: nil),
-            Row(label: "Landing", date: FlightClock.landing(f), tz: aTZ, state: f.arrival.runway != nil ? .actual : .estimated, scheduled: nil, offset: off(FlightClock.landing(f))),
-            Row(label: "Gate in", date: f.arrival.best, tz: aTZ, state: gateState(f.arrival), scheduled: f.arrival.scheduled, offset: off(f.arrival.best))
+            Row(label: String(localized: "Gate out"), date: f.departure.best, tz: dTZ, state: gateState(f.departure), scheduled: f.departure.scheduled, offset: nil),
+            Row(label: String(localized: "Takeoff"), date: FlightClock.takeoff(f), tz: dTZ, state: f.departure.runway != nil ? .actual : .estimated, scheduled: nil, offset: nil),
+            Row(label: String(localized: "Landing"), date: FlightClock.landing(f), tz: aTZ, state: f.arrival.runway != nil ? .actual : .estimated, scheduled: nil, offset: off(FlightClock.landing(f))),
+            Row(label: String(localized: "Gate in"), date: f.arrival.best, tz: aTZ, state: gateState(f.arrival), scheduled: f.arrival.scheduled, offset: off(f.arrival.best))
         ]
     }
 
@@ -191,9 +191,9 @@ struct TimesBlock: View {
     }
 
     private func spoken(_ r: Row, struck: Bool) -> String {
-        var s = "\(r.label), \(r.state.label.lowercased()) \(Fmt.timeWithZone(r.date, tz: r.tz))"
+        var s = String(localized: "\(r.label), \(r.state.label) \(Fmt.timeWithZone(r.date, tz: r.tz))", comment: "VoiceOver: row name, Actual or Estimated, time")
         if let o = r.offset { s += ", \(Fmt.spokenOffset(o))" }
-        if struck, let sc = r.scheduled { s += ", originally scheduled \(Fmt.time(sc, tz: r.tz))" }
+        if struck, let sc = r.scheduled { s += ", " + String(localized: "originally scheduled \(Fmt.time(sc, tz: r.tz))") }
         return s
     }
 }
@@ -212,7 +212,8 @@ enum DSTNote {
             }
         }
         guard !places.isEmpty else { return nil }
-        return "Clocks change in \(places.joined(separator: " and ")) during this trip. The flight time is real elapsed time, so it may not match the difference between the two local times."
+        let list = ListFormatter.localizedString(byJoining: places)
+        return String(localized: "Clocks change in \(list) during this trip. The flight time is real elapsed time, so it may not match the difference between the two local times.", comment: "Argument is a list of cities")
     }
 }
 
@@ -238,14 +239,14 @@ struct CodeshareLine: View {
 
     private var operated: String? {
         guard let op = flight.operatingNumber, compact(op) != compact(flight.number) else { return nil }
-        if let name = flight.aircraft?.operatorName, !name.isEmpty { return "Operated by \(name) as \(op)" }
-        return "Operated as \(op)"
+        if let name = flight.aircraft?.operatorName, !name.isEmpty { return String(localized: "Operated by \(name) as \(op)", comment: "Codeshare: airline name, then flight number") }
+        return String(localized: "Operated as \(op)", comment: "Codeshare: flight number")
     }
 
     private var alsoSold: String? {
         let skip = Set([compact(flight.number), compact(flight.operatingNumber ?? "")])
         let others = (flight.marketingNumbers ?? []).filter { !skip.contains(compact($0)) }
-        return others.isEmpty ? nil : "Also sold as \(others.joined(separator: ", "))"
+        return others.isEmpty ? nil : String(localized: "Also sold as \(others.joined(separator: ", "))", comment: "Codeshare: list of flight numbers")
     }
 
     var body: some View {
@@ -299,20 +300,20 @@ struct AlertsArmedLine: View {
     private var armedText: (visual: String, spoken: String) {
         let last = model.lastCheck ?? AccuracyBridge.lastCheck(flights: model.flights)
         let next = model.nextCheckAfter ?? AccuracyBridge.nextCheck(after: last)
-        var visual = "Alerts on"
-        var spoken = "Alerts on"
+        var visual = String(localized: "Alerts on")
+        var spoken = visual
         if let last {
             let t = Fmt.time(last, tz: .current)
-            visual += " · last checked \(t)"
-            spoken += ". Last checked \(t)"
+            visual += " · " + String(localized: "last checked \(t)")
+            spoken += ". " + String(localized: "Last checked \(t)")
         } else {
-            visual += " · not checked yet"
-            spoken += ". Not checked yet"
+            visual += " · " + String(localized: "not checked yet")
+            spoken += ". " + String(localized: "Not checked yet")
         }
         if let next {
             let t = Fmt.time(max(next, .now), tz: .current)
-            visual += " · next check by ~\(t)"
-            spoken += ". Next check by about \(t)"
+            visual += " · " + String(localized: "next check by ~\(t)")
+            spoken += ". " + String(localized: "Next check by about \(t)")
         }
         return (visual, spoken)
     }

@@ -46,9 +46,10 @@ enum FriendInsights {
             airports[a.code] = a
             byPerson[a.code, default: [:]][who, default: 0] += 1
         }
-        for f in mine where f.phase != .cancelled { visit(f.departure.airport, "You"); visit(f.arrival.airport, "You") }
+        let you = String(localized: "You")
+        for f in mine where f.phase != .cancelled { visit(f.departure.airport, you); visit(f.arrival.airport, you) }
         for f in friends where f.phase != .cancelled {
-            let who = f.friendName ?? "Friend"
+            let who = f.friendName ?? String(localized: "Friend")
             visit(f.departure.airport, who); visit(f.arrival.airport, who)
         }
         let ranked = visits.sorted { $0.value > $1.value || ($0.value == $1.value && $0.key < $1.key) }.prefix(top)

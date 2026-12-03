@@ -15,6 +15,14 @@ cp -R "$ROOT/Shared" Sources/Contrail/Shared
 cp "$ROOT"/ContrailWidgets/*.swift Sources/ContrailWidgets/
 cp -R "$ROOT/Shared" Sources/ContrailWidgets/Shared
 cp "$ROOT/Contrail/Resources/airports.json" airports.json
+
+# Translations. SwiftPM on Linux can't compile String Catalogs (xcstringstool is macOS-only), and
+# strings inside a package bundle aren't seen by Text("…") anyway, so convert the catalogs to
+# classic .lproj tables that xtool.yml copies into the app and widget bundles.
+rm -rf loc
+python3 "$ROOT/tools/xcstrings_to_lproj.py" "$ROOT/Contrail/Localizable.xcstrings" loc/app
+python3 "$ROOT/tools/xcstrings_to_lproj.py" "$ROOT/Contrail/InfoPlist.xcstrings" loc/app InfoPlist
+python3 "$ROOT/tools/xcstrings_to_lproj.py" "$ROOT/ContrailWidgets/Localizable.xcstrings" loc/widgets
 cp "$ROOT/Contrail/Assets.xcassets/AppIcon.appiconset/AppIcon.png" AppIcon.png
 
 exec xtool dev "$@"

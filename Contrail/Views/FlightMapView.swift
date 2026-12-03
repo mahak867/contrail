@@ -76,15 +76,15 @@ struct FlightMapView: View {
         .overlay(alignment: .topTrailing) {
             if interactive {
                 VStack(spacing: 8) {
-                    MapButton(icon: satellite ? "map" : "globe.americas.fill", label: satellite ? "Map" : "Satellite") { satellite.toggle() }
-                    MapButton(icon: showNight ? "sun.max" : "moon.stars", label: showNight ? "Hide night" : "Show night") { showNight.toggle() }
+                    MapButton(icon: satellite ? "map" : "globe.americas.fill", label: satellite ? String(localized: "Map") : String(localized: "Satellite")) { satellite.toggle() }
+                    MapButton(icon: showNight ? "sun.max" : "moon.stars", label: showNight ? String(localized: "Hide night") : String(localized: "Show night")) { showNight.toggle() }
                     if model.settings.useOpenSky {
-                        MapButton(icon: "dot.radiowaves.left.and.right", label: "Nearby traffic", active: showTraffic) {
+                        MapButton(icon: "dot.radiowaves.left.and.right", label: String(localized: "Nearby traffic"), active: showTraffic) {
                             showTraffic.toggle()
                             if !showTraffic { traffic = [] }
                         }
                     }
-                    MapButton(icon: "scope", label: "Re-center") { fitRoute(animated: true) }
+                    MapButton(icon: "scope", label: String(localized: "Re-center")) { fitRoute(animated: true) }
                 }
                 .padding(10)
             }
@@ -127,15 +127,15 @@ struct FlightMapView: View {
     }
 
     private func estimateText(at t: Date) -> String {
-        if let age = signalAge(at: t) { return "Estimated · last signal \(Fmt.agoText(age))" }
-        return "Estimated · no live signal"
+        if let age = signalAge(at: t) { return String(localized: "Estimated · last signal \(Fmt.agoText(age))") }
+        return String(localized: "Estimated · no live signal")
     }
 
     @ViewBuilder
     private func honestyBadges(at t: Date) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             if let d = flight.divertedTo {
-                Label("Diverted to \(d.city.isEmpty ? d.code : d.city) (\(d.code))", systemImage: "arrow.triangle.turn.up.right.diamond")
+                Label(String(localized: "Diverted to \(d.city.isEmpty ? d.code : d.city) (\(d.code))"), systemImage: "arrow.triangle.turn.up.right.diamond")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Theme.bad)
                     .padding(.horizontal, 10).padding(.vertical, 6)
@@ -155,20 +155,26 @@ struct FlightMapView: View {
     private func mapSummary(at t: Date) -> String {
         let f = flight
         let ph = FlightClock.phase(f, at: t)
-        var s = "Route from \(f.departure.airport.city.isEmpty ? f.departure.airport.code : f.departure.airport.city) to \(f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city)."
-        if let d = f.divertedTo { s += " Diverted to \(d.city.isEmpty ? d.code : d.city)." }
+        let from = f.departure.airport.city.isEmpty ? f.departure.airport.code : f.departure.airport.city
+        let to = f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city
+        var parts = [String(localized: "Route from \(from) to \(to).")]
+        if let d = f.divertedTo {
+            let dest = d.city.isEmpty ? d.code : d.city
+            parts.append(String(localized: "Diverted to \(dest)."))
+        }
         if ph == .enRoute || ph == .taxiOut {
             let pos = FlightClock.position(f, at: t)
             let pct = Int((FlightClock.airProgress(f, at: t) * 100).rounded())
             let left = GeoMath.distanceKm(pos.coord, f.arrival.airport.coordinate)
-            s += " \(pct) percent of the way, about \(Fmt.distance(left, miles: model.settings.usesMiles)) to go."
-            s += isEstimated(at: t) ? " \(estimateText(at: t))." : " Live position."
+            let togo = Fmt.distance(left, miles: model.settings.usesMiles)
+            parts.append(String(localized: "\(pct) percent of the way, about \(togo) to go."))
+            parts.append(isEstimated(at: t) ? estimateText(at: t) + "." : String(localized: "Live position."))
         } else if ph.hasDeparted {
-            s += " The flight has landed or finished."
+            parts.append(String(localized: "The flight has landed or finished."))
         } else {
-            s += " The flight has not departed yet."
+            parts.append(String(localized: "The flight has not departed yet."))
         }
-        return s
+        return parts.joined(separator: " ")
     }
 
     private func mapContent(at t: Date) -> some View {
@@ -199,7 +205,7 @@ struct FlightMapView: View {
                 MapPolyline(coordinates: GeoMath.greatCircle(inb.from.coordinate, a, segments: 48).map(\.cl))
                     .stroke(Theme.muted, style: StrokeStyle(lineWidth: 2, dash: [4, 5]))
                 if let p = inb.position {
-                    Annotation("Your plane", coordinate: p.coordinate.cl) {
+                    Annotation(String(localized: "Your plane"), coordinate: p.coordinate.cl) {
                         Image(systemName: "airplane").font(.caption).foregroundStyle(Theme.muted)
                             .rotationEffect(.degrees((p.trackDeg ?? 90) - 90))
                             .accessibilityHidden(true)
@@ -235,7 +241,7 @@ struct FlightMapView: View {
                 Annotation(div.code, coordinate: div.coordinate.cl) { AirportDot(tint: Theme.warn) }
             }
             if ph == .enRoute || ph == .taxiOut || (ph == .diverted && f.position?.onGround == false) {
-                Annotation(estimated ? "Estimated" : (pos.isLive ? "Live" : "Estimated"), coordinate: pos.coord.cl) {
+                Annotation(estimated ? String(localized: "Estimated") : (pos.isLive ? String(localized: "Live") : String(localized: "Estimated")), coordinate: pos.coord.cl) {
                     PlaneMarker(heading: heading, isLive: pos.isLive, estimated: estimated, reduceMotion: reduceMotion)
                 }
             }

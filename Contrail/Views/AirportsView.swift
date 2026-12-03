@@ -7,10 +7,10 @@ enum AirportCondition {
 
     var label: String {
         switch self {
-        case .normal: "Normal"
-        case .delays: "Delays"
-        case .disrupted: "Disrupted"
-        case .noData: "No data yet"
+        case .normal: String(localized: "Normal")
+        case .delays: String(localized: "Delays")
+        case .disrupted: String(localized: "Disrupted")
+        case .noData: String(localized: "No data yet")
         }
     }
     var symbol: String {
@@ -55,11 +55,18 @@ struct AirportsView: View {
         return .normal
     }
 
+    private static func spokenProgram(_ p: FAAProgram) -> String {
+        var s = String(localized: "\(p.airport): \(p.kindLabel)")
+        if let r = p.reason { s += ", " + String(localized: "reason: \(r.lowercased())") }
+        if let d = p.detail { s += ". \(d)" }
+        return s
+    }
+
     /// One sentence for VoiceOver: the airport, its condition and the reason when there is one.
     func spokenStatus(_ a: AirportRef) -> String {
         let programs = model.faaPrograms.filter { !a.iata.isEmpty && $0.airport == a.iata }
-        var s = "\(a.code), \(a.city): \(condition(a).label)"
-        if let p = programs.first { s += ", \(p.kind)" }
+        var s = String(localized: "\(a.code), \(a.city): \(condition(a).label)", comment: "VoiceOver: airport code, city, condition")
+        if let p = programs.first { s += ", \(p.kindLabel)" }
         else if let c = model.weather[a.code]?.concerns.first { s += ", \(c)" }
         return s
     }
@@ -125,14 +132,14 @@ struct AirportsView: View {
                         NavigationLink { AirportDetailView(airport: a) } label: { AirportRow(airport: a) }
                     }
                     if found.isEmpty { ContentUnavailableView.search(text: query) }
-                } header: { Text(found.isEmpty ? "No results" : "\(found.count) \(found.count == 1 ? "result" : "results")").accessibilityAddTraits(.isHeader) }
+                } header: { Text(found.isEmpty ? String(localized: "No results") : String(localized: "\(found.count) results")).accessibilityAddTraits(.isHeader) }
             } else {
                 statusMap
                 Section {
                     if tracked.isEmpty {
                         VStack(spacing: 12) {
-                            EmptyStateView(symbol: "star.circle", title: "No airports yet",
-                                           message: "The airports on your flights appear here, along with any you star. Search for one to start.")
+                            EmptyStateView(symbol: "star.circle", title: String(localized: "No airports yet"),
+                                           message: String(localized: "The airports on your flights appear here, along with any you star. Search for one to start."))
                             Button { searching = true } label: { Label("Find an airport", systemImage: "magnifyingglass") }
                                 .buttonStyle(.borderedProminent)
                         }
@@ -145,7 +152,7 @@ struct AirportsView: View {
                 } header: { Text("Your airports").accessibilityAddTraits(.isHeader) } footer: {
                     VStack(alignment: .leading, spacing: 2) {
                         if model.settings.favoriteAirports.isEmpty && !tracked.isEmpty { Text("Open an airport and tap the star to keep it here.") }
-                        Text(lastUpdated.map { "Updated \(Fmt.time($0, tz: .current))" } ?? "Pull down to refresh")
+                        Text(lastUpdated.map { String(localized: "Updated \(Fmt.time($0, tz: .current))") } ?? String(localized: "Pull down to refresh"))
                     }
                 }
                 Section {
@@ -158,13 +165,13 @@ struct AirportsView: View {
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 let stop = Self.isStop(p)
-                                Label("\(p.airport) · \(p.kind)", systemImage: stop ? "exclamationmark.octagon.fill" : "exclamationmark.triangle.fill")
+                                Label("\(p.airport) · \(p.kindLabel)", systemImage: stop ? "exclamationmark.octagon.fill" : "exclamationmark.triangle.fill")
                                     .font(.subheadline.weight(.semibold)).foregroundStyle(stop ? Theme.bad : Theme.warn)
                                 if let r = p.reason { Text(r.capitalized).font(.caption).foregroundStyle(Theme.muted) }
                                 if let d = p.detail { Text(d).font(.caption).foregroundStyle(Theme.muted) }
                             }
                             .accessibilityElement(children: .ignore)
-                            .accessibilityLabel("\(p.airport): \(p.kind)\(p.reason.map { ", reason: \($0.lowercased())" } ?? "")\(p.detail.map { ". \($0)" } ?? "")")
+                            .accessibilityLabel(Self.spokenProgram(p))
                         }
                     }
                 } header: { Text("US air traffic control (FAA)").accessibilityAddTraits(.isHeader) } footer: { Text("Live from the FAA National Airspace System status feed.") }
@@ -177,7 +184,7 @@ struct AirportsView: View {
         .refreshable {
             await model.refreshAll(force: true)
             lastUpdated = .now
-            AccessibilityNotification.Announcement("Updated \(Fmt.time(.now, tz: .current))").post()
+            AccessibilityNotification.Announcement(String(localized: "Updated \(Fmt.time(.now, tz: .current))")).post()
         }
     }
 }
@@ -193,11 +200,11 @@ struct AirportRow: View {
         let programs = model.faaPrograms.filter { !a.iata.isEmpty && $0.airport == a.iata }
         if let p = programs.first {
             let stop = p.kind == "Ground stop" || p.kind == "Airport closure"
-            return (p.kind, stop ? "exclamationmark.octagon.fill" : "exclamationmark.triangle.fill", stop ? Theme.bad : Theme.warn)
+            return (p.kindLabel, stop ? "exclamationmark.octagon.fill" : "exclamationmark.triangle.fill", stop ? Theme.bad : Theme.warn)
         }
         if let c = model.weather[a.code]?.concerns.first { return (c, "cloud.bolt.fill", Theme.warn) }
         if let s = model.airportStats[a.code]?.departureMedianMin {
-            return s >= 15 ? ("Delays ~\(s) min", "exclamationmark.triangle.fill", Theme.warn) : ("Normal", "checkmark.circle.fill", Theme.ok)
+            return s >= 15 ? (String(localized: "Delays ~\(s) min"), "exclamationmark.triangle.fill", Theme.warn) : (String(localized: "Normal"), "checkmark.circle.fill", Theme.ok)
         }
         return nil
     }
@@ -221,7 +228,7 @@ struct AirportRow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(a.city), \(a.name), \(a.code)")
-        .accessibilityValue("Local time \(Fmt.time(.now, tz: a.timeZone))\(status.map { ". \($0.text)" } ?? "")")
+        .accessibilityValue(String(localized: "Local time \(Fmt.time(.now, tz: a.timeZone))") + (status.map { ". \($0.text)" } ?? ""))
     }
 }
 
@@ -237,6 +244,26 @@ struct AirportDetailView: View {
 
     var isFavorite: Bool { model.settings.favoriteAirports.contains(airport.code) }
 
+    private static func windText(_ w: AirportWeather) -> String {
+        guard let kt = w.windKt else { return "—" }
+        var s = ""
+        if let d = w.windDir { s += "\(Int(d))° " }
+        s += "\(Int(kt)) kt"
+        if let g = w.gustKt { s += " " + String(localized: "gusting \(Int(g))") }
+        return s
+    }
+
+    private func spokenRow(_ r: BoardRow, late: Int, tz: TimeZone) -> String {
+        let when = Fmt.time(r.best, tz: tz)
+        let who = r.other.city.isEmpty ? r.other.code : r.other.city
+        var s = showArrivals
+            ? String(localized: "Arrives \(when), from \(who), flight \(r.number), \(r.airline). \(r.statusLabel)", comment: "VoiceOver: board row for an arrival")
+            : String(localized: "Departs \(when), to \(who), flight \(r.number), \(r.airline). \(r.statusLabel)", comment: "VoiceOver: board row for a departure")
+        if late >= 15 { s += ", " + String(localized: "\(late) minutes late") }
+        if let g = r.gate { s += ", " + String(localized: "gate \(g)") }
+        return s
+    }
+
     var body: some View {
         let a = airport
         ScrollView {
@@ -249,7 +276,7 @@ struct AirportDetailView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 18))
                 .accessibilityHidden(true)   // decorative; the status, weather and board cards say everything in text
 
-                Card(title: "Status", systemImage: "gauge.with.dots.needle.33percent") {
+                Card(title: String(localized: "Status"), systemImage: "gauge.with.dots.needle.33percent") {
                     let programs = model.faaPrograms.filter { $0.airport == a.iata }
                     if programs.isEmpty, model.weather[a.code]?.concerns.isEmpty ?? true, (model.airportStats[a.code]?.departureMedianMin ?? 0) < 15 {
                         Label("Running normally", systemImage: "checkmark.circle.fill").foregroundStyle(Theme.ok).font(.headline)
@@ -258,12 +285,12 @@ struct AirportDetailView: View {
                     if let s = model.airportStats[a.code] {
                         ViewThatFits(in: .horizontal) {
                             HStack {
-                                KeyValue(key: "Departures, median delay", value: s.departureMedianMin.map { "\($0) min" } ?? "—", mono: true)
-                                KeyValue(key: "Arrivals, median delay", value: s.arrivalMedianMin.map { "\($0) min" } ?? "—", mono: true)
+                                KeyValue(key: String(localized: "Departures, median delay"), value: s.departureMedianMin.map { String(localized: "\($0) min") } ?? "—", mono: true)
+                                KeyValue(key: String(localized: "Arrivals, median delay"), value: s.arrivalMedianMin.map { String(localized: "\($0) min") } ?? "—", mono: true)
                             }
                             VStack(alignment: .leading, spacing: 8) {
-                                KeyValue(key: "Departures, median delay", value: s.departureMedianMin.map { "\($0) min" } ?? "—", mono: true)
-                                KeyValue(key: "Arrivals, median delay", value: s.arrivalMedianMin.map { "\($0) min" } ?? "—", mono: true)
+                                KeyValue(key: String(localized: "Departures, median delay"), value: s.departureMedianMin.map { String(localized: "\($0) min") } ?? "—", mono: true)
+                                KeyValue(key: String(localized: "Arrivals, median delay"), value: s.arrivalMedianMin.map { String(localized: "\($0) min") } ?? "—", mono: true)
                             }
                         }
                         if let i = s.departureIndex {
@@ -273,22 +300,22 @@ struct AirportDetailView: View {
                     }
                     ViewThatFits(in: .horizontal) {
                         HStack {
-                            KeyValue(key: "Local time", value: "\(Fmt.time(.now, tz: a.timeZone)) \(Fmt.tzAbbrev(.now, tz: a.timeZone))", mono: true)
-                            KeyValue(key: "Daylight", value: SunMath.isDaylight(at: a.coordinate, date: .now) ? "Day" : "Night")
+                            KeyValue(key: String(localized: "Local time"), value: "\(Fmt.time(.now, tz: a.timeZone)) \(Fmt.tzAbbrev(.now, tz: a.timeZone))", mono: true)
+                            KeyValue(key: String(localized: "Daylight"), value: SunMath.isDaylight(at: a.coordinate, date: .now) ? String(localized: "Day") : String(localized: "Night"))
                         }
                         VStack(alignment: .leading, spacing: 8) {
-                            KeyValue(key: "Local time", value: "\(Fmt.time(.now, tz: a.timeZone)) \(Fmt.tzAbbrev(.now, tz: a.timeZone))", mono: true)
-                            KeyValue(key: "Daylight", value: SunMath.isDaylight(at: a.coordinate, date: .now) ? "Day" : "Night")
+                            KeyValue(key: String(localized: "Local time"), value: "\(Fmt.time(.now, tz: a.timeZone)) \(Fmt.tzAbbrev(.now, tz: a.timeZone))", mono: true)
+                            KeyValue(key: String(localized: "Daylight"), value: SunMath.isDaylight(at: a.coordinate, date: .now) ? String(localized: "Day") : String(localized: "Night"))
                         }
                     }
                 }
 
-                Card(title: "Weather (METAR / TAF)", systemImage: "cloud.sun.rain") {
+                Card(title: String(localized: "Weather (METAR / TAF)"), systemImage: "cloud.sun.rain") {
                     if let w = model.weather[a.code] {
-                        let category = KeyValue(key: "Flight category", value: w.category ?? "—")
-                        let temp = KeyValue(key: "Temperature", value: w.tempC.map { "\(Int($0))°C" } ?? "—", mono: true)
-                        let wind = KeyValue(key: "Wind", value: w.windKt.map { "\(w.windDir.map { "\(Int($0))° " } ?? "")\(Int($0)) kt\(w.gustKt.map { " gusting \(Int($0))" } ?? "")" } ?? "—", mono: true)
-                        let vis = KeyValue(key: "Visibility", value: w.visibilitySM.map { "\(Fmt.number($0, digits: 0)) mi" } ?? "—", mono: true)
+                        let category = KeyValue(key: String(localized: "Flight category"), value: w.category ?? "—")
+                        let temp = KeyValue(key: String(localized: "Temperature"), value: w.tempC.map { "\(Int($0))°C" } ?? "—", mono: true)
+                        let wind = KeyValue(key: String(localized: "Wind"), value: Self.windText(w), mono: true)
+                        let vis = KeyValue(key: String(localized: "Visibility"), value: w.visibilitySM.map { "\(Fmt.number($0, digits: 0)) mi" } ?? "—", mono: true)
                         if typeSize.isAccessibilitySize {
                             VStack(alignment: .leading, spacing: 8) { category; temp; wind; vis }
                         } else {
@@ -299,11 +326,11 @@ struct AirportDetailView: View {
                         Text(w.raw).font(.caption.monospaced()).foregroundStyle(Theme.muted).textSelection(.enabled)
                         if let taf = w.taf { Text(taf).font(.caption2.monospaced()).foregroundStyle(Theme.muted).textSelection(.enabled) }
                     } else {
-                        Text(a.icao.isEmpty ? "No weather station code for this airport." : "Loading weather…").font(.footnote).foregroundStyle(Theme.muted)
+                        Text(a.icao.isEmpty ? String(localized: "No weather station code for this airport.") : String(localized: "Loading weather…")).font(.footnote).foregroundStyle(Theme.muted)
                     }
                 }
 
-                Card(title: "Flight board", systemImage: "list.bullet.rectangle") {
+                Card(title: String(localized: "Flight board"), systemImage: "list.bullet.rectangle") {
                     Picker("Board", selection: $showArrivals) { Text("Departures").tag(false); Text("Arrivals").tag(true) }.pickerStyle(.segmented)
                         .sensoryFeedback(.selection, trigger: showArrivals)
                     if let board {
@@ -326,12 +353,12 @@ struct AirportDetailView: View {
                                 }
                                 if !stacked { Spacer() }
                                 VStack(alignment: stacked ? .leading : .trailing, spacing: 1) {
-                                    Text(r.status).font(.caption.weight(.semibold))
+                                    Text(r.statusLabel).font(.caption.weight(.semibold))
                                     if let g = r.gate { Text("Gate \(g)").font(.caption).foregroundStyle(Theme.muted) }
                                 }
                             }
                             .accessibilityElement(children: .ignore)
-                            .accessibilityLabel("\(showArrivals ? "Arrives" : "Departs") \(Fmt.time(r.best, tz: a.timeZone)), \(showArrivals ? "from" : "to") \(r.other.city.isEmpty ? r.other.code : r.other.city), flight \(r.number), \(r.airline). \(r.status)\(late >= 15 ? ", \(late) minutes late" : "")\(r.gate.map { ", gate \($0)" } ?? "")")
+                            .accessibilityLabel(spokenRow(r, late: late, tz: a.timeZone))
                         }
                     } else if let boardError {
                         Label(boardError, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Theme.warn)
@@ -364,7 +391,7 @@ struct AirportDetailView: View {
             Button {
                 if isFavorite { model.settings.favoriteAirports.removeAll { $0 == a.code } } else { model.settings.favoriteAirports.append(a.code) }
             } label: { Image(systemName: isFavorite ? "star.fill" : "star") }
-            .accessibilityLabel(isFavorite ? "Remove from your airports" : "Add to your airports")
+            .accessibilityLabel(isFavorite ? String(localized: "Remove from your airports") : String(localized: "Add to your airports"))
             .sensoryFeedback(.selection, trigger: isFavorite)
         }
         .task { await model.loadConditions(a) }
@@ -376,9 +403,9 @@ struct DelayIndexBar: View {
 
     /// The same thresholds as the status map, in words.
     private var level: (text: String, symbol: String) {
-        if value >= 3 { return ("Severe", "exclamationmark.octagon.fill") }
-        if value >= 1.5 { return ("Elevated", "exclamationmark.triangle.fill") }
-        return ("Normal", "checkmark.circle.fill")
+        if value >= 3 { return (String(localized: "Severe"), "exclamationmark.octagon.fill") }
+        if value >= 1.5 { return (String(localized: "Elevated"), "exclamationmark.triangle.fill") }
+        return (String(localized: "Normal"), "checkmark.circle.fill")
     }
 
     var body: some View {

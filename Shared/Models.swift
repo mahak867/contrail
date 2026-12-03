@@ -16,7 +16,7 @@ struct AirportRef: Codable, Hashable, Identifiable {
     var code: String { iata.isEmpty ? icao : iata }
     var timeZone: TimeZone { TimeZone(identifier: tz) ?? .current }
 
-    static let unknown = AirportRef(iata: "???", icao: "", name: "Unknown airport", city: "", country: "", lat: 0, lon: 0, tz: TimeZone.current.identifier)
+    static let unknown = AirportRef(iata: "???", icao: "", name: String(localized: "Unknown airport"), city: "", country: "", lat: 0, lon: 0, tz: TimeZone.current.identifier)
 }
 
 // MARK: - Flight phase
@@ -26,17 +26,17 @@ enum FlightPhase: String, Codable, CaseIterable {
 
     var label: String {
         switch self {
-        case .scheduled: return "Scheduled"
-        case .checkIn: return "Check-in open"
-        case .boarding: return "Boarding"
-        case .gateClosed: return "Gate closed"
-        case .taxiOut: return "Taxiing"
-        case .enRoute: return "In the air"
-        case .landed: return "Landed"
-        case .arrived: return "Arrived"
-        case .cancelled: return "Cancelled"
-        case .diverted: return "Diverted"
-        case .unknown: return "Unknown"
+        case .scheduled: return String(localized: "Scheduled")
+        case .checkIn: return String(localized: "Check-in open")
+        case .boarding: return String(localized: "Boarding")
+        case .gateClosed: return String(localized: "Gate closed")
+        case .taxiOut: return String(localized: "Taxiing")
+        case .enRoute: return String(localized: "In the air")
+        case .landed: return String(localized: "Landed")
+        case .arrived: return String(localized: "Arrived")
+        case .cancelled: return String(localized: "Cancelled")
+        case .diverted: return String(localized: "Diverted")
+        case .unknown: return String(localized: "Unknown")
         }
     }
 
@@ -165,7 +165,9 @@ struct DelayForecast: Codable, Hashable {
 
     enum Confidence: String, Codable { case low, medium, high }
 
-    static let bucketLabels = ["On time", "15–29 min", "30–59 min", "60+ min", "Cancelled"]
+    static var bucketLabels: [String] {
+        [String(localized: "On time"), String(localized: "15–29 min"), String(localized: "30–59 min"), String(localized: "60+ min"), String(localized: "Cancelled")]
+    }
 }
 
 // MARK: - Provenance
@@ -217,7 +219,13 @@ extension Flight {
 enum TravelReason: String, Codable, CaseIterable, Identifiable {
     case personal, business, crew
     var id: String { rawValue }
-    var label: String { rawValue.capitalized }
+    var label: String {
+        switch self {
+        case .personal: return String(localized: "Personal")
+        case .business: return String(localized: "Business")
+        case .crew: return String(localized: "Crew")
+        }
+    }
 }
 
 /// Someone whose flights you follow through share links. Array order in settings is the display order.
@@ -227,10 +235,10 @@ struct FriendProfile: Codable, Hashable, Identifiable {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .none: "None"
-            case .justLanded: "Just landed"
-            case .basics: "Basics"
-            case .everything: "Everything"
+            case .none: String(localized: "None")
+            case .justLanded: String(localized: "Just landed")
+            case .basics: String(localized: "Basics")
+            case .everything: String(localized: "Everything")
             }
         }
     }

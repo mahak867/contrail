@@ -65,17 +65,22 @@ enum Notifier {
         let dTZ = f.departure.airport.timeZone
         let crew = settings.crewMode || f.travelReason == .crew
         if settings.alertCheckIn && !crew {
-            add("checkin", FlightClock.checkInOpens(f), "Check-in is open for \(f.number)", "\(f.departure.airport.code) → \(f.arrival.airport.code), departs \(Fmt.time(f.departure.best, tz: dTZ)).")
+            let route = "\(f.departure.airport.code) → \(f.arrival.airport.code)"
+            let depTime = Fmt.time(f.departure.best, tz: dTZ)
+            add("checkin", FlightClock.checkInOpens(f), String(localized: "Check-in is open for \(f.number)"), String(localized: "\(route), departs \(depTime)."))
         }
         let leave = leaveAt ?? plan?.leaveAt
         if settings.alertWhenToLeave, let leave {
-            add("leave", leave, "Time to leave for \(f.departure.airport.code)", "Leave now to make \(f.number) with your usual buffer.")
+            add("leave", leave, String(localized: "Time to leave for \(f.departure.airport.code)"), String(localized: "Leave now to make \(f.number) with your usual buffer."))
         }
         if settings.alertBoarding && !crew {
-            add("boarding", FlightClock.boardingStart(f), "Boarding soon: \(f.number)", "Gate \(f.departure.gate ?? "not yet assigned"). Departs \(Fmt.time(f.departure.best, tz: dTZ)).")
+            let gate = f.departure.gate ?? String(localized: "not yet assigned")
+            let depTime = Fmt.time(f.departure.best, tz: dTZ)
+            add("boarding", FlightClock.boardingStart(f), String(localized: "Boarding soon: \(f.number)"), String(localized: "Gate \(gate). Departs \(depTime)."))
         }
         if settings.alertMorningBrief, let when = morningBriefTime(f) {
-            add("brief", when, "Today: \(f.number) to \(f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city)", morningBriefBody(f, leaveAt: leave, holiday: plan?.holidayName))
+            let dest = f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city
+            add("brief", when, String(localized: "Today: \(f.number) to \(dest)"), morningBriefBody(f, leaveAt: leave, holiday: plan?.holidayName))
         }
     }
 
@@ -92,13 +97,15 @@ enum Notifier {
 
     static func morningBriefBody(_ f: Flight, leaveAt: Date?, holiday: String?) -> String {
         let dTZ = f.departure.airport.timeZone
-        var parts = ["Departs \(f.departure.airport.code) at \(Fmt.time(f.departure.best, tz: dTZ))."]
-        let place = [f.departure.terminal.map { "Terminal \($0)" }, f.departure.gate.map { "Gate \($0)" }].compactMap { $0 }.joined(separator: ", ")
+        let from = f.departure.airport.code
+        let depTime = Fmt.time(f.departure.best, tz: dTZ)
+        var parts = [String(localized: "Departs \(from) at \(depTime).")]
+        let place = [f.departure.terminal.map { String(localized: "Terminal \($0)") }, f.departure.gate.map { String(localized: "Gate \($0)") }].compactMap { $0 }.joined(separator: ", ")
         if !place.isEmpty { parts.append(place + ".") }
-        if let fo = f.forecast, fo.expectedMinutes >= 10 { parts.append("Forecast delay about \(fo.expectedMinutes) min.") }
-        else if f.departure.delayMinutes >= 10 { parts.append("Running \(f.departure.delayMinutes) min late.") }
-        if let leaveAt { parts.append("Leave by \(Fmt.time(leaveAt, tz: .current)).") }
-        if let holiday { parts.append("\(holiday) can mean busy roads and queues.") }
+        if let fo = f.forecast, fo.expectedMinutes >= 10 { parts.append(String(localized: "Forecast delay about \(fo.expectedMinutes) min.")) }
+        else if f.departure.delayMinutes >= 10 { parts.append(String(localized: "Running \(f.departure.delayMinutes) min late.")) }
+        if let leaveAt { parts.append(String(localized: "Leave by \(Fmt.time(leaveAt, tz: .current)).")) }
+        if let holiday { parts.append(String(localized: "\(holiday) can mean busy roads and queues.")) }
         return parts.joined(separator: " ")
     }
 
@@ -177,7 +184,7 @@ enum CalendarSync {
     static let store = EKEventStore()
 
     static func add(_ f: Flight) async throws {
-        guard try await store.requestWriteOnlyAccessToEvents() else { throw NSError(domain: "Contrail", code: 1, userInfo: [NSLocalizedDescriptionKey: "Calendar access was not allowed. You can turn it on in Settings › Privacy › Calendars."]) }
+        guard try await store.requestWriteOnlyAccessToEvents() else { throw NSError(domain: "Contrail", code: 1, userInfo: [NSLocalizedDescriptionKey: String(localized: "Calendar access was not allowed. You can turn it on in Settings › Privacy › Calendars.")]) }
         let e = EKEvent(eventStore: store)
         e.title = "✈︎ \(f.number) \(f.departure.airport.code) → \(f.arrival.airport.code)"
         e.startDate = f.departure.best
@@ -286,7 +293,8 @@ enum Spotlight {
         let items = flights.map { f -> CSSearchableItem in
             let a = CSSearchableItemAttributeSet(contentType: .content)
             a.title = "\(f.number) \(f.departure.airport.code) → \(f.arrival.airport.code)"
-            a.contentDescription = "\(f.departure.airport.city) to \(f.arrival.airport.city), \(Fmt.day(f.departure.scheduled, tz: f.departure.airport.timeZone)). \(f.statusLine())"
+            let day = Fmt.day(f.departure.scheduled, tz: f.departure.airport.timeZone)
+            a.contentDescription = String(localized: "\(f.departure.airport.city) to \(f.arrival.airport.city), \(day). \(f.statusLine())")
             a.keywords = [f.number, f.flightNumberDigits, f.airlineName, f.departure.airport.city, f.arrival.airport.city, f.departure.airport.code, f.arrival.airport.code]
             a.startDate = f.departure.best
             a.endDate = f.arrival.best

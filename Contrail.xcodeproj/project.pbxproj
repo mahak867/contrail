@@ -340,6 +340,12 @@
 			knownRegions = (
 				en,
 				Base,
+				es,
+				fr,
+				de,
+				ja,
+				hi,
+				"zh-Hans",
 			);
 			mainGroup = CB9F715B20FF2E32E6BC4BDC;
 			preferredProjectObjectVersion = 77;

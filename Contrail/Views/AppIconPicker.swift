@@ -17,9 +17,9 @@ struct AppIconPicker: View {
     }
 
     private let choices: [Choice] = [
-        Choice(name: nil, title: "Default", preview: "IconPreview-Default"),
-        Choice(name: "AppIcon-Night", title: "Night", preview: "IconPreview-Night"),
-        Choice(name: "AppIcon-Sunrise", title: "Sunrise", preview: "IconPreview-Sunrise"),
+        Choice(name: nil, title: String(localized: "Default"), preview: "IconPreview-Default"),
+        Choice(name: "AppIcon-Night", title: String(localized: "Night"), preview: "IconPreview-Night"),
+        Choice(name: "AppIcon-Sunrise", title: String(localized: "Sunrise"), preview: "IconPreview-Sunrise"),
     ]
 
     init() {}
@@ -32,7 +32,7 @@ struct AppIconPicker: View {
                         Button { select(c) } label: { tile(c) }
                             .buttonStyle(.plain)
                             .accessibilityLabel("\(c.title) icon")
-                            .accessibilityHint(isSelected(c) ? "Current app icon" : "Changes the app icon")
+                            .accessibilityHint(isSelected(c) ? String(localized: "Current app icon") : String(localized: "Changes the app icon"))
                             .accessibilityAddTraits(isSelected(c) ? [.isSelected] : [])
                     }
                 }

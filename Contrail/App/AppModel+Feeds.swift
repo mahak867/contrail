@@ -8,10 +8,13 @@ struct FeedSyncReport {
     var failed: [String] = []
 
     var message: String {
-        if feeds == 0 { return "No calendar feeds yet." }
-        var parts = [added == 0 ? "Nothing new" : "Added \(added) flight\(added == 1 ? "" : "s")"]
-        if found > 0 { parts.append("\(found) found in \(feeds) feed\(feeds == 1 ? "" : "s")") }
-        if !failed.isEmpty { parts.append("\(failed.count) couldn't be read") }
+        if feeds == 0 { return String(localized: "No calendar feeds yet.") }
+        var parts = [added == 0 ? String(localized: "Nothing new") : String(localized: "Added \(added) flights")]
+        if found > 0 {
+            let feedsText = String(localized: "\(feeds) feeds")
+            parts.append(String(localized: "\(found) found in \(feedsText)"))
+        }
+        if !failed.isEmpty { parts.append(String(localized: "\(failed.count) couldn't be read")) }
         return parts.joined(separator: " · ")
     }
 }

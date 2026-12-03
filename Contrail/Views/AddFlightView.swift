@@ -35,14 +35,14 @@ struct InlineNotice: View {
         }
         .foregroundStyle(tone == .warning ? Theme.warn : Theme.muted)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(tone == .warning ? "Warning: \(text)" : text)
+        .accessibilityLabel(tone == .warning ? String(localized: "Warning: \(text)") : text)
     }
 }
 
 /// Spoken line for a flight in a result list.
 private func spokenFlight(_ f: Flight) -> String {
     let dtz = f.departure.airport.timeZone
-    return "\(f.number), \(f.departure.airport.city) to \(f.arrival.airport.city), departs \(Fmt.time(f.departure.best, tz: dtz)) \(Fmt.day(f.departure.best, tz: dtz)), \(f.airlineName)"
+    return String(localized: "\(f.number), \(f.departure.airport.city) to \(f.arrival.airport.city), departs \(Fmt.time(f.departure.best, tz: dtz)) \(Fmt.day(f.departure.best, tz: dtz)), \(f.airlineName)", comment: "VoiceOver: flight number, cities, departure time and date, airline")
 }
 
 struct AddFlightView: View {
@@ -53,6 +53,16 @@ struct AddFlightView: View {
     enum Mode: String, CaseIterable, Identifiable {
         case number = "Number", route = "Route", paste = "Paste", scan = "Scan", calendar = "Calendar", manual = "Manual"
         var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .number: return String(localized: "Number", comment: "Add flight tab: search by flight number")
+            case .route: return String(localized: "Route", comment: "Add flight tab: search by route")
+            case .paste: return String(localized: "Paste", comment: "Add flight tab: paste an email or text")
+            case .scan: return String(localized: "Scan", comment: "Add flight tab: scan a boarding pass")
+            case .calendar: return String(localized: "Calendar", comment: "Add flight tab: find flights in the calendar")
+            case .manual: return String(localized: "Manual", comment: "Add flight tab: enter by hand")
+            }
+        }
     }
     @State private var mode: Mode = .number
 
@@ -62,7 +72,7 @@ struct AddFlightView: View {
                 if typeSize.isAccessibilitySize {
                     // Six segments can't hold large text; a menu keeps every option readable.
                     Picker("Add by", selection: $mode) {
-                        ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
+                        ForEach(Mode.allCases) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.menu)
                     .sensoryFeedback(.selection, trigger: mode)
@@ -71,7 +81,7 @@ struct AddFlightView: View {
                 } else {
                     ScrollView(.horizontal, showsIndicators: false) {
                         Picker("Add by", selection: $mode) {
-                            ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
+                            ForEach(Mode.allCases) { Text($0.title).tag($0) }
                         }
                         .pickerStyle(.segmented)
                         .sensoryFeedback(.selection, trigger: mode)
@@ -117,7 +127,7 @@ struct CandidateList: View {
             layout {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(c.summary).font(.subheadline.weight(.semibold))
-                    Text([c.source, c.seat.map { "Seat \($0)" }, c.bookingCode.map { "Ref \($0)" }].compactMap { $0 }.joined(separator: " · "))
+                    Text([Fmt.sourceName(c.source), c.seat.map { String(localized: "Seat \($0)") }, c.bookingCode.map { String(localized: "Ref \($0)", comment: "Booking reference code") }].compactMap { $0 }.joined(separator: " · "))
                         .font(.caption).foregroundStyle(Theme.muted)
                     if c.from == nil || c.to == nil {
                         Label("Airports missing: will look up by number", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(Theme.warn)
@@ -140,12 +150,12 @@ struct CandidateList: View {
                                 model.add(f)
                                 AddHaptics.success()
                                 withAnimation(Theme.Motion.resolve(Theme.Motion.bouncy, reduceMotion: reduceMotion)) { _ = added.insert(c.id) }
-                                AccessibilityNotification.Announcement("Added \(c.number)").post()
+                                AccessibilityNotification.Announcement(String(localized: "Added \(c.number)")).post()
                                 if candidates.count == 1 {
                                     try? await Task.sleep(nanoseconds: 700_000_000)
                                     dismiss()
                                 }
-                            } else { model.lastError = "Couldn't find \(c.number). Try Manual." }
+                            } else { model.lastError = String(localized: "Couldn't find \(c.number). Try Manual.") }
                             adding = nil
                         }
                     }
@@ -187,7 +197,7 @@ struct NumberSearch: View {
                     .accessibilityLabel("Flight number")
                     .accessibilityHint("Airline code and number, like BA 117")
                 if invalid || empty {
-                    InlineNotice(text: "Enter an airline code and number, like BA 117")
+                    InlineNotice(text: String(localized: "Enter an airline code and number, like BA 117"))
                 }
                 DatePicker("Departure date", selection: $date, displayedComponents: .date)
                 Button { Task { await search() } } label: {
@@ -195,7 +205,7 @@ struct NumberSearch: View {
                 }
                 .disabled(searching)
             } footer: {
-                Text(model.provider.isDemo ? "Demo mode: any number returns a simulated flight." : "Searching \(model.provider.displayName). Use the date printed on your ticket.")
+                Text(model.provider.isDemo ? String(localized: "Demo mode: any number returns a simulated flight.") : String(localized: "Searching \(model.provider.displayName). Use the date printed on your ticket."))
             }
             if let message { Section { InlineNotice(text: message) } }
             if results.isEmpty && !recents.isEmpty && !searching {
@@ -235,9 +245,9 @@ struct NumberSearch: View {
                         .accessibilityHint("Adds this flight")
                     }
                 } header: {
-                    Text(results.count > 1 ? "Which flight?" : "Found your flight").accessibilityAddTraits(.isHeader)
+                    Text(results.count > 1 ? String(localized: "Which flight?") : String(localized: "Found your flight")).accessibilityAddTraits(.isHeader)
                 } footer: {
-                    Text(results.count > 1 ? "\(results.count) flights use this number. Tap the one you're taking." : "Tap it to add it to your flights.")
+                    Text(results.count > 1 ? String(localized: "\(results.count) flights use this number. Tap the one you're taking.") : String(localized: "Tap it to add it to your flights."))
                 }
             }
         }
@@ -247,7 +257,7 @@ struct NumberSearch: View {
     func search() async {
         touched = true
         guard FlightNumber.parse(number) != nil else {
-            AccessibilityNotification.Announcement("Enter an airline code and number, like BA 117").post()
+            AccessibilityNotification.Announcement(String(localized: "Enter an airline code and number, like BA 117")).post()
             numberFocused = true
             return
         }
@@ -258,11 +268,11 @@ struct NumberSearch: View {
         do {
             results = try await model.provider.flights(number: number, day: day)
             if results.isEmpty {
-                message = "No flights found for \(FlightNumber.display(number)) on that date. Check the number and date."
+                message = String(localized: "No flights found for \(FlightNumber.display(number)) on that date. Check the number and date.")
             } else {
                 RecentSearches.remember(number)
                 recents = RecentSearches.load()
-                AccessibilityNotification.Announcement(results.count > 1 ? "\(results.count) flights found. Which flight?" : "Flight found").post()
+                AccessibilityNotification.Announcement(results.count > 1 ? String(localized: "\(results.count) flights found. Which flight?") : String(localized: "Flight found")).post()
             }
         } catch { message = error.localizedDescription }
     }
@@ -284,12 +294,12 @@ struct RouteSearch: View {
     var body: some View {
         Form {
             Section {
-                AirportPicker(title: "From", selection: $from)
-                AirportPicker(title: "To", selection: $to)
+                AirportPicker(title: String(localized: "From"), selection: $from)
+                AirportPicker(title: String(localized: "To"), selection: $to)
                 if let from, let to, from.code == to.code {
-                    InlineNotice(text: "Choose two different airports")
+                    InlineNotice(text: String(localized: "Choose two different airports"))
                 } else if from == nil || to == nil {
-                    InlineNotice(text: "Choose both airports to search", tone: .info)
+                    InlineNotice(text: String(localized: "Choose both airports to search"), tone: .info)
                 }
                 DatePicker("Date", selection: $date, displayedComponents: .date)
                 Button("Find flights") {
@@ -298,8 +308,8 @@ struct RouteSearch: View {
                     Task {
                         do {
                             rows = try await model.provider.route(from: from, to: to, day: date)
-                            if rows.isEmpty { message = "No direct flights found that day." }
-                            else { AccessibilityNotification.Announcement("\(rows.count) flights found. Which flight?").post() }
+                            if rows.isEmpty { message = String(localized: "No direct flights found that day.") }
+                            else { AccessibilityNotification.Announcement(String(localized: "\(rows.count) flights found. Which flight?")).post() }
                         }
                         catch { message = error.localizedDescription }
                         searching = false
@@ -329,7 +339,7 @@ struct RouteSearch: View {
                     }
                     .foregroundStyle(.primary)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(r.number), \(r.airline), departs \(Fmt.time(r.best, tz: from?.timeZone ?? .current)), \(r.status)")
+                    .accessibilityLabel(String(localized: "\(r.number), \(r.airline), departs \(Fmt.time(r.best, tz: from?.timeZone ?? .current)), \(r.statusLabel)"))
                     .accessibilityHint("Adds this flight")
                 }
             } header: {
@@ -353,12 +363,12 @@ struct AirportPicker: View {
             HStack {
                 Text(title).foregroundStyle(.primary)
                 Spacer()
-                Text(selection.map { "\($0.code) · \($0.city)" } ?? "Choose").foregroundStyle(Theme.muted)
+                Text(selection.map { "\($0.code) · \($0.city)" } ?? String(localized: "Choose")).foregroundStyle(Theme.muted)
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
-        .accessibilityValue(selection.map { "\($0.city), \($0.code)" } ?? "Not chosen")
+        .accessibilityValue(selection.map { "\($0.city), \($0.code)" } ?? String(localized: "Not chosen"))
         .accessibilityHint("Opens an airport search")
         .sheet(isPresented: $open) {
             NavigationStack {
@@ -366,7 +376,7 @@ struct AirportPicker: View {
                 List(found) { a in
                     Button {
                         selection = a; open = false
-                        AccessibilityNotification.Announcement("\(a.city), \(a.code) chosen").post()
+                        AccessibilityNotification.Announcement(String(localized: "\(a.city), \(a.code) chosen")).post()
                     } label: {
                         VStack(alignment: .leading) {
                             Text("\(a.code)  \(a.city)").font(.headline)
@@ -404,21 +414,21 @@ struct PasteImport: View {
                     .lineLimit(6...14)
                 Button("Find flights") {
                     found = ImportParser.parseText(text); searched = true
-                    AccessibilityNotification.Announcement(found.isEmpty ? "No flights found" : "\(found.count) flights found").post()
+                    AccessibilityNotification.Announcement(found.isEmpty ? String(localized: "No flights found") : String(localized: "\(found.count) flights found")).post()
                 }
                 .disabled(text.isEmpty)
-                if text.isEmpty { InlineNotice(text: "Paste text that contains a flight number, or tap Paste.", tone: .info) }
+                if text.isEmpty { InlineNotice(text: String(localized: "Paste text that contains a flight number, or tap Paste."), tone: .info) }
                 PasteButton(payloadType: String.self) { s in
                     text = s.joined(separator: "\n")
                     found = ImportParser.parseText(text); searched = true
-                    AccessibilityNotification.Announcement(found.isEmpty ? "No flights found" : "\(found.count) flights found").post()
+                    AccessibilityNotification.Announcement(found.isEmpty ? String(localized: "No flights found") : String(localized: "\(found.count) flights found")).post()
                 }
             } footer: { Text("Text is read on this device only. Works with airline and travel-agency emails, calendar invites and chats.") }
             if searched {
                 Section {
                     CandidateList(candidates: found)
                 } header: {
-                    Text(found.isEmpty ? "No flights found" : "Found \(found.count)").accessibilityAddTraits(.isHeader)
+                    Text(found.isEmpty ? String(localized: "No flights found") : String(localized: "Found \(found.count)")).accessibilityAddTraits(.isHeader)
                 } footer: {
                     if found.isEmpty { Text("Try the Number tab, or paste the whole email including the flight number.") }
                 }
@@ -467,7 +477,7 @@ struct ScanImport: View {
             Task {
                 guard let data = try? await item.loadTransferable(type: Data.self), let img = UIImage(data: data)?.cgImage else { return }
                 let payloads = BarcodeReader.read(img)
-                if payloads.isEmpty { message = "No boarding-pass barcode found in that image." }
+                if payloads.isEmpty { message = String(localized: "No boarding-pass barcode found in that image.") }
                 payloads.forEach(handle)
             }
         }
@@ -478,7 +488,7 @@ struct ScanImport: View {
             if !found.contains(where: { $0.number == c.number && $0.date == c.date }) { found.append(c) }
             message = nil
         } else {
-            message = "That barcode isn't a boarding pass."
+            message = String(localized: "That barcode isn't a boarding pass.")
         }
     }
 }
@@ -544,7 +554,7 @@ struct CalendarImport: View {
                 Button {
                     scanning = true
                     Task {
-                        do { found = try await CalendarSync.scan(); message = found.isEmpty ? "No flight numbers found in your calendar for the next year." : nil }
+                        do { found = try await CalendarSync.scan(); message = found.isEmpty ? String(localized: "No flight numbers found in your calendar for the next year.") : nil }
                         catch { message = error.localizedDescription }
                         scanning = false
                     }
@@ -569,7 +579,7 @@ struct CalendarImport: View {
                     .accessibilityLabel("Add calendar feed")
             }
             if !feedURL.isEmpty && AppModel.feedURL(feedURL) == nil {
-                InlineNotice(text: "Enter a link that starts with https:// or webcal://")
+                InlineNotice(text: String(localized: "Enter a link that starts with https:// or webcal://"))
             }
             ForEach(model.settings.calendarFeeds, id: \.self) { feed in
                 Text(feed).font(.footnote).lineLimit(typeSize.isAccessibilitySize ? 4 : 1).truncationMode(.middle)
@@ -625,12 +635,12 @@ struct ManualEntry: View {
                 TextField("Flight number", text: $number).textInputAutocapitalization(.characters)
                     .focused($focus, equals: .number).submitLabel(.next).onSubmit { focus = .airline }
                 if numberLooksWrong {
-                    InlineNotice(text: "Flight numbers look like BA 117. Leave it blank for a private flight.", tone: .info)
+                    InlineNotice(text: String(localized: "Flight numbers look like BA 117. Leave it blank for a private flight."), tone: .info)
                 }
                 TextField("Airline (optional)", text: $airline)
                     .focused($focus, equals: .airline).submitLabel(.done).onSubmit { focus = nil }
-                AirportPicker(title: "From", selection: $from)
-                AirportPicker(title: "To", selection: $to)
+                AirportPicker(title: String(localized: "From"), selection: $from)
+                AirportPicker(title: String(localized: "To"), selection: $to)
             }
             Section {
                 DatePicker("Departure", selection: $dep)
@@ -638,7 +648,7 @@ struct ManualEntry: View {
                 if !autoArrival { DatePicker("Arrival", selection: $arr) }
                 TextField("Seat (optional)", text: $seat).textInputAutocapitalization(.characters)
                     .focused($focus, equals: .seat).submitLabel(.done).onSubmit { focus = nil }
-                if !autoArrival && arr <= dep { InlineNotice(text: "Arrival must be after departure") }
+                if !autoArrival && arr <= dep { InlineNotice(text: String(localized: "Arrival must be after departure")) }
             } footer: { Text("Times use your phone's time zone here and are shown in each airport's local time afterwards. Use this for past flights or private and charter flights.") }
             Button("Add flight") {
                 guard let from, let to else { return }
@@ -655,7 +665,7 @@ struct ManualEntry: View {
             }
             .disabled(from == nil || to == nil || (!autoArrival && arr <= dep))
             if from == nil || to == nil {
-                InlineNotice(text: "Choose where you're flying from and to", tone: .info)
+                InlineNotice(text: String(localized: "Choose where you're flying from and to"), tone: .info)
             }
         }
     }

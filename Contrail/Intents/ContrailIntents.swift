@@ -10,9 +10,10 @@ struct NextFlightIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
         let flights = SharedStore.loadFlights()
         guard let f = SharedStore.featuredFlight(in: flights) else {
-            return .result(value: "No upcoming flights", dialog: "You have no upcoming flights in Contrail.")
+            return .result(value: String(localized: "No upcoming flights"), dialog: IntentDialog(stringLiteral: String(localized: "You have no upcoming flights in Contrail.")))
         }
-        let line = "\(f.number) from \(f.departure.airport.city) to \(f.arrival.airport.city): \(f.statusLine())"
+        let from = f.departure.airport.city, to = f.arrival.airport.city, status = f.statusLine()
+        let line = String(localized: "\(f.number) from \(from) to \(to): \(status)")
         return .result(value: line, dialog: IntentDialog(stringLiteral: line))
     }
 }
@@ -33,11 +34,12 @@ struct FlightStatusIntent: AppIntent {
         let f = matches.filter { $0.arrival.best > now.addingTimeInterval(-6 * 3600) }.min { $0.departure.best < $1.departure.best }
             ?? matches.max { $0.departure.best < $1.departure.best }
         guard let f else {
-            let msg = "\(number.uppercased()) isn't in your flights. Add it in Contrail first."
+            let msg = String(localized: "\(number.uppercased()) isn't in your flights. Add it in Contrail first.")
             return .result(value: msg, dialog: IntentDialog(stringLiteral: msg))
         }
-        var line = "\(f.number), \(f.departure.airport.code) to \(f.arrival.airport.code): \(f.statusLine(now: now))."
-        if let g = f.departure.gate, !FlightClock.phase(f, at: now).hasDeparted { line += " Gate \(g)." }
+        let status = f.statusLine(now: now)
+        var line = String(localized: "\(f.number), \(f.departure.airport.code) to \(f.arrival.airport.code): \(status).")
+        if let g = f.departure.gate, !FlightClock.phase(f, at: now).hasDeparted { line += " " + String(localized: "Gate \(g).") }
         return .result(value: line, dialog: IntentDialog(stringLiteral: line))
     }
 }
@@ -50,12 +52,13 @@ struct WhenToLeaveIntent: AppIntent {
         let now = Date()
         let mine = SharedStore.loadFlights().filter { !$0.isFriend && !FlightClock.phase($0, at: now).hasDeparted && $0.departure.best > now }
         guard let f = mine.min(by: { $0.departure.best < $1.departure.best }) else {
-            return .result(dialog: "You have no upcoming departures.")
+            return .result(dialog: IntentDialog(stringLiteral: String(localized: "You have no upcoming departures.")))
         }
         let intl = FlightClock.isInternational(f)
         let buffer = intl ? 150 : 90
         let leave = f.departure.best.addingTimeInterval(-Double(buffer + 45) * 60)
-        let msg = "For \(f.number) at \(Fmt.time(f.departure.best, tz: f.departure.airport.timeZone)), aim to leave around \(Fmt.time(leave, tz: .current)). Open Contrail for a plan with live traffic."
+        let depT = Fmt.time(f.departure.best, tz: f.departure.airport.timeZone), leaveT = Fmt.time(leave, tz: .current)
+        let msg = String(localized: "For \(f.number) at \(depT), aim to leave around \(leaveT). Open Contrail for a plan with live traffic.")
         return .result(dialog: IntentDialog(stringLiteral: msg))
     }
 }
@@ -76,21 +79,25 @@ struct NextGateIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
         let now = Date()
         guard let f = flightForQuestion(now: now) else {
-            let msg = "You have no upcoming flights in Contrail."
+            let msg = String(localized: "You have no upcoming flights in Contrail.")
             return .result(value: msg, dialog: IntentDialog(stringLiteral: msg))
         }
         var line: String
         if FlightClock.phase(f, at: now).hasDeparted {
-            line = "\(f.number) has already left \(f.departure.airport.code)."
-            if let g = f.arrival.gate { line += " It arrives at \(f.arrival.terminal.map { "terminal \($0), " } ?? "")gate \(g)." }
+            line = String(localized: "\(f.number) has already left \(f.departure.airport.code).")
+            if let g = f.arrival.gate {
+                line += " " + (f.arrival.terminal.map { String(localized: "It arrives at terminal \($0), gate \(g).") } ?? String(localized: "It arrives at gate \(g)."))
+            }
         } else if let g = f.departure.gate {
-            line = "\(f.number) leaves from \(f.departure.terminal.map { "terminal \($0), " } ?? "")gate \(g) at \(f.departure.airport.code)."
+            let code = f.departure.airport.code
+            line = f.departure.terminal.map { String(localized: "\(f.number) leaves from terminal \($0), gate \(g) at \(code).") }
+                ?? String(localized: "\(f.number) leaves from gate \(g) at \(code).")
         } else {
-            line = "The gate for \(f.number) at \(f.departure.airport.code) hasn't been announced yet."
-            if let t = f.departure.terminal { line += " It is in terminal \(t)." }
+            line = String(localized: "The gate for \(f.number) at \(f.departure.airport.code) hasn't been announced yet.")
+            if let t = f.departure.terminal { line += " " + String(localized: "It is in terminal \(t).") }
             let history = await MainActor.run { AppModel.shared.histories[f.id] ?? [] }
             let past = SharedStore.loadFlights().filter { !$0.isFriend && $0.id != f.id && $0.sharesNumber(with: f) }
-            if let p = GatePredictor.likelyGate(f, history: history + past) { line += " It's usually gate \(p.gate)." }
+            if let p = GatePredictor.likelyGate(f, history: history + past) { line += " " + String(localized: "It's usually gate \(p.gate).") }
         }
         return .result(value: line, dialog: IntentDialog(stringLiteral: line))
     }
@@ -103,25 +110,32 @@ struct IsMyFlightDelayedIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
         let now = Date()
         guard let f = flightForQuestion(now: now) else {
-            let msg = "You have no upcoming flights in Contrail."
+            let msg = String(localized: "You have no upcoming flights in Contrail.")
             return .result(value: msg, dialog: IntentDialog(stringLiteral: msg))
         }
         let ph = FlightClock.phase(f, at: now)
         var line: String
         if ph == .cancelled {
-            line = "\(f.number) is cancelled."
+            line = String(localized: "\(f.number) is cancelled.")
         } else {
             let tz = f.departure.airport.timeZone
             let d = f.departure.delayMinutes
-            line = d >= 5
-                ? "\(f.number) is \(Fmt.duration(Double(d) * 60)) late, now leaving \(f.departure.airport.code) at \(Fmt.time(f.departure.best, tz: tz))."
-                : "\(f.number) shows no delay from the airline, leaving \(f.departure.airport.code) at \(Fmt.time(f.departure.best, tz: tz))."
-            if !ph.hasDeparted, let fo = f.forecast {
-                line += fo.expectedMinutes >= 10
-                    ? " Contrail's forecast expects about \(fo.expectedMinutes) minutes of delay."
-                    : " Contrail's forecast expects it to leave on time."
+            let depT = Fmt.time(f.departure.best, tz: tz), code = f.departure.airport.code
+            if d >= 5 {
+                let late = Fmt.duration(Double(d) * 60)
+                line = String(localized: "\(f.number) is \(late) late, now leaving \(code) at \(depT).")
+            } else {
+                line = String(localized: "\(f.number) shows no delay from the airline, leaving \(code) at \(depT).")
             }
-            if ph.hasDeparted, f.arrival.delayMinutes >= 5 { line += " It is due \(Fmt.delay(f.arrival.delayMinutes)) at \(f.arrival.airport.code)." }
+            if !ph.hasDeparted, let fo = f.forecast {
+                line += " " + (fo.expectedMinutes >= 10
+                    ? String(localized: "Contrail's forecast expects about \(fo.expectedMinutes) minutes of delay.")
+                    : String(localized: "Contrail's forecast expects it to leave on time."))
+            }
+            if ph.hasDeparted, f.arrival.delayMinutes >= 5 {
+                let due = Fmt.delay(f.arrival.delayMinutes)
+                line += " " + String(localized: "It is due \(due) at \(f.arrival.airport.code).")
+            }
         }
         return .result(value: line, dialog: IntentDialog(stringLiteral: line))
     }
@@ -134,7 +148,7 @@ struct WheresMyPlaneIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
         let now = Date()
         guard let f = flightForQuestion(now: now) else {
-            let msg = "You have no upcoming flights in Contrail."
+            let msg = String(localized: "You have no upcoming flights in Contrail.")
             return .result(value: msg, dialog: IntentDialog(stringLiteral: msg))
         }
         let line: String
@@ -143,18 +157,18 @@ struct WheresMyPlaneIntent: AppIntent {
             let arrives = Fmt.time(inb.arrival, tz: f.departure.airport.timeZone)
             var text: String
             switch inb.phase {
-            case .arrived, .landed: text = "The plane for \(f.number) has landed at \(f.departure.airport.code) from \(from)."
-            case .enRoute: text = "The plane for \(f.number) is in the air from \(from) and lands at \(arrives)."
-            case .cancelled: text = "The earlier flight \(inb.number) that brings your plane is cancelled."
-            default: text = "The plane for \(f.number) is due in from \(from) on \(inb.number), landing around \(arrives)."
+            case .arrived, .landed: text = String(localized: "The plane for \(f.number) has landed at \(f.departure.airport.code) from \(from).")
+            case .enRoute: text = String(localized: "The plane for \(f.number) is in the air from \(from) and lands at \(arrives).")
+            case .cancelled: text = String(localized: "The earlier flight \(inb.number) that brings your plane is cancelled.")
+            default: text = String(localized: "The plane for \(f.number) is due in from \(from) on \(inb.number), landing around \(arrives).")
             }
-            if inb.arrivalDelayMinutes >= 10 { text += " It is running \(inb.arrivalDelayMinutes) minutes late." }
-            else if inb.phase != .cancelled { text += " It is on time." }
+            if inb.arrivalDelayMinutes >= 10 { text += " " + String(localized: "It is running \(inb.arrivalDelayMinutes) minutes late.") }
+            else if inb.phase != .cancelled { text += " " + String(localized: "It is on time.") }
             line = text
         } else if FlightClock.phase(f, at: now).hasDeparted {
-            line = "\(f.number) is already on its way."
+            line = String(localized: "\(f.number) is already on its way.")
         } else {
-            line = "Contrail doesn't know where the plane for \(f.number) is coming from yet. It looks about a day ahead."
+            line = String(localized: "Contrail doesn't know where the plane for \(f.number) is coming from yet. It looks about a day ahead.")
         }
         return .result(value: line, dialog: IntentDialog(stringLiteral: line))
     }
@@ -177,11 +191,12 @@ struct ImportFlightsFromTextIntent: AppIntent {
         for c in candidates {
             guard let f = await model.resolve(c) else { continue }
             await MainActor.run { model.add(f) }
-            added.append("\(f.number) \(f.departure.airport.code) to \(f.arrival.airport.code)")
+            added.append(String(localized: "\(f.number) \(f.departure.airport.code) to \(f.arrival.airport.code)"))
         }
+        let list = added.joined(separator: ", ")
         let msg = added.isEmpty
-            ? "I couldn't find any flights with airports and a date in that text."
-            : "Added \(added.count) flight\(added.count == 1 ? "" : "s") to Contrail: \(added.joined(separator: ", "))."
+            ? String(localized: "I couldn't find any flights with airports and a date in that text.")
+            : String(localized: "Added \(added.count) flights to Contrail: \(list).")
         return .result(value: msg, dialog: IntentDialog(stringLiteral: msg))
     }
 }

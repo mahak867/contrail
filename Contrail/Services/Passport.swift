@@ -69,20 +69,20 @@ enum FlightSearch {
         let cal = Calendar.current
         let thisYear = cal.component(.year, from: now)
 
-        if q.contains("this year") { pool = pool.filter { cal.component(.year, from: $0.departure.scheduled) == thisYear }; notes.append("in \(thisYear)"); q = q.replacingOccurrences(of: "this year", with: "") }
-        if q.contains("last year") { pool = pool.filter { cal.component(.year, from: $0.departure.scheduled) == thisYear - 1 }; notes.append("in \(thisYear - 1)"); q = q.replacingOccurrences(of: "last year", with: "") }
+        if q.contains("this year") { pool = pool.filter { cal.component(.year, from: $0.departure.scheduled) == thisYear }; notes.append(String(localized: "in \(String(thisYear))")); q = q.replacingOccurrences(of: "this year", with: "") }
+        if q.contains("last year") { pool = pool.filter { cal.component(.year, from: $0.departure.scheduled) == thisYear - 1 }; notes.append(String(localized: "in \(String(thisYear - 1))")); q = q.replacingOccurrences(of: "last year", with: "") }
         if let r = q.range(of: "\\b(19|20)[0-9]{2}\\b", options: .regularExpression), let y = Int(q[r]) {
-            pool = pool.filter { cal.component(.year, from: $0.departure.scheduled) == y }; notes.append("in \(y)"); q.removeSubrange(r)
+            pool = pool.filter { cal.component(.year, from: $0.departure.scheduled) == y }; notes.append(String(localized: "in \(String(y))")); q.removeSubrange(r)
         }
-        if q.contains("upcoming") || q.contains("next") { pool = pool.filter { $0.departure.best > now }; notes.append("upcoming") }
-        if q.contains("past") || q.contains("previous") { pool = pool.filter { $0.arrival.best <= now }; notes.append("past") }
-        if q.contains("delayed") || q.contains("late") { pool = pool.filter { $0.arrival.delayMinutes >= 15 }; notes.append("delayed 15+ min") }
-        if q.contains("cancel") { pool = pool.filter { $0.phase == .cancelled }; notes.append("cancelled") }
+        if q.contains("upcoming") || q.contains("next") { pool = pool.filter { $0.departure.best > now }; notes.append(String(localized: "upcoming")) }
+        if q.contains("past") || q.contains("previous") { pool = pool.filter { $0.arrival.best <= now }; notes.append(String(localized: "past")) }
+        if q.contains("delayed") || q.contains("late") { pool = pool.filter { $0.arrival.delayMinutes >= 15 }; notes.append(String(localized: "delayed 15+ min")) }
+        if q.contains("cancel") { pool = pool.filter { $0.phase == .cancelled }; notes.append(String(localized: "cancelled")) }
         if q.contains("night") || q.contains("red-eye") || q.contains("redeye") {
-            pool = pool.filter { !SunMath.isDaylight(at: $0.departure.airport.coordinate, date: FlightClock.takeoff($0)) }; notes.append("departing in darkness")
+            pool = pool.filter { !SunMath.isDaylight(at: $0.departure.airport.coordinate, date: FlightClock.takeoff($0)) }; notes.append(String(localized: "departing in darkness"))
         }
-        if q.contains("international") { pool = pool.filter(FlightClock.isInternational); notes.append("international") }
-        if q.contains("domestic") { pool = pool.filter { !FlightClock.isInternational($0) }; notes.append("domestic") }
+        if q.contains("international") { pool = pool.filter(FlightClock.isInternational); notes.append(String(localized: "international")) }
+        if q.contains("domestic") { pool = pool.filter { !FlightClock.isInternational($0) }; notes.append(String(localized: "domestic")) }
 
         func place(after word: String) -> String? {
             guard let r = q.range(of: "\(word) ([a-z ]+?)(?: in | on | with |$)", options: .regularExpression) else { return nil }
@@ -92,8 +92,8 @@ enum FlightSearch {
         func matchesPlace(_ a: AirportRef, _ p: String) -> Bool {
             a.code.lowercased() == p || a.city.lowercased().contains(p) || a.country.lowercased().contains(p) || a.name.lowercased().contains(p)
         }
-        if let p = place(after: "to"), !p.isEmpty { pool = pool.filter { matchesPlace($0.arrival.airport, p) }; notes.append("to \(p)") }
-        if let p = place(after: "from"), !p.isEmpty { pool = pool.filter { matchesPlace($0.departure.airport, p) }; notes.append("from \(p)") }
+        if let p = place(after: "to"), !p.isEmpty { pool = pool.filter { matchesPlace($0.arrival.airport, p) }; notes.append(String(localized: "to \(p)")) }
+        if let p = place(after: "from"), !p.isEmpty { pool = pool.filter { matchesPlace($0.departure.airport, p) }; notes.append(String(localized: "from \(p)")) }
 
         var results = pool
         let leftover = q.components(separatedBy: CharacterSet.alphanumerics.inverted)
@@ -104,14 +104,14 @@ enum FlightSearch {
                  $0.departure.airport.city, $0.arrival.airport.city, $0.departure.airport.code, $0.arrival.airport.code, $0.notes ?? "", $0.seat ?? ""]
                     .contains { $0.lowercased().contains(w) }
             }
-            notes.append("matching “\(w)”")
+            notes.append(String(localized: "matching “\(w)”"))
         }
 
-        if q.contains("longest") { results = Array(results.sorted { $0.distanceKm > $1.distanceKm }.prefix(q.contains("flights") ? 10 : 1)); notes.insert("longest", at: 0) }
-        else if q.contains("shortest") { results = Array(results.sorted { $0.distanceKm < $1.distanceKm }.prefix(q.contains("flights") ? 10 : 1)); notes.insert("shortest", at: 0) }
+        if q.contains("longest") { results = Array(results.sorted { $0.distanceKm > $1.distanceKm }.prefix(q.contains("flights") ? 10 : 1)); notes.insert(String(localized: "longest"), at: 0) }
+        else if q.contains("shortest") { results = Array(results.sorted { $0.distanceKm < $1.distanceKm }.prefix(q.contains("flights") ? 10 : 1)); notes.insert(String(localized: "shortest"), at: 0) }
         else { results.sort { $0.departure.scheduled > $1.departure.scheduled } }
 
-        let expl = notes.isEmpty ? "All flights" : "Showing flights " + notes.joined(separator: ", ")
+        let expl = notes.isEmpty ? String(localized: "All flights") : String(localized: "Showing flights \(notes.joined(separator: ", "))")
         return (results, expl)
     }
 }

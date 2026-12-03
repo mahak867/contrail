@@ -18,7 +18,7 @@ struct FlightRowActions: ViewModifier {
     func body(content: Content) -> some View {
         content
             .contextMenu {
-                ShareLink(item: flight.shareText() + "\n\nTrack it in Contrail: " + model.shareURL(for: flight, from: model.settings.displayName).absoluteString) {
+                ShareLink(item: flight.shareText() + "\n\n" + String(localized: "Track it in Contrail: ") + model.shareURL(for: flight, from: model.settings.displayName).absoluteString) {
                     Label("Share", systemImage: "square.and.arrow.up")
                 }
                 Button { UIPasteboard.general.string = flight.number } label: {
@@ -32,7 +32,7 @@ struct FlightRowActions: ViewModifier {
                 }
                 Button {
                     Task {
-                        do { try await CalendarSync.add(flight); message = "Added \(flight.number) to your calendar." }
+                        do { try await CalendarSync.add(flight); message = String(localized: "Added \(flight.number) to your calendar.") }
                         catch { message = error.localizedDescription }
                     }
                 } label: { Label("Add to Calendar", systemImage: "calendar.badge.plus") }

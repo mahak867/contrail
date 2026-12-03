@@ -30,36 +30,52 @@ enum Fmt {
     /// "2h 05m"
     static func duration(_ seconds: TimeInterval) -> String {
         let m = Int((abs(seconds) / 60).rounded())
-        if m < 60 { return "\(m)m" }
-        return "\(m / 60)h \(String(format: "%02d", m % 60))m"
+        if m < 60 { return String(localized: "\(m)m", comment: "Short duration in minutes, e.g. 45m") }
+        return String(localized: "\(m / 60)h \(String(format: "%02d", m % 60))m", comment: "Short duration, hours and zero-padded minutes, e.g. 2h 05m")
     }
 
     /// "in 2h 05m" / "2h 05m ago"
     static func relative(_ d: Date, now: Date = .now) -> String {
         let s = d.timeIntervalSince(now)
-        if abs(s) < 60 { return "now" }
-        return s > 0 ? "in \(duration(s))" : "\(duration(s)) ago"
+        if abs(s) < 60 { return String(localized: "now", comment: "Relative time: right now") }
+        return s > 0 ? String(localized: "in \(duration(s))", comment: "Relative time in the future, e.g. in 2h 05m")
+                     : String(localized: "\(duration(s)) ago", comment: "Relative time in the past, e.g. 2h 05m ago")
     }
 
     /// "just now" / "4 min ago" / "2h 05m ago", for "as of" labels.
     static func ago(_ d: Date, now: Date = .now) -> String {
         let s = now.timeIntervalSince(d)
-        if s < 60 { return "just now" }
-        return "\(duration(s)) ago"
+        if s < 60 { return String(localized: "just now", comment: "Relative time: under a minute ago") }
+        return String(localized: "\(duration(s)) ago", comment: "Relative time in the past, e.g. 2h 05m ago")
     }
 
     static func delay(_ minutes: Int) -> String {
-        if minutes >= 5 { return "\(duration(Double(minutes) * 60)) late" }
-        if minutes <= -5 { return "\(duration(Double(-minutes) * 60)) early" }
-        return "On time"
+        if minutes >= 5 { return String(localized: "\(duration(Double(minutes) * 60)) late", comment: "Delay, e.g. 25m late") }
+        if minutes <= -5 { return String(localized: "\(duration(Double(-minutes) * 60)) early", comment: "Early arrival or departure, e.g. 10m early") }
+        return String(localized: "On time", comment: "Flight status: not delayed")
     }
 
     static func distance(_ km: Double, miles: Bool) -> String {
-        let v = miles ? km * 0.621371 : km
+        // MeasurementFormatter picks the right unit symbol and number format for the user's locale.
         let n = NumberFormatter()
         n.numberStyle = .decimal
         n.maximumFractionDigits = 0
-        return "\(n.string(from: NSNumber(value: v)) ?? "\(Int(v))") \(miles ? "mi" : "km")"
+        let f = MeasurementFormatter()
+        f.unitOptions = .providedUnit
+        f.unitStyle = .short
+        f.numberFormatter = n
+        let m = Measurement(value: km, unit: UnitLength.kilometers)
+        return f.string(from: miles ? m.converted(to: .miles) : m)
+    }
+
+    /// "3 flights", with the right plural form for the language.
+    static func flights(_ n: Int) -> String {
+        String(localized: "\(n) flights", comment: "Count of flights; plural")
+    }
+
+    /// "12.5 h": hours with the locale's abbreviation.
+    static func hours(_ v: Double, digits: Int = 0) -> String {
+        String(localized: "\(number(v, digits: digits)) h", comment: "Hours, abbreviated, e.g. 12.5 h")
     }
 
     static func number(_ v: Double, digits: Int = 0) -> String {
@@ -87,17 +103,20 @@ extension Flight {
     func statusLine(now: Date = .now) -> String {
         let ph = FlightClock.phase(self, at: now)
         switch ph {
-        case .cancelled: return "Cancelled"
-        case .diverted: return "Diverted\(divertedTo.map { " to \($0.code)" } ?? "")"
-        case .arrived: return "Arrived \(Fmt.relative(arrival.best, now: now))"
-        case .landed: return "Landed · at gate \(Fmt.relative(arrival.best, now: now))"
-        case .enRoute: return "Lands \(Fmt.relative(FlightClock.landing(self), now: now))"
-        case .taxiOut: return "Taxiing · takeoff \(Fmt.relative(FlightClock.takeoff(self), now: now))"
-        case .gateClosed: return "Doors closing · departs \(Fmt.relative(departure.best, now: now))"
-        case .boarding: return "Boarding · departs \(Fmt.relative(departure.best, now: now))"
+        case .cancelled: return String(localized: "Cancelled")
+        case .diverted:
+            if let to = divertedTo { return String(localized: "Diverted to \(to.code)", comment: "Status line; argument is an airport code") }
+            return String(localized: "Diverted")
+        case .arrived: return String(localized: "Arrived \(Fmt.relative(arrival.best, now: now))", comment: "Status line; argument is a relative time like 5m ago")
+        case .landed: return String(localized: "Landed · at gate \(Fmt.relative(arrival.best, now: now))", comment: "Status line; argument is a relative time")
+        case .enRoute: return String(localized: "Lands \(Fmt.relative(FlightClock.landing(self), now: now))", comment: "Status line; argument is a relative time like in 2h 05m")
+        case .taxiOut: return String(localized: "Taxiing · takeoff \(Fmt.relative(FlightClock.takeoff(self), now: now))", comment: "Status line; argument is a relative time")
+        case .gateClosed: return String(localized: "Doors closing · departs \(Fmt.relative(departure.best, now: now))", comment: "Status line; argument is a relative time")
+        case .boarding: return String(localized: "Boarding · departs \(Fmt.relative(departure.best, now: now))", comment: "Status line; argument is a relative time")
         default:
             let d = departure.delayMinutes
-            return "\(d >= 5 ? Fmt.delay(d) + " · " : "")Departs \(Fmt.relative(departure.best, now: now))"
+            let dep = String(localized: "Departs \(Fmt.relative(departure.best, now: now))", comment: "Status line; argument is a relative time")
+            return d >= 5 ? "\(Fmt.delay(d)) · \(dep)" : dep
         }
     }
 
@@ -106,11 +125,11 @@ extension Flight {
         let dTZ = departure.airport.timeZone, aTZ = arrival.airport.timeZone
         var s = "\(number) \(departure.airport.code) → \(arrival.airport.code)\n"
         s += "\(statusLine(now: now))\n"
-        s += "Departs \(Fmt.time(departure.best, tz: dTZ)) \(Fmt.tzAbbrev(departure.best, tz: dTZ)) \(Fmt.day(departure.best, tz: dTZ))"
-        if let g = departure.gate { s += " · Gate \(g)" }
-        s += "\nArrives \(Fmt.time(arrival.best, tz: aTZ)) \(Fmt.tzAbbrev(arrival.best, tz: aTZ))"
-        if let t = arrival.terminal { s += " · Terminal \(t)" }
-        if let b = arrival.baggageBelt { s += " · Bags belt \(b)" }
+        s += String(localized: "Departs \(Fmt.time(departure.best, tz: dTZ)) \(Fmt.tzAbbrev(departure.best, tz: dTZ)) \(Fmt.day(departure.best, tz: dTZ))", comment: "Share text: time, zone abbreviation, date")
+        if let g = departure.gate { s += " · " + String(localized: "Gate \(g)") }
+        s += "\n" + String(localized: "Arrives \(Fmt.time(arrival.best, tz: aTZ)) \(Fmt.tzAbbrev(arrival.best, tz: aTZ))", comment: "Share text: time and zone abbreviation")
+        if let t = arrival.terminal { s += " · " + String(localized: "Terminal \(t)") }
+        if let b = arrival.baggageBelt { s += " · " + String(localized: "Bags belt \(b)", comment: "Share text: baggage belt number") }
         return s
     }
 }

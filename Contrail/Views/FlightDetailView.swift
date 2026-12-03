@@ -45,16 +45,16 @@ struct FlightDetailView: View {
     func toolbar(_ f: Flight) -> some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
             Menu {
-                ShareLink(item: f.shareText() + "\n\nTrack it in Contrail: " + model.shareURL(for: f, from: model.settings.displayName).absoluteString) {
+                ShareLink(item: f.shareText() + "\n\n" + String(localized: "Track it in Contrail: ") + model.shareURL(for: f, from: model.settings.displayName).absoluteString) {
                     Label("Share flight", systemImage: "square.and.arrow.up")
                 }
                 Button {
                     if liveOn { Task { await LiveActivities.stop(f) } } else { LiveActivities.start(f) }
                     liveOn.toggle()
-                } label: { Label(liveOn ? "End Live Activity" : "Start Live Activity", systemImage: "platter.filled.top.iphone") }
+                } label: { Label(liveOn ? String(localized: "End Live Activity") : String(localized: "Start Live Activity"), systemImage: "platter.filled.top.iphone") }
                 Button {
                     Task {
-                        do { try await CalendarSync.add(f); calendarMessage = "Added \(f.number) to your calendar." }
+                        do { try await CalendarSync.add(f); calendarMessage = String(localized: "Added \(f.number) to your calendar.") }
                         catch { calendarMessage = error.localizedDescription }
                     }
                 } label: { Label("Add to Calendar", systemImage: "calendar.badge.plus") }
@@ -108,9 +108,10 @@ struct FlightDetailView: View {
     }
 
     func sourceLine(_ f: Flight) -> String {
-        var s = "Data: \(f.source == .demo ? "demo (simulated)" : (f.source == .live ? model.provider.displayName : "entered by you"))"
-        if let p = f.position { s += " · Position: \(p.source)" }
-        if let u = f.lastUpdated { s += " · Updated \(Fmt.relative(u))" }
+        let src = f.source == .demo ? String(localized: "demo (simulated)") : (f.source == .live ? model.provider.displayName : String(localized: "entered by you"))
+        var s = String(localized: "Data: \(src)")
+        if let p = f.position { s += " · " + String(localized: "Position: \(Fmt.sourceName(p.source))") }
+        if let u = f.lastUpdated { s += " · " + String(localized: "Updated \(Fmt.relative(u))") }
         return s
     }
 }
@@ -142,7 +143,7 @@ struct HeaderCard: View {
                 }
                 CodeshareLine(flight: f)
                 AdaptiveRoute(alignment: .top) {
-                    EndpointColumn(endpoint: f.departure, tz: dTZ, label: "Departs", alignment: .leading, showDelay: true,
+                    EndpointColumn(endpoint: f.departure, tz: dTZ, label: String(localized: "Departs"), alignment: .leading, showDelay: true,
                                    now: now, timeChangedAt: f.lastTimeChange, gateChangedAt: f.lastGateChange, terminalChangedAt: f.lastTerminalChange,
                                    predictedGate: predicted, showGateEmpty: ph != .cancelled && !ph.hasDeparted)
                 } mid: {
@@ -151,7 +152,7 @@ struct HeaderCard: View {
                         Text(Fmt.duration(f.bestDuration)).font(.caption.monospacedDigit()).foregroundStyle(Theme.muted)
                     }.padding(.top, stacked ? 0 : 14)
                 } arr: {
-                    EndpointColumn(endpoint: f.arrival, tz: aTZ, label: "Arrives", alignment: stacked ? .leading : .trailing, showDelay: true,
+                    EndpointColumn(endpoint: f.arrival, tz: aTZ, label: String(localized: "Arrives"), alignment: stacked ? .leading : .trailing, showDelay: true,
                                    dayOffset: Fmt.dayOffset(from: f.departure.best, aTZ: dTZ, to: f.arrival.best, bTZ: aTZ),
                                    now: now, timeChangedAt: f.lastTimeChange, gateChangedAt: f.lastGateChange,
                                    showGateEmpty: ph != .cancelled)
@@ -193,9 +194,9 @@ struct EndpointColumn: View {
     @ScaledMetric(relativeTo: .largeTitle) var codeSize: CGFloat = 40
 
     private var timeState: String {
-        if endpoint.actual != nil { return "Actual" }
-        if let r = endpoint.revised, r != endpoint.scheduled { return "Estimated" }
-        return "Scheduled"
+        if endpoint.actual != nil { return String(localized: "Actual") }
+        if let r = endpoint.revised, r != endpoint.scheduled { return String(localized: "Estimated") }
+        return String(localized: "Scheduled")
     }
 
     var body: some View {
@@ -225,13 +226,13 @@ struct EndpointColumn: View {
                 .font(.caption).foregroundStyle(Theme.muted)
                 .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
             VStack(alignment: alignment, spacing: 4) {
-                if let t = e.terminal { BoardText(text: "Terminal \(t)", changedAt: terminalChangedAt, now: now) }
+                if let t = e.terminal { BoardText(text: String(localized: "Terminal \(t)"), changedAt: terminalChangedAt, now: now) }
                 if let g = e.gate {
-                    BoardText(text: "Gate \(g)", changedAt: gateChangedAt, now: now, color: Theme.route)
+                    BoardText(text: String(localized: "Gate \(g)"), changedAt: gateChangedAt, now: now, color: Theme.route)
                 } else if let p = predictedGate {
                     PredictedChip(value: p)
                 } else if showGateEmpty {
-                    EmptyValue(text: "Gate not published yet")
+                    EmptyValue(text: String(localized: "Gate not published yet"))
                         .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
                 }
             }
@@ -252,24 +253,24 @@ struct TelemetryCard: View {
         let pos = FlightClock.position(f, at: now)
         let left = GeoMath.distanceKm(pos.coord, f.arrival.airport.coordinate)
         let daylight = SunMath.isDaylight(at: pos.coord, date: now)
-        Card(title: pos.isLive ? "Live from ADS-B" : "Estimated position", systemImage: pos.isLive ? "dot.radiowaves.left.and.right" : "location") {
+        Card(title: pos.isLive ? String(localized: "Live from ADS-B") : String(localized: "Estimated position"), systemImage: pos.isLive ? "dot.radiowaves.left.and.right" : "location") {
             if !pos.isLive {
                 Text("No recent signal from the plane. Values below are estimates along the planned route.").font(.footnote).foregroundStyle(Theme.muted)
             }
             AdaptiveRow {
-                KeyValue(key: "Altitude", value: t.altitudeFt > 0 ? "\(Fmt.number((t.altitudeFt / 100).rounded() * 100)) ft" : "Not reported", mono: true)
-                KeyValue(key: "Ground speed", value: t.speedKt > 0 ? "\(Int(t.speedKt)) kt · \(Int(t.speedKt * 1.852)) km/h" : "Not reported", mono: true)
+                KeyValue(key: String(localized: "Altitude"), value: t.altitudeFt > 0 ? "\(Fmt.number((t.altitudeFt / 100).rounded() * 100)) ft" : String(localized: "Not reported"), mono: true)
+                KeyValue(key: String(localized: "Ground speed"), value: t.speedKt > 0 ? "\(Int(t.speedKt)) kt · \(Int(t.speedKt * 1.852)) km/h" : String(localized: "Not reported"), mono: true)
             }
             AdaptiveRow {
-                KeyValue(key: "Distance left", value: Fmt.distance(left, miles: miles), mono: true)
-                KeyValue(key: "Landing", value: Fmt.relative(FlightClock.landing(f), now: now), mono: true)
+                KeyValue(key: String(localized: "Distance left"), value: Fmt.distance(left, miles: miles), mono: true)
+                KeyValue(key: String(localized: "Landing"), value: Fmt.relative(FlightClock.landing(f), now: now), mono: true)
             }
             AdaptiveRow {
-                KeyValue(key: "Outside", value: daylight ? "Daylight" : "Dark")
-                KeyValue(key: "Time at destination", value: Fmt.timeWithZone(now, tz: f.arrival.airport.timeZone), mono: true)
+                KeyValue(key: String(localized: "Outside"), value: daylight ? String(localized: "Daylight") : String(localized: "Dark"))
+                KeyValue(key: String(localized: "Time at destination"), value: Fmt.timeWithZone(now, tz: f.arrival.airport.timeZone), mono: true)
             }
             if let v = f.position?.verticalRateFpm, abs(v) > 300 {
-                Label(v > 0 ? "Climbing \(Int(v)) ft/min" : "Descending \(Int(-v)) ft/min", systemImage: v > 0 ? "arrow.up.right" : "arrow.down.right")
+                Label(v > 0 ? String(localized: "Climbing \(Int(v)) ft/min") : String(localized: "Descending \(Int(-v)) ft/min"), systemImage: v > 0 ? "arrow.up.right" : "arrow.down.right")
                     .font(.footnote).foregroundStyle(Theme.sky)
             }
             FreshnessBadge(flight: f, fields: [.position], now: now)
@@ -294,15 +295,15 @@ struct MilestonesCard: View {
         let d = f.departure.airport.timeZone, a = f.arrival.airport.timeZone
         let intl = FlightClock.isInternational(f)
         var list: [Item] = [
-            Item(title: "Check-in opens", time: FlightClock.checkInOpens(f), tz: d, actual: false, detail: f.departure.checkInDesk.map { "Desk \($0)" }),
-            Item(title: "Bag drop closes", time: FlightClock.checkInCloses(f, international: intl), tz: d, actual: false, detail: nil),
-            Item(title: "Boarding", time: FlightClock.boardingStart(f), tz: d, actual: false, detail: f.departure.gate.map { "Gate \($0)" }),
-            Item(title: "Gate out", time: f.departure.best, tz: d, actual: f.departure.actual != nil, detail: FlightClock.taxiOutMinutes(f).map { "\($0) min taxi" }, scheduled: f.departure.scheduled),
-            Item(title: "Takeoff", time: FlightClock.takeoff(f), tz: d, actual: f.departure.runway != nil, detail: f.departure.runwayName.map { "Runway \($0)" }),
-            Item(title: "Landing", time: FlightClock.landing(f), tz: a, actual: f.arrival.runway != nil, detail: f.arrival.runwayName.map { "Runway \($0)" }),
-            Item(title: "Gate in", time: f.arrival.best, tz: a, actual: f.arrival.actual != nil, detail: f.arrival.gate.map { "Gate \($0)" }, scheduled: f.arrival.scheduled),
+            Item(title: String(localized: "Check-in opens"), time: FlightClock.checkInOpens(f), tz: d, actual: false, detail: f.departure.checkInDesk.map { String(localized: "Desk \($0)") }),
+            Item(title: String(localized: "Bag drop closes"), time: FlightClock.checkInCloses(f, international: intl), tz: d, actual: false, detail: nil),
+            Item(title: String(localized: "Boarding"), time: FlightClock.boardingStart(f), tz: d, actual: false, detail: f.departure.gate.map { String(localized: "Gate \($0)") }),
+            Item(title: String(localized: "Gate out"), time: f.departure.best, tz: d, actual: f.departure.actual != nil, detail: FlightClock.taxiOutMinutes(f).map { String(localized: "\($0) min taxi") }, scheduled: f.departure.scheduled),
+            Item(title: String(localized: "Takeoff"), time: FlightClock.takeoff(f), tz: d, actual: f.departure.runway != nil, detail: f.departure.runwayName.map { String(localized: "Runway \($0)") }),
+            Item(title: String(localized: "Landing"), time: FlightClock.landing(f), tz: a, actual: f.arrival.runway != nil, detail: f.arrival.runwayName.map { String(localized: "Runway \($0)") }),
+            Item(title: String(localized: "Gate in"), time: f.arrival.best, tz: a, actual: f.arrival.actual != nil, detail: f.arrival.gate.map { String(localized: "Gate \($0)") }, scheduled: f.arrival.scheduled),
         ]
-        list.append(Item(title: "Bags on belt", time: FlightClock.bagsOnBelt(f), tz: a, actual: false, detail: f.arrival.baggageBelt.map { "Belt \($0)" }))
+        list.append(Item(title: String(localized: "Bags on belt"), time: FlightClock.bagsOnBelt(f), tz: a, actual: false, detail: f.arrival.baggageBelt.map { String(localized: "Belt \($0)") }))
         return list
     }
 
@@ -317,8 +318,8 @@ struct MilestonesCard: View {
     }
 
     private func tag(_ it: Item) -> String? {
-        if it.actual { return "Actual" }
-        return it.time > now ? "Estimated" : nil
+        if it.actual { return String(localized: "Actual") }
+        return it.time > now ? String(localized: "Estimated") : nil
     }
 
     private func isStruck(_ it: Item) -> Bool {
@@ -327,8 +328,8 @@ struct MilestonesCard: View {
     }
 
     private func spoken(_ it: Item) -> String {
-        var s = "\(it.title), \(tag(it)?.lowercased() ?? "") \(Fmt.timeWithZone(it.time, tz: it.tz))".replacingOccurrences(of: ",  ", with: ", ")
-        if isStruck(it), let sc = it.scheduled { s += ", originally scheduled \(Fmt.time(sc, tz: it.tz))" }
+        var s = "\(it.title), \(tag(it) ?? "") \(Fmt.timeWithZone(it.time, tz: it.tz))".replacingOccurrences(of: ",  ", with: ", ")
+        if isStruck(it), let sc = it.scheduled { s += ", " + String(localized: "originally scheduled \(Fmt.time(sc, tz: it.tz))") }
         if let d = it.detail { s += ", \(d)" }
         return s
     }
@@ -354,7 +355,7 @@ struct MilestonesCard: View {
     }
 
     var body: some View {
-        Card(title: "Flight day", systemImage: "list.bullet.clipboard") {
+        Card(title: String(localized: "Flight day"), systemImage: "list.bullet.clipboard") {
             let all = items
             let nextIndex = all.firstIndex { $0.time > now } ?? all.count
             VStack(alignment: .leading, spacing: 0) {

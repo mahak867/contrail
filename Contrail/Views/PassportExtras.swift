@@ -11,6 +11,7 @@ struct MonthlyChartCard: View {
     enum Metric: String, CaseIterable, Identifiable {
         case flights = "Flights", hours = "Hours"
         var id: String { rawValue }
+        var title: String { self == .flights ? String(localized: "Flights") : String(localized: "Hours") }
     }
 
     @State private var metric: Metric = .flights
@@ -22,9 +23,9 @@ struct MonthlyChartCard: View {
     var body: some View {
         let buckets = stats.buckets(year: year)
         let top = max(1, buckets.map { value($0) }.max() ?? 1)
-        Card(title: year == nil ? "\(metric.rawValue) per year" : "\(metric.rawValue) per month", systemImage: "chart.bar.fill") {
+        Card(title: year == nil ? String(localized: "\(metric.title) per year") : String(localized: "\(metric.title) per month"), systemImage: "chart.bar.fill") {
             Picker("Measure", selection: $metric) {
-                ForEach(Metric.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(Metric.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
             .sensoryFeedback(.selection, trigger: metric)
@@ -33,11 +34,11 @@ struct MonthlyChartCard: View {
                 Text("Bars appear once you have completed flights.").font(.footnote).foregroundStyle(Theme.muted)
             } else {
                 Chart(buckets) { b in
-                    BarMark(x: .value("Period", b.label), y: .value(metric.rawValue, revealed.contains(b.id) ? value(b) : 0))
+                    BarMark(x: .value("Period", b.label), y: .value(metric.title, revealed.contains(b.id) ? value(b) : 0))
                         .foregroundStyle(Theme.route)
                         .cornerRadius(4)
                         .accessibilityLabel(b.label)
-                        .accessibilityValue(metric == .flights ? "\(b.flights) flights" : "\(Fmt.number(b.hours, digits: 1)) hours")
+                        .accessibilityValue(metric == .flights ? Fmt.flights(b.flights) : String(localized: "\(Fmt.number(b.hours, digits: 1)) hours"))
                 }
                 .chartYScale(domain: 0...(top * 1.15))
                 .chartXAxis {
@@ -54,7 +55,7 @@ struct MonthlyChartCard: View {
                 .contrailAnimation(Theme.Motion.smooth, value: metric)
                 // One spoken summary of the whole chart (final values, never the mid-reveal bar heights).
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(year == nil ? "\(metric.rawValue) per year chart" : "\(metric.rawValue) per month chart")
+                .accessibilityLabel(year == nil ? String(localized: "\(metric.title) per year chart") : String(localized: "\(metric.title) per month chart"))
                 .accessibilityValue(summary(buckets))
                 .task(id: "\(year ?? 0)-\(buckets.count)-\(stats.flights.count)") { reveal(buckets.map(\.id)) }
             }
@@ -63,11 +64,11 @@ struct MonthlyChartCard: View {
 
     private func summary(_ buckets: [PassportBucket]) -> String {
         func spoken(_ b: PassportBucket) -> String {
-            metric == .flights ? "\(b.label): \(b.flights) \(b.flights == 1 ? "flight" : "flights")" : "\(b.label): \(Fmt.number(b.hours, digits: 1)) hours"
+            metric == .flights ? "\(b.label): " + Fmt.flights(b.flights) : String(localized: "\(b.label): \(Fmt.number(b.hours, digits: 1)) hours")
         }
         let nonEmpty = buckets.filter { value($0) > 0 }
-        guard let best = nonEmpty.max(by: { value($0) < value($1) }) else { return "No data" }
-        return "Highest: \(spoken(best)). " + buckets.map(spoken).joined(separator: ". ")
+        guard let best = nonEmpty.max(by: { value($0) < value($1) }) else { return String(localized: "No data") }
+        return String(localized: "Highest: \(spoken(best)).") + " " + buckets.map(spoken).joined(separator: ". ")
     }
 
     private func reveal(_ ids: [Int]) {
@@ -88,7 +89,7 @@ struct LayoversCard: View {
 
     var body: some View {
         let list = stats.longLayovers
-        Card(title: "Long layovers", systemImage: "moon.zzz") {
+        Card(title: String(localized: "Long layovers"), systemImage: "moon.zzz") {
             if list.isEmpty {
                 Text("Connections of 8 to 24 hours between your flights show up here.").font(.footnote).foregroundStyle(Theme.muted)
             }
@@ -133,7 +134,7 @@ struct ReasonsCard: View {
     var body: some View {
         let rows = stats.reasonBreakdown
         let maxFlights = max(1, rows.map(\.flights).max() ?? 1)
-        Card(title: "Why you fly", systemImage: "briefcase") {
+        Card(title: String(localized: "Why you fly"), systemImage: "briefcase") {
             ForEach(rows) { r in
                 let stacked = typeSize.isAccessibilitySize
                 let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 10))
@@ -148,11 +149,11 @@ struct ReasonsCard: View {
                     }.frame(height: 6)
                     VStack(alignment: stacked ? .leading : .trailing, spacing: 0) {
                         Text("\(r.flights)").font(.subheadline.monospacedDigit())
-                        Text("\(Fmt.number(r.hours)) h").font(.caption2.monospacedDigit()).foregroundStyle(Theme.muted)
+                        Text(Fmt.hours(r.hours)).font(.caption2.monospacedDigit()).foregroundStyle(Theme.muted)
                     }.frame(minWidth: stacked ? nil : countWidth, alignment: stacked ? .leading : .trailing)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(r.reason.label): \(r.flights) \(r.flights == 1 ? "flight" : "flights"), \(Fmt.number(r.hours)) hours")
+                .accessibilityLabel(String(localized: "\(r.reason.label): \(Fmt.flights(r.flights)), \(Fmt.number(r.hours)) hours"))
             }
             Text("Flights without a reason count as Personal. Set one on a flight's detail page.").font(.caption).foregroundStyle(Theme.muted)
         }
@@ -167,7 +168,7 @@ struct AircraftReportCard: View {
 
     var body: some View {
         let report = stats.aircraftReport
-        Card(title: "Aircraft report", systemImage: "airplane") {
+        Card(title: String(localized: "Aircraft report"), systemImage: "airplane") {
             if report.types.isEmpty && report.distinctTails == 0 {
                 Text("Aircraft types and tail numbers appear as your flights fill them in.").font(.footnote).foregroundStyle(Theme.muted)
             }
@@ -176,11 +177,11 @@ struct AircraftReportCard: View {
                     Text(t.name).font(.subheadline.weight(.semibold)).lineLimit(2)
                     Spacer()
                     Text("\(t.flights)×").font(.subheadline.monospacedDigit())
-                    Text("\(Fmt.number(t.hours, digits: 1)) h").font(.caption.monospacedDigit()).foregroundStyle(Theme.muted)
+                    Text(Fmt.hours(t.hours, digits: 1)).font(.caption.monospacedDigit()).foregroundStyle(Theme.muted)
                         .frame(minWidth: hoursWidth, alignment: .trailing)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(t.name): \(t.flights) \(t.flights == 1 ? "flight" : "flights"), \(Fmt.number(t.hours, digits: 1)) hours")
+                .accessibilityLabel(String(localized: "\(t.name): \(Fmt.flights(t.flights)), \(Fmt.number(t.hours, digits: 1)) hours"))
             }
             if report.distinctTails > 0 {
                 Divider()
@@ -202,7 +203,7 @@ struct AircraftReportCard: View {
                     .font(.subheadline)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Most-flown tail")
-                    .accessibilityValue("\(t.registration), \(t.count) flights")
+                    .accessibilityValue(String(localized: "\(t.registration), \(Fmt.flights(t.count))"))
                 }
             }
         }
@@ -231,15 +232,15 @@ struct StickerView: View {
             Text("\(flights.count) flights")
                 .font(.system(size: heroSize, weight: .heavy, design: .rounded)).foregroundStyle(.white)
             HStack(spacing: 18) {
-                stat(Fmt.distance(stats.totalKm, miles: miles), "flown")
-                stat("\(Fmt.number(stats.airborneHours)) h", "airborne")
-                stat("\(stats.countries.count)", "countries")
+                stat(Fmt.distance(stats.totalKm, miles: miles), String(localized: "flown"))
+                stat(Fmt.hours(stats.airborneHours), String(localized: "airborne"))
+                stat("\(stats.countries.count)", String(localized: "countries"))
             }
             Text("CONTRAIL").font(.caption2.weight(.heavy)).kerning(3).foregroundStyle(Self.magenta)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Sticker preview, \(label)")
-        .accessibilityValue("\(flights.count) flights, \(Fmt.distance(stats.totalKm, miles: miles)) flown, \(Fmt.number(stats.airborneHours)) hours airborne, \(stats.countries.count) countries")
+        .accessibilityValue(String(localized: "\(Fmt.flights(flights.count)), \(Fmt.distance(stats.totalKm, miles: miles)) flown, \(Fmt.number(stats.airborneHours)) hours airborne, \(stats.countries.count) countries"))
         .shadow(color: Self.ink.opacity(0.85), radius: 1.5, x: 0, y: 1)
         .padding(20)
         .frame(width: 320)
@@ -311,11 +312,11 @@ struct StickerCard: View {
     var miles: Bool
     @State private var image: Image?
 
-    private var label: String { year.map(String.init) ?? "All time" }
+    private var label: String { year.map(String.init) ?? String(localized: "All time") }
     private var renderKey: String { "\(label)-\(stats.flights.count)-\(Int(stats.totalKm))-\(miles)" }
 
     var body: some View {
-        Card(title: "Sticker", systemImage: "seal") {
+        Card(title: String(localized: "Sticker"), systemImage: "seal") {
             if stats.flights.isEmpty {
                 Text("Complete a flight and you can export a transparent sticker of your routes.").font(.footnote).foregroundStyle(Theme.muted)
             } else {

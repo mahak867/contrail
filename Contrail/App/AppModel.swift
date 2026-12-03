@@ -85,7 +85,8 @@ final class AppModel: ObservableObject {
             f.setStamp(.depTime, source: f.source == .manual ? "You" : "Import", at: .now, changed: true)
             f.setStamp(.arrTime, source: f.source == .manual ? "You" : "Import", at: .now, changed: true)
         }
-        if f.events.isEmpty { f.events.append(FlightEvent(date: .now, kind: .added, message: f.isFriend ? "Shared by \(f.friendName ?? "a friend")" : "Added to your flights")) }
+        let aFriend = String(localized: "a friend")
+        if f.events.isEmpty { f.events.append(FlightEvent(date: .now, kind: .added, message: f.isFriend ? String(localized: "Shared by \(f.friendName ?? aFriend)") : String(localized: "Added to your flights"))) }
         if let i = flights.firstIndex(where: { existing in
             existing.sharesNumber(with: f)
                 && existing.departure.airport.code == f.departure.airport.code
@@ -331,14 +332,17 @@ final class AppModel: ObservableObject {
         }
         // One notification per flight per refresh, however many things changed.
         if !toSend.isEmpty {
-            let who = f.friendName.map { "\($0)'s flight " } ?? ""
+            let route = "\(f.number) \(f.departure.airport.code) → \(f.arrival.airport.code)"
+            let title = f.friendName.map { String(localized: "\($0)'s flight \(route)") } ?? route
             let body = toSend.count == 1 ? toSend[0].message : FlightReconciler.combinedBody(toSend)
-            Notifier.post("\(who)\(f.number) \(f.departure.airport.code) → \(f.arrival.airport.code)", body, flight: f)
+            Notifier.post(title, body, flight: f)
         }
         if !f.isFriend, s.alertConnections, let c = connection(after: f), c.rating == .risky || c.rating == .tight,
            let old = ConnectionAnalyzer.plans(for: active().map { $0.id == f.id ? previous : $0 }, citizenship: s.citizenship).first(where: { $0.first.id == f.id }),
            old.rating != c.rating {
-            Notifier.post("Connection now \(c.rating.rawValue.lowercased())", "\(c.layoverMinutes) min at \(c.first.arrival.airport.code) to make \(c.next.number). You need about \(c.neededMinutes) min.", flight: f)
+            let title = c.rating == .risky ? String(localized: "Connection now risky") : String(localized: "Connection now tight")
+            let body = String(localized: "\(c.layoverMinutes) min at \(c.first.arrival.airport.code) to make \(c.next.number). You need about \(c.neededMinutes) min.")
+            Notifier.post(title, body, flight: f)
         }
     }
 
@@ -357,13 +361,13 @@ final class AppModel: ObservableObject {
                 else if p.kind == "Ground delay program" { found.append(("groundDelay", p.plain)) }
             }
             if let st = airportStats[a.code], let idx = [st.departureIndex, st.arrivalIndex].compactMap({ $0 }).max(), idx >= 3 {
-                found.append(("highDisruption", "Disruption index \(Fmt.number(idx, digits: 1)) out of 5. Expect delays and cancellations."))
+                found.append(("highDisruption", String(localized: "Disruption index \(Fmt.number(idx, digits: 1)) out of 5. Expect delays and cancellations.")))
             }
             for item in found {
                 let key = "airportDisruption.\(a.code).\(day).\(item.kind)"
                 guard !defaults.bool(forKey: key) else { continue }
                 defaults.set(true, forKey: key)
-                let title = item.kind == "groundStop" ? "Ground stop at \(a.code)" : (item.kind == "groundDelay" ? "Ground delay program at \(a.code)" : "Heavy disruption at \(a.code)")
+                let title = item.kind == "groundStop" ? String(localized: "Ground stop at \(a.code)") : (item.kind == "groundDelay" ? String(localized: "Ground delay program at \(a.code)") : String(localized: "Heavy disruption at \(a.code)"))
                 Notifier.postGeneral(title, item.text, thread: "airport-\(a.code)")
                 for i in flights.indices where !flights[i].isFriend && flights[i].arrival.best > now
                     && (flights[i].departure.airport.code == a.code || flights[i].arrival.airport.code == a.code) {
@@ -383,7 +387,7 @@ final class AppModel: ObservableObject {
         c.queryItems = [
             .init(name: "n", value: f.number), .init(name: "from", value: f.departure.airport.code), .init(name: "to", value: f.arrival.airport.code),
             .init(name: "dep", value: "\(Int(f.departure.scheduled.timeIntervalSince1970))"), .init(name: "arr", value: "\(Int(f.arrival.scheduled.timeIntervalSince1970))"),
-            .init(name: "by", value: name.isEmpty ? "A friend" : name)
+            .init(name: "by", value: name.isEmpty ? String(localized: "A friend") : name)
         ]
         return c.url!
     }
@@ -400,7 +404,7 @@ final class AppModel: ObservableObject {
         var f = Flight(number: n, airlineName: "", airlineIATA: FlightNumber.parse(n)?.airline ?? "",
                        departure: FlightEndpoint(airport: a, scheduled: Date(timeIntervalSince1970: dep)),
                        arrival: FlightEndpoint(airport: b, scheduled: Date(timeIntervalSince1970: arr)))
-        f.friendName = q["by"] ?? "A friend"
+        f.friendName = q["by"] ?? String(localized: "A friend")
         f.source = provider.isDemo ? .manual : .live
         pendingFriendImport = f
     }
