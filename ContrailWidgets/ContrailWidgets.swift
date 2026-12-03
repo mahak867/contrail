@@ -223,18 +223,21 @@ struct FlightLiveActivity: Widget {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(a.fromCode).font(.title3.weight(.bold))
                         Text(time(s.departure, a.fromTZ)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            .contentTransition(.numericText())
                     }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     VStack(alignment: .trailing, spacing: 0) {
                         Text(a.toCode).font(.title3.weight(.bold))
                         Text(time(s.arrival, a.toTZ)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            .contentTransition(.numericText())
                     }
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(spacing: 2) {
                         Text(a.number).font(.caption.weight(.semibold))
                         Text(s.headline).font(.caption2).foregroundStyle(WTheme.color(s.phase, delay: 0)).lineLimit(1)
+                            .contentTransition(.numericText())
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -244,11 +247,13 @@ struct FlightLiveActivity: Widget {
                             if !s.phase.hasDeparted {
                                 Label(s.gate.map { "Gate \($0)" } ?? "Gate TBA", systemImage: "door.left.hand.open")
                                 Spacer()
-                                Text("Departs ") + Text(s.departure, style: .relative)
+                                (Text("Departs ") + Text(s.departure, style: .relative))
+                                    .contentTransition(.numericText(countsDown: true))
                             } else if !s.phase.isFinished {
                                 Label(s.arrivalGate.map { "Arr. gate \($0)" } ?? "In flight", systemImage: "airplane")
                                 Spacer()
-                                Text("Lands in ") + Text(timerInterval: Date()...max(Date(), s.landing), countsDown: true)
+                                (Text("Lands in ") + Text(timerInterval: Date()...max(Date(), s.landing), countsDown: true))
+                                    .contentTransition(.numericText(countsDown: true))
                             } else {
                                 Label(s.baggageBelt.map { "Bags: belt \($0)" } ?? "Arrived", systemImage: "suitcase.rolling")
                                 Spacer()
@@ -265,8 +270,10 @@ struct FlightLiveActivity: Widget {
             } compactTrailing: {
                 if !s.phase.hasDeparted, s.departure > Date() {
                     Text(timerInterval: Date()...s.departure, countsDown: true).monospacedDigit().frame(maxWidth: 52)
+                        .contentTransition(.numericText(countsDown: true))
                 } else if !s.phase.isFinished, s.landing > Date() {
                     Text(timerInterval: Date()...s.landing, countsDown: true).monospacedDigit().frame(maxWidth: 52).foregroundStyle(WTheme.sky)
+                        .contentTransition(.numericText(countsDown: true))
                 } else {
                     Text(s.baggageBelt.map { "B\($0)" } ?? "✓")
                 }
@@ -290,7 +297,9 @@ struct ActivityProgress: View {
                 Capsule().fill(WTheme.route).frame(width: g.size.width * progress, height: 4)
                 Image(systemName: "airplane").font(.caption).foregroundStyle(WTheme.route)
                     .offset(x: min(max(0, g.size.width * progress - 7), g.size.width - 14))
-            }.frame(maxHeight: .infinity)
+            }
+            .frame(maxHeight: .infinity)
+            .animation(.smooth, value: progress)
         }.frame(height: 16)
     }
 }
@@ -309,11 +318,13 @@ struct LockScreenActivity: View {
                 if let seat = a.seat { Text("Seat \(seat)").font(.caption).foregroundStyle(.secondary) }
                 Spacer()
                 Text(s.headline).font(.caption.weight(.semibold)).foregroundStyle(WTheme.color(s.phase, delay: 0)).lineLimit(1)
+                    .contentTransition(.numericText())
             }
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(a.fromCode).font(.title2.weight(.bold))
                     Text(t(s.departure, a.fromTZ)).font(.subheadline.monospacedDigit())
+                        .contentTransition(.numericText())
                     if s.departure.timeIntervalSince(s.departureScheduled) >= 300 {
                         Text("was \(t(s.departureScheduled, a.fromTZ))").font(.caption2).strikethrough().foregroundStyle(.secondary)
                     }
@@ -322,6 +333,7 @@ struct LockScreenActivity: View {
                 VStack(alignment: .trailing, spacing: 1) {
                     Text(a.toCode).font(.title2.weight(.bold))
                     Text(t(s.arrival, a.toTZ)).font(.subheadline.monospacedDigit())
+                        .contentTransition(.numericText())
                     if s.arrival.timeIntervalSince(s.arrivalScheduled) >= 300 {
                         Text("was \(t(s.arrivalScheduled, a.toTZ))").font(.caption2).strikethrough().foregroundStyle(.secondary)
                     }
@@ -336,7 +348,10 @@ struct LockScreenActivity: View {
                 } else if !s.phase.isFinished {
                     Text("Lands at \(t(s.landing, a.toTZ))")
                     Spacer()
-                    if s.landing > Date() { Text(timerInterval: Date()...s.landing, countsDown: true).frame(maxWidth: 70, alignment: .trailing) }
+                    if s.landing > Date() {
+                        Text(timerInterval: Date()...s.landing, countsDown: true).frame(maxWidth: 70, alignment: .trailing)
+                            .contentTransition(.numericText(countsDown: true))
+                    }
                 } else {
                     Text(s.baggageBelt.map { "Bags on belt \($0)" } ?? (s.arrivalGate.map { "At gate \($0)" } ?? "Arrived"))
                     Spacer()

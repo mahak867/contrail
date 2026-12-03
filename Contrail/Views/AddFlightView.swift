@@ -21,6 +21,7 @@ struct AddFlightView: View {
                         ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
                     }
                     .pickerStyle(.segmented)
+                    .sensoryFeedback(.selection, trigger: mode)
                     .frame(minWidth: 460)
                     .padding(.horizontal, 16)
                 }
@@ -52,6 +53,7 @@ struct CandidateList: View {
     var candidates: [ImportCandidate]
     @State private var adding: UUID?
     @State private var added: Set<UUID> = []
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ForEach(candidates) { c in
@@ -65,13 +67,17 @@ struct CandidateList: View {
                 Spacer()
                 if added.contains(c.id) {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.ok).accessibilityLabel("Added")
+                        .transition(.scale.combined(with: .opacity))
                 } else if adding == c.id {
                     ProgressView()
                 } else {
                     Button("Add") {
                         adding = c.id
                         Task {
-                            if let f = await model.resolve(c) { model.add(f); added.insert(c.id) } else { model.lastError = "Couldn't find \(c.number). Try Manual." }
+                            if let f = await model.resolve(c) {
+                                model.add(f)
+                                withAnimation(Theme.Motion.resolve(Theme.Motion.bouncy, reduceMotion: reduceMotion)) { _ = added.insert(c.id) }
+                            } else { model.lastError = "Couldn't find \(c.number). Try Manual." }
                             adding = nil
                         }
                     }.buttonStyle(.bordered)

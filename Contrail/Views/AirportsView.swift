@@ -148,6 +148,7 @@ struct AirportDetailView: View {
 
                 Card(title: "Flight board", systemImage: "list.bullet.rectangle") {
                     Picker("", selection: $showArrivals) { Text("Departures").tag(false); Text("Arrivals").tag(true) }.pickerStyle(.segmented)
+                        .sensoryFeedback(.selection, trigger: showArrivals)
                     if let board {
                         let rows = showArrivals ? board.arrivals : board.departures
                         if rows.isEmpty { Text("Nothing in the next few hours.").font(.footnote).foregroundStyle(Theme.muted) }

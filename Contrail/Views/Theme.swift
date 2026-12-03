@@ -66,6 +66,16 @@ struct Card<Content: View>: View {
 struct StatusPill: View {
     var flight: Flight
     var now: Date = .now
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+
+    static func symbol(for ph: FlightPhase) -> String {
+        switch ph {
+        case .scheduled, .checkIn, .boarding, .gateClosed, .taxiOut, .unknown: return "airplane.departure"
+        case .enRoute: return "airplane"
+        case .landed, .arrived: return "airplane.arrival"
+        case .cancelled, .diverted: return "exclamationmark.triangle"
+        }
+    }
 
     var body: some View {
         let ph = FlightClock.phase(flight, at: now)
@@ -77,12 +87,22 @@ struct StatusPill: View {
             default: return ph.label
             }
         }()
-        Text(text)
-            .font(.caption.weight(.semibold))
-            .padding(.horizontal, 10).padding(.vertical, 4)
-            .foregroundStyle(Theme.color(for: ph, delay: d))
-            .background(Theme.color(for: ph, delay: d).opacity(0.14), in: Capsule())
-            .accessibilityLabel("Status: \(text)")
+        let tint = Theme.color(for: ph, delay: d)
+        let boarding = ph == .boarding || ph == .gateClosed
+        HStack(spacing: 4) {
+            Image(systemName: StatusPill.symbol(for: ph))
+                .font(.caption2.weight(.bold))
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.pulse, isActive: boarding && !reduceMotion)
+            Text(text)
+        }
+        .font(.caption.weight(.semibold))
+        .padding(.horizontal, 10).padding(.vertical, 4)
+        .foregroundStyle(tint)
+        .background(tint.opacity(0.14), in: Capsule())
+        .contrailAnimation(Theme.Motion.snappy, value: text)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Status: \(text)")
     }
 }
 
@@ -119,6 +139,7 @@ struct RouteProgressBar: View {
                     .offset(x: min(max(0, geo.size.width * p - 8), geo.size.width - 16))
             }
             .frame(maxHeight: .infinity)
+            .contrailAnimation(Theme.Motion.smooth, value: p)
         }
         .frame(height: compact ? 12 : 18)
         .accessibilityLabel("Flight progress \(Int(p * 100)) percent")
@@ -134,4 +155,265 @@ struct DemoBadge: View {
             .overlay(Capsule().stroke(Theme.warn, lineWidth: 1))
             .accessibilityLabel("Demo data")
     }
+}
+
+// MARK: - Motion tokens
+
+extension Theme {
+    /// Springs shared by every screen. Always pass them through `Motion.resolve` (or `.contrailAnimation`)
+    /// so Reduce Motion swaps them for a short fade.
+    enum Motion {
+        /// Taps, toggles, pills, small state changes.
+        static let snappy = Animation.spring(response: 0.32, dampingFraction: 0.86)
+        /// Cards appearing, progress, camera moves.
+        static let smooth = Animation.spring(response: 0.5, dampingFraction: 0.9)
+        /// Success moments: flight added, landed.
+        static let bouncy = Animation.spring(response: 0.45, dampingFraction: 0.7)
+        /// Opacity-led replacement used when Reduce Motion is on.
+        static let reduced = Animation.easeInOut(duration: 0.2)
+
+        /// `smooth` delayed by 0.04 s per index, index capped at 8.
+        static func stagger(_ index: Int) -> Animation {
+            smooth.delay(0.04 * Double(min(max(index, 0), 8)))
+        }
+
+        static func resolve(_ animation: Animation, reduceMotion: Bool) -> Animation {
+            reduceMotion ? reduced : animation
+        }
+    }
+}
+
+extension Flight {
+    /// When a value of one of these kinds last changed, from the change log.
+    func lastChange(of kinds: Set<FlightEvent.Kind>) -> Date? {
+        events.filter { kinds.contains($0.kind) }.map(\.date).max()
+    }
+
+    var lastTimeChange: Date? { lastChange(of: [.delay, .earlier]) }
+    var lastGateChange: Date? { lastChange(of: [.gateChange]) }
+    var lastTerminalChange: Date? { lastChange(of: [.terminalChange]) }
+}
+
+// MARK: - Motion modifiers
+
+private struct ContrailAnimationModifier<V: Equatable>: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var animation: Animation
+    var value: V
+
+    func body(content: Content) -> some View {
+        content.animation(Theme.Motion.resolve(animation, reduceMotion: reduceMotion), value: value)
+    }
+}
+
+private struct ContrailNumericModifier<V: Equatable>: ViewModifier {
+    var value: V
+    var countsDown: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .contentTransition(.numericText(countsDown: countsDown))
+            .modifier(ContrailAnimationModifier(animation: Theme.Motion.smooth, value: value))
+    }
+}
+
+private struct ChangedHighlightModifier: ViewModifier {
+    var since: Date?
+    var now: Date
+
+    /// 1 right after the change, fading to 0 over ten minutes.
+    private var strength: Double {
+        guard let since else { return 0 }
+        let elapsed = now.timeIntervalSince(since)
+        guard elapsed >= 0, elapsed < 600 else { return 0 }
+        return (1 - elapsed / 600).rounded(toPlaces: 2)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, 4)
+            .background(
+                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.warn.opacity(0.24 * strength))
+            )
+            .padding(.horizontal, -4)
+            .modifier(ContrailAnimationModifier(animation: Theme.Motion.smooth, value: strength))
+    }
+}
+
+private extension Double {
+    func rounded(toPlaces places: Int) -> Double {
+        let m = pow(10.0, Double(places))
+        return (self * m).rounded() / m
+    }
+}
+
+private struct ZoomSourceModifier<ID: Hashable>: ViewModifier {
+    var id: ID
+    var namespace: Namespace.ID
+    var isEnabled: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            if isEnabled {
+                content.matchedTransitionSource(id: id, in: namespace)
+            } else {
+                content
+            }
+        } else {
+            content
+        }
+    }
+}
+
+private struct ZoomDestinationModifier<ID: Hashable>: ViewModifier {
+    var id: ID
+    var namespace: Namespace.ID
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.navigationTransition(.zoom(sourceID: id, in: namespace))
+        } else {
+            content
+        }
+    }
+}
+
+private struct EdgeFadeModifier: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        if reduceMotion {
+            content
+        } else {
+            content.scrollTransition { view, phase in
+                view
+                    .opacity(phase.isIdentity ? 1 : 0.55)
+                    .scaleEffect(phase.isIdentity ? 1 : 0.96)
+            }
+        }
+    }
+}
+
+extension View {
+    /// Animates with a Theme.Motion token, swapped for a short fade under Reduce Motion.
+    func contrailAnimation<V: Equatable>(_ animation: Animation = Theme.Motion.smooth, value: V) -> some View {
+        modifier(ContrailAnimationModifier(animation: animation, value: value))
+    }
+
+    /// Digits roll when `value` changes. Pair the Text with `.monospacedDigit()` at the call site.
+    func contrailNumeric<V: Equatable>(value: V, countsDown: Bool = false) -> some View {
+        modifier(ContrailNumericModifier(value: value, countsDown: countsDown))
+    }
+
+    /// Amber "changed" tint that fades out over ten minutes after `since`.
+    func changedHighlight(since: Date?, now: Date) -> some View {
+        modifier(ChangedHighlightModifier(since: since, now: now))
+    }
+
+    /// iOS 18+: this view is the origin of a zoom transition. No-op on iOS 17.
+    func zoomSource<ID: Hashable>(id: ID, namespace: Namespace.ID, isEnabled: Bool = true) -> some View {
+        modifier(ZoomSourceModifier(id: id, namespace: namespace, isEnabled: isEnabled))
+    }
+
+    /// iOS 18+: the pushed screen zooms from its source. No-op on iOS 17.
+    func zoomDestination<ID: Hashable>(id: ID, namespace: Namespace.ID) -> some View {
+        modifier(ZoomDestinationModifier(id: id, namespace: namespace))
+    }
+
+    /// Slight scale and fade near the scroll edges.
+    func edgeFade() -> some View {
+        modifier(EdgeFadeModifier())
+    }
+}
+
+// MARK: - Reusable pieces
+
+/// Gate / terminal value: a new value pushes the old one out from the bottom.
+struct BoardText: View {
+    var text: String
+    var changedAt: Date?
+    var now: Date
+    var font: Font = .caption.weight(.semibold)
+    var color: Color = .primary
+
+    var body: some View {
+        ZStack {
+            Text(text)
+                .id(text)
+                .transition(.push(from: .bottom))
+        }
+        .font(font)
+        .foregroundStyle(color)
+        .clipped()
+        .contrailAnimation(Theme.Motion.snappy, value: text)
+        .changedHighlight(since: changedAt, now: now)
+    }
+}
+
+/// Expanding ring. Loops only while `active`; static otherwise.
+struct PulseRing: View {
+    var color: Color
+    var active: Bool
+    var filled = false
+    @State var on = false
+
+    var body: some View {
+        Group {
+            if filled {
+                Circle().fill(color.opacity(0.35))
+            } else {
+                Circle().stroke(color, lineWidth: 2)
+            }
+        }
+        .scaleEffect(on ? 2.0 : 1.0)
+        .opacity(on ? 0 : 0.8)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onAppear { update(active) }
+        .onChange(of: active) { _, newValue in update(newValue) }
+    }
+
+    private func update(_ isActive: Bool) {
+        if isActive {
+            withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) { on = true }
+        } else {
+            withAnimation(.easeOut(duration: 0.2)) { on = false }
+        }
+    }
+}
+
+/// Large symbol and one sentence. The symbol's variable colour runs only without Reduce Motion.
+struct EmptyStateView: View {
+    var symbol: String
+    var title: String
+    var message: String
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(systemName: symbol)
+                .font(.system(size: 52, weight: .regular))
+                .foregroundStyle(Theme.route)
+                .symbolEffect(.variableColor.iterative, isActive: !reduceMotion)
+                .accessibilityHidden(true)
+            Text(title).font(.headline)
+            Text(message)
+                .font(.footnote).multilineTextAlignment(.center).foregroundStyle(Theme.muted)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Text whose number counts between values (animate by changing `value` inside an animation).
+struct CountingText: View, Animatable {
+    var value: Double
+    var format: (Double) -> String
+
+    var animatableData: Double {
+        get { value }
+        set { value = newValue }
+    }
+
+    var body: some View { Text(format(value)) }
 }

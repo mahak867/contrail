@@ -19,6 +19,9 @@ struct FlightDetailView: View {
             .toolbar { toolbar(f) }
             .refreshable { await model.refresh(id: f.id, force: true) }
             .sheet(isPresented: $editing) { EditFlightSheet(flight: f) }
+            .sensoryFeedback(trigger: editing) { _, opened in
+                opened ? SensoryFeedback.impact(weight: .light) : nil
+            }
             .onAppear { liveOn = LiveActivities.isRunning(f) }
             .confirmationDialog("Delete \(f.number)?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete flight", role: .destructive) { model.delete(f); dismiss() }
@@ -73,7 +76,7 @@ struct FlightDetailView: View {
                 if !ph.hasDeparted, let fo = f.forecast { ForecastCard(flight: f, forecast: fo) }
                 if !ph.hasDeparted { InboundCard(flight: f, now: now) }
                 if let c = model.connection(after: f) { ConnectionCard(plan: c, now: now, incoming: false) }
-                MilestonesCard(flight: f, now: now)
+                MilestonesCard(flight: f, now: now, pulse: !(ph == .enRoute || ph == .taxiOut || ph == .boarding || ph == .gateClosed))
                 GateCard(flight: f, history: model.histories[f.id] ?? [])
                 if !ph.isFinished { ConditionsCard(flight: f) }
                 if !ph.hasDeparted && !f.isFriend { LeaveCard(flight: f) }
@@ -121,7 +124,8 @@ struct HeaderCard: View {
                 StatusPill(flight: f, now: now)
             }
             HStack(alignment: .top) {
-                EndpointColumn(endpoint: f.departure, tz: dTZ, label: "Departs", alignment: .leading, showDelay: true)
+                EndpointColumn(endpoint: f.departure, tz: dTZ, label: "Departs", alignment: .leading, showDelay: true,
+                               now: now, timeChangedAt: f.lastTimeChange, gateChangedAt: f.lastGateChange, terminalChangedAt: f.lastTerminalChange)
                 Spacer(minLength: 8)
                 VStack(spacing: 4) {
                     Image(systemName: "airplane").foregroundStyle(Theme.route)
@@ -129,10 +133,12 @@ struct HeaderCard: View {
                 }.padding(.top, 14)
                 Spacer(minLength: 8)
                 EndpointColumn(endpoint: f.arrival, tz: aTZ, label: ph.hasDeparted ? "Arrives" : "Arrives", alignment: .trailing, showDelay: true,
-                               dayOffset: Fmt.dayOffset(from: f.departure.best, aTZ: dTZ, to: f.arrival.best, bTZ: aTZ))
+                               dayOffset: Fmt.dayOffset(from: f.departure.best, aTZ: dTZ, to: f.arrival.best, bTZ: aTZ),
+                               now: now, timeChangedAt: f.lastTimeChange)
             }
             RouteProgressBar(flight: f, now: now)
             Text(f.statusLine(now: now)).font(.headline)
+                .contrailAnimation(Theme.Motion.snappy, value: f.statusLine(now: now))
             if ph == .cancelled {
                 Text("This flight is cancelled. Check the airline app for rebooking options.").font(.footnote).foregroundStyle(Theme.bad)
             }
@@ -150,6 +156,10 @@ struct EndpointColumn: View {
     var alignment: HorizontalAlignment
     var showDelay: Bool
     var dayOffset: String? = nil
+    var now: Date = .now
+    var timeChangedAt: Date? = nil
+    var gateChangedAt: Date? = nil
+    var terminalChangedAt: Date? = nil
 
     var body: some View {
         let e = endpoint
@@ -159,6 +169,8 @@ struct EndpointColumn: View {
             HStack(spacing: 3) {
                 Text(Fmt.time(e.best, tz: tz)).font(.title3.monospacedDigit().weight(.semibold))
                     .foregroundStyle(e.delayMinutes >= 15 ? Theme.warn : .primary)
+                    .contrailNumeric(value: Fmt.time(e.best, tz: tz))
+                    .changedHighlight(since: timeChangedAt, now: now)
                 if let dayOffset { Text(dayOffset).font(.caption.weight(.bold)).foregroundStyle(Theme.muted) }
             }
             if showDelay && abs(e.delayMinutes) >= 5 {
@@ -166,8 +178,8 @@ struct EndpointColumn: View {
             }
             Text("\(Fmt.tzAbbrev(e.best, tz: tz)) · \(Fmt.day(e.best, tz: tz))").font(.caption).foregroundStyle(Theme.muted)
             HStack(spacing: 6) {
-                if let t = e.terminal { Text("T\(t)").font(.caption.weight(.semibold)) }
-                if let g = e.gate { Text("Gate \(g)").font(.caption.weight(.semibold)).foregroundStyle(Theme.route) }
+                if let t = e.terminal { BoardText(text: "T\(t)", changedAt: terminalChangedAt, now: now) }
+                if let g = e.gate { BoardText(text: "Gate \(g)", changedAt: gateChangedAt, now: now, color: Theme.route) }
             }
         }
         .accessibilityElement(children: .combine)
@@ -213,6 +225,9 @@ struct TelemetryCard: View {
 struct MilestonesCard: View {
     var flight: Flight
     var now: Date
+    /// False while another looping effect (map ring, boarding pulse) is on screen.
+    var pulse = true
+    @State var lineIn = false
 
     struct Item: Identifiable { var id: String { title }; var title: String; var time: Date; var tz: TimeZone; var actual: Bool; var detail: String? }
 
@@ -233,6 +248,16 @@ struct MilestonesCard: View {
         return list
     }
 
+    /// Fill of the connector below item `i`: full once the next item has passed, partial between the two.
+    func fill(_ i: Int, in all: [Item]) -> Double {
+        guard lineIn, i + 1 < all.count else { return 0 }
+        let t0 = all[i].time, t1 = all[i + 1].time
+        if now >= t1 { return 1 }
+        if now <= t0 { return 0 }
+        let span = t1.timeIntervalSince(t0)
+        return span > 0 ? now.timeIntervalSince(t0) / span : 1
+    }
+
     var body: some View {
         Card(title: "Flight day", systemImage: "list.bullet.clipboard") {
             let all = items
@@ -241,12 +266,9 @@ struct MilestonesCard: View {
                 ForEach(Array(all.enumerated()), id: \.element.id) { i, it in
                     HStack(alignment: .top, spacing: 12) {
                         VStack(spacing: 0) {
-                            Circle()
-                                .fill(i < nextIndex ? Theme.route : (i == nextIndex ? Theme.card : Theme.line))
-                                .overlay(Circle().stroke(i <= nextIndex ? Theme.route : Theme.line, lineWidth: 2))
-                                .frame(width: 12, height: 12)
+                            MilestoneDot(passed: i < nextIndex, current: i == nextIndex, pulse: pulse)
                             if i < all.count - 1 {
-                                Rectangle().fill(i < nextIndex ? Theme.route : Theme.line).frame(width: 2, height: 30)
+                                MilestoneConnector(fraction: fill(i, in: all))
                             }
                         }
                         VStack(alignment: .leading, spacing: 1) {
@@ -254,6 +276,7 @@ struct MilestonesCard: View {
                                 Text(it.title).font(.subheadline.weight(i == nextIndex ? .bold : .regular))
                                 Spacer()
                                 Text(Fmt.time(it.time, tz: it.tz)).font(.subheadline.monospacedDigit())
+                                    .contrailNumeric(value: Fmt.time(it.time, tz: it.tz))
                                 Text(it.actual ? "actual" : (it.time > now ? "est." : "")).font(.caption2).foregroundStyle(Theme.muted).frame(width: 36, alignment: .leading)
                             }
                             if let d = it.detail { Text(d).font(.caption).foregroundStyle(Theme.muted) }
@@ -262,6 +285,49 @@ struct MilestonesCard: View {
                     .accessibilityElement(children: .combine)
                 }
             }
+            .onAppear { lineIn = true }
         }
+    }
+}
+
+/// Dot for one milestone: a check that bounces once when it is passed, a halo while it is the current one.
+struct MilestoneDot: View {
+    var passed: Bool
+    var current: Bool
+    var pulse: Bool
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+
+    var body: some View {
+        ZStack {
+            if current {
+                PulseRing(color: Theme.route, active: pulse && !reduceMotion, filled: true).frame(width: 16, height: 16)
+            }
+            Circle()
+                .fill(passed ? Theme.route : (current ? Theme.card : Theme.line))
+                .overlay(Circle().stroke(passed || current ? Theme.route : Theme.line, lineWidth: 2))
+                .frame(width: 12, height: 12)
+            Image(systemName: "checkmark")
+                .font(.system(size: 7, weight: .heavy))
+                .foregroundStyle(.white)
+                .opacity(passed ? 1 : 0)
+                .symbolEffect(.bounce, value: reduceMotion ? false : passed)
+        }
+        .frame(width: 16, height: 16)
+        .contrailAnimation(Theme.Motion.snappy, value: passed)
+    }
+}
+
+/// Line between two milestones that fills from the top down to "now".
+struct MilestoneConnector: View {
+    var fraction: Double
+
+    var body: some View {
+        let clamped = CGFloat(min(max(fraction, 0), 1))
+        Rectangle().fill(Theme.line)
+            .frame(width: 2, height: 28)
+            .overlay(alignment: .top) {
+                Rectangle().fill(Theme.route).frame(width: 2, height: 28 * clamped)
+            }
+            .contrailAnimation(Theme.Motion.smooth, value: fraction)
     }
 }
