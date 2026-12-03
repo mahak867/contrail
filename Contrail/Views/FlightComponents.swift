@@ -297,9 +297,8 @@ struct AlertsArmedLine: View {
     }
 
     private var armedText: (visual: String, spoken: String) {
-        // TODO(accuracy-agent): use model.lastCheck and model.nextCheckAfter once they exist.
-        let last = AccuracyBridge.lastCheck(flights: model.flights)
-        let next = AccuracyBridge.nextCheck(after: last)
+        let last = model.lastCheck ?? AccuracyBridge.lastCheck(flights: model.flights)
+        let next = model.nextCheckAfter ?? AccuracyBridge.nextCheck(after: last)
         var visual = "Alerts on"
         var spoken = "Alerts on"
         if let last {

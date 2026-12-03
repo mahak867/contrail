@@ -41,6 +41,13 @@ enum Fmt {
         return s > 0 ? "in \(duration(s))" : "\(duration(s)) ago"
     }
 
+    /// "just now" / "4 min ago" / "2h 05m ago", for "as of" labels.
+    static func ago(_ d: Date, now: Date = .now) -> String {
+        let s = now.timeIntervalSince(d)
+        if s < 60 { return "just now" }
+        return "\(duration(s)) ago"
+    }
+
     static func delay(_ minutes: Int) -> String {
         if minutes >= 5 { return "\(duration(Double(minutes) * 60)) late" }
         if minutes <= -5 { return "\(duration(Double(-minutes) * 60)) early" }

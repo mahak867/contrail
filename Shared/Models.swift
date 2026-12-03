@@ -148,6 +148,8 @@ struct FlightEvent: Codable, Hashable, Identifiable {
     var date: Date
     var kind: Kind
     var message: String
+    /// Compact form for combined notifications, e.g. "Gate B12 → C3".
+    var short: String?
 }
 
 // MARK: - Delay forecast
@@ -290,6 +292,12 @@ struct Flight: Codable, Hashable, Identifiable {
     var operatingNumber: String?
     /// Other numbers this same flight is sold under.
     var marketingNumbers: [String]?
+    /// True when the source says this listing is a codeshare (marketing) one.
+    var isCodeshared: Bool?
+    /// True when the status and times come from the operating flight itself.
+    var operatingVerified: Bool?
+    /// Recent gate sightings, used to suppress gate flip-flops.
+    var gateLog: [GateSighting]?
 
     var isFriend: Bool { friendName != nil }
     var distanceKm: Double { GeoMath.distanceKm(departure.airport.coordinate, arrival.airport.coordinate) }
@@ -299,6 +307,52 @@ struct Flight: Codable, Hashable, Identifiable {
     var routeKey: String { "\(departure.airport.code)-\(arrival.airport.code)" }
 
     var serviceDay: Date { departure.scheduled }
+
+    /// True when `n` is this flight's number or one of its operating or marketing aliases.
+    func matches(number n: String) -> Bool {
+        func key(_ raw: String) -> String {
+            var s = raw.uppercased().filter { $0.isLetter || $0.isNumber }
+            // Drop leading zeros of the numeric part: "UA0841" == "UA841".
+            if let i = s.firstIndex(where: \.isNumber) {
+                var digits = String(s[i...])
+                while digits.hasPrefix("0") && digits.count > 1 { digits.removeFirst() }
+                s = String(s[..<i]) + digits
+            }
+            return s
+        }
+        let k = key(n)
+        return allNumbers.contains { key($0) == k }
+    }
+
+    /// True when the two records share any flight number, counting operating and marketing aliases.
+    func sharesNumber(with other: Flight) -> Bool { other.allNumbers.contains { matches(number: $0) } }
+
+    /// Whole minutes since the newest status or time confirmation (falls back to `lastUpdated`). Nil when never confirmed.
+    func minutesSinceUpdate(now: Date = .now) -> Int? {
+        let seen = [stamp(.status), stamp(.depTime), stamp(.arrTime)].compactMap { $0?.observedAt }
+        guard let latest = seen.max() ?? lastUpdated else { return nil }
+        return max(0, Int(now.timeIntervalSince(latest) / 60))
+    }
+
+    /// Inside the window from 3 h before departure to 1 h after scheduled arrival, with no status or time
+    /// confirmation newer than 30 min. Only for live-sourced flights.
+    func isUnconfirmed(now: Date = .now) -> Bool {
+        guard source == .live else { return false }
+        guard now >= departure.scheduled.addingTimeInterval(-3 * 3600),
+              now <= arrival.scheduled.addingTimeInterval(3600) else { return false }
+        let seen = [stamp(.status), stamp(.depTime), stamp(.arrTime)].compactMap { $0?.observedAt }
+        guard let latest = seen.max() ?? lastUpdated else { return true }
+        return now.timeIntervalSince(latest) > 30 * 60
+    }
+}
+
+/// One observation of a gate, for flip-flop suppression.
+struct GateSighting: Codable, Hashable {
+    /// "dep" or "arr".
+    var side: String
+    var gate: String
+    var norm: String
+    var at: Date
 }
 
 // MARK: - Coordinates without importing CoreLocation (Shared also builds for widgets / watch)

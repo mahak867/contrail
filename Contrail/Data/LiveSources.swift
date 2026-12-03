@@ -19,6 +19,16 @@ enum OpenSky {
     }
 }
 
+extension OpenSky {
+    /// Applies a fix only if it is newer than the one we hold, and stamps it with the time the fix was taken.
+    /// A missing fix never clears an existing position.
+    static func apply(_ pos: LivePosition, to f: inout Flight) {
+        if let cur = f.position, cur.reportedAt >= pos.reportedAt { return }
+        f.position = pos
+        f.setStamp(.position, source: pos.source, at: pos.reportedAt, changed: true)
+    }
+}
+
 /// Another aircraft near the one you're following, from an OpenSky bounding-box query.
 struct NearbyAircraft: Identifiable, Hashable {
     var id: String            // ICAO 24-bit address

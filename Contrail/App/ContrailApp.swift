@@ -27,7 +27,7 @@ struct ContrailApp: App {
         }
         .onChange(of: phase) { _, p in
             if p == .active { Task { await model.refreshAll() } }
-            if p == .background { BackgroundRefresh.schedule() }
+            if p == .background { BackgroundRefresh.schedule(); AppModel.shared.refreshNextCheck() }
         }
     }
 }
