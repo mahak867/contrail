@@ -6,6 +6,7 @@ import MapKit
 struct ForecastCard: View {
     var flight: Flight
     var forecast: DelayForecast
+    @State var barsIn = false
 
     var body: some View {
         let fo = forecast
@@ -14,6 +15,7 @@ struct ForecastCard: View {
                 Text(fo.expectedMinutes < 10 ? "Likely on time" : "About \(fo.expectedMinutes) min late")
                     .font(.title3.bold())
                     .foregroundStyle(fo.expectedMinutes >= 30 ? Theme.bad : (fo.expectedMinutes >= 10 ? Theme.warn : Theme.ok))
+                    .contrailNumeric(value: fo.expectedMinutes)
                 Spacer()
                 Text("\(fo.confidence.rawValue.capitalized) confidence").font(.caption).foregroundStyle(Theme.muted)
             }
@@ -22,19 +24,8 @@ struct ForecastCard: View {
                     .font(.footnote).foregroundStyle(Theme.muted)
             }
             VStack(spacing: 6) {
-                ForEach(Array(zip(DelayForecast.bucketLabels, fo.buckets)), id: \.0) { label, p in
-                    HStack(spacing: 8) {
-                        Text(label).font(.caption).frame(width: 78, alignment: .leading)
-                        GeometryReader { g in
-                            ZStack(alignment: .leading) {
-                                Capsule().fill(Theme.line)
-                                Capsule().fill(label == "On time" ? Theme.ok : (label == "Cancelled" ? Theme.bad : Theme.warn))
-                                    .frame(width: max(2, g.size.width * p))
-                            }
-                        }.frame(height: 8)
-                        Text("\(Int((p * 100).rounded()))%").font(.caption.monospacedDigit()).frame(width: 38, alignment: .trailing)
-                    }
-                    .accessibilityElement(children: .combine)
+                ForEach(Array(zip(DelayForecast.bucketLabels, fo.buckets).enumerated()), id: \.offset) { index, pair in
+                    bucketRow(index: index, label: pair.0, p: pair.1)
                 }
             }
             VStack(alignment: .leading, spacing: 6) {
@@ -44,6 +35,27 @@ struct ForecastCard: View {
                 }
             }
         }
+    }
+}
+
+extension ForecastCard {
+    func bucketRow(index: Int, label: String, p: Double) -> some View {
+        HStack(spacing: 8) {
+            Text(label).font(.caption).frame(width: 78, alignment: .leading)
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Theme.line)
+                    Capsule().fill(label == "On time" ? Theme.ok : (label == "Cancelled" ? Theme.bad : Theme.warn))
+                        .frame(width: barsIn ? max(2, g.size.width * p) : 2)
+                }
+            }
+            .frame(height: 8)
+            .contrailAnimation(Theme.Motion.stagger(index), value: barsIn)
+            Text("\(Int((p * 100).rounded()))%").font(.caption.monospacedDigit()).frame(width: 38, alignment: .trailing)
+                .contrailNumeric(value: Int((p * 100).rounded()))
+        }
+        .accessibilityElement(children: .combine)
+        .onAppear { barsIn = true }
     }
 }
 

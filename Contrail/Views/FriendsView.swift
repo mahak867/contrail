@@ -13,17 +13,18 @@ struct FriendsView: View {
             List {
                 if !today.isEmpty {
                     Section("Today") {
-                        ForEach(today) { f in NavigationLink(value: f.id) { FriendRow(flight: f, now: now) } }
+                        ForEach(today) { f in
+                            NavigationLink(value: f.id) { FriendRow(flight: f, now: now) }
+                                .swipeActions { Button("Remove", role: .destructive) { model.delete(f) } }
+                        }
                     }
                 }
                 let later = friends.filter { f in !today.contains { $0.id == f.id } }
                 Section(today.isEmpty ? "Friends' flights" : "Coming up") {
                     if friends.isEmpty {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("No friends' flights yet").font(.headline)
-                            Text("When someone shares a Contrail flight link with you, open it and the flight lands here, with alerts and a pickup plan.")
-                                .font(.footnote).foregroundStyle(Theme.muted)
-                        }.padding(.vertical, 6)
+                        EmptyStateView(symbol: "person.2.wave.2", title: "No friends' flights yet",
+                                       message: "When someone shares a Contrail flight link with you, open it and the flight lands here, with alerts and a pickup plan.")
+                            .padding(.vertical, 12)
                     }
                     ForEach(later) { f in
                         NavigationLink(value: f.id) { FriendRow(flight: f, now: now) }

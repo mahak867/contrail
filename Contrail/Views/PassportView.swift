@@ -10,6 +10,7 @@ struct PassportView: View {
     @State private var importing = false
     @State private var importFound: [ImportCandidate] = []
     @State private var importMessage: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var scoped: [Flight] {
         guard let year else { return model.flights }
@@ -23,9 +24,9 @@ struct PassportView: View {
             VStack(spacing: 14) {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack {
-                        YearChip(label: "All time", selected: year == nil) { year = nil }
+                        YearChip(label: "All time", selected: year == nil) { withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) { year = nil } }
                         ForEach(PassportStats.years(in: model.flights), id: \.self) { y in
-                            YearChip(label: String(y), selected: year == y) { year = y }
+                            YearChip(label: String(y), selected: year == y) { withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) { year = y } }
                         }
                     }
                 }
@@ -45,18 +46,18 @@ struct PassportView: View {
                 }
 
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                    StatTile(value: "\(stats.flights.count)", label: "Flights")
-                    StatTile(value: Fmt.distance(stats.totalKm, miles: miles), label: "Distance")
-                    StatTile(value: "\(Fmt.number(stats.airborneHours)) h", label: "In the air")
-                    StatTile(value: "\(stats.airports.count)", label: "Airports")
-                    StatTile(value: "\(stats.countries.count)", label: "Countries")
-                    StatTile(value: "\(stats.airlines.count)", label: "Airlines")
-                    StatTile(value: "\(Fmt.number(stats.earthLaps, digits: 2))×", label: "Around the Earth")
-                    StatTile(value: "\(Fmt.number(stats.moonShare * 100, digits: 1))%", label: "Of the way to the Moon")
-                    StatTile(value: "\(stats.timeZonesCrossed)", label: "Time zones crossed")
-                    StatTile(value: "\(stats.nightFlights)", label: "Night departures")
-                    if let r = stats.onTimeRate { StatTile(value: "\(Int((r * 100).rounded()))%", label: "Arrived on time") }
-                    StatTile(value: "≈ \(Fmt.number(stats.co2Kg / 1000, digits: 1)) t", label: "CO₂ (estimate)")
+                    StatTile(value: "\(stats.flights.count)", label: "Flights", target: Double(stats.flights.count)) { "\(Int($0.rounded()))" }
+                    StatTile(value: Fmt.distance(stats.totalKm, miles: miles), label: "Distance", target: stats.totalKm) { Fmt.distance($0, miles: miles) }
+                    StatTile(value: "\(Fmt.number(stats.airborneHours)) h", label: "In the air", target: stats.airborneHours) { "\(Fmt.number($0)) h" }
+                    StatTile(value: "\(stats.airports.count)", label: "Airports", target: Double(stats.airports.count)) { "\(Int($0.rounded()))" }
+                    StatTile(value: "\(stats.countries.count)", label: "Countries", target: Double(stats.countries.count)) { "\(Int($0.rounded()))" }
+                    StatTile(value: "\(stats.airlines.count)", label: "Airlines", target: Double(stats.airlines.count)) { "\(Int($0.rounded()))" }
+                    StatTile(value: "\(Fmt.number(stats.earthLaps, digits: 2))×", label: "Around the Earth", target: stats.earthLaps) { "\(Fmt.number($0, digits: 2))×" }
+                    StatTile(value: "\(Fmt.number(stats.moonShare * 100, digits: 1))%", label: "Of the way to the Moon", target: stats.moonShare * 100) { "\(Fmt.number($0, digits: 1))%" }
+                    StatTile(value: "\(stats.timeZonesCrossed)", label: "Time zones crossed", target: Double(stats.timeZonesCrossed)) { "\(Int($0.rounded()))" }
+                    StatTile(value: "\(stats.nightFlights)", label: "Night departures", target: Double(stats.nightFlights)) { "\(Int($0.rounded()))" }
+                    if let r = stats.onTimeRate { StatTile(value: "\(Int((r * 100).rounded()))%", label: "Arrived on time", target: r * 100) { "\(Int($0.rounded()))%" } }
+                    StatTile(value: "≈ \(Fmt.number(stats.co2Kg / 1000, digits: 1)) t", label: "CO₂ (estimate)", target: stats.co2Kg / 1000) { "≈ \(Fmt.number($0, digits: 1)) t" }
                 }
 
                 Card(title: "Records", systemImage: "trophy") {
@@ -97,6 +98,7 @@ struct PassportView: View {
         }
         .background(Theme.ground)
         .navigationTitle("Passport")
+        .sensoryFeedback(.selection, trigger: year)
         .searchable(text: $query, prompt: "Try “longest flight this year” or “to Tokyo”")
         .sheet(isPresented: $showReview) { YearInReview(year: year ?? Calendar.current.component(.year, from: .now)) }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.commaSeparatedText, .plainText, .text]) { result in
@@ -128,6 +130,7 @@ struct YearChip: View {
                 .foregroundStyle(selected ? Color.white : .primary)
                 .background(selected ? Theme.route : Theme.card, in: Capsule())
         }
+        .contrailAnimation(Theme.Motion.snappy, value: selected)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -135,15 +138,41 @@ struct YearChip: View {
 struct StatTile: View {
     var value: String
     var label: String
+    /// When set, the number counts up from zero on first appear and between values after.
+    var target: Double?
+    var format: ((Double) -> String)?
+    @State private var shown = false
+
+    init(value: String, label: String, target: Double? = nil, format: ((Double) -> String)? = nil) {
+        self.value = value
+        self.label = label
+        self.target = target
+        self.format = format
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(value).font(.system(.title2, design: .rounded).weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            number
+                .font(.system(.title2, design: .rounded).weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
             Text(label).font(.caption).foregroundStyle(Theme.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
-        .accessibilityElement(children: .combine)
+        .onAppear { shown = true }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label): \(value)")
+    }
+
+    @ViewBuilder
+    private var number: some View {
+        if let target, let format {
+            let shownValue = shown ? target : 0
+            CountingText(value: shownValue, format: format)
+                .contrailAnimation(Animation.easeOut(duration: 0.9), value: shownValue)
+        } else {
+            Text(value)
+        }
     }
 }
 
@@ -237,6 +266,7 @@ struct YearInReview: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) var dismiss
     var year: Int
+    @State private var page: Int? = 0
 
     var body: some View {
         let flights = model.flights.filter { Calendar.current.component(.year, from: $0.departure.scheduled) == year }
@@ -251,13 +281,24 @@ struct YearInReview: View {
             (s.airlines.first?.name ?? "—", "your top airline", s.aircraft.first.map { "Favourite aircraft: \($0.name)" } ?? "")
         ]
         NavigationStack {
-            TabView {
-                ForEach(Array(pages.enumerated()), id: \.offset) { _, p in
-                    ReviewCard(big: p.0, middle: p.1, small: p.2, year: year)
-                        .padding(24)
+            VStack(spacing: 0) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 0) {
+                        ForEach(Array(pages.enumerated()), id: \.offset) { index, p in
+                            ReviewCard(big: p.0, middle: p.1, small: p.2, year: year)
+                                .padding(24)
+                                .containerRelativeFrame([.horizontal, .vertical])
+                                .reviewPageEffect()
+                                .id(index)
+                        }
+                    }
+                    .scrollTargetLayout()
                 }
+                .scrollTargetBehavior(.paging)
+                .scrollPosition(id: $page)
+                PageDots(count: pages.count, current: page ?? 0)
+                    .padding(.bottom, 12)
             }
-            .tabViewStyle(.page(indexDisplayMode: .always))
             .background(Theme.ground)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
@@ -296,11 +337,77 @@ struct ReviewCard: View {
         }
         .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(
-            LinearGradient(colors: [Color(red: 0.05, green: 0.07, blue: 0.13), Color(red: 0.45, green: 0.05, blue: 0.32)], startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: 28, style: .continuous)
-        )
+        .background { ReviewBackground() }
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
     }
+}
+
+/// Mesh gradient on iOS 18, the plain two-colour gradient on iOS 17.
+struct ReviewBackground: View {
+    private static let navy = Color(red: 0.05, green: 0.07, blue: 0.13)
+    private static let plum = Color(red: 0.45, green: 0.05, blue: 0.32)
+    private static let rose = Color(red: 0.72, green: 0.12, blue: 0.48)
+    private static let deep = Color(red: 0.09, green: 0.10, blue: 0.24)
+
+    var body: some View {
+        if #available(iOS 18.0, *) {
+            MeshGradient(
+                width: 3, height: 3,
+                points: [
+                    SIMD2<Float>(0.0, 0.0), SIMD2<Float>(0.5, 0.0), SIMD2<Float>(1.0, 0.0),
+                    SIMD2<Float>(0.0, 0.5), SIMD2<Float>(0.6, 0.4), SIMD2<Float>(1.0, 0.5),
+                    SIMD2<Float>(0.0, 1.0), SIMD2<Float>(0.5, 1.0), SIMD2<Float>(1.0, 1.0)
+                ],
+                colors: [
+                    ReviewBackground.navy, ReviewBackground.deep, ReviewBackground.navy,
+                    ReviewBackground.deep, ReviewBackground.plum, ReviewBackground.deep,
+                    ReviewBackground.plum, ReviewBackground.rose, ReviewBackground.plum
+                ]
+            )
+        } else {
+            LinearGradient(colors: [ReviewBackground.navy, ReviewBackground.plum], startPoint: .topLeading, endPoint: .bottomTrailing)
+        }
+    }
+}
+
+/// Page indicator for the Year in Review pager.
+struct PageDots: View {
+    var count: Int
+    var current: Int
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(0..<count, id: \.self) { i in
+                Capsule()
+                    .fill(i == current ? Theme.route : Theme.line)
+                    .frame(width: i == current ? 18 : 6, height: 6)
+            }
+        }
+        .contrailAnimation(Theme.Motion.snappy, value: current)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Page \(current + 1) of \(count)")
+    }
+}
+
+private struct ReviewPageEffect: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        if reduceMotion {
+            content
+        } else {
+            content.scrollTransition(axis: .horizontal) { view, phase in
+                view
+                    .scaleEffect(phase.isIdentity ? 1 : 0.9)
+                    .rotation3DEffect(.degrees(phase.value * -12), axis: (x: 0, y: 1, z: 0))
+                    .opacity(phase.isIdentity ? 1 : 0.6)
+            }
+        }
+    }
+}
+
+extension View {
+    func reviewPageEffect() -> some View { modifier(ReviewPageEffect()) }
 }
 
 /// Story-sized card for sharing.

@@ -3,6 +3,15 @@ import SwiftUI
 struct RootView: View {
     @EnvironmentObject var model: AppModel
 
+    /// Grows whenever a gate change or delay lands in any flight's change log.
+    private var alertCount: Int {
+        var n = 0
+        for flight in model.flights {
+            for event in flight.events where event.kind == .gateChange || event.kind == .delay { n += 1 }
+        }
+        return n
+    }
+
     var body: some View {
         TabView {
             NavigationStack { FlightsView() }
@@ -15,6 +24,12 @@ struct RootView: View {
                 .tabItem { Label("Friends", systemImage: "person.2") }
             NavigationStack { SettingsView() }
                 .tabItem { Label("Settings", systemImage: "gearshape") }
+        }
+        .sensoryFeedback(trigger: model.myFlights.count) { old, new in
+            new > old ? SensoryFeedback.success : nil
+        }
+        .sensoryFeedback(trigger: alertCount) { old, new in
+            new > old ? SensoryFeedback.warning : nil
         }
         .sheet(item: Binding(get: { model.selectedFlightID.flatMap(model.flight) }, set: { model.selectedFlightID = $0?.id })) { f in
             NavigationStack { FlightDetailView(flightID: f.id) }
