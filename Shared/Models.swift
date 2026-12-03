@@ -1,0 +1,225 @@
+import Foundation
+
+// MARK: - Airport
+
+struct AirportRef: Codable, Hashable, Identifiable {
+    var iata: String
+    var icao: String
+    var name: String
+    var city: String
+    var country: String
+    var lat: Double
+    var lon: Double
+    var tz: String
+
+    var id: String { iata.isEmpty ? icao : iata }
+    var code: String { iata.isEmpty ? icao : iata }
+    var timeZone: TimeZone { TimeZone(identifier: tz) ?? .current }
+
+    static let unknown = AirportRef(iata: "???", icao: "", name: "Unknown airport", city: "", country: "", lat: 0, lon: 0, tz: TimeZone.current.identifier)
+}
+
+// MARK: - Flight phase
+
+enum FlightPhase: String, Codable, CaseIterable {
+    case scheduled, checkIn, boarding, gateClosed, taxiOut, enRoute, landed, arrived, cancelled, diverted, unknown
+
+    var label: String {
+        switch self {
+        case .scheduled: return "Scheduled"
+        case .checkIn: return "Check-in open"
+        case .boarding: return "Boarding"
+        case .gateClosed: return "Gate closed"
+        case .taxiOut: return "Taxiing"
+        case .enRoute: return "In the air"
+        case .landed: return "Landed"
+        case .arrived: return "Arrived"
+        case .cancelled: return "Cancelled"
+        case .diverted: return "Diverted"
+        case .unknown: return "Unknown"
+        }
+    }
+
+    var isAirborne: Bool { self == .enRoute }
+    var isFinished: Bool { self == .arrived || self == .cancelled || self == .diverted }
+    var hasDeparted: Bool { [.taxiOut, .enRoute, .landed, .arrived, .diverted].contains(self) }
+}
+
+// MARK: - Endpoint
+
+struct FlightEndpoint: Codable, Hashable {
+    var airport: AirportRef
+    /// Scheduled gate time (out for departure, in for arrival).
+    var scheduled: Date
+    /// Latest estimate from the airline or our own forecast.
+    var revised: Date?
+    /// Actual gate time.
+    var actual: Date?
+    /// Actual runway time (takeoff for departure, landing for arrival).
+    var runway: Date?
+    var terminal: String?
+    var gate: String?
+    var baggageBelt: String?
+    var checkInDesk: String?
+    var runwayName: String?
+
+    /// Best-known gate time.
+    var best: Date { actual ?? revised ?? scheduled }
+    /// Minutes late against schedule (negative = early).
+    var delayMinutes: Int { Int((best.timeIntervalSince(scheduled) / 60).rounded()) }
+}
+
+// MARK: - Aircraft
+
+struct AircraftInfo: Codable, Hashable {
+    var registration: String?
+    /// ICAO 24-bit transponder address in hex, used for live positions.
+    var icao24: String?
+    var model: String?
+    var typeCode: String?
+    var ageYears: Double?
+    var firstFlight: Date?
+    var deliveryDate: Date?
+    var seats: Int?
+    var engines: String?
+    var operatorName: String?
+    var photoURL: URL?
+    var photoCredit: String?
+
+    var isWidebody: Bool {
+        let m = (model ?? "").lowercased()
+        let wide = ["777", "787", "747", "767", "a330", "a340", "a350", "a380", "a300", "a310", "md-11", "il-96", "a339", "a359", "b77", "b78", "b74"]
+        return wide.contains { m.contains($0) }
+    }
+
+    /// Typical cruise speed and range for the family, for the "Where's my plane" card.
+    var performance: (cruiseKt: Int, rangeKm: Int)? {
+        let m = (model ?? "").lowercased()
+        let table: [(String, Int, Int)] = [
+            ("a380", 488, 15_000), ("747", 492, 14_300), ("777", 490, 13_600), ("787", 488, 13_500),
+            ("a350", 488, 15_000), ("a330", 470, 12_000), ("a340", 475, 13_500), ("767", 459, 11_000),
+            ("a321", 450, 7_400), ("a320", 450, 6_300), ("a319", 450, 6_900), ("a220", 447, 6_300),
+            ("737 max", 453, 6_500), ("737", 453, 5_600), ("757", 459, 7_200), ("e19", 447, 4_500),
+            ("e17", 447, 3_700), ("crj", 447, 3_000), ("atr", 275, 1_500), ("dash 8", 360, 2_000), ("q400", 360, 2_000)
+        ]
+        for (k, kt, km) in table where m.contains(k) { return (kt, km) }
+        return nil
+    }
+}
+
+// MARK: - Live position
+
+struct LivePosition: Codable, Hashable {
+    var lat: Double
+    var lon: Double
+    var altitudeFt: Double?
+    var groundSpeedKt: Double?
+    var trackDeg: Double?
+    var verticalRateFpm: Double?
+    var onGround: Bool
+    var reportedAt: Date
+    var source: String
+}
+
+// MARK: - Inbound aircraft ("Where's my plane")
+
+struct InboundLeg: Codable, Hashable {
+    var number: String
+    var from: AirportRef
+    var departure: Date
+    var departureScheduled: Date
+    var arrival: Date
+    var arrivalScheduled: Date
+    var phase: FlightPhase
+    var position: LivePosition?
+
+    var arrivalDelayMinutes: Int { Int((arrival.timeIntervalSince(arrivalScheduled) / 60).rounded()) }
+}
+
+// MARK: - Change log
+
+struct FlightEvent: Codable, Hashable, Identifiable {
+    enum Kind: String, Codable {
+        case added, gateChange, terminalChange, delay, earlier, cancelled, diverted, aircraftChange
+        case baggageBelt, departed, takeoff, landed, arrived, inboundLate, checkInOpen, boarding, note
+    }
+    var id = UUID()
+    var date: Date
+    var kind: Kind
+    var message: String
+}
+
+// MARK: - Delay forecast
+
+struct DelayForecast: Codable, Hashable {
+    /// Expected departure delay in minutes.
+    var expectedMinutes: Int
+    /// Probabilities for: on time (<15), 15–29, 30–59, 60+, cancelled. Sum to 1.
+    var buckets: [Double]
+    var reasons: [String]
+    var confidence: Confidence
+    var computedAt: Date
+
+    enum Confidence: String, Codable { case low, medium, high }
+
+    static let bucketLabels = ["On time", "15–29 min", "30–59 min", "60+ min", "Cancelled"]
+}
+
+// MARK: - Flight
+
+enum DataSource: String, Codable { case live, manual, demo, imported }
+
+struct Flight: Codable, Hashable, Identifiable {
+    var id: UUID = UUID()
+    /// Display number, e.g. "UA 841".
+    var number: String
+    var airlineName: String
+    var airlineIATA: String
+    var callsign: String?
+    var departure: FlightEndpoint
+    var arrival: FlightEndpoint
+    var phase: FlightPhase = .scheduled
+    /// True when the phase came from the data source; false when we derive it from the clock.
+    var phaseIsReported: Bool = false
+    var aircraft: AircraftInfo?
+    var position: LivePosition?
+    var inbound: InboundLeg?
+    var forecast: DelayForecast?
+    var events: [FlightEvent] = []
+
+    // Personal details (never shared).
+    var seat: String?
+    var cabin: String?
+    var bookingCode: String?
+    var notes: String?
+
+    var source: DataSource = .manual
+    var lastUpdated: Date?
+    /// Set when the flight belongs to someone else (Friends).
+    var friendName: String?
+    var divertedTo: AirportRef?
+
+    var isFriend: Bool { friendName != nil }
+    var distanceKm: Double { GeoMath.distanceKm(departure.airport.coordinate, arrival.airport.coordinate) }
+    var scheduledDuration: TimeInterval { arrival.scheduled.timeIntervalSince(departure.scheduled) }
+    var bestDuration: TimeInterval { arrival.best.timeIntervalSince(departure.best) }
+    var flightNumberDigits: String { number.filter(\.isNumber) }
+    var routeKey: String { "\(departure.airport.code)-\(arrival.airport.code)" }
+
+    var serviceDay: Date { departure.scheduled }
+}
+
+// MARK: - Coordinates without importing CoreLocation (Shared also builds for widgets / watch)
+
+struct Coord: Codable, Hashable {
+    var lat: Double
+    var lon: Double
+}
+
+extension AirportRef {
+    var coordinate: Coord { Coord(lat: lat, lon: lon) }
+}
+
+extension LivePosition {
+    var coordinate: Coord { Coord(lat: lat, lon: lon) }
+}

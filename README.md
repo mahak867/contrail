@@ -1,0 +1,75 @@
+# Contrail
+
+Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. There is no account, no sign-up and no server of ours: it works on any device you own. It is inspired by the category of premium flight trackers, but has its own name and design.
+
+## Features
+
+**Tracking**
+- Add flights by number and date, by route, by pasting a confirmation email, by scanning a boarding pass (camera or screenshot), from your calendar, or by hand.
+- Every milestone: check-in, boarding, gate closed, gate departure, takeoff, landing, gate arrival, bags on belt, with scheduled vs. actual times in each airport's local time.
+- Live map: geodesic route, flown part in magenta, live ADS-B position (OpenSky), day/night terminator, satellite view.
+- Altitude, speed and time remaining; aircraft type, registration, age and seats.
+- On-time history for the same flight over the past week.
+- Works offline from the last saved data.
+
+**Predictions & alerts**
+- Where's my plane: tracks the inbound aircraft up to 25 hours ahead and warns when it is running late.
+- Delay forecast with a probability breakdown (on time / 15–29 / 30–59 / 60+ / cancelled) and plain-language reasons: late inbound, FAA programs, weather, airport-wide delays, route history.
+- Likely gate before it's announced, from recent history.
+- Alerts for delays, gate and terminal changes, check-in, boarding, departure, takeoff, landing, arrival, baggage belt, aircraft swaps, connection risk, when to leave and friends' flights, each switchable. Crew mode for pilots and cabin crew.
+- When to leave: live drive or transit time plus your own airport buffer.
+- Every change is kept in the flight's alert history.
+
+**Connections**
+- Connection assistant: minimum connection time, passport control, customs and bag recheck (US/Canada), transfer security, terminal and airport changes, with a relaxed / normal / tight / risky rating.
+
+**Airports**
+- 5,500+ airports: local time, day or night, FAA ground stops and delay programs, METAR/TAF weather with plain-language concerns, median delays and a disruption index, live departures and arrivals board, favorites.
+
+**Passport & social**
+- Lifetime and per-year stats: flights, distance, hours, airports, countries, airlines, aircraft, routes, records, on-time rate, CO₂, night flights.
+- Route heat map, natural-language search ("delayed flights to Tokyo in 2024"), Year in Review cards with image sharing.
+- Friends: share a flight link (no seat or booking code). Whoever opens it gets the flight with alerts and a pickup plan. No accounts needed.
+- Jet-lag tips for long time-zone changes.
+
+**Import / export**
+- CSV import from other flight logs (myFlightradar24, OpenFlights and similar), CSV export, add flights to your calendar.
+
+**Platforms**
+- Live Activities and Dynamic Island (countdown to departure or landing, gate, belt).
+- Home Screen, Lock Screen and StandBy widgets.
+- Apple Watch app.
+- Siri and Shortcuts ("What's my next flight", "Flight status", "When should I leave"), plus Spotlight search.
+
+## Run it
+
+Requirements: Xcode 16+, iOS 17+.
+
+1. Open `Contrail.xcodeproj`.
+2. Edit `Config/Base.xcconfig`: set `BUNDLE_PREFIX` to something unique (e.g. `com.yourname`) and set `DEVELOPMENT_TEAM`, or pick a team in Signing & Capabilities.
+3. Choose an iPhone simulator or device and press Run.
+
+Demo mode works with no key. For live data, get a free AeroDataBox key on RapidAPI and paste it in Settings.
+
+**Apple Watch:** install the watchOS platform in Xcode > Settings > Components, run `python3 tools/gen_xcodeproj.py --with-watch`, then reopen the project. (The watch app is not embedded by default so the iOS app builds without the watchOS platform.) `project.yml` is an XcodeGen alternative.
+
+**Free Apple ID:** if signing fails on the App Groups capability, delete the entitlements line (`CODE_SIGN_ENTITLEMENTS`) for the Contrail and ContrailWidgets targets. Widgets will then show no data.
+
+## Data sources & credits
+
+- AeroDataBox via RapidAPI (your own key).
+- OpenSky Network (ADS-B positions; non-commercial terms).
+- aviationweather.gov (METAR/TAF).
+- FAA NAS Status.
+- Airports from OpenFlights (ODbL) via `@nwpr/airport-codes`.
+
+## Honest limits
+
+- No server: alerts come from background refresh plus local notifications. iOS decides the timing (usually 15-60 minutes), so they are not instant push.
+- Delay forecasts are heuristic models built on public signals, not guarantees.
+- CarPlay needs an Apple entitlement and is not included.
+- No Mac Catalyst target; no Android.
+
+## Privacy
+
+Everything stays on your device. Shared links strip seat and PNR.
