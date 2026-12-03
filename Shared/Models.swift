@@ -142,6 +142,7 @@ struct FlightEvent: Codable, Hashable, Identifiable {
     enum Kind: String, Codable {
         case added, gateChange, terminalChange, delay, earlier, cancelled, diverted, aircraftChange
         case baggageBelt, departed, takeoff, landed, arrived, inboundLate, checkInOpen, boarding, note
+        case tailAssigned, morningBrief, airportDisruption
     }
     var id = UUID()
     var date: Date
@@ -163,6 +164,43 @@ struct DelayForecast: Codable, Hashable {
     enum Confidence: String, Codable { case low, medium, high }
 
     static let bucketLabels = ["On time", "15–29 min", "30–59 min", "60+ min", "Cancelled"]
+}
+
+// MARK: - Personal settings types
+
+enum TravelReason: String, Codable, CaseIterable, Identifiable {
+    case personal, business, crew
+    var id: String { rawValue }
+    var label: String { rawValue.capitalized }
+}
+
+/// Someone whose flights you follow through share links. Array order in settings is the display order.
+struct FriendProfile: Codable, Hashable, Identifiable {
+    enum AlertLevel: String, Codable, CaseIterable, Identifiable {
+        case none, justLanded, basics, everything
+        var id: String { rawValue }
+        var label: String {
+            switch self {
+            case .none: "None"
+            case .justLanded: "Just landed"
+            case .basics: "Basics"
+            case .everything: "Everything"
+            }
+        }
+    }
+    var name: String
+    var alertLevel: AlertLevel = .basics
+    var id: String { name }
+}
+
+/// Minutes for each step between arriving at the airport and reaching the gate.
+struct AirportRoutine: Codable, Hashable {
+    var parking = 10
+    var bagDrop = 15
+    var security = 25
+    var lounge = 0
+    var walkToGate = 10
+    var total: Int { parking + bagDrop + security + lounge + walkToGate }
 }
 
 // MARK: - Flight
@@ -192,6 +230,8 @@ struct Flight: Codable, Hashable, Identifiable {
     var cabin: String?
     var bookingCode: String?
     var notes: String?
+    /// Why you're flying. Crew mutes passenger-only alerts (check-in, baggage). Optional so older saved flights still decode.
+    var travelReason: TravelReason?
 
     var source: DataSource = .manual
     var lastUpdated: Date?

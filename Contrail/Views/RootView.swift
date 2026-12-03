@@ -2,6 +2,8 @@ import SwiftUI
 
 struct RootView: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var section: AppSection? = .flights
 
     /// Grows whenever a gate change or delay lands in any flight's change log.
     private var alertCount: Int {
@@ -13,17 +15,12 @@ struct RootView: View {
     }
 
     var body: some View {
-        TabView {
-            NavigationStack { FlightsView() }
-                .tabItem { Label("Flights", systemImage: "airplane") }
-            NavigationStack { AirportsView() }
-                .tabItem { Label("Airports", systemImage: "building.columns") }
-            NavigationStack { PassportView() }
-                .tabItem { Label("Passport", systemImage: "globe.europe.africa") }
-            NavigationStack { FriendsView() }
-                .tabItem { Label("Friends", systemImage: "person.2") }
-            NavigationStack { SettingsView() }
-                .tabItem { Label("Settings", systemImage: "gearshape") }
+        Group {
+            if sizeClass == .regular {
+                splitLayout
+            } else {
+                tabLayout
+            }
         }
         .sensoryFeedback(trigger: model.myFlights.count) { old, new in
             new > old ? SensoryFeedback.success : nil
@@ -36,6 +33,72 @@ struct RootView: View {
         }
         .sheet(item: $model.pendingFriendImport) { f in
             FriendImportSheet(flight: f)
+        }
+    }
+
+    /// iPhone and compact widths: the familiar tab bar.
+    private var tabLayout: some View {
+        TabView {
+            NavigationStack { FlightsView() }
+                .tabItem { Label("Flights", systemImage: "airplane") }
+            NavigationStack { AirportsView() }
+                .tabItem { Label("Airports", systemImage: "building.columns") }
+            NavigationStack { PassportView() }
+                .tabItem { Label("Passport", systemImage: "globe.europe.africa") }
+            NavigationStack { FriendsView() }
+                .tabItem { Label("Friends", systemImage: "person.2") }
+            NavigationStack { SettingsView() }
+                .tabItem { Label("Settings", systemImage: "gearshape") }
+        }
+    }
+
+    /// iPad and other regular widths: a sidebar of sections with the selected one in the detail column.
+    private var splitLayout: some View {
+        NavigationSplitView {
+            List(selection: $section) {
+                ForEach(AppSection.allCases) { s in
+                    NavigationLink(value: s) { Label(s.title, systemImage: s.symbol) }
+                }
+            }
+            .navigationTitle("Contrail")
+            .listStyle(.sidebar)
+        } detail: {
+            NavigationStack { detail(for: section ?? .flights) }
+                .id(section ?? .flights)
+        }
+    }
+
+    @ViewBuilder
+    private func detail(for s: AppSection) -> some View {
+        switch s {
+        case .flights: FlightsView()
+        case .airports: AirportsView()
+        case .passport: PassportView()
+        case .friends: FriendsView()
+        case .settings: SettingsView()
+        }
+    }
+}
+
+enum AppSection: String, CaseIterable, Identifiable, Hashable {
+    case flights, airports, passport, friends, settings
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .flights: return "Flights"
+        case .airports: return "Airports"
+        case .passport: return "Passport"
+        case .friends: return "Friends"
+        case .settings: return "Settings"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .flights: return "airplane"
+        case .airports: return "building.columns"
+        case .passport: return "globe.europe.africa"
+        case .friends: return "person.2"
+        case .settings: return "gearshape"
         }
     }
 }

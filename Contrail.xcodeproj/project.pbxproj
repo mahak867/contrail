@@ -55,6 +55,12 @@
 			path = "ContrailWidgets-Info.plist";
 			sourceTree = "<group>";
 		};
+		4811DBBD11B17A48554356A8 /* ContrailWatch.entitlements */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.entitlements;
+			path = ContrailWatch.entitlements;
+			sourceTree = "<group>";
+		};
 		5D4F8D7F6FAE2F48F9F0EBA1 /* Contrail.entitlements */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = text.plist.entitlements;
@@ -169,6 +175,7 @@
 				34F2837A360D15CFA2E8D273,
 				F94FBD6F47B9AF1D252B7584,
 				EE16762285408DB9BE4D4D26,
+				4811DBBD11B17A48554356A8,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -398,6 +405,10 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ENABLE_PREVIEWS = YES;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Night AppIcon-Sunrise";
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
 			};
 			name = Debug;
 		};
@@ -488,6 +499,10 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ENABLE_PREVIEWS = YES;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Night AppIcon-Sunrise";
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
 			};
 			name = Release;
 		};
@@ -535,6 +550,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Contrail;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				SKIP_INSTALL = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/ContrailWatch.entitlements;
 				ENABLE_PREVIEWS = YES;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 			};
@@ -560,6 +576,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Contrail;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				SKIP_INSTALL = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/ContrailWatch.entitlements;
 				ENABLE_PREVIEWS = YES;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 			};

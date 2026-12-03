@@ -31,10 +31,33 @@ struct AppSettings: Codable, Equatable {
     var useFAA = true
     var useWeather = true
 
+    // Friends: order here is display order.
+    var friends: [FriendProfile] = []
+    var showMyFlightsWithFriends = true
+
+    // Morning-of summary, holiday warnings and the airport routine for When to Leave.
+    var alertMorningBrief = true
+    var holidayWarnings = true
+    var useRoutine = false
+    var routine = AirportRoutine()
+
+    /// iCal feed URLs (TripIt, airline or travel-agent calendars) that are re-read on refresh.
+    var calendarFeeds: [String] = []
+    /// Alternate app icon name; nil is the default icon.
+    var appIcon: String?
+
     static let key = "settings.v1"
 
+    /// Saved values laid over the defaults, so settings saved by an older version (missing newer keys) still load.
     static func load() -> AppSettings {
-        guard let d = SharedStore.defaults.data(forKey: key), let s = try? JSONDecoder().decode(AppSettings.self, from: d) else { return AppSettings() }
+        guard let d = SharedStore.defaults.data(forKey: key),
+              let stored = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+              let defaultsData = try? JSONEncoder().encode(AppSettings()),
+              var merged = try? JSONSerialization.jsonObject(with: defaultsData) as? [String: Any]
+        else { return AppSettings() }
+        merged.merge(stored) { _, saved in saved }
+        guard let data = try? JSONSerialization.data(withJSONObject: merged),
+              let s = try? JSONDecoder().decode(AppSettings.self, from: data) else { return AppSettings() }
         return s
     }
 
