@@ -41,6 +41,31 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - Apple Watch app.
 - Siri and Shortcuts ("What's my next flight", "Flight status", "When should I leave"), plus Spotlight search.
 
+**Accuracy you can check**
+- Every gate, time, terminal, belt and position shows where it came from and when it was last confirmed ("as of 9:42 · AeroDataBox"). Tap it to see every field's source.
+- Gates are normalised ("A36" and "36" are the same gate), a gate that flips and flips back doesn't alert twice, and several changes arrive as one notification.
+- Codeshares: your flight number stays yours, the operating flight is tracked, and a cancellation counts only when the operating flight confirms it.
+- Impossible updates (arrival before departure, a schedule jumping to another day) are rejected and noted.
+- Over the ocean, the plane is dead-reckoned from its last ADS-B fix and clearly marked "Estimated".
+- Diversions are detected and shown on the map.
+- A forecast track record shows how close Contrail's delay forecasts were on your own flights.
+- "Gate not published yet" instead of blanks; predicted values are always labelled.
+
+**More**
+- Tail-number alerts that note planes you've flown before; per-flight travel reason (Crew mode mutes passenger-only alerts); morning-of summary; favorite-airport disruption alerts.
+- When to leave with your own airport routine (parking, bag drop, security, lounge, walk) and public-holiday warnings.
+- Arrival forecast with taxi times; nearby traffic on the map; airport status map.
+- Passport: monthly charts, long layovers, travel reasons, aircraft report, shareable stickers, 2D/3D map.
+- Friends: alert level per person, reordering, shared air time, runway regulars podium, friends' connections.
+- Import from myFlightradar24, OpenFlights, App in the Air, FlightMemory, Logmyflight and JetLovers CSVs, and from TripIt or airline calendar feeds. A Shortcut can send an email's text to Contrail.
+- Apple Watch complications and Smart Stack, CarPlay Live Activity (iOS 26), iPad layout, Mac and Vision Pro (Designed for iPad), alternate icons.
+- VoiceOver summaries everywhere, Dynamic Type layouts, status never shown by colour alone.
+- English, Spanish, French, German, Japanese, Hindi and Simplified Chinese.
+
+## Tests
+
+`ContrailTests` covers geodesy, gate normalisation, sanity checks, merge rules, codeshares, diversions, DST, dead-reckoning, boarding-pass parsing and the forecast ledger. Run with ⌘U in Xcode.
+
 ## Run it
 
 Requirements: Xcode 16+, iOS 17+.
@@ -69,8 +94,9 @@ Demo mode works with no key. For live data, get a free AeroDataBox key on RapidA
 
 - No server: alerts come from background refresh plus local notifications. iOS decides the timing (usually 15-60 minutes), so they are not instant push.
 - Delay forecasts are heuristic models built on public signals, not guarantees.
-- CarPlay needs an Apple entitlement and is not included.
-- No Mac Catalyst target; no Android.
+- CarPlay shows Contrail through its Live Activity (iOS 26); there is no separate CarPlay app.
+- Mac and Vision Pro run the iPad app (Designed for iPad); no Android.
+- Translations were machine-assisted; native-speaker review welcome.
 
 ## Privacy
 
