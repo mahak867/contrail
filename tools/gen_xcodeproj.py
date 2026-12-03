@@ -2,7 +2,8 @@
 """Generate Contrail.xcodeproj (Xcode 16 / objectVersion 77). Stdlib only.
 
     python3 tools/gen_xcodeproj.py               # iOS app + widgets (+ standalone watch target)
-    python3 tools/gen_xcodeproj.py --with-watch  # also embed the watch app in the iOS app
+    python3 tools/gen_xcodeproj.py --with-watch  # also embed the watch app in the iOS app, and add the
+                                                 # ContrailWatchWidgets complication extension to the watch app
 """
 import hashlib, os, re, sys
 
@@ -50,13 +51,15 @@ def add(name, isa, body, comment=None):
 
 
 # ---------- file references / groups ----------
-SYNCED = ["Contrail", "Shared", "ContrailWidgets", "ContrailWatch"]
+SYNCED = ["Contrail", "Shared", "ContrailWidgets", "ContrailWatch"] + (["ContrailWatchWidgets"] if WITH_WATCH else [])
 sync = {n: add("sync:" + n, "PBXFileSystemSynchronizedRootGroup",
                {"path": n, "sourceTree": "<group>"}, n) for n in SYNCED}
 
 config_files = ["Base.xcconfig", "Contrail-Info.plist", "Contrail.entitlements",
                 "ContrailWidgets-Info.plist", "ContrailWidgets.entitlements",
-                "ContrailWatch-Info.plist"]
+                "ContrailWatch-Info.plist", "ContrailWatch.entitlements"]
+if WITH_WATCH:
+    config_files += ["ContrailWatchWidgets-Info.plist", "ContrailWatchWidgets.entitlements"]
 ftype = {".xcconfig": "text.xcconfig", ".plist": "text.plist.xml",
          ".entitlements": "text.plist.entitlements"}
 cfg_ref = {f: add("cfg:" + f, "PBXFileReference",
@@ -66,13 +69,16 @@ config_group = add("group:Config", "PBXGroup",
                    {"children": [cfg_ref[f] for f in config_files], "path": "Config", "sourceTree": "<group>"}, "Config")
 
 prod = {}
-for n, t in (("Contrail", "wrapper.application"), ("ContrailWidgets", "wrapper.app-extension"),
-             ("ContrailWatch", "wrapper.application")):
+PRODUCTS = [("Contrail", "wrapper.application"), ("ContrailWidgets", "wrapper.app-extension"),
+            ("ContrailWatch", "wrapper.application")]
+if WITH_WATCH:
+    PRODUCTS.append(("ContrailWatchWidgets", "wrapper.app-extension"))
+for n, t in PRODUCTS:
     prod[n] = add("product:" + n, "PBXFileReference",
                   {"explicitFileType": t, "includeInIndex": 0, "path": n + ".app" if t == "wrapper.application" else n + ".appex",
                    "sourceTree": "BUILT_PRODUCTS_DIR"}, (n + ".app") if t == "wrapper.application" else n + ".appex")
 products_group = add("group:Products", "PBXGroup",
-                     {"children": [prod[n] for n in ("Contrail", "ContrailWidgets", "ContrailWatch")],
+                     {"children": [prod[n] for n, _ in PRODUCTS],
                       "name": "Products", "sourceTree": "<group>"}, "Products")
 main_group = add("group:Main", "PBXGroup",
                  {"children": [sync[n] for n in SYNCED] + [config_group, products_group], "sourceTree": "<group>"})
@@ -160,6 +166,12 @@ app_s = dict(VERS, **{
     "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
     "ENABLE_PREVIEWS": "YES",
     "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/Frameworks",
+    # Alternate home-screen icons (AppIcon-Night / AppIcon-Sunrise in Assets.xcassets).
+    "ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES": "AppIcon-Night AppIcon-Sunrise",
+    "ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS": "YES",
+    # Run as "Designed for iPad" on Apple Silicon Macs and Apple Vision Pro.
+    "SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD": "YES",
+    "SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD": "YES",
 })
 ext_s = dict(VERS, **{
     "SDKROOT": "iphoneos", "IPHONEOS_DEPLOYMENT_TARGET": "17.0", "TARGETED_DEVICE_FAMILY": "1,2",
@@ -175,8 +187,18 @@ watch_s = dict(VERS, **{
     "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).contrail.watchkitapp", "PRODUCT_NAME": "$(TARGET_NAME)",
     "INFOPLIST_FILE": "Config/ContrailWatch-Info.plist", "INFOPLIST_KEY_CFBundleDisplayName": "Contrail",
     "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon", "SKIP_INSTALL": "YES",
+    "CODE_SIGN_ENTITLEMENTS": "Config/ContrailWatch.entitlements",
     "ENABLE_PREVIEWS": "YES",
     "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/Frameworks",
+})
+watchwidgets_s = dict(VERS, **{
+    "SDKROOT": "watchos", "WATCHOS_DEPLOYMENT_TARGET": "10.0", "TARGETED_DEVICE_FAMILY": "4",
+    "SUPPORTED_PLATFORMS": "watchos watchsimulator",
+    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).contrail.watchkitapp.widgets", "PRODUCT_NAME": "$(TARGET_NAME)",
+    "INFOPLIST_FILE": "Config/ContrailWatchWidgets-Info.plist", "INFOPLIST_KEY_CFBundleDisplayName": "Contrail",
+    "CODE_SIGN_ENTITLEMENTS": "Config/ContrailWatchWidgets.entitlements",
+    "SKIP_INSTALL": "YES", "APPLICATION_EXTENSION_API_ONLY": "YES",
+    "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks",
 })
 
 base_ref = cfg_ref["Base.xcconfig"]
@@ -217,7 +239,7 @@ def dependency(owner, dep):
 def embed(owner, label, spec, path, product):
     bf = add(f"bf:{owner}:{product}", "PBXBuildFile",
              {"fileRef": prod[product], "settings": {"ATTRIBUTES": ["RemoveHeadersOnCopy"]}},
-             f"{product}{'.appex' if product == 'ContrailWidgets' else '.app'} in {label}")
+             f"{product}{'.appex' if product.endswith('Widgets') else '.app'} in {label}")
     ph = add(f"phase:{owner}:{label}", "PBXCopyFilesBuildPhase",
              {"buildActionMask": 2147483647, "dstPath": path, "dstSubfolderSpec": spec, "files": [bf],
               "name": label, "runOnlyForDeploymentPostprocessing": 0}, label)
@@ -235,11 +257,26 @@ widgets_t = add("target:ContrailWidgets", "PBXNativeTarget", {
     "name": "ContrailWidgets", "productName": "ContrailWidgets", "productReference": prod["ContrailWidgets"],
     "productType": "com.apple.product-type.app-extension"}, "ContrailWidgets")
 
+# watch widgets (complications), only with --with-watch; embedded in the watch app
+watchwidgets_t = None
+watch_phases_extra, watch_deps = [], []
+if WITH_WATCH:
+    wws, wwf, wwr = phases("ContrailWatchWidgets")
+    watchwidgets_t = add("target:ContrailWatchWidgets", "PBXNativeTarget", {
+        "buildConfigurationList": cfglist("ContrailWatchWidgets", "PBXNativeTarget", watchwidgets_s, watchwidgets_s),
+        "buildPhases": [wws, wwf, wwr], "buildRules": [], "dependencies": [],
+        "fileSystemSynchronizedGroups": [sync["ContrailWatchWidgets"], sync["Shared"]],
+        "name": "ContrailWatchWidgets", "productName": "ContrailWatchWidgets",
+        "productReference": prod["ContrailWatchWidgets"],
+        "productType": "com.apple.product-type.app-extension"}, "ContrailWatchWidgets")
+    watch_deps.append(dependency("ContrailWatch", "ContrailWatchWidgets"))
+    watch_phases_extra.append(embed("ContrailWatch", "Embed Foundation Extensions", 13, "", "ContrailWatchWidgets"))
+
 # watch
 ts, tf, tr = phases("ContrailWatch")
 watch_t = add("target:ContrailWatch", "PBXNativeTarget", {
     "buildConfigurationList": cfglist("ContrailWatch", "PBXNativeTarget", watch_s, watch_s),
-    "buildPhases": [ts, tf, tr], "buildRules": [], "dependencies": [],
+    "buildPhases": [ts, tf, tr] + watch_phases_extra, "buildRules": [], "dependencies": watch_deps,
     "fileSystemSynchronizedGroups": [sync["ContrailWatch"], sync["Shared"]],
     "name": "ContrailWatch", "productName": "ContrailWatch", "productReference": prod["ContrailWatch"],
     "productType": "com.apple.product-type.application"}, "ContrailWatch")
@@ -269,11 +306,12 @@ objs[project_id] = ("PBXProject", {
         "BuildIndependentTargetsInParallel": 1, "LastSwiftUpdateCheck": 1600, "LastUpgradeCheck": 1600,
         "TargetAttributes": {app_t: {"CreatedOnToolsVersion": "16.0"},
                              widgets_t: {"CreatedOnToolsVersion": "16.0"},
-                             watch_t: {"CreatedOnToolsVersion": "16.0"}}},
+                             watch_t: {"CreatedOnToolsVersion": "16.0"},
+                             **({watchwidgets_t: {"CreatedOnToolsVersion": "16.0"}} if WITH_WATCH else {})}},
     "buildConfigurationList": proj_cfg, "developmentRegion": "en", "hasScannedForEncodings": 0,
     "knownRegions": ["en", "Base"], "mainGroup": main_group, "preferredProjectObjectVersion": 77,
     "productRefGroup": products_group, "projectDirPath": "", "projectRoot": "",
-    "targets": [app_t, widgets_t, watch_t]}, "Project object")
+    "targets": [app_t, widgets_t, watch_t] + ([watchwidgets_t] if WITH_WATCH else [])}, "Project object")
 
 # ---------- write pbxproj ----------
 order = ["PBXBuildFile", "PBXContainerItemProxy", "PBXCopyFilesBuildPhase", "PBXFileReference",

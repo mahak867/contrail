@@ -56,6 +56,10 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_PREVIEWS: YES
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIcon-Night AppIcon-Sunrise"
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: YES
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
   ContrailWidgets:
@@ -85,6 +89,10 @@ targets:
     sources:
       - ContrailWatch
       - Shared
+    dependencies:
+      # Complications (accessory widgets). gen_xcodeproj.py only adds this with --with-watch.
+      - target: ContrailWatchWidgets
+        embed: true
     settings:
       base:
         SDKROOT: watchos
@@ -95,9 +103,33 @@ targets:
         INFOPLIST_FILE: Config/ContrailWatch-Info.plist
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Contrail
+        CODE_SIGN_ENTITLEMENTS: Config/ContrailWatch.entitlements
         CODE_SIGN_STYLE: Automatic
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SKIP_INSTALL: YES
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+  ContrailWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - ContrailWatchWidgets
+      - Shared
+    settings:
+      base:
+        SDKROOT: watchos
+        WATCHOS_DEPLOYMENT_TARGET: "10.0"
+        TARGETED_DEVICE_FAMILY: "4"
+        SUPPORTED_PLATFORMS: "watchos watchsimulator"
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).contrail.watchkitapp.widgets
+        INFOPLIST_FILE: Config/ContrailWatchWidgets-Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Contrail
+        CODE_SIGN_ENTITLEMENTS: Config/ContrailWatchWidgets.entitlements
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
 schemes:

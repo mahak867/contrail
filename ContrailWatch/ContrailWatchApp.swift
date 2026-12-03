@@ -1,5 +1,6 @@
 import SwiftUI
 import WatchConnectivity
+import WidgetKit
 
 @main
 struct ContrailWatchApp: App {
@@ -20,11 +21,20 @@ final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
     @Published var flights: [Flight] = []
     @Published var usesMiles = false
 
-    private var cacheURL: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("flights.json") }
+    /// Lives in the shared App Group container so the watch complications (ContrailWatchWidgets) can read it too.
+    private var cacheURL: URL { SharedStore.flightsURL }
+    private var legacyCacheURL: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("flights.json") }
 
     override init() {
         super.init()
-        if let d = try? Data(contentsOf: cacheURL), let f = try? SharedStore.decoder.decode([Flight].self, from: d) { flights = f }
+        usesMiles = SharedStore.usesMiles
+        // Prefer the shared container; fall back to the pre-App-Group copy in Documents and migrate it.
+        if let d = try? Data(contentsOf: cacheURL), let f = try? SharedStore.decoder.decode([Flight].self, from: d) {
+            flights = f
+        } else if let d = try? Data(contentsOf: legacyCacheURL), let f = try? SharedStore.decoder.decode([Flight].self, from: d) {
+            flights = f
+            try? d.write(to: cacheURL, options: .atomic)
+        }
         if WCSession.isSupported() {
             WCSession.default.delegate = self
             WCSession.default.activate()
@@ -35,6 +45,8 @@ final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
         guard let data = ctx["flights"] as? Data, let f = try? SharedStore.decoder.decode([Flight].self, from: data) else { return }
         try? data.write(to: cacheURL, options: .atomic)
         let miles = ctx["miles"] as? Bool ?? false
+        SharedStore.usesMiles = miles
+        WidgetCenter.shared.reloadAllTimelines()
         DispatchQueue.main.async {
             self.flights = f
             self.usesMiles = miles

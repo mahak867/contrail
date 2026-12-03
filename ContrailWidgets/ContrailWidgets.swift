@@ -6,7 +6,12 @@ import ActivityKit
 struct ContrailWidgetBundle: WidgetBundle {
     var body: some Widget {
         NextFlightWidget()
-        FlightLiveActivity()
+        // iOS 18 adds supplemental activity families (Apple Watch Smart Stack, CarPlay on iOS 26).
+        if #available(iOS 18.0, *) {
+            FlightLiveActivitySmartStack()
+        } else {
+            FlightLiveActivity()
+        }
     }
 }
 
@@ -57,6 +62,9 @@ struct FlightTimeline: TimelineProvider {
     }
 }
 
+/// systemSmall and systemMedium also appear in StandBy (iPhone on its side, charging). StandBy removes the
+/// container background in Night mode and scales the widget up, so the layout keeps the default content margins,
+/// uses `.containerBackground(for: .widget)` for the fill and `.widgetAccentable()` on the key text.
 struct NextFlightWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NextFlight", provider: FlightTimeline()) { entry in
@@ -122,6 +130,7 @@ struct NextFlightView: View {
                 Image(systemName: "airplane").foregroundStyle(WTheme.route)
             }
             Text("\(f.departure.airport.code) → \(f.arrival.airport.code)").font(.title3.weight(.bold)).minimumScaleFactor(0.7)
+                .widgetAccentable()
             Text(s).font(.caption.weight(.semibold)).foregroundStyle(c)
             Spacer(minLength: 0)
             Text(k.label).font(.caption2).foregroundStyle(.secondary)
@@ -209,6 +218,78 @@ struct NextFlightView: View {
 
 // MARK: - Live Activity and Dynamic Island
 
+enum FlightActivityUI {
+    static func time(_ d: Date, _ tz: String) -> String { Fmt.time(d, tz: TimeZone(identifier: tz) ?? .current) }
+
+    static func island(_ ctx: ActivityViewContext<FlightActivityAttributes>) -> DynamicIsland {
+        let a = ctx.attributes, s = ctx.state
+        return DynamicIsland {
+            DynamicIslandExpandedRegion(.leading) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(a.fromCode).font(.title3.weight(.bold))
+                    Text(FlightActivityUI.time(s.departure, a.fromTZ)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        .contentTransition(.numericText())
+                }
+            }
+            DynamicIslandExpandedRegion(.trailing) {
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(a.toCode).font(.title3.weight(.bold))
+                    Text(FlightActivityUI.time(s.arrival, a.toTZ)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        .contentTransition(.numericText())
+                }
+            }
+            DynamicIslandExpandedRegion(.center) {
+                VStack(spacing: 2) {
+                    Text(a.number).font(.caption.weight(.semibold))
+                    Text(s.headline).font(.caption2).foregroundStyle(WTheme.color(s.phase, delay: 0)).lineLimit(1)
+                        .contentTransition(.numericText())
+                }
+            }
+            DynamicIslandExpandedRegion(.bottom) {
+                VStack(spacing: 6) {
+                    ActivityProgress(progress: s.progress)
+                    HStack {
+                        if !s.phase.hasDeparted {
+                            Label(s.gate.map { "Gate \($0)" } ?? "Gate TBA", systemImage: "door.left.hand.open")
+                            Spacer()
+                            (Text("Departs ") + Text(s.departure, style: .relative))
+                                .contentTransition(.numericText(countsDown: true))
+                        } else if !s.phase.isFinished {
+                            Label(s.arrivalGate.map { "Arr. gate \($0)" } ?? "In flight", systemImage: "airplane")
+                            Spacer()
+                            (Text("Lands in ") + Text(timerInterval: Date()...max(Date(), s.landing), countsDown: true))
+                                .contentTransition(.numericText(countsDown: true))
+                        } else {
+                            Label(s.baggageBelt.map { "Bags: belt \($0)" } ?? "Arrived", systemImage: "suitcase.rolling")
+                            Spacer()
+                        }
+                    }
+                    .font(.caption.monospacedDigit())
+                }
+            }
+        } compactLeading: {
+            HStack(spacing: 3) {
+                Image(systemName: "airplane").foregroundStyle(WTheme.route)
+                Text(s.phase.hasDeparted ? a.toCode : (s.gate ?? a.fromCode)).font(.caption.weight(.semibold))
+            }
+        } compactTrailing: {
+            if !s.phase.hasDeparted, s.departure > Date() {
+                Text(timerInterval: Date()...s.departure, countsDown: true).monospacedDigit().frame(maxWidth: 52)
+                    .contentTransition(.numericText(countsDown: true))
+            } else if !s.phase.isFinished, s.landing > Date() {
+                Text(timerInterval: Date()...s.landing, countsDown: true).monospacedDigit().frame(maxWidth: 52).foregroundStyle(WTheme.sky)
+                    .contentTransition(.numericText(countsDown: true))
+            } else {
+                Text(s.baggageBelt.map { "B\($0)" } ?? "✓")
+            }
+        } minimal: {
+            Image(systemName: "airplane").foregroundStyle(WTheme.route)
+        }
+        .widgetURL(URL(string: "contrail://open?id=\(a.flightID.uuidString)"))
+        .keylineTint(WTheme.route)
+    }
+}
+
 struct FlightLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: FlightActivityAttributes.self) { ctx in
@@ -217,75 +298,25 @@ struct FlightLiveActivity: Widget {
                 .activitySystemActionForegroundColor(.white)
                 .widgetURL(URL(string: "contrail://open?id=\(ctx.attributes.flightID.uuidString)"))
         } dynamicIsland: { ctx in
-            let a = ctx.attributes, s = ctx.state
-            return DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(a.fromCode).font(.title3.weight(.bold))
-                        Text(time(s.departure, a.fromTZ)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                            .contentTransition(.numericText())
-                    }
-                }
-                DynamicIslandExpandedRegion(.trailing) {
-                    VStack(alignment: .trailing, spacing: 0) {
-                        Text(a.toCode).font(.title3.weight(.bold))
-                        Text(time(s.arrival, a.toTZ)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                            .contentTransition(.numericText())
-                    }
-                }
-                DynamicIslandExpandedRegion(.center) {
-                    VStack(spacing: 2) {
-                        Text(a.number).font(.caption.weight(.semibold))
-                        Text(s.headline).font(.caption2).foregroundStyle(WTheme.color(s.phase, delay: 0)).lineLimit(1)
-                            .contentTransition(.numericText())
-                    }
-                }
-                DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: 6) {
-                        ActivityProgress(progress: s.progress)
-                        HStack {
-                            if !s.phase.hasDeparted {
-                                Label(s.gate.map { "Gate \($0)" } ?? "Gate TBA", systemImage: "door.left.hand.open")
-                                Spacer()
-                                (Text("Departs ") + Text(s.departure, style: .relative))
-                                    .contentTransition(.numericText(countsDown: true))
-                            } else if !s.phase.isFinished {
-                                Label(s.arrivalGate.map { "Arr. gate \($0)" } ?? "In flight", systemImage: "airplane")
-                                Spacer()
-                                (Text("Lands in ") + Text(timerInterval: Date()...max(Date(), s.landing), countsDown: true))
-                                    .contentTransition(.numericText(countsDown: true))
-                            } else {
-                                Label(s.baggageBelt.map { "Bags: belt \($0)" } ?? "Arrived", systemImage: "suitcase.rolling")
-                                Spacer()
-                            }
-                        }
-                        .font(.caption.monospacedDigit())
-                    }
-                }
-            } compactLeading: {
-                HStack(spacing: 3) {
-                    Image(systemName: "airplane").foregroundStyle(WTheme.route)
-                    Text(s.phase.hasDeparted ? a.toCode : (s.gate ?? a.fromCode)).font(.caption.weight(.semibold))
-                }
-            } compactTrailing: {
-                if !s.phase.hasDeparted, s.departure > Date() {
-                    Text(timerInterval: Date()...s.departure, countsDown: true).monospacedDigit().frame(maxWidth: 52)
-                        .contentTransition(.numericText(countsDown: true))
-                } else if !s.phase.isFinished, s.landing > Date() {
-                    Text(timerInterval: Date()...s.landing, countsDown: true).monospacedDigit().frame(maxWidth: 52).foregroundStyle(WTheme.sky)
-                        .contentTransition(.numericText(countsDown: true))
-                } else {
-                    Text(s.baggageBelt.map { "B\($0)" } ?? "✓")
-                }
-            } minimal: {
-                Image(systemName: "airplane").foregroundStyle(WTheme.route)
-            }
-            .widgetURL(URL(string: "contrail://open?id=\(a.flightID.uuidString)"))
-            .keylineTint(WTheme.route)
+            FlightActivityUI.island(ctx)
         }
     }
+}
 
-    func time(_ d: Date, _ tz: String) -> String { Fmt.time(d, tz: TimeZone(identifier: tz) ?? .current) }
+/// Same Live Activity, also offered in the `.small` family: Apple Watch Smart Stack (iOS 18 / watchOS 11) and CarPlay (iOS 26).
+@available(iOS 18.0, *)
+struct FlightLiveActivitySmartStack: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: FlightActivityAttributes.self) { ctx in
+            AdaptiveLockScreenActivity(attr: ctx.attributes, state: ctx.state)
+                .activityBackgroundTint(WTheme.bg)
+                .activitySystemActionForegroundColor(.white)
+                .widgetURL(URL(string: "contrail://open?id=\(ctx.attributes.flightID.uuidString)"))
+        } dynamicIsland: { ctx in
+            FlightActivityUI.island(ctx)
+        }
+        .supplementalActivityFamilies([.small])
+    }
 }
 
 struct ActivityProgress: View {
@@ -362,5 +393,58 @@ struct LockScreenActivity: View {
         }
         .padding(16)
         .foregroundStyle(.white)
+    }
+}
+
+/// Picks the compact layout when the system asks for the `.small` family (Smart Stack, CarPlay).
+@available(iOS 18.0, *)
+struct AdaptiveLockScreenActivity: View {
+    @Environment(\.activityFamily) private var family
+    var attr: FlightActivityAttributes
+    var state: FlightActivityAttributes.ContentState
+
+    var body: some View {
+        switch family {
+        case .small: SmallActivity(attr: attr, state: state)
+        default: LockScreenActivity(attr: attr, state: state)
+        }
+    }
+}
+
+/// Compact layout: route codes, one countdown, progress bar.
+struct SmallActivity: View {
+    var attr: FlightActivityAttributes
+    var state: FlightActivityAttributes.ContentState
+
+    var body: some View {
+        let s = state, a = attr
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 4) {
+                Text(a.fromCode).font(.headline.weight(.bold))
+                Image(systemName: "airplane").font(.caption2).foregroundStyle(WTheme.route)
+                Text(a.toCode).font(.headline.weight(.bold))
+                Spacer(minLength: 0)
+            }
+            countdown(s)
+                .font(.title3.monospacedDigit().weight(.semibold))
+                .foregroundStyle(WTheme.sky)
+                .lineLimit(1).minimumScaleFactor(0.7)
+            ActivityProgress(progress: s.progress)
+        }
+        .padding(.horizontal, 4)
+        .foregroundStyle(.white)
+    }
+
+    @ViewBuilder
+    private func countdown(_ s: FlightActivityAttributes.ContentState) -> some View {
+        if !s.phase.hasDeparted, s.departure > Date() {
+            Text(timerInterval: Date()...s.departure, countsDown: true)
+                .contentTransition(.numericText(countsDown: true))
+        } else if !s.phase.isFinished, s.landing > Date() {
+            Text(timerInterval: Date()...s.landing, countsDown: true)
+                .contentTransition(.numericText(countsDown: true))
+        } else {
+            Text(s.baggageBelt.map { "Belt \($0)" } ?? "Arrived")
+        }
     }
 }
