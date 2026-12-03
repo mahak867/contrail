@@ -1,4 +1,6 @@
 import SwiftUI
+import UserNotifications
+import UIKit
 
 /// Friends without accounts: share a link, and whoever opens it tracks that flight with their own alerts.
 /// Nothing goes through a Contrail server, because there isn't one.
@@ -7,6 +9,7 @@ struct FriendRoute: Hashable { var name: String }
 struct FriendsView: View {
     @EnvironmentObject var model: AppModel
     @State private var pendingRemoval: String?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Names on received flights, in first-seen order.
     private var flightNames: [String] {
@@ -57,7 +60,7 @@ struct FriendsView: View {
                             NavigationLink(value: f.id) { FriendRow(flight: f, now: now, name: "You") }
                         }
                     }
-                } header: { Text("You") }
+                } header: { Text("You").accessibilityAddTraits(.isHeader) }
 
                 if !today.isEmpty {
                     Section("Today") {
@@ -85,6 +88,12 @@ struct FriendsView: View {
                         EmptyStateView(symbol: "person.2.wave.2", title: "No friends' flights yet",
                                        message: "When someone shares a Contrail flight link with you, open it and the flight lands here, with alerts and a pickup plan.")
                             .padding(.vertical, 12)
+                        ShareLink(item: "I'm tracking my flights with Contrail. Send me yours and I'll follow along.") {
+                            Label("Invite a friend", systemImage: "person.badge.plus")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .listRowSeparator(.hidden)
                     }
                 }
 
@@ -116,14 +125,17 @@ struct FriendsView: View {
 
                 Section {
                     TextField("Your name on shared flights", text: $model.settings.displayName)
+                        .textContentType(.name)
+                        .submitLabel(.done)
                     ForEach(model.active(now: now)) { f in
                         ShareLink(item: f.shareText(now: now) + "\n\nTrack it in Contrail: " + model.shareURL(for: f, from: model.settings.displayName).absoluteString) {
                             HStack {
                                 Text("\(f.number)  \(f.departure.airport.code) → \(f.arrival.airport.code)")
                                 Spacer()
-                                Image(systemName: "square.and.arrow.up")
+                                Image(systemName: "square.and.arrow.up").accessibilityHidden(true)
                             }
                         }
+                        .accessibilityLabel("Share flight \(f.number), \(f.departure.airport.code) to \(f.arrival.airport.code)")
                     }
                 } header: { Text("Share your flights") } footer: {
                     Text("Links include the flight and times only, never your seat or booking code. People without the app still get a readable status in the message.")
@@ -146,13 +158,17 @@ struct FriendsView: View {
 
     private func personRow(_ p: FriendProfile) -> some View {
         let count = model.friendFlights.filter { $0.friendName == p.name }.count
-        return HStack {
+        let summary = count == 0 ? "No flights shared yet" : "\(count) flight\(count == 1 ? "" : "s") shared"
+        let stacked = typeSize.isAccessibilitySize
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout())
+        return layout {
             NavigationLink(value: FriendRoute(name: p.name)) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(p.name).font(.headline)
-                    Text(count == 0 ? "No flights shared yet" : "\(count) flight\(count == 1 ? "" : "s") shared").font(.caption).foregroundStyle(Theme.muted)
+                    Text(summary).font(.caption).foregroundStyle(Theme.muted)
                 }
             }
+            .accessibilityLabel("\(p.name), \(summary)")
             AlertLevelMenu(level: levelBinding(p.name))
         }
     }
@@ -162,20 +178,40 @@ struct FriendsView: View {
 struct AlertLevelMenu: View {
     @Binding var level: FriendProfile.AlertLevel
 
+    /// Each level has its own symbol so the choice never depends on colour.
+    static func symbol(_ l: FriendProfile.AlertLevel) -> String {
+        switch l {
+        case .none: return "bell.slash"
+        case .justLanded: return "airplane.arrival"
+        case .basics: return "bell"
+        case .everything: return "bell.badge"
+        }
+    }
+
+    static func explanation(_ l: FriendProfile.AlertLevel) -> String {
+        switch l {
+        case .none: return "No alerts"
+        case .justLanded: return "Only when they land"
+        case .basics: return "Delays, cancellations, takeoff and landing"
+        case .everything: return "Every change, including gates"
+        }
+    }
+
     var body: some View {
         Menu {
             Picker("Alerts", selection: $level) {
-                ForEach(FriendProfile.AlertLevel.allCases) { Text($0.label).tag($0) }
+                ForEach(FriendProfile.AlertLevel.allCases) { Label($0.label, systemImage: AlertLevelMenu.symbol($0)).tag($0) }
             }
         } label: {
-            Label(level.label, systemImage: level == .none ? "bell.slash" : "bell")
+            Label(level.label, systemImage: AlertLevelMenu.symbol(level))
                 .font(.caption.weight(.semibold))
                 .labelStyle(.titleAndIcon)
         }
         .buttonStyle(.borderless)
         .sensoryFeedback(.selection, trigger: level)
         .accessibilityLabel("Alert level")
-        .accessibilityValue(level.label)
+        .accessibilityValue("\(level.label). \(AlertLevelMenu.explanation(level))")
+        .accessibilityHint("Opens a menu to choose how much you hear about their flights")
     }
 }
 
@@ -184,11 +220,38 @@ struct RunwayPodium: View {
     var regulars: [RunwayRegular]
     @State private var shown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .caption) private var barScale = 1.0
+
+    private func spoken(_ rank: Int) -> String {
+        let r = regulars[rank]
+        return "Number \(rank + 1): \(r.airport.code), \(r.airport.city), \(r.visits) visits, most by \(r.topVisitor), \(r.topVisitorCount) times"
+    }
 
     var body: some View {
+        if typeSize.isAccessibilitySize {
+            // A podium can't hold large text; stack it as a ranked list.
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(Array(regulars.prefix(3).enumerated()), id: \.offset) { rank, r in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(rank + 1). \(r.airport.code)").font(.system(.title3, design: .rounded).weight(.bold))
+                        Text(r.airport.city).font(.caption).foregroundStyle(Theme.muted)
+                        Text("\(r.visits) visits").font(.caption.monospacedDigit())
+                        Text("Most: \(r.topVisitor) (\(r.topVisitorCount))").font(.caption).foregroundStyle(Theme.sky)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(spoken(rank))
+                }
+            }
+        } else {
+            podium
+        }
+    }
+
+    private var podium: some View {
         // Display order: 2nd, 1st, 3rd.
         let order = [1, 0, 2].filter { $0 < regulars.count }
-        HStack(alignment: .bottom, spacing: 8) {
+        return HStack(alignment: .bottom, spacing: 8) {
             ForEach(order, id: \.self) { rank in
                 let r = regulars[rank]
                 VStack(spacing: 4) {
@@ -201,12 +264,13 @@ struct RunwayPodium: View {
                             .fill(rank == 0 ? Theme.route : Theme.route.opacity(rank == 1 ? 0.6 : 0.4))
                         Text("\(rank + 1)").font(.system(.title2, design: .rounded).weight(.heavy)).foregroundStyle(.white).padding(.top, 6)
                     }
-                    .frame(height: shown ? [78, 56, 40][rank] : 8)
+                    .frame(height: shown ? [78, 56, 40][rank] * barScale : 8)
+                    .accessibilityHidden(true)
                     .contrailAnimation(Theme.Motion.stagger(rank), value: shown)
                 }
                 .frame(maxWidth: .infinity)
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel("Number \(rank + 1): \(r.airport.code), \(r.visits) visits, most by \(r.topVisitor)")
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spoken(rank))
             }
         }
         .onAppear { shown = true }
@@ -217,6 +281,7 @@ struct RunwayPodium: View {
 
 struct FriendDetailView: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.dynamicTypeSize) private var typeSize
     var name: String
 
     private var level: Binding<FriendProfile.AlertLevel> {
@@ -235,9 +300,10 @@ struct FriendDetailView: View {
         ScrollView {
             VStack(spacing: 14) {
                 Card(title: "Alerts", systemImage: "bell") {
-                    HStack {
+                    let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout())
+                    layout {
                         Text("For \(name)'s flights")
-                        Spacer()
+                        if !typeSize.isAccessibilitySize { Spacer() }
                         AlertLevelMenu(level: level)
                     }
                 }
@@ -267,16 +333,31 @@ struct FriendDetailView: View {
             if t.flights == 0 {
                 Text("Once a flight \(name) shared with you has landed, you can compare it with your own here.").font(.footnote).foregroundStyle(Theme.muted)
             } else {
-                Grid(alignment: .trailing, horizontalSpacing: 12, verticalSpacing: 8) {
-                    GridRow {
-                        Color.clear.frame(height: 1)
-                        Text(name).font(.caption.weight(.semibold)).foregroundStyle(Theme.sky).lineLimit(1)
-                        Text("You").font(.caption.weight(.semibold)).foregroundStyle(Theme.route)
+                let rows: [(String, String, String)] = [
+                    ("Flights", "\(t.flights)", "\(m.flights)"),
+                    ("Countries", "\(t.countries.count)", "\(m.countries.count)"),
+                    ("Distance", Fmt.distance(t.km, miles: miles), Fmt.distance(m.km, miles: miles)),
+                    ("Hours", Fmt.number(t.hours, digits: 1), Fmt.number(m.hours, digits: 1))
+                ]
+                if typeSize.isAccessibilitySize {
+                    ForEach(rows, id: \.0) { row in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(row.0).font(.subheadline).foregroundStyle(Theme.muted)
+                            Text("\(name): \(row.1)").font(.subheadline.weight(.semibold).monospacedDigit())
+                            Text("You: \(row.2)").font(.subheadline.weight(.semibold).monospacedDigit())
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(row.0): \(name) \(row.1), you \(row.2)")
                     }
-                    compareRow("Flights", "\(t.flights)", "\(m.flights)")
-                    compareRow("Countries", "\(t.countries.count)", "\(m.countries.count)")
-                    compareRow("Distance", Fmt.distance(t.km, miles: miles), Fmt.distance(m.km, miles: miles))
-                    compareRow("Hours", Fmt.number(t.hours, digits: 1), Fmt.number(m.hours, digits: 1))
+                } else {
+                    Grid(alignment: .trailing, horizontalSpacing: 12, verticalSpacing: 8) {
+                        GridRow {
+                            Color.clear.frame(height: 1).accessibilityHidden(true)
+                            Text(name).font(.caption.weight(.semibold)).foregroundStyle(Theme.sky).lineLimit(1).accessibilityHidden(true)
+                            Text("You").font(.caption.weight(.semibold)).foregroundStyle(Theme.route).accessibilityHidden(true)
+                        }
+                        ForEach(rows, id: \.0) { compareRow($0.0, $0.1, $0.2) }
+                    }
                 }
                 let both = t.countries.intersection(m.countries).sorted()
                 if !both.isEmpty {
@@ -291,8 +372,17 @@ struct FriendDetailView: View {
     private func compareRow(_ label: String, _ a: String, _ b: String) -> some View {
         GridRow {
             Text(label).font(.subheadline).foregroundStyle(Theme.muted).gridColumnAlignment(.leading)
-            Text(a).font(.subheadline.weight(.semibold).monospacedDigit())
-            Text(b).font(.subheadline.weight(.semibold).monospacedDigit())
+            Text(a).font(.subheadline.weight(.semibold).monospacedDigit()).accessibilityLabel("\(label), \(name): \(a)")
+            Text(b).font(.subheadline.weight(.semibold).monospacedDigit()).accessibilityLabel("\(label), you: \(b)")
+        }
+    }
+
+    static func ratingSymbol(_ r: ConnectionPlan.Rating) -> String {
+        switch r {
+        case .relaxed: return "checkmark.circle"
+        case .normal: return "clock"
+        case .tight: return "exclamationmark.triangle"
+        case .risky: return "exclamationmark.octagon"
         }
     }
 
@@ -303,19 +393,24 @@ struct FriendDetailView: View {
             Card(title: "Connections", systemImage: "arrow.triangle.swap") {
                 ForEach(list) { c in
                     let plan = c.plan
-                    HStack(alignment: .firstTextBaseline) {
+                    let stacked = typeSize.isAccessibilitySize
+                    let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+                    layout {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(plan.first.arrival.airport.code): \(plan.first.number) → \(plan.next.number)").font(.subheadline.weight(.semibold))
                             Text("\(Fmt.dayYear(plan.first.arrival.best, tz: plan.first.arrival.airport.timeZone))").font(.caption).foregroundStyle(Theme.muted)
                         }
-                        Spacer()
+                        if !stacked { Spacer() }
                         Text(Fmt.duration(Double(plan.layoverMinutes) * 60)).font(.subheadline.monospacedDigit())
-                        Text(plan.rating.rawValue).font(.caption.weight(.semibold))
+                        // Rating is an icon plus a word, with colour as the third cue.
+                        Label(plan.rating.rawValue, systemImage: Self.ratingSymbol(plan.rating)).font(.caption.weight(.semibold))
                             .padding(.horizontal, 8).padding(.vertical, 3)
                             .foregroundStyle(Theme.rating(plan.rating))
                             .background(Theme.rating(plan.rating).opacity(0.15), in: Capsule())
                     }
-                    .accessibilityElement(children: .combine)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Connection at \(plan.first.arrival.airport.code), flight \(plan.first.number) to \(plan.next.number), \(Fmt.dayYear(plan.first.arrival.best, tz: plan.first.arrival.airport.timeZone))")
+                    .accessibilityValue("\(Fmt.duration(Double(plan.layoverMinutes) * 60)) layover, rated \(plan.rating.rawValue)")
                 }
             }
         }
@@ -327,6 +422,15 @@ struct FriendRow: View {
     var now: Date
     /// Shown instead of the friend's name, e.g. "You".
     var name: String?
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var sentence: String {
+        let ph = FlightClock.phase(flight, at: now)
+        let d = ph.hasDeparted ? flight.arrival.delayMinutes : flight.departure.delayMinutes
+        let status = d >= 5 ? "\(ph.label), \(Fmt.delay(d))" : ph.label
+        let who = name ?? flight.friendName ?? "Friend"
+        return "\(who), flight \(flight.number) from \(flight.departure.airport.code) to \(flight.arrival.airport.code). \(status). Lands \(Fmt.time(flight.arrival.best, tz: flight.arrival.airport.timeZone)) local, \(Fmt.relative(flight.arrival.best, now: now))."
+    }
 
     init(flight: Flight, now: Date, name: String? = nil) {
         self.flight = flight
@@ -336,9 +440,10 @@ struct FriendRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout())
+            layout {
                 Label(name ?? flight.friendName ?? "Friend", systemImage: name == nil ? "person.crop.circle.fill" : "person.crop.circle.badge.checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(name == nil ? Theme.sky : Theme.route)
-                Spacer()
+                if !typeSize.isAccessibilitySize { Spacer() }
                 StatusPill(flight: flight, now: now)
             }
             Text("\(flight.number)  \(flight.departure.airport.code) → \(flight.arrival.airport.code)").font(.headline)
@@ -348,6 +453,8 @@ struct FriendRow: View {
                 .font(.footnote).foregroundStyle(Theme.muted)
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(sentence)
     }
 }
 
@@ -355,16 +462,58 @@ struct FriendRow: View {
 
 struct SettingsView: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
     @State private var key = ""
     @State private var keySaved = false
     @State private var confirmReset = false
+    @State private var notificationsDenied = false
+    @State private var testSent = false
+
+    private var versionText: String {
+        let info = Bundle.main.infoDictionary
+        let v = info?["CFBundleShortVersionString"] as? String ?? "1.0"
+        let b = info?["CFBundleVersion"] as? String ?? "1"
+        return "\(v) (\(b))"
+    }
+
+    private func refreshAuthorization() async {
+        let s = await UNUserNotificationCenter.current().notificationSettings()
+        notificationsDenied = s.authorizationStatus == .denied
+    }
+
+    private func sendTestAlert() async {
+        let center = UNUserNotificationCenter.current()
+        let status = await center.notificationSettings().authorizationStatus
+        if status == .notDetermined { _ = await Notifier.requestAuthorization() }
+        await refreshAuthorization()
+        guard !notificationsDenied else { return }
+        Notifier.postGeneral("Test alert from Contrail", "Alerts are working. This is what a delay or gate change looks like.", thread: "contrail-test")
+        testSent = true
+    }
 
     var body: some View {
         Form {
+            if notificationsDenied {
+                Section {
+                    Label("Notifications are off", systemImage: "bell.slash.fill")
+                        .font(.headline)
+                        .foregroundStyle(Theme.warn)
+                    Text("Contrail can't warn you about delays, gate changes or when to leave until you allow notifications.")
+                        .font(.footnote)
+                    Button {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    } label: { Label("Open Settings", systemImage: "gearshape") }
+                    .buttonStyle(.borderedProminent)
+                }
+                .accessibilityElement(children: .contain)
+            }
+
             Section {
                 Toggle("Use demo data", isOn: $model.settings.useDemoData)
                 SecureField("AeroDataBox API key", text: $key)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .submitLabel(.done)
                 Button(keySaved ? "Saved" : "Save key") {
                     model.apiKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
                     if !key.isEmpty { model.settings.useDemoData = false }
@@ -372,60 +521,103 @@ struct SettingsView: View {
                     Task { await model.refreshAll(force: true) }
                 }
                 .disabled(key.isEmpty)
+                .sensoryFeedback(.success, trigger: keySaved)
                 Link("Get a free key (RapidAPI › AeroDataBox)", destination: URL(string: "https://rapidapi.com/aedbx-aedbx/api/aerodatabox")!)
+                    .accessibilityHint("Opens the AeroDataBox page in your browser")
                 Toggle("Live positions from OpenSky (ADS-B)", isOn: $model.settings.useOpenSky)
                 Toggle("FAA air traffic programs", isOn: $model.settings.useFAA)
                 Toggle("Airport weather (METAR/TAF)", isOn: $model.settings.useWeather)
-            } header: { Text("Flight data") } footer: {
-                Text(model.apiKey?.isEmpty == false ? "A key is stored in your Keychain. Data now comes from \(model.provider.displayName)." : "Without a key, Contrail runs on simulated flights so you can try everything. The free AeroDataBox tier covers a few hundred lookups a month.")
+            } header: { Text("Flight data").accessibilityAddTraits(.isHeader) } footer: {
+                Text((model.apiKey?.isEmpty == false ? "A key is stored in your Keychain. Data now comes from \(model.provider.displayName)." : "Without a key, Contrail runs on simulated flights so you can try everything. The free AeroDataBox tier covers a few hundred lookups a month.") + " OpenSky shows the live plane position when ADS-B is available. FAA programs flag ground stops and delays at US airports. Weather adds the airport forecast to each flight.")
             }
 
-            Section("Alerts") {
-                Toggle("Morning-of summary", isOn: $model.settings.alertMorningBrief)
+            Section {
                 Toggle("Delays and delay forecasts", isOn: $model.settings.alertDelays)
                 Toggle("Gate and terminal changes", isOn: $model.settings.alertGates)
                 Toggle("Where's my plane (late inbound)", isOn: $model.settings.alertInbound)
+                Toggle("Aircraft swaps", isOn: $model.settings.alertAircraftSwap)
+                Toggle("Connection risk", isOn: $model.settings.alertConnections)
+            } header: { Text("Alerts: changes to your flight").accessibilityAddTraits(.isHeader) } footer: {
+                Text("Delays: tells you when your flight slips, and early when one looks likely. Gates: a new gate or terminal. Late inbound: the plane that will operate your flight is running behind. Aircraft swaps: a different plane is assigned. Connection risk: a delay puts a tight connection in danger.")
+            }
+
+            Section {
+                Toggle("Morning-of summary", isOn: $model.settings.alertMorningBrief)
+                Toggle("When to leave", isOn: $model.settings.alertWhenToLeave)
                 Toggle("Check-in opens", isOn: $model.settings.alertCheckIn)
                 Toggle("Boarding", isOn: $model.settings.alertBoarding)
                 Toggle("Gate departure, takeoff, landing, arrival", isOn: $model.settings.alertTakeoffLanding)
                 Toggle("Baggage belt", isOn: $model.settings.alertBaggage)
-                Toggle("Aircraft swaps", isOn: $model.settings.alertAircraftSwap)
-                Toggle("Connection risk", isOn: $model.settings.alertConnections)
-                Toggle("When to leave", isOn: $model.settings.alertWhenToLeave)
+            } header: { Text("Alerts: your journey").accessibilityAddTraits(.isHeader) } footer: {
+                Text("A short briefing on the day of your flight, a nudge when it's time to leave for the airport, then check-in, boarding, each milestone in the air, and which belt your bags arrive on.")
+            }
+
+            Section {
                 Toggle("Friends' flights", isOn: $model.settings.alertFriends)
                 Toggle("Start Live Activities automatically", isOn: $model.settings.autoLiveActivities)
+            } header: { Text("Alerts: friends and live view").accessibilityAddTraits(.isHeader) } footer: {
+                Text("Friends: alerts for flights people share with you, at the level you set for each person. Live Activities: a countdown on your Lock Screen and Dynamic Island that starts for your next flight.")
             }
+
+            Section {
+                Button {
+                    Task { await sendTestAlert() }
+                } label: { Label("Send test alert", systemImage: "bell.badge") }
+                .sensoryFeedback(.success, trigger: testSent)
+                if testSent && !notificationsDenied {
+                    Text("Sent. It should appear in a moment.").font(.footnote).foregroundStyle(Theme.muted)
+                        .accessibilityAddTraits(.updatesFrequently)
+                }
+            } footer: { Text("Posts a notification right now so you can check that sound, banners and Focus filters let Contrail through.") }
 
             Section {
                 Toggle("Crew mode", isOn: $model.settings.crewMode)
             } footer: { Text("For pilots and cabin crew: turns off check-in and baggage alerts.") }
 
-            Section("Trip planning") {
+            Section {
                 NavigationLink("Airport routine") { RoutineEditorView() }
                 Stepper("Domestic buffer: \(model.settings.bufferDomestic) min", value: $model.settings.bufferDomestic, in: 30...240, step: 15)
                 Stepper("International buffer: \(model.settings.bufferInternational) min", value: $model.settings.bufferInternational, in: 45...300, step: 15)
                 Toggle("Plan with public transport", isOn: $model.settings.leaveByTransit)
                 TextField("Citizenship (country), for connection timing", text: $model.settings.citizenship)
+                    .submitLabel(.done)
+            } header: { Text("Trip planning").accessibilityAddTraits(.isHeader) } footer: {
+                Text("Buffers are the extra minutes you want at the airport before boarding closes. Citizenship helps estimate passport control on connections.")
             }
 
-            Section("Appearance") {
+            Section {
                 NavigationLink("App icon") { AppIconPicker() }
-            }
+            } header: { Text("Appearance").accessibilityAddTraits(.isHeader) }
 
-            Section("Units") {
+            Section {
                 Toggle("Miles instead of kilometres", isOn: $model.settings.usesMiles)
-            }
+            } header: { Text("Units").accessibilityAddTraits(.isHeader) }
 
             Section {
                 Button("Restore sample flights") { confirmReset = true }
                     .confirmationDialog("Replace all flights with the samples?", isPresented: $confirmReset, titleVisibility: .visible) {
                         Button("Replace my flights", role: .destructive) { model.resetToSamples() }
                     } message: { Text("This deletes your flights on this device. Export them from Passport first if you want to keep them.") }
-            } header: { Text("Data") } footer: {
-                Text("No account. Flights live on this device (and your Apple Watch). Requests go only to the data services above. Airport data © OpenFlights contributors (ODbL).")
+            } header: { Text("Data").accessibilityAddTraits(.isHeader) } footer: {
+                Text("No account. Flights live on this device (and your Apple Watch). Requests go only to the data services above.")
+            }
+
+            Section {
+                LabeledContent("Version", value: versionText)
+                    .accessibilityElement(children: .combine)
+                Text("Flight schedules and status: AeroDataBox via RapidAPI. Live positions: the OpenSky Network. Air traffic programs: FAA National Airspace System Status. Weather: NOAA Aviation Weather Center (METAR and TAF).")
+                    .font(.footnote)
+                Text("Airport data © OpenFlights contributors, used under the Open Database License (ODbL). Maps by Apple.")
+                    .font(.footnote)
+            } header: { Text("About").accessibilityAddTraits(.isHeader) } footer: {
+                Text("Contrail is independent and isn't affiliated with any airline or data provider. Estimates are a guide, so always follow your airline's own information.")
             }
         }
         .navigationTitle("Settings")
         .onAppear { key = model.apiKey ?? "" }
+        .task { await refreshAuthorization() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await refreshAuthorization() } }
+        }
     }
 }

@@ -63,15 +63,41 @@ struct ComplicationView: View {
 
     var body: some View {
         if let f = entry.flight {
-            switch family {
-            case .accessoryCorner: corner(f)
-            case .accessoryInline: inline(f)
-            case .accessoryRectangular: rectangular(f)
-            default: circular(f)
+            Group {
+                switch family {
+                case .accessoryCorner: corner(f)
+                case .accessoryInline: inline(f)
+                case .accessoryRectangular: rectangular(f)
+                default: circular(f)
+                }
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spoken(f))
         } else {
             empty
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Contrail. No upcoming flights.")
         }
+    }
+
+    /// "BA 117 to New York. On time. Departs in 42 minutes from gate B32." The countdown stays live.
+    private func spoken(_ f: Flight) -> Text {
+        let ph = FlightClock.phase(f, at: now)
+        let d = ph.hasDeparted ? f.arrival.delayMinutes : f.departure.delayMinutes
+        let city = f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city
+        var t = Text("\(f.number) to \(city). \(d >= 5 ? Fmt.delay(d) : ph.label). ")
+        if !ph.hasDeparted, f.departure.best > now {
+            t = t + Text("Departs in ") + Text(f.departure.best, style: .relative)
+            if let g = f.departure.gate { t = t + Text(" from gate \(g)") }
+        } else if ph.hasDeparted, !ph.isFinished {
+            let land = FlightClock.landing(f)
+            if land > now { t = t + Text("Lands in ") + Text(land, style: .relative) }
+            else { t = t + Text("Lands at \(Fmt.time(f.arrival.best, tz: f.arrival.airport.timeZone)) local") }
+        } else {
+            t = t + Text("Arrival \(Fmt.time(f.arrival.best, tz: f.arrival.airport.timeZone)) local")
+        }
+        if ph.hasDeparted && !ph.isFinished { t = t + Text(". \(Int((progress(f) * 100).rounded())) percent of the way") }
+        return t + Text(".")
     }
 
     @ViewBuilder private var empty: some View {
@@ -111,7 +137,7 @@ struct ComplicationView: View {
             if ph.hasDeparted {
                 VStack(spacing: 0) {
                     Image(systemName: "airplane").font(.caption2)
-                    Text(f.arrival.airport.code).font(.system(size: 11, weight: .bold, design: .rounded))
+                    Text(f.arrival.airport.code).font(.system(.caption2, design: .rounded).weight(.bold))
                 }
             } else {
                 Text(shortCountdown(f)).font(.system(.body, design: .rounded).weight(.bold)).monospacedDigit()

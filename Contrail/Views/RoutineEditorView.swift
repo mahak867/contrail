@@ -3,6 +3,7 @@ import SwiftUI
 /// Edit the airport routine that When to Leave uses instead of a flat buffer, and the holiday warning.
 struct RoutineEditorView: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Form {
@@ -13,19 +14,26 @@ struct RoutineEditorView: View {
                 Text("When on, the total below replaces the domestic and international buffers in When to Leave.")
             }
 
-            Section("Steps, in minutes") {
+            Section {
                 step("Parking or drop-off", icon: "parkingsign", value: $model.settings.routine.parking)
                 step("Bag drop", icon: "suitcase", value: $model.settings.routine.bagDrop)
                 step("Security and passport control", icon: "person.badge.shield.checkmark", value: $model.settings.routine.security)
                 step("Lounge or food", icon: "cup.and.saucer", value: $model.settings.routine.lounge)
                 step("Walk to the gate", icon: "figure.walk", value: $model.settings.routine.walkToGate)
-                HStack {
+                let totalLayout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout())
+                totalLayout {
                     Text("Total at the airport").font(.headline)
-                    Spacer()
+                    if !typeSize.isAccessibilitySize { Spacer() }
                     Text("\(model.settings.routine.total) min").font(.headline.monospacedDigit())
                         .contrailNumeric(value: model.settings.routine.total)
                 }
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Total at the airport")
+                .accessibilityValue("\(model.settings.routine.total) minutes")
+            } header: {
+                Text("Steps, in minutes").accessibilityAddTraits(.isHeader)
+            } footer: {
+                if !model.settings.useRoutine { Text("Turn on \"Use my airport routine\" to edit these steps.") }
             }
             .disabled(!model.settings.useRoutine)
 
@@ -41,12 +49,22 @@ struct RoutineEditorView: View {
 
     private func step(_ title: String, icon: String, value: Binding<Int>) -> some View {
         Stepper(value: value, in: 0...120, step: 5) {
-            HStack {
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout())
+            layout {
                 Label(title, systemImage: icon)
-                Spacer()
+                if !typeSize.isAccessibilitySize { Spacer() }
                 Text("\(value.wrappedValue) min").monospacedDigit().foregroundStyle(Theme.muted)
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
         .accessibilityValue("\(value.wrappedValue) minutes")
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: value.wrappedValue = min(120, value.wrappedValue + 5)
+            case .decrement: value.wrappedValue = max(0, value.wrappedValue - 5)
+            @unknown default: break
+            }
+        }
     }
 }

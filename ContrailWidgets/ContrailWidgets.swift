@@ -84,19 +84,42 @@ struct NextFlightView: View {
 
     var body: some View {
         if let f = entry.flight {
-            switch family {
-            case .accessoryInline: inline(f)
-            case .accessoryCircular: circular(f)
-            case .accessoryRectangular: rectangular(f)
-            case .systemMedium: medium(f)
-            default: small(f)
+            Group {
+                switch family {
+                case .accessoryInline: inline(f)
+                case .accessoryCircular: circular(f)
+                case .accessoryRectangular: rectangular(f)
+                case .systemMedium: medium(f)
+                default: small(f)
+                }
             }
+            // One spoken sentence per widget, with a live countdown, instead of the pieces one by one.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spoken(f))
         } else {
             VStack(alignment: .leading, spacing: 4) {
                 Image(systemName: "airplane").foregroundStyle(WTheme.route)
                 Text("No upcoming flights").font(.caption).foregroundStyle(.secondary)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Contrail. No upcoming flights.")
         }
+    }
+
+    /// "BA 117 to New York. On time. Departs in 42 minutes from gate B32." The countdown stays live.
+    func spoken(_ f: Flight) -> Text {
+        let (s, _) = status(f)
+        let k = keyTime(f)
+        let ph = FlightClock.phase(f, at: now)
+        var t = Text("\(f.number) to \(f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city). \(s). ")
+        if k.date > now {
+            t = t + Text("\(k.label == "Lands" ? "Lands" : "Departs") in ") + Text(k.date, style: .relative)
+        } else {
+            t = t + Text("\(k.label) at \(Fmt.time(k.date, tz: f.arrival.airport.timeZone)) local")
+        }
+        if !ph.hasDeparted, let g = f.departure.gate { t = t + Text(" from gate \(g)") }
+        else if ph.isFinished, let b = f.arrival.baggageBelt { t = t + Text(". Bags on belt \(b)") }
+        return t + Text(".")
     }
 
     var now: Date { entry.date }
@@ -203,11 +226,12 @@ struct NextFlightView: View {
 
     func circular(_ f: Flight) -> some View {
         Gauge(value: FlightClock.gateProgress(f, at: now)) {
-            Image(systemName: "airplane")
+            Image(systemName: "airplane").accessibilityLabel("Flight progress")
         } currentValueLabel: {
             Text(f.arrival.airport.code).font(.caption2.weight(.bold))
         }
         .gaugeStyle(.accessoryCircularCapacity)
+        .accessibilityValue("\(Int((FlightClock.gateProgress(f, at: now) * 100).rounded())) percent of the way to \(f.arrival.airport.code)")
     }
 
     func inline(_ f: Flight) -> some View {
@@ -221,6 +245,25 @@ struct NextFlightView: View {
 enum FlightActivityUI {
     static func time(_ d: Date, _ tz: String) -> String { Fmt.time(d, tz: TimeZone(identifier: tz) ?? .current) }
 
+    /// "BA 117 from LHR to JFK. Boarding. Gate B32. Departs in 0:42:10." Countdowns stay live for VoiceOver.
+    static func spoken(_ a: FlightActivityAttributes, _ s: FlightActivityAttributes.ContentState) -> Text {
+        var t = Text("\(a.number) from \(a.fromCode) to \(a.toCode). \(s.headline). ")
+        if !s.phase.hasDeparted {
+            t = t + Text(s.gate.map { "Gate \($0). " } ?? "Gate not yet assigned. ")
+            if s.departure > Date() {
+                t = t + Text("Departs in ") + Text(timerInterval: Date()...s.departure, countsDown: true)
+            } else {
+                t = t + Text("Departure time \(time(s.departure, a.fromTZ)) local")
+            }
+        } else if !s.phase.isFinished {
+            t = t + Text("Lands at \(time(s.landing, a.toTZ)) local")
+            if s.landing > Date() { t = t + Text(", in ") + Text(timerInterval: Date()...s.landing, countsDown: true) }
+        } else {
+            t = t + Text(s.baggageBelt.map { "Bags on belt \($0)" } ?? (s.arrivalGate.map { "At gate \($0)" } ?? "Arrived"))
+        }
+        return t
+    }
+
     static func island(_ ctx: ActivityViewContext<FlightActivityAttributes>) -> DynamicIsland {
         let a = ctx.attributes, s = ctx.state
         return DynamicIsland {
@@ -230,6 +273,8 @@ enum FlightActivityUI {
                     Text(FlightActivityUI.time(s.departure, a.fromTZ)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                         .contentTransition(.numericText())
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Departs from \(a.fromCode) at \(FlightActivityUI.time(s.departure, a.fromTZ)) local")
             }
             DynamicIslandExpandedRegion(.trailing) {
                 VStack(alignment: .trailing, spacing: 0) {
@@ -237,6 +282,8 @@ enum FlightActivityUI {
                     Text(FlightActivityUI.time(s.arrival, a.toTZ)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                         .contentTransition(.numericText())
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Arrives at \(a.toCode) at \(FlightActivityUI.time(s.arrival, a.toTZ)) local")
             }
             DynamicIslandExpandedRegion(.center) {
                 VStack(spacing: 2) {
@@ -244,6 +291,7 @@ enum FlightActivityUI {
                     Text(s.headline).font(.caption2).foregroundStyle(WTheme.color(s.phase, delay: 0)).lineLimit(1)
                         .contentTransition(.numericText())
                 }
+                .accessibilityElement(children: .combine)
             }
             DynamicIslandExpandedRegion(.bottom) {
                 VStack(spacing: 6) {
@@ -266,12 +314,16 @@ enum FlightActivityUI {
                     }
                     .font(.caption.monospacedDigit())
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(FlightActivityUI.spoken(a, s))
             }
         } compactLeading: {
             HStack(spacing: 3) {
                 Image(systemName: "airplane").foregroundStyle(WTheme.route)
                 Text(s.phase.hasDeparted ? a.toCode : (s.gate ?? a.fromCode)).font(.caption.weight(.semibold))
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(s.phase.hasDeparted ? "Flight \(a.number) to \(a.toCode)" : "Flight \(a.number), \(s.gate.map { "gate \($0)" } ?? "from \(a.fromCode)")")
         } compactTrailing: {
             if !s.phase.hasDeparted, s.departure > Date() {
                 Text(timerInterval: Date()...s.departure, countsDown: true).monospacedDigit().frame(maxWidth: 52)
@@ -281,9 +333,11 @@ enum FlightActivityUI {
                     .contentTransition(.numericText(countsDown: true))
             } else {
                 Text(s.baggageBelt.map { "B\($0)" } ?? "✓")
+                    .accessibilityLabel(s.baggageBelt.map { "Bags on belt \($0)" } ?? "Arrived")
             }
         } minimal: {
             Image(systemName: "airplane").foregroundStyle(WTheme.route)
+                .accessibilityLabel("Flight \(a.number) to \(a.toCode)")
         }
         .widgetURL(URL(string: "contrail://open?id=\(a.flightID.uuidString)"))
         .keylineTint(WTheme.route)
@@ -331,7 +385,11 @@ struct ActivityProgress: View {
             }
             .frame(maxHeight: .infinity)
             .animation(.smooth, value: progress)
-        }.frame(height: 16)
+        }
+        .frame(height: 16)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Flight progress")
+        .accessibilityValue("\(Int((progress * 100).rounded())) percent")
     }
 }
 
@@ -393,6 +451,9 @@ struct LockScreenActivity: View {
         }
         .padding(16)
         .foregroundStyle(.white)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(FlightActivityUI.spoken(a, s))
+        .accessibilityValue("Progress \(Int((s.progress * 100).rounded())) percent")
     }
 }
 
@@ -433,6 +494,8 @@ struct SmallActivity: View {
         }
         .padding(.horizontal, 4)
         .foregroundStyle(.white)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(FlightActivityUI.spoken(a, s))
     }
 
     @ViewBuilder
