@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>ContrailAppGroup</key>
+	<string>$(CONTRAIL_APP_GROUP)</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>app.contrail.refresh</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>app.contrail</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>contrail</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Contrail uses the camera to scan boarding passes.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Contrail reads a boarding-pass screenshot from your photos to add the flight.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Contrail looks through your calendar to find flights.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Contrail looks through your calendar to find flights.</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>Contrail adds your flights to your calendar.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Contrail uses your location to work out when to leave for the airport.</string>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+</dict>
+</plist>

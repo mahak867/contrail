@@ -1,0 +1,166 @@
+import Foundation
+
+/// Simulated data so every screen works without an API key. Flights follow the real clock.
+/// Everything it makes is marked "Demo" in the interface.
+struct DemoProvider: FlightDataProvider {
+    var displayName: String { "Demo data" }
+    var isDemo: Bool { true }
+
+    private static let routes: [(String, String)] = [
+        ("SFO", "ORD"), ("JFK", "LHR"), ("LHR", "JFK"), ("DXB", "BOM"), ("SIN", "SYD"), ("BLR", "DEL"), ("DEL", "DXB"),
+        ("CDG", "FRA"), ("LAX", "HND"), ("SEA", "SFO"), ("ORD", "FRA"), ("BOS", "MIA"), ("AMS", "BCN"), ("ICN", "SIN"),
+        ("YYZ", "YVR"), ("DOH", "LHR"), ("HKG", "NRT"), ("MAD", "MEX"), ("ATL", "DFW"), ("BOM", "BLR")
+    ]
+
+    private static func hash(_ s: String) -> UInt64 {
+        var h: UInt64 = 1469598103934665603
+        for b in s.utf8 { h = (h ^ UInt64(b)) &* 1099511628211 }
+        return h
+    }
+
+    private static let db = AirportDatabase.shared
+
+    static func make(number: String, airlineName: String, from: String, to: String, departLocal day: DateComponents,
+                     hour: Int, minute: Int, delay: Int, seed: UInt64) -> Flight? {
+        guard let a = db.airport(from), let b = db.airport(to) else { return nil }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = a.timeZone
+        var comps = day
+        comps.hour = hour; comps.minute = minute
+        guard let dep = cal.date(from: comps) else { return nil }
+        return make(number: number, airlineName: airlineName, from: a, to: b, departure: dep, delay: delay, seed: seed)
+    }
+
+    static func make(number: String, airlineName: String, from a: AirportRef, to b: AirportRef, departure dep: Date, delay: Int, seed: UInt64) -> Flight {
+        let km = GeoMath.distanceKm(a.coordinate, b.coordinate)
+        let block = Double(GeoMath.typicalBlockMinutes(distanceKm: km)) * 60
+        let wide = km > 4500
+        let gateLetter = ["A", "B", "C", "D", "E", "F", "G"][Int(seed % 7)]
+        var depEnd = FlightEndpoint(airport: a, scheduled: dep, revised: delay > 0 ? dep.addingTimeInterval(Double(delay) * 60) : nil,
+                                    terminal: "\(1 + Int(seed % 3))", gate: "\(gateLetter)\(2 + Int(seed % 40))")
+        var arrEnd = FlightEndpoint(airport: b, scheduled: dep.addingTimeInterval(block),
+                                    revised: dep.addingTimeInterval(block + Double(max(0, delay - 8)) * 60),
+                                    terminal: "\(1 + Int((seed >> 3) % 4))", gate: "\(["B", "C", "D", "M", "Z"][Int((seed >> 5) % 5)])\(3 + Int((seed >> 7) % 50))",
+                                    baggageBelt: "\(1 + Int((seed >> 9) % 14))")
+        let now = Date()
+        if now > depEnd.best { depEnd.actual = depEnd.best; depEnd.runway = depEnd.best.addingTimeInterval(14 * 60) }
+        if now > arrEnd.best { arrEnd.actual = arrEnd.best; arrEnd.runway = arrEnd.best.addingTimeInterval(-7 * 60) }
+        let airline = FlightNumber.parse(number)?.airline ?? "CT"
+        var f = Flight(number: FlightNumber.display(number), airlineName: airlineName, airlineIATA: airline, departure: depEnd, arrival: arrEnd)
+        f.source = .demo
+        f.lastUpdated = now
+        let regNum = 100 + Int(seed % 899)
+        f.aircraft = AircraftInfo(registration: "N\(regNum)\(["CT", "DM", "QX"][Int(seed % 3)])", icao24: nil,
+                                  model: wide ? ["Boeing 787-9", "Airbus A350-900", "Boeing 777-300ER"][Int(seed % 3)] : ["Airbus A321neo", "Boeing 737 MAX 8", "Airbus A320neo"][Int(seed % 3)],
+                                  typeCode: wide ? "B789" : "A21N", ageYears: Double(1 + seed % 18) + 0.4,
+                                  firstFlight: Calendar.current.date(byAdding: .year, value: -Int(2 + seed % 18), to: now),
+                                  deliveryDate: nil, seats: wide ? 296 : 190, engines: "2 × jet", operatorName: airlineName, photoURL: nil, photoCredit: nil)
+        f.callsign = "\(airline)\(f.flightNumberDigits)"
+        return f
+    }
+
+    func flights(number: String, day: DateComponents) async throws -> [Flight] {
+        guard let p = FlightNumber.parse(number) else { throw NetError.notFound }
+        let h = Self.hash(p.airline + p.number)
+        let r = Self.routes[Int(h % UInt64(Self.routes.count))]
+        let delay = h % 4 == 0 ? Int(15 + h % 40) : 0
+        guard let f = Self.make(number: "\(p.airline) \(p.number)", airlineName: "Demo Air", from: r.0, to: r.1, departLocal: day,
+                                hour: 6 + Int(h % 16), minute: [0, 10, 25, 40, 55][Int(h % 5)], delay: delay, seed: h) else { throw NetError.notFound }
+        return [f]
+    }
+
+    func refresh(_ flight: Flight) async throws -> Flight {
+        // Keep demo flights as created; only move actual times forward with the clock.
+        var f = flight
+        let now = Date()
+        if now > f.departure.best, f.departure.actual == nil { f.departure.actual = f.departure.best; f.departure.runway = f.departure.best.addingTimeInterval(14 * 60) }
+        if now > f.arrival.best, f.arrival.actual == nil { f.arrival.actual = f.arrival.best; f.arrival.runway = f.arrival.best.addingTimeInterval(-7 * 60) }
+        f.lastUpdated = now
+        return f
+    }
+
+    func inbound(for flight: Flight) async throws -> InboundLeg? {
+        let h = Self.hash(flight.number + "in")
+        let candidates = ["SEA", "DEN", "BOS", "CDG", "AMS", "BKK", "MUC", "DOH", "HYD", "MAA"]
+        guard let from = Self.db.airport(candidates[Int(h % UInt64(candidates.count))]), from.code != flight.departure.airport.code else { return nil }
+        let turn: Double = flight.aircraft?.isWidebody == true ? 110 : 70
+        let arrSched = flight.departure.scheduled.addingTimeInterval(-turn * 60)
+        let lateBy = Double(flight.departure.delayMinutes > 0 ? flight.departure.delayMinutes + 25 : Int(h % 20)) * 60
+        let km = GeoMath.distanceKm(from.coordinate, flight.departure.airport.coordinate)
+        let depSched = arrSched.addingTimeInterval(-Double(GeoMath.typicalBlockMinutes(distanceKm: km)) * 60)
+        let leg = InboundLeg(number: "\(flight.airlineIATA) \(1000 + Int(h % 8000))", from: from,
+                             departure: depSched.addingTimeInterval(lateBy), departureScheduled: depSched,
+                             arrival: arrSched.addingTimeInterval(lateBy), arrivalScheduled: arrSched, phase: .scheduled, position: nil)
+        return leg
+    }
+
+    func aircraft(registration: String) async throws -> AircraftInfo? { nil }
+
+    func airportDelays(_ airport: AirportRef) async throws -> AirportDelayStats? {
+        let h = Self.hash(airport.code + DateParse.localDay(.now, tz: .current))
+        return AirportDelayStats(departureMedianMin: Int(h % 25), arrivalMedianMin: Int((h >> 4) % 20),
+                                 departureIndex: Double(h % 30) / 10, arrivalIndex: Double((h >> 3) % 25) / 10,
+                                 cancelledDepartures: Int(h % 4), totalDepartures: 180 + Int(h % 300))
+    }
+
+    func board(_ airport: AirportRef, from: Date, hours: Int) async throws -> AirportBoard {
+        let others = ["LHR", "JFK", "DXB", "SIN", "FRA", "CDG", "ORD", "HND", "SYD", "BOM", "DEL", "AMS", "LAX"]
+            .compactMap { Self.db.airport($0) }.filter { $0.code != airport.code }
+        var deps: [BoardRow] = [], arrs: [BoardRow] = []
+        for i in 0..<14 {
+            let h = Self.hash(airport.code + "\(i)")
+            let t = from.addingTimeInterval(Double(i) * Double(hours) * 3600 / 14)
+            let late = h % 5 == 0 ? Double(15 + h % 50) * 60 : 0
+            let row = BoardRow(number: "DM \(100 + Int(h % 900))", airline: "Demo Air", other: others[Int(h % UInt64(others.count))],
+                               scheduled: t, revised: late > 0 ? t.addingTimeInterval(late) : nil,
+                               status: late > 0 ? "Delayed" : "Expected", terminal: "\(1 + Int(h % 3))", gate: "\(["A", "B", "C"][Int(h % 3)])\(Int(h % 40))", aircraft: nil)
+            if i % 2 == 0 { deps.append(row) } else { arrs.append(row) }
+        }
+        return AirportBoard(departures: deps, arrivals: arrs)
+    }
+
+    // MARK: Sample trips shown on first launch
+
+    static func sampleFlights(now: Date = .now) -> [Flight] {
+        let base = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 300).rounded() * 300)
+        let H = 3600.0, M = 60.0
+        var out: [Flight] = []
+        func add(_ number: String, _ airline: String, _ a: String, _ b: String, _ dep: Date, delay: Int = 0, seat: String? = nil) -> Flight? {
+            guard let x = db.airport(a), let y = db.airport(b) else { return nil }
+            var f = make(number: number, airlineName: airline, from: x, to: y, departure: dep, delay: delay, seed: hash(number))
+            f.seat = seat
+            f.cabin = "Economy"
+            return f
+        }
+        // In the air right now.
+        if var f = add("VL 12", "Vela Airlines", "LHR", "JFK", base.addingTimeInterval(-3 * H - 10 * M), delay: 18, seat: "31K") {
+            f.events = [FlightEvent(date: f.departure.scheduled.addingTimeInterval(-2 * H), kind: .delay, message: "Departure moved 18 min later")]
+            out.append(f)
+        }
+        // Boarding soon, with a tight connection after it.
+        if var leg1 = add("HY 431", "Halcyon", "SFO", "ORD", base.addingTimeInterval(55 * M), delay: 25, seat: "14A") {
+            leg1.events = [FlightEvent(date: base.addingTimeInterval(-40 * M), kind: .inboundLate, message: "Your aircraft is arriving 45 min late from Seattle")]
+            out.append(leg1)
+            if var leg2 = add("HY 88", "Halcyon", "ORD", "FRA", leg1.arrival.scheduled.addingTimeInterval(95 * M), seat: "22C") {
+                leg2.departure.terminal = "5"; leg2.departure.gate = "M11"
+                leg1.arrival.terminal = "1"; leg1.arrival.gate = "C18"
+                out[out.count - 1] = leg1
+                out.append(leg2)
+            }
+        }
+        // Landed a couple of hours ago.
+        if let f = add("CB 907", "Cobalt Air", "SIN", "SYD", base.addingTimeInterval(-10 * H), seat: "41D") { out.append(f) }
+        // Tomorrow.
+        if let f = add("VL 3", "Vela Airlines", "JFK", "HND", base.addingTimeInterval(26 * H), seat: "54A") { out.append(f) }
+        // History for Passport.
+        let past: [(String, String, String, String, Double)] = [
+            ("CT 211", "Contrail Demo", "BLR", "DXB", -18), ("CT 4", "Contrail Demo", "DXB", "LHR", -17.7), ("CT 77", "Contrail Demo", "DEL", "BOM", -40),
+            ("CT 610", "Contrail Demo", "BOM", "SIN", -75), ("CT 19", "Contrail Demo", "LHR", "SFO", -120), ("CT 905", "Contrail Demo", "SFO", "HNL", -200),
+            ("CT 300", "Contrail Demo", "CDG", "FCO", -260), ("CT 52", "Contrail Demo", "HKG", "NRT", -330)
+        ]
+        for p in past {
+            if let f = add(p.0, p.1, p.2, p.3, base.addingTimeInterval(p.4 * 24 * H)) { out.append(f) }
+        }
+        return out
+    }
+}

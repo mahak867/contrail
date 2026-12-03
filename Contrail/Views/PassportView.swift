@@ -1,0 +1,336 @@
+import SwiftUI
+import MapKit
+import UniformTypeIdentifiers
+
+struct PassportView: View {
+    @EnvironmentObject var model: AppModel
+    @State private var year: Int? = nil
+    @State private var query = ""
+    @State private var showReview = false
+    @State private var importing = false
+    @State private var importFound: [ImportCandidate] = []
+    @State private var importMessage: String?
+
+    var scoped: [Flight] {
+        guard let year else { return model.flights }
+        return model.flights.filter { Calendar.current.component(.year, from: $0.departure.scheduled) == year }
+    }
+
+    var body: some View {
+        let stats = PassportStats(scoped)
+        let miles = model.settings.usesMiles
+        ScrollView {
+            VStack(spacing: 14) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack {
+                        YearChip(label: "All time", selected: year == nil) { year = nil }
+                        ForEach(PassportStats.years(in: model.flights), id: \.self) { y in
+                            YearChip(label: String(y), selected: year == y) { year = y }
+                        }
+                    }
+                }
+
+                RoutesMap(flights: stats.flights)
+                    .frame(height: 260)
+                    .clipShape(RoundedRectangle(cornerRadius: 18))
+
+                if !query.isEmpty {
+                    let r = FlightSearch.run(query, in: scoped)
+                    Card(title: r.explanation, systemImage: "magnifyingglass") {
+                        if r.results.isEmpty { Text("No flights match.").foregroundStyle(Theme.muted) }
+                        ForEach(r.results.prefix(25)) { f in
+                            NavigationLink { FlightDetailView(flightID: f.id) } label: { PastRow(flight: f, miles: miles) }.foregroundStyle(.primary)
+                        }
+                    }
+                }
+
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                    StatTile(value: "\(stats.flights.count)", label: "Flights")
+                    StatTile(value: Fmt.distance(stats.totalKm, miles: miles), label: "Distance")
+                    StatTile(value: "\(Fmt.number(stats.airborneHours)) h", label: "In the air")
+                    StatTile(value: "\(stats.airports.count)", label: "Airports")
+                    StatTile(value: "\(stats.countries.count)", label: "Countries")
+                    StatTile(value: "\(stats.airlines.count)", label: "Airlines")
+                    StatTile(value: "\(Fmt.number(stats.earthLaps, digits: 2))×", label: "Around the Earth")
+                    StatTile(value: "\(Fmt.number(stats.moonShare * 100, digits: 1))%", label: "Of the way to the Moon")
+                    StatTile(value: "\(stats.timeZonesCrossed)", label: "Time zones crossed")
+                    StatTile(value: "\(stats.nightFlights)", label: "Night departures")
+                    if let r = stats.onTimeRate { StatTile(value: "\(Int((r * 100).rounded()))%", label: "Arrived on time") }
+                    StatTile(value: "≈ \(Fmt.number(stats.co2Kg / 1000, digits: 1)) t", label: "CO₂ (estimate)")
+                }
+
+                Card(title: "Records", systemImage: "trophy") {
+                    if let l = stats.longest { RecordRow(title: "Longest", flight: l, miles: miles) }
+                    if let s = stats.shortest, s.id != stats.longest?.id { RecordRow(title: "Shortest", flight: s, miles: miles) }
+                    if let r = stats.routes.first { Text("Most flown route: \(r.name) (\(r.count)×)").font(.subheadline) }
+                    if stats.flights.isEmpty { Text("Your completed flights build your Passport.").foregroundStyle(Theme.muted) }
+                }
+
+                TopList(title: "Airports", icon: "building.columns", items: stats.airports)
+                TopList(title: "Airlines", icon: "airplane.circle", items: stats.airlines)
+                TopList(title: "Aircraft", icon: "airplane", items: stats.aircraft)
+                if !stats.countries.isEmpty {
+                    Card(title: "Countries", systemImage: "flag") {
+                        Text(stats.countries.joined(separator: " · ")).font(.subheadline)
+                    }
+                }
+
+                Card(title: "Your data", systemImage: "tray.full") {
+                    Button { showReview = true } label: { Label("Year in review", systemImage: "sparkles") }
+                    Button { importing = true } label: { Label("Import past flights (CSV)", systemImage: "square.and.arrow.down") }
+                    if let url = exportURL() {
+                        ShareLink(item: url) { Label("Export all flights (CSV)", systemImage: "square.and.arrow.up") }
+                    }
+                    Text("CSV import works with exports from myFlightradar24, OpenFlights, Flighty, App in the Air and most spreadsheets.").font(.caption).foregroundStyle(Theme.muted)
+                    if let importMessage { Text(importMessage).font(.footnote).foregroundStyle(Theme.muted) }
+                    if !importFound.isEmpty {
+                        Button("Add all \(importFound.count) flights") {
+                            for c in importFound { if let f = model.flight(from: c) { model.flights.append(f) } }
+                            model.persist()
+                            importMessage = "Added \(importFound.count) flights."
+                            importFound = []
+                        }.buttonStyle(.borderedProminent)
+                    }
+                }
+            }
+            .padding(16)
+        }
+        .background(Theme.ground)
+        .navigationTitle("Passport")
+        .searchable(text: $query, prompt: "Try “longest flight this year” or “to Tokyo”")
+        .sheet(isPresented: $showReview) { YearInReview(year: year ?? Calendar.current.component(.year, from: .now)) }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.commaSeparatedText, .plainText, .text]) { result in
+            guard case .success(let url) = result else { return }
+            let ok = url.startAccessingSecurityScopedResource()
+            defer { if ok { url.stopAccessingSecurityScopedResource() } }
+            guard let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
+                importMessage = "Couldn't read that file."; return
+            }
+            importFound = ImportParser.parseCSV(text)
+            importMessage = importFound.isEmpty ? "No flights found. The file needs From and To columns." : "Found \(importFound.count) flights."
+        }
+    }
+
+    func exportURL() -> URL? {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Contrail flights.csv")
+        do { try ImportParser.exportCSV(model.myFlights).write(to: url, atomically: true, encoding: .utf8); return url } catch { return nil }
+    }
+}
+
+struct YearChip: View {
+    var label: String
+    var selected: Bool
+    var action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Text(label).font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 14).padding(.vertical, 7)
+                .foregroundStyle(selected ? Color.white : .primary)
+                .background(selected ? Theme.route : Theme.card, in: Capsule())
+        }
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+struct StatTile: View {
+    var value: String
+    var label: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(value).font(.system(.title2, design: .rounded).weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            Text(label).font(.caption).foregroundStyle(Theme.muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct RecordRow: View {
+    var title: String
+    var flight: Flight
+    var miles: Bool
+    var body: some View {
+        HStack {
+            Text(title).font(.subheadline.weight(.semibold)).frame(width: 80, alignment: .leading)
+            Text("\(flight.departure.airport.code) → \(flight.arrival.airport.code)").font(.subheadline.monospaced())
+            Spacer()
+            Text(Fmt.distance(flight.distanceKm, miles: miles)).font(.subheadline.monospacedDigit()).foregroundStyle(Theme.muted)
+        }
+    }
+}
+
+struct PastRow: View {
+    var flight: Flight
+    var miles: Bool
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading) {
+                Text("\(flight.departure.airport.code) → \(flight.arrival.airport.code)  \(flight.number)").font(.subheadline.weight(.semibold))
+                Text(Fmt.dayYear(flight.departure.scheduled, tz: flight.departure.airport.timeZone)).font(.caption).foregroundStyle(Theme.muted)
+            }
+            Spacer()
+            Text(Fmt.distance(flight.distanceKm, miles: miles)).font(.caption.monospacedDigit()).foregroundStyle(Theme.muted)
+        }
+    }
+}
+
+struct TopList: View {
+    var title: String
+    var icon: String
+    var items: [PassportStats.Count]
+    @State private var expanded = false
+
+    var body: some View {
+        if !items.isEmpty {
+            Card(title: title, systemImage: icon) {
+                let maxCount = items.first?.count ?? 1
+                ForEach(items.prefix(expanded ? 30 : 5)) { it in
+                    HStack(spacing: 10) {
+                        Text(it.name).font(.subheadline.weight(.semibold)).lineLimit(1).frame(width: 120, alignment: .leading)
+                        GeometryReader { g in
+                            Capsule().fill(Theme.route.opacity(0.75)).frame(width: max(4, g.size.width * CGFloat(it.count) / CGFloat(maxCount)))
+                        }.frame(height: 6)
+                        Text("\(it.count)").font(.subheadline.monospacedDigit()).frame(width: 30, alignment: .trailing)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                if items.count > 5 { Button(expanded ? "Show less" : "Show all \(items.count)") { expanded.toggle() }.font(.footnote) }
+            }
+        }
+    }
+}
+
+/// Every route you've flown, thicker and brighter the more often you've flown it.
+struct RoutesMap: View {
+    var flights: [Flight]
+
+    var body: some View {
+        let grouped = Dictionary(grouping: flights) { f -> String in [f.departure.airport.code, f.arrival.airport.code].sorted().joined(separator: "-") }
+        let maxN = grouped.values.map(\.count).max() ?? 1
+        let airports = Dictionary(flights.flatMap { [($0.departure.airport.code, $0.departure.airport), ($0.arrival.airport.code, $0.arrival.airport)] }, uniquingKeysWith: { a, _ in a })
+        Map(initialPosition: .automatic) {
+            ForEach(Array(grouped.keys).sorted(), id: \.self) { key in
+                if let f = grouped[key]?.first {
+                    let n = grouped[key]?.count ?? 1
+                    MapPolyline(coordinates: GeoMath.greatCircle(f.departure.airport.coordinate, f.arrival.airport.coordinate, segments: 48).map(\.cl))
+                        .stroke(Theme.route.opacity(0.35 + 0.65 * Double(n) / Double(maxN)), lineWidth: 1.5 + 3 * CGFloat(n) / CGFloat(maxN))
+                }
+            }
+            ForEach(Array(airports.values), id: \.code) { a in
+                Annotation(a.code, coordinate: a.coordinate.cl) { Circle().fill(Theme.route).frame(width: 6, height: 6) }
+            }
+        }
+        .mapStyle(.standard(elevation: .realistic, emphasis: .muted, pointsOfInterest: .excludingAll))
+        .overlay {
+            if flights.isEmpty {
+                Text("Your routes will be drawn here").font(.footnote).padding(8).background(.thinMaterial, in: Capsule())
+            }
+        }
+    }
+}
+
+// MARK: - Year in review
+
+struct YearInReview: View {
+    @EnvironmentObject var model: AppModel
+    @Environment(\.dismiss) var dismiss
+    var year: Int
+
+    var body: some View {
+        let flights = model.flights.filter { Calendar.current.component(.year, from: $0.departure.scheduled) == year }
+        let s = PassportStats(flights)
+        let miles = model.settings.usesMiles
+        let pages: [(String, String, String)] = [
+            ("\(year)", "\(s.flights.count) flights", "Your year in the air"),
+            (Fmt.distance(s.totalKm, miles: miles), "flown", "That's \(Fmt.number(s.earthLaps, digits: 2)) times around the Earth"),
+            ("\(Fmt.number(s.airborneHours)) hours", "above the clouds", "About \(Fmt.number(s.airborneHours / 24, digits: 1)) days aloft"),
+            ("\(s.airports.count) airports", "in \(s.countries.count) countries", s.airports.first.map { "You passed through \($0.detail.isEmpty ? $0.name : $0.detail) the most: \($0.count) times" } ?? ""),
+            (s.longest.map { "\($0.departure.airport.code) → \($0.arrival.airport.code)" } ?? "—", "longest flight", s.longest.map { Fmt.distance($0.distanceKm, miles: miles) } ?? ""),
+            (s.airlines.first?.name ?? "—", "your top airline", s.aircraft.first.map { "Favourite aircraft: \($0.name)" } ?? "")
+        ]
+        NavigationStack {
+            TabView {
+                ForEach(Array(pages.enumerated()), id: \.offset) { _, p in
+                    ReviewCard(big: p.0, middle: p.1, small: p.2, year: year)
+                        .padding(24)
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .always))
+            .background(Theme.ground)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+                ToolbarItem(placement: .primaryAction) {
+                    if let img = shareImage(s, miles: miles) {
+                        ShareLink(item: img, preview: SharePreview("My \(year) in the air", image: img)) { Image(systemName: "square.and.arrow.up") }
+                    }
+                }
+            }
+        }
+    }
+
+    @MainActor
+    func shareImage(_ s: PassportStats, miles: Bool) -> Image? {
+        let card = ShareCard(year: year, stats: s, miles: miles).frame(width: 1080 / 3, height: 1920 / 3)
+        let r = ImageRenderer(content: card)
+        r.scale = 3
+        return r.uiImage.map { Image(uiImage: $0) }
+    }
+}
+
+struct ReviewCard: View {
+    var big: String
+    var middle: String
+    var small: String
+    var year: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("CONTRAIL · \(String(year))").font(.caption.weight(.bold)).kerning(2).foregroundStyle(.white.opacity(0.7))
+            Spacer()
+            Text(big).font(.system(size: 48, weight: .heavy, design: .rounded)).foregroundStyle(.white).minimumScaleFactor(0.4).lineLimit(2)
+            Text(middle).font(.title2.weight(.semibold)).foregroundStyle(.white.opacity(0.9))
+            Text(small).font(.body).foregroundStyle(.white.opacity(0.75))
+            Spacer()
+        }
+        .padding(28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background(
+            LinearGradient(colors: [Color(red: 0.05, green: 0.07, blue: 0.13), Color(red: 0.45, green: 0.05, blue: 0.32)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 28, style: .continuous)
+        )
+    }
+}
+
+/// Story-sized card for sharing.
+struct ShareCard: View {
+    var year: Int
+    var stats: PassportStats
+    var miles: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("MY \(String(year)) IN THE AIR").font(.caption.weight(.heavy)).kerning(2).foregroundStyle(.white.opacity(0.7))
+            Text("\(stats.flights.count) flights").font(.system(size: 40, weight: .heavy, design: .rounded))
+            row(Fmt.distance(stats.totalKm, miles: miles), "flown")
+            row("\(Fmt.number(stats.airborneHours)) h", "in the air")
+            row("\(stats.airports.count)", "airports")
+            row("\(stats.countries.count)", "countries")
+            row("\(Fmt.number(stats.earthLaps, digits: 2))×", "around the Earth")
+            Spacer()
+            Text("Tracked with Contrail").font(.caption).foregroundStyle(.white.opacity(0.6))
+        }
+        .foregroundStyle(.white)
+        .padding(28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(LinearGradient(colors: [Color(red: 0.05, green: 0.07, blue: 0.13), Color(red: 0.45, green: 0.05, blue: 0.32)], startPoint: .top, endPoint: .bottom))
+    }
+
+    func row(_ v: String, _ l: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(v).font(.title2.weight(.bold).monospacedDigit())
+            Text(l).font(.body).foregroundStyle(.white.opacity(0.75))
+        }
+    }
+}
