@@ -41,6 +41,7 @@ struct AddFlightView: View {
             .navigationTitle("Add flight")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .task { await model.syncCalendarFeeds() }
         }
     }
 }
@@ -74,7 +75,8 @@ struct CandidateList: View {
                     Button("Add") {
                         adding = c.id
                         Task {
-                            if let f = await model.resolve(c) {
+                            if var f = await model.resolve(c) {
+                                f.travelReason = f.travelReason ?? c.travelReason
                                 model.add(f)
                                 withAnimation(Theme.Motion.resolve(Theme.Motion.bouncy, reduceMotion: reduceMotion)) { _ = added.insert(c.id) }
                             } else { model.lastError = "Couldn't find \(c.number). Try Manual." }
@@ -353,9 +355,13 @@ struct BarcodeScanner: UIViewControllerRepresentable {
 // MARK: - Calendar scan
 
 struct CalendarImport: View {
+    @EnvironmentObject var model: AppModel
     @State private var found: [ImportCandidate] = []
     @State private var scanning = false
     @State private var message: String?
+    @State private var feedURL = ""
+    @State private var syncing = false
+    @State private var feedMessage: String?
 
     var body: some View {
         Form {
@@ -371,7 +377,45 @@ struct CalendarImport: View {
             } footer: { Text("Looks for flight numbers in event titles, locations and notes. Your calendar is read on this device only.") }
             if let message { Section { Text(message).foregroundStyle(Theme.muted) } }
             if !found.isEmpty { Section("Found \(found.count)") { CandidateList(candidates: found) } }
+            feedsSection
         }
+    }
+
+    private var feedsSection: some View {
+        Section {
+            HStack {
+                TextField("Calendar feed URL (https:// or webcal://)", text: $feedURL)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
+                    .onSubmit(addFeed)
+                Button("Add", action: addFeed)
+                    .disabled(AppModel.feedURL(feedURL) == nil)
+            }
+            ForEach(model.settings.calendarFeeds, id: \.self) { feed in
+                Text(feed).font(.footnote).lineLimit(1).truncationMode(.middle)
+            }
+            .onDelete { model.settings.calendarFeeds.remove(atOffsets: $0) }
+            Button {
+                syncing = true
+                Task {
+                    let r = await model.syncCalendarFeedsReporting()
+                    feedMessage = r.message
+                    syncing = false
+                }
+            } label: {
+                HStack { Label("Sync now", systemImage: "arrow.triangle.2.circlepath"); if syncing { Spacer(); ProgressView() } }
+            }
+            .disabled(model.settings.calendarFeeds.isEmpty || syncing)
+            if let feedMessage { Text(feedMessage).font(.footnote).foregroundStyle(Theme.muted) }
+        } header: { Text("Calendar feeds (TripIt, airline calendars)") } footer: {
+            Text("Paste the iCal link from TripIt or an airline calendar. New flights from the last week onward are added when you open this screen or tap Sync now. Feed addresses stay on this device.")
+        }
+    }
+
+    private func addFeed() {
+        let s = feedURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard AppModel.feedURL(s) != nil, !model.settings.calendarFeeds.contains(s) else { return }
+        model.settings.calendarFeeds.append(s)
+        feedURL = ""
     }
 }
 
