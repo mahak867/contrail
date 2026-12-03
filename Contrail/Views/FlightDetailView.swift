@@ -8,6 +8,7 @@ struct FlightDetailView: View {
     @State private var confirmDelete = false
     @State private var calendarMessage: String?
     @State private var liveOn = false
+    @State private var refreshTick = 0
 
     var body: some View {
         if let f = model.flight(flightID) {
@@ -17,7 +18,13 @@ struct FlightDetailView: View {
             .navigationTitle(f.number)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar(f) }
-            .refreshable { await model.refresh(id: f.id, force: true) }
+            .refreshable {
+                await model.refresh(id: f.id, force: true)
+                refreshTick += 1
+            }
+            .sensoryFeedback(trigger: refreshTick) { _, _ in
+                model.lastError == nil ? SensoryFeedback.success : SensoryFeedback.warning
+            }
             .sheet(isPresented: $editing) { EditFlightSheet(flight: f) }
             .sensoryFeedback(trigger: editing) { _, opened in
                 opened ? SensoryFeedback.impact(weight: .light) : nil
@@ -67,7 +74,10 @@ struct FlightDetailView: View {
         let ph = FlightClock.phase(f, at: now)
         ScrollView {
             VStack(spacing: 14) {
-                HeaderCard(flight: f, now: now)
+                if let mins = AccuracyBridge.unconfirmedMinutes(f, now: now) {
+                    UnconfirmedBanner(minutes: mins)
+                }
+                HeaderCard(flight: f, now: now, history: model.histories[f.id] ?? [])
                 FlightMapView(flight: f, now: now)
                     .frame(height: 300)
                     .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -78,16 +88,17 @@ struct FlightDetailView: View {
                 if !ph.hasDeparted { InboundCard(flight: f, now: now) }
                 if let c = model.connection(after: f) { ConnectionCard(plan: c, now: now, incoming: false) }
                 MilestonesCard(flight: f, now: now, pulse: !(ph == .enRoute || ph == .taxiOut || ph == .boarding || ph == .gateClosed))
-                GateCard(flight: f, history: model.histories[f.id] ?? [])
+                GateCard(flight: f, history: model.histories[f.id] ?? [], now: now)
                 if !ph.isFinished { ConditionsCard(flight: f) }
                 if !ph.hasDeparted && !f.isFriend { LeaveCard(flight: f) }
                 if f.isFriend && !ph.isFinished { PickupCard(flight: f) }
-                AircraftCard(flight: f)
+                AircraftCard(flight: f, now: now)
                 HistoryCard(flight: f)
                 ArrivalCard(flight: f)
                 FootprintCard(flight: f, miles: model.settings.usesMiles)
                 EventsCard(flight: f)
                 if !f.isFriend { PersonalCard(flight: f) { editing = true } }
+                AlertsArmedLine().padding(.top, 4)
                 Text(sourceLine(f)).font(.caption2).foregroundStyle(Theme.muted).multilineTextAlignment(.center).padding(.top, 4)
             }
             .padding(.horizontal, 16)
@@ -109,43 +120,58 @@ struct FlightDetailView: View {
 struct HeaderCard: View {
     var flight: Flight
     var now: Date
+    var history: [Flight] = []
+    @Environment(\.dynamicTypeSize) var dynamicTypeSize
 
     var body: some View {
         let f = flight
         let dTZ = f.departure.airport.timeZone, aTZ = f.arrival.airport.timeZone
         let ph = FlightClock.phase(f, at: now)
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        let predicted = f.departure.gate == nil ? GatePredictor.likelyGate(f, history: history)?.gate : nil
         Card {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(f.airlineName.isEmpty ? f.airlineIATA : f.airlineName).font(.subheadline).foregroundStyle(Theme.muted)
-                    if let friend = f.friendName { Label("\(friend)'s flight", systemImage: "person.fill").font(.caption.weight(.semibold)).foregroundStyle(Theme.sky) }
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(f.airlineName.isEmpty ? f.airlineIATA : f.airlineName).font(.subheadline).foregroundStyle(Theme.muted)
+                        if let friend = f.friendName { Label("\(friend)'s flight", systemImage: "person.fill").font(.caption.weight(.semibold)).foregroundStyle(Theme.sky) }
+                    }
+                    Spacer()
+                    if f.source == .demo { DemoBadge() }
+                    StatusPill(flight: f, now: now)
                 }
-                Spacer()
-                if f.source == .demo { DemoBadge() }
-                StatusPill(flight: f, now: now)
+                CodeshareLine(flight: f)
+                AdaptiveRoute(alignment: .top) {
+                    EndpointColumn(endpoint: f.departure, tz: dTZ, label: "Departs", alignment: .leading, showDelay: true,
+                                   now: now, timeChangedAt: f.lastTimeChange, gateChangedAt: f.lastGateChange, terminalChangedAt: f.lastTerminalChange,
+                                   predictedGate: predicted, showGateEmpty: ph != .cancelled && !ph.hasDeparted)
+                } mid: {
+                    VStack(spacing: 4) {
+                        Image(systemName: "airplane").foregroundStyle(Theme.route).accessibilityHidden(true)
+                        Text(Fmt.duration(f.bestDuration)).font(.caption.monospacedDigit()).foregroundStyle(Theme.muted)
+                    }.padding(.top, stacked ? 0 : 14)
+                } arr: {
+                    EndpointColumn(endpoint: f.arrival, tz: aTZ, label: "Arrives", alignment: stacked ? .leading : .trailing, showDelay: true,
+                                   dayOffset: Fmt.dayOffset(from: f.departure.best, aTZ: dTZ, to: f.arrival.best, bTZ: aTZ),
+                                   now: now, timeChangedAt: f.lastTimeChange, gateChangedAt: f.lastGateChange,
+                                   showGateEmpty: ph != .cancelled)
+                }
+                RouteProgressBar(flight: f, now: now)
+                Text(f.statusLine(now: now)).font(.headline)
+                    .contrailAnimation(Theme.Motion.snappy, value: f.statusLine(now: now))
             }
-            HStack(alignment: .top) {
-                EndpointColumn(endpoint: f.departure, tz: dTZ, label: "Departs", alignment: .leading, showDelay: true,
-                               now: now, timeChangedAt: f.lastTimeChange, gateChangedAt: f.lastGateChange, terminalChangedAt: f.lastTerminalChange)
-                Spacer(minLength: 8)
-                VStack(spacing: 4) {
-                    Image(systemName: "airplane").foregroundStyle(Theme.route)
-                    Text(Fmt.duration(f.bestDuration)).font(.caption.monospacedDigit()).foregroundStyle(Theme.muted)
-                }.padding(.top, 14)
-                Spacer(minLength: 8)
-                EndpointColumn(endpoint: f.arrival, tz: aTZ, label: ph.hasDeparted ? "Arrives" : "Arrives", alignment: .trailing, showDelay: true,
-                               dayOffset: Fmt.dayOffset(from: f.departure.best, aTZ: dTZ, to: f.arrival.best, bTZ: aTZ),
-                               now: now, timeChangedAt: f.lastTimeChange)
-            }
-            RouteProgressBar(flight: f, now: now)
-            Text(f.statusLine(now: now)).font(.headline)
-                .contrailAnimation(Theme.Motion.snappy, value: f.statusLine(now: now))
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(f.spokenSummary(now: now, detailed: true))
             if ph == .cancelled {
                 Text("This flight is cancelled. Check the airline app for rebooking options.").font(.footnote).foregroundStyle(Theme.bad)
             }
             if ph == .diverted, let d = f.divertedTo {
                 Text("Diverted to \(d.name).").font(.footnote).foregroundStyle(Theme.bad)
             }
+            Divider()
+            TimesBlock(flight: f, now: now)
+            DSTNoteView(flight: f)
+            FreshnessBadge(flight: f, fields: [.depTime, .arrTime, .depGate, .arrGate, .depTerminal, .arrTerminal, .status], now: now)
         }
     }
 }
@@ -161,29 +187,55 @@ struct EndpointColumn: View {
     var timeChangedAt: Date? = nil
     var gateChangedAt: Date? = nil
     var terminalChangedAt: Date? = nil
+    /// A history-based guess at the gate, shown dashed and labelled "predicted" while no gate is published.
+    var predictedGate: String? = nil
+    var showGateEmpty = true
+    @ScaledMetric(relativeTo: .largeTitle) var codeSize: CGFloat = 40
+
+    private var timeState: String {
+        if endpoint.actual != nil { return "Actual" }
+        if let r = endpoint.revised, r != endpoint.scheduled { return "Estimated" }
+        return "Scheduled"
+    }
 
     var body: some View {
         let e = endpoint
+        let late = abs(e.best.timeIntervalSince(e.scheduled)) >= 60
         VStack(alignment: alignment, spacing: 3) {
-            Text(e.airport.code).font(.system(size: 40, weight: .bold, design: .rounded))
-            Text(e.airport.city).font(.subheadline).foregroundStyle(Theme.muted).lineLimit(1)
-            HStack(spacing: 3) {
+            Text(e.airport.code)
+                .font(.system(size: codeSize, weight: .bold, design: .rounded))
+                .lineLimit(1).minimumScaleFactor(0.6)
+            if !e.airport.city.isEmpty {
+                Text(e.airport.city).font(.subheadline).foregroundStyle(Theme.muted)
+                    .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(Fmt.time(e.best, tz: tz)).font(.title3.monospacedDigit().weight(.semibold))
                     .foregroundStyle(e.delayMinutes >= 15 ? Theme.warn : .primary)
                     .contrailNumeric(value: Fmt.time(e.best, tz: tz))
                     .changedHighlight(since: timeChangedAt, now: now)
-                if let dayOffset { Text(dayOffset).font(.caption.weight(.bold)).foregroundStyle(Theme.muted) }
+                    .fixedSize()
+                if let dayOffset { DayOffsetBadge(offset: dayOffset) }
             }
-            if showDelay && abs(e.delayMinutes) >= 5 {
+            if showDelay && late {
                 Text(Fmt.time(e.scheduled, tz: tz)).font(.caption.monospacedDigit()).strikethrough().foregroundStyle(Theme.muted)
+                    .accessibilityLabel("Originally scheduled \(Fmt.time(e.scheduled, tz: tz))")
             }
-            Text("\(Fmt.tzAbbrev(e.best, tz: tz)) · \(Fmt.day(e.best, tz: tz))").font(.caption).foregroundStyle(Theme.muted)
-            HStack(spacing: 6) {
-                if let t = e.terminal { BoardText(text: "T\(t)", changedAt: terminalChangedAt, now: now) }
-                if let g = e.gate { BoardText(text: "Gate \(g)", changedAt: gateChangedAt, now: now, color: Theme.route) }
+            Text("\(timeState) · \(Fmt.tzAbbrev(e.best, tz: tz)) · \(Fmt.day(e.best, tz: tz))")
+                .font(.caption).foregroundStyle(Theme.muted)
+                .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
+            VStack(alignment: alignment, spacing: 4) {
+                if let t = e.terminal { BoardText(text: "Terminal \(t)", changedAt: terminalChangedAt, now: now) }
+                if let g = e.gate {
+                    BoardText(text: "Gate \(g)", changedAt: gateChangedAt, now: now, color: Theme.route)
+                } else if let p = predictedGate {
+                    PredictedChip(value: p)
+                } else if showGateEmpty {
+                    EmptyValue(text: "Gate not published yet")
+                        .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
+                }
             }
         }
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -201,22 +253,26 @@ struct TelemetryCard: View {
         let left = GeoMath.distanceKm(pos.coord, f.arrival.airport.coordinate)
         let daylight = SunMath.isDaylight(at: pos.coord, date: now)
         Card(title: pos.isLive ? "Live from ADS-B" : "Estimated position", systemImage: pos.isLive ? "dot.radiowaves.left.and.right" : "location") {
-            HStack {
-                KeyValue(key: "Altitude", value: t.altitudeFt > 0 ? "\(Fmt.number((t.altitudeFt / 100).rounded() * 100)) ft" : "—", mono: true)
-                KeyValue(key: "Ground speed", value: t.speedKt > 0 ? "\(Int(t.speedKt)) kt · \(Int(t.speedKt * 1.852)) km/h" : "—", mono: true)
+            if !pos.isLive {
+                Text("No recent signal from the plane. Values below are estimates along the planned route.").font(.footnote).foregroundStyle(Theme.muted)
             }
-            HStack {
+            AdaptiveRow {
+                KeyValue(key: "Altitude", value: t.altitudeFt > 0 ? "\(Fmt.number((t.altitudeFt / 100).rounded() * 100)) ft" : "Not reported", mono: true)
+                KeyValue(key: "Ground speed", value: t.speedKt > 0 ? "\(Int(t.speedKt)) kt · \(Int(t.speedKt * 1.852)) km/h" : "Not reported", mono: true)
+            }
+            AdaptiveRow {
                 KeyValue(key: "Distance left", value: Fmt.distance(left, miles: miles), mono: true)
                 KeyValue(key: "Landing", value: Fmt.relative(FlightClock.landing(f), now: now), mono: true)
             }
-            HStack {
+            AdaptiveRow {
                 KeyValue(key: "Outside", value: daylight ? "Daylight" : "Dark")
-                KeyValue(key: "Time at destination", value: Fmt.time(now, tz: f.arrival.airport.timeZone), mono: true)
+                KeyValue(key: "Time at destination", value: Fmt.timeWithZone(now, tz: f.arrival.airport.timeZone), mono: true)
             }
             if let v = f.position?.verticalRateFpm, abs(v) > 300 {
                 Label(v > 0 ? "Climbing \(Int(v)) ft/min" : "Descending \(Int(-v)) ft/min", systemImage: v > 0 ? "arrow.up.right" : "arrow.down.right")
                     .font(.footnote).foregroundStyle(Theme.sky)
             }
+            FreshnessBadge(flight: f, fields: [.position], now: now)
         }
     }
 }
@@ -229,8 +285,9 @@ struct MilestonesCard: View {
     /// False while another looping effect (map ring, boarding pulse) is on screen.
     var pulse = true
     @State var lineIn = false
+    @Environment(\.dynamicTypeSize) var dynamicTypeSize
 
-    struct Item: Identifiable { var id: String { title }; var title: String; var time: Date; var tz: TimeZone; var actual: Bool; var detail: String? }
+    struct Item: Identifiable { var id: String { title }; var title: String; var time: Date; var tz: TimeZone; var actual: Bool; var detail: String?; var scheduled: Date? = nil }
 
     var items: [Item] {
         let f = flight
@@ -240,10 +297,10 @@ struct MilestonesCard: View {
             Item(title: "Check-in opens", time: FlightClock.checkInOpens(f), tz: d, actual: false, detail: f.departure.checkInDesk.map { "Desk \($0)" }),
             Item(title: "Bag drop closes", time: FlightClock.checkInCloses(f, international: intl), tz: d, actual: false, detail: nil),
             Item(title: "Boarding", time: FlightClock.boardingStart(f), tz: d, actual: false, detail: f.departure.gate.map { "Gate \($0)" }),
-            Item(title: "Gate departure", time: f.departure.best, tz: d, actual: f.departure.actual != nil, detail: FlightClock.taxiOutMinutes(f).map { "\($0) min taxi" }),
+            Item(title: "Gate out", time: f.departure.best, tz: d, actual: f.departure.actual != nil, detail: FlightClock.taxiOutMinutes(f).map { "\($0) min taxi" }, scheduled: f.departure.scheduled),
             Item(title: "Takeoff", time: FlightClock.takeoff(f), tz: d, actual: f.departure.runway != nil, detail: f.departure.runwayName.map { "Runway \($0)" }),
             Item(title: "Landing", time: FlightClock.landing(f), tz: a, actual: f.arrival.runway != nil, detail: f.arrival.runwayName.map { "Runway \($0)" }),
-            Item(title: "Gate arrival", time: f.arrival.best, tz: a, actual: f.arrival.actual != nil, detail: f.arrival.gate.map { "Gate \($0)" }),
+            Item(title: "Gate in", time: f.arrival.best, tz: a, actual: f.arrival.actual != nil, detail: f.arrival.gate.map { "Gate \($0)" }, scheduled: f.arrival.scheduled),
         ]
         list.append(Item(title: "Bags on belt", time: FlightClock.bagsOnBelt(f), tz: a, actual: false, detail: f.arrival.baggageBelt.map { "Belt \($0)" }))
         return list
@@ -257,6 +314,43 @@ struct MilestonesCard: View {
         if now <= t0 { return 0 }
         let span = t1.timeIntervalSince(t0)
         return span > 0 ? now.timeIntervalSince(t0) / span : 1
+    }
+
+    private func tag(_ it: Item) -> String? {
+        if it.actual { return "Actual" }
+        return it.time > now ? "Estimated" : nil
+    }
+
+    private func isStruck(_ it: Item) -> Bool {
+        guard let s = it.scheduled else { return false }
+        return abs(it.time.timeIntervalSince(s)) >= 60
+    }
+
+    private func spoken(_ it: Item) -> String {
+        var s = "\(it.title), \(tag(it)?.lowercased() ?? "") \(Fmt.timeWithZone(it.time, tz: it.tz))".replacingOccurrences(of: ",  ", with: ", ")
+        if isStruck(it), let sc = it.scheduled { s += ", originally scheduled \(Fmt.time(sc, tz: it.tz))" }
+        if let d = it.detail { s += ", \(d)" }
+        return s
+    }
+
+    @ViewBuilder
+    private func rowText(_ it: Item, isNext: Bool) -> some View {
+        let title = Text(it.title).font(.subheadline.weight(isNext ? .bold : .regular))
+        let time = VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing, spacing: 1) {
+            HStack(spacing: 6) {
+                if isStruck(it), let sc = it.scheduled {
+                    Text(Fmt.time(sc, tz: it.tz)).font(.caption.monospacedDigit()).strikethrough().foregroundStyle(Theme.muted)
+                }
+                Text(Fmt.timeWithZone(it.time, tz: it.tz)).font(.subheadline.monospacedDigit())
+                    .contrailNumeric(value: Fmt.time(it.time, tz: it.tz))
+            }
+            if let t = tag(it) { Text(t).font(.caption2.weight(.semibold)).foregroundStyle(it.actual ? Theme.ok : Theme.muted) }
+        }
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 2) { title; time }
+        } else {
+            HStack(alignment: .firstTextBaseline) { title; Spacer(minLength: 8); time }
+        }
     }
 
     var body: some View {
@@ -273,17 +367,12 @@ struct MilestonesCard: View {
                             }
                         }
                         VStack(alignment: .leading, spacing: 1) {
-                            HStack {
-                                Text(it.title).font(.subheadline.weight(i == nextIndex ? .bold : .regular))
-                                Spacer()
-                                Text(Fmt.time(it.time, tz: it.tz)).font(.subheadline.monospacedDigit())
-                                    .contrailNumeric(value: Fmt.time(it.time, tz: it.tz))
-                                Text(it.actual ? "actual" : (it.time > now ? "est." : "")).font(.caption2).foregroundStyle(Theme.muted).frame(width: 36, alignment: .leading)
-                            }
+                            rowText(it, isNext: i == nextIndex)
                             if let d = it.detail { Text(d).font(.caption).foregroundStyle(Theme.muted) }
                         }
                     }
                     .accessibilityElement(children: .combine)
+                    .accessibilityLabel(spoken(it))
                 }
             }
             .onAppear { lineIn = true }
@@ -297,23 +386,26 @@ struct MilestoneDot: View {
     var current: Bool
     var pulse: Bool
     @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @ScaledMetric(relativeTo: .caption) var dot: CGFloat = 12
+    @ScaledMetric(relativeTo: .caption) var check: CGFloat = 7
 
     var body: some View {
         ZStack {
             if current {
-                PulseRing(color: Theme.route, active: pulse && !reduceMotion, filled: true).frame(width: 16, height: 16)
+                PulseRing(color: Theme.route, active: pulse && !reduceMotion, filled: true).frame(width: dot + 4, height: dot + 4)
             }
             Circle()
                 .fill(passed ? Theme.route : (current ? Theme.card : Theme.line))
                 .overlay(Circle().stroke(passed || current ? Theme.route : Theme.line, lineWidth: 2))
-                .frame(width: 12, height: 12)
+                .frame(width: dot, height: dot)
             Image(systemName: "checkmark")
-                .font(.system(size: 7, weight: .heavy))
+                .font(.system(size: check, weight: .heavy))
                 .foregroundStyle(.white)
                 .opacity(passed ? 1 : 0)
                 .symbolEffect(.bounce, value: reduceMotion ? false : passed)
         }
-        .frame(width: 16, height: 16)
+        .frame(width: dot + 4, height: dot + 4)
+        .accessibilityHidden(true)
         .contrailAnimation(Theme.Motion.snappy, value: passed)
     }
 }
@@ -325,10 +417,14 @@ struct MilestoneConnector: View {
     var body: some View {
         let clamped = CGFloat(min(max(fraction, 0), 1))
         Rectangle().fill(Theme.line)
-            .frame(width: 2, height: 28)
+            .frame(width: 2)
+            .frame(minHeight: 28, maxHeight: .infinity)
             .overlay(alignment: .top) {
-                Rectangle().fill(Theme.route).frame(width: 2, height: 28 * clamped)
+                GeometryReader { g in
+                    Rectangle().fill(Theme.route).frame(width: 2, height: g.size.height * clamped)
+                }
             }
+            .accessibilityHidden(true)
             .contrailAnimation(Theme.Motion.smooth, value: fraction)
     }
 }

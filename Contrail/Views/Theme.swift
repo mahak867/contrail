@@ -49,11 +49,14 @@ struct Card<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let title {
-                Label(title.uppercased(), systemImage: systemImage ?? "circle")
+                Label(title, systemImage: systemImage ?? "circle")
+                    .textCase(.uppercase)
                     .font(.caption.weight(.semibold))
                     .kerning(0.8)
                     .foregroundStyle(Theme.muted)
                     .labelStyle(.titleAndIcon)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityHeading(.h2)
             }
             content
         }
@@ -73,8 +76,16 @@ struct StatusPill: View {
         case .scheduled, .checkIn, .boarding, .gateClosed, .taxiOut, .unknown: return "airplane.departure"
         case .enRoute: return "airplane"
         case .landed, .arrived: return "airplane.arrival"
-        case .cancelled, .diverted: return "exclamationmark.triangle"
+        case .cancelled: return "xmark.circle"
+        case .diverted: return "arrow.triangle.turn.up.right.diamond"
         }
+    }
+
+    /// Symbol that also carries lateness, so a delay is never shown by colour alone.
+    static func symbol(for ph: FlightPhase, delay: Int) -> String {
+        if delay >= 15 && (ph == .scheduled || ph == .checkIn || ph == .unknown) { return "clock.badge.exclamationmark" }
+        if delay < 15 && (ph == .scheduled || ph == .checkIn) { return "checkmark.circle" }
+        return symbol(for: ph)
     }
 
     var body: some View {
@@ -90,7 +101,7 @@ struct StatusPill: View {
         let tint = Theme.color(for: ph, delay: d)
         let boarding = ph == .boarding || ph == .gateClosed
         HStack(spacing: 4) {
-            Image(systemName: StatusPill.symbol(for: ph))
+            Image(systemName: StatusPill.symbol(for: ph, delay: d))
                 .font(.caption2.weight(.bold))
                 .contentTransition(.symbolEffect(.replace))
                 .symbolEffect(.pulse, isActive: boarding && !reduceMotion)
@@ -100,6 +111,7 @@ struct StatusPill: View {
         .padding(.horizontal, 10).padding(.vertical, 4)
         .foregroundStyle(tint)
         .background(tint.opacity(0.14), in: Capsule())
+        .fixedSize(horizontal: false, vertical: true)
         .contrailAnimation(Theme.Motion.snappy, value: text)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Status: \(text)")
@@ -115,7 +127,7 @@ struct KeyValue: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(key).font(.caption).foregroundStyle(Theme.muted)
             Text(value).font(mono ? .body.monospacedDigit().weight(.semibold) : .body.weight(.semibold))
-                .lineLimit(2).minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -137,12 +149,15 @@ struct RouteProgressBar: View {
                     .font(compact ? .caption2 : .footnote)
                     .foregroundStyle(Theme.route)
                     .offset(x: min(max(0, geo.size.width * p - 8), geo.size.width - 16))
+                    .accessibilityHidden(true)
             }
             .frame(maxHeight: .infinity)
             .contrailAnimation(Theme.Motion.smooth, value: p)
         }
         .frame(height: compact ? 12 : 18)
-        .accessibilityLabel("Flight progress \(Int(p * 100)) percent")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Flight progress")
+        .accessibilityValue("\(Int((min(max(p, 0), 1) * 100).rounded())) percent of the way")
     }
 }
 
@@ -388,15 +403,16 @@ struct EmptyStateView: View {
     var title: String
     var message: String
     @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @ScaledMetric(relativeTo: .largeTitle) var symbolSize: CGFloat = 52
 
     var body: some View {
         VStack(spacing: 10) {
             Image(systemName: symbol)
-                .font(.system(size: 52, weight: .regular))
+                .font(.system(size: symbolSize, weight: .regular))
                 .foregroundStyle(Theme.route)
                 .symbolEffect(.variableColor.iterative, isActive: !reduceMotion)
                 .accessibilityHidden(true)
-            Text(title).font(.headline)
+            Text(title).font(.headline).accessibilityAddTraits(.isHeader)
             Text(message)
                 .font(.footnote).multilineTextAlignment(.center).foregroundStyle(Theme.muted)
         }

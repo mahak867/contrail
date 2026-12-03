@@ -27,7 +27,8 @@ struct FlightMapView: View {
 
     /// Rectangle that fits the whole great-circle route with some breathing room.
     private var routeRect: MKMapRect {
-        let pts = GeoMath.greatCircle(flight.departure.airport.coordinate, flight.arrival.airport.coordinate, segments: 32)
+        var pts = GeoMath.greatCircle(flight.departure.airport.coordinate, flight.arrival.airport.coordinate, segments: 32)
+        if let div = flight.divertedTo { pts.append(div.coordinate) }
         var rect = MKMapRect.null
         for p in pts {
             let mp = MKMapPoint(p.cl)
@@ -50,7 +51,14 @@ struct FlightMapView: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: planeIsMoving ? 1 : 30)) { ctx in
-            mapContent(at: max(now, ctx.date))
+            let t = max(now, ctx.date)
+            mapContent(at: t)
+                .overlay(alignment: .topLeading) { honestyBadges(at: t) }
+                // The map itself can't be read by VoiceOver, so it speaks a summary instead.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Flight map")
+                .accessibilityValue(mapSummary(at: t))
+                .accessibilityAddTraits(.updatesFrequently)
         }
         .task {
             try? await Task.sleep(nanoseconds: 250_000_000)
@@ -107,14 +115,75 @@ struct FlightMapView: View {
         return ph == .enRoute || ph == .taxiOut
     }
 
+    // MARK: Honesty about the position
+
+    /// Seconds since the last real fix, when a position has ever been received.
+    private func signalAge(at t: Date) -> TimeInterval? { AccuracyBridge.positionAge(flight, now: t) }
+
+    /// True when the plane is drawn from an estimate or the last fix is older than five minutes.
+    private func isEstimated(at t: Date) -> Bool {
+        guard FlightClock.phase(flight, at: t) == .enRoute else { return false }
+        return AccuracyBridge.isDeadReckoned(flight, now: t) || (signalAge(at: t) ?? .infinity) > 300
+    }
+
+    private func estimateText(at t: Date) -> String {
+        if let age = signalAge(at: t) { return "Estimated · last signal \(Fmt.agoText(age))" }
+        return "Estimated · no live signal"
+    }
+
+    @ViewBuilder
+    private func honestyBadges(at t: Date) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let d = flight.divertedTo {
+                Label("Diverted to \(d.city.isEmpty ? d.code : d.city) (\(d.code))", systemImage: "arrow.triangle.turn.up.right.diamond")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.bad)
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .background(.thinMaterial, in: Capsule())
+            }
+            if isEstimated(at: t) {
+                Label(estimateText(at: t), systemImage: "location.slash")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.muted)
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .background(.thinMaterial, in: Capsule())
+            }
+        }
+        .padding(10)
+    }
+
+    private func mapSummary(at t: Date) -> String {
+        let f = flight
+        let ph = FlightClock.phase(f, at: t)
+        var s = "Route from \(f.departure.airport.city.isEmpty ? f.departure.airport.code : f.departure.airport.city) to \(f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city)."
+        if let d = f.divertedTo { s += " Diverted to \(d.city.isEmpty ? d.code : d.city)." }
+        if ph == .enRoute || ph == .taxiOut {
+            let pos = FlightClock.position(f, at: t)
+            let pct = Int((FlightClock.airProgress(f, at: t) * 100).rounded())
+            let left = GeoMath.distanceKm(pos.coord, f.arrival.airport.coordinate)
+            s += " \(pct) percent of the way, about \(Fmt.distance(left, miles: model.settings.usesMiles)) to go."
+            s += isEstimated(at: t) ? " \(estimateText(at: t))." : " Live position."
+        } else if ph.hasDeparted {
+            s += " The flight has landed or finished."
+        } else {
+            s += " The flight has not departed yet."
+        }
+        return s
+    }
+
     private func mapContent(at t: Date) -> some View {
         let f = flight
         let a = f.departure.airport.coordinate, b = f.arrival.airport.coordinate
         let progress = FlightClock.airProgress(f, at: t)
         let pos = FlightClock.position(f, at: t)
         let full = GeoMath.greatCircle(a, b)
-        let flown = GeoMath.greatCircle(a, pos.coord, segments: 64)
         let ph = FlightClock.phase(f, at: t)
+        let estimated = isEstimated(at: t)
+        // When the position is an estimate, the solid line stops at the last real fix and a dashed one runs on to the estimate.
+        let fix: Coord? = estimated ? f.position.flatMap { (p: LivePosition) -> Coord? in p.onGround ? nil : p.coordinate } : nil
+        let flown = GeoMath.greatCircle(a, fix ?? pos.coord, segments: 64)
+        let diverted = f.divertedTo
+        let originCoord = fix ?? pos.coord
         let heading: Double = {
             if pos.isLive, let tr = f.position?.trackDeg { return tr }
             let ahead = GeoMath.interpolate(a, b, min(1, progress + 0.01))
@@ -133,29 +202,41 @@ struct FlightMapView: View {
                     Annotation("Your plane", coordinate: p.coordinate.cl) {
                         Image(systemName: "airplane").font(.caption).foregroundStyle(Theme.muted)
                             .rotationEffect(.degrees((p.trackDeg ?? 90) - 90))
+                            .accessibilityHidden(true)
                     }
                 }
             }
             MapPolyline(coordinates: full.map(\.cl))
-                .stroke(Theme.route.opacity(0.55), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [6, 6]))
+                .stroke(Theme.route.opacity(diverted == nil ? 0.55 : 0.2), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [6, 6]))
             if ph.hasDeparted {
                 MapPolyline(coordinates: flown.map(\.cl))
-                    .stroke(Theme.route, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                    .stroke(diverted == nil ? Theme.route : Theme.route.opacity(0.5), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+            }
+            if let fix, estimated {
+                MapPolyline(coordinates: GeoMath.greatCircle(fix, pos.coord, segments: 16).map(\.cl))
+                    .stroke(Theme.muted, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [3, 5]))
+            }
+            if let div = diverted {
+                MapPolyline(coordinates: GeoMath.greatCircle(originCoord, div.coordinate, segments: 48).map(\.cl))
+                    .stroke(Theme.warn, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
             }
             if showTraffic {
                 ForEach(traffic) { t in
                     Annotation(t.callsign, coordinate: t.coordinate.cl) {
                         Image(systemName: "airplane").font(.caption2).foregroundStyle(Color.gray)
                             .rotationEffect(.degrees((t.trackDeg ?? 90) - 90))
-                            .accessibilityLabel("Nearby aircraft \(t.callsign)")
+                            .accessibilityHidden(true)
                     }
                 }
             }
             Annotation(f.departure.airport.code, coordinate: a.cl) { AirportDot() }
-            Annotation(f.arrival.airport.code, coordinate: b.cl) { AirportDot() }
-            if ph == .enRoute || ph == .taxiOut {
-                Annotation(pos.isLive ? "Live" : "Estimated", coordinate: pos.coord.cl) {
-                    PlaneMarker(heading: heading, isLive: pos.isLive, reduceMotion: reduceMotion)
+            Annotation(f.arrival.airport.code, coordinate: b.cl) { AirportDot(dimmed: diverted != nil) }
+            if let div = diverted {
+                Annotation(div.code, coordinate: div.coordinate.cl) { AirportDot(tint: Theme.warn) }
+            }
+            if ph == .enRoute || ph == .taxiOut || (ph == .diverted && f.position?.onGround == false) {
+                Annotation(estimated ? "Estimated" : (pos.isLive ? "Live" : "Estimated"), coordinate: pos.coord.cl) {
+                    PlaneMarker(heading: heading, isLive: pos.isLive, estimated: estimated, reduceMotion: reduceMotion)
                 }
             }
         }
@@ -169,28 +250,37 @@ struct FlightMapView: View {
     }
 }
 
-/// The aircraft with a cyan ring that pulses outward. The ring stays still under Reduce Motion.
+/// The aircraft with a cyan ring that pulses outward. The ring stays still under Reduce Motion,
+/// and the whole marker goes grey with no ring when the position is only an estimate.
 private struct PlaneMarker: View {
     var heading: Double
     var isLive: Bool
+    var estimated: Bool
     var reduceMotion: Bool
 
     var body: some View {
         ZStack {
-            PulseRing(color: Theme.sky, active: !reduceMotion).frame(width: 30, height: 30)
+            PulseRing(color: Theme.sky, active: !reduceMotion && !estimated).frame(width: 30, height: 30)
+                .opacity(estimated ? 0 : 1)
             Image(systemName: "airplane")
                 .font(.title2.weight(.bold))
-                .foregroundStyle(Theme.route)
+                .foregroundStyle(estimated ? Theme.muted : Theme.route)
                 .shadow(color: .black.opacity(0.35), radius: 2)
                 .rotationEffect(.degrees(heading - 90))
-                .accessibilityLabel(isLive ? "Aircraft, live position" : "Aircraft, estimated position")
         }
+        .accessibilityHidden(true)
     }
 }
 
 private struct AirportDot: View {
+    var dimmed = false
+    var tint: Color = Theme.route
+
     var body: some View {
-        Circle().fill(Theme.card).frame(width: 12, height: 12).overlay(Circle().stroke(Theme.route, lineWidth: 3))
+        Circle().fill(Theme.card).frame(width: 12, height: 12)
+            .overlay(Circle().stroke(dimmed ? Theme.muted.opacity(0.6) : tint, lineWidth: 3))
+            .opacity(dimmed ? 0.7 : 1)
+            .accessibilityHidden(true)
     }
 }
 
@@ -201,7 +291,7 @@ private struct MapButton: View {
     var action: () -> Void
     var body: some View {
         Button(action: action) {
-            Image(systemName: icon).font(.body.weight(.semibold)).frame(width: 40, height: 40)
+            Image(systemName: icon).font(.body.weight(.semibold)).frame(width: 44, height: 44)
                 .foregroundStyle(active ? Theme.sky : Color.primary)
                 .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
         }

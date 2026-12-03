@@ -7,20 +7,18 @@ struct ForecastCard: View {
     var flight: Flight
     var forecast: DelayForecast
     @State var barsIn = false
+    @Environment(\.dynamicTypeSize) var dynamicTypeSize
 
     var body: some View {
         let fo = forecast
+        let dTZ = flight.departure.airport.timeZone
         Card(title: "Delay forecast", systemImage: "wand.and.stars") {
-            HStack(alignment: .firstTextBaseline) {
-                Text(fo.expectedMinutes < 10 ? "Likely on time" : "About \(fo.expectedMinutes) min late")
-                    .font(.title3.bold())
-                    .foregroundStyle(fo.expectedMinutes >= 30 ? Theme.bad : (fo.expectedMinutes >= 10 ? Theme.warn : Theme.ok))
-                    .contrailNumeric(value: fo.expectedMinutes)
-                Spacer()
-                Text("\(fo.confidence.rawValue.capitalized) confidence").font(.caption).foregroundStyle(Theme.muted)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) { headline(fo); Spacer(minLength: 8); confidence(fo) }
+                VStack(alignment: .leading, spacing: 2) { headline(fo); confidence(fo) }
             }
             if fo.expectedMinutes >= 10 {
-                Text("Expected departure \(Fmt.time(flight.departure.scheduled.addingTimeInterval(Double(fo.expectedMinutes) * 60), tz: flight.departure.airport.timeZone)) · the airline shows \(Fmt.time(flight.departure.best, tz: flight.departure.airport.timeZone))")
+                Text("Expected departure \(Fmt.timeWithZone(flight.departure.scheduled.addingTimeInterval(Double(fo.expectedMinutes) * 60), tz: dTZ)) (our forecast) · the airline shows \(Fmt.timeWithZone(flight.departure.best, tz: dTZ))")
                     .font(.footnote).foregroundStyle(Theme.muted)
             }
             VStack(spacing: 6) {
@@ -34,27 +32,70 @@ struct ForecastCard: View {
                     Label(r, systemImage: "circle.fill").font(.footnote).labelStyle(BulletLabel())
                 }
             }
+            Text("This is our own forecast, not an airline statement.").font(.caption2).foregroundStyle(Theme.muted)
         }
+    }
+
+    private func headline(_ fo: DelayForecast) -> some View {
+        let tint = fo.expectedMinutes >= 30 ? Theme.bad : (fo.expectedMinutes >= 10 ? Theme.warn : Theme.ok)
+        let symbol = fo.expectedMinutes >= 10 ? "clock.badge.exclamationmark" : "checkmark.circle"
+        return Label(fo.expectedMinutes < 10 ? "Likely on time" : "About \(fo.expectedMinutes) min late", systemImage: symbol)
+            .font(.title3.bold())
+            .foregroundStyle(tint)
+            .contrailNumeric(value: fo.expectedMinutes)
+    }
+
+    private func confidence(_ fo: DelayForecast) -> some View {
+        Text("\(fo.confidence.rawValue.capitalized) confidence").font(.caption).foregroundStyle(Theme.muted)
     }
 }
 
 extension ForecastCard {
+    /// Symbol and fill that repeat the bar's meaning, so it never depends on colour.
+    static func bucketStyle(_ label: String) -> (symbol: String, tint: Color) {
+        switch label {
+        case "On time": return ("checkmark.circle.fill", Theme.ok)
+        case "Cancelled": return ("xmark.octagon.fill", Theme.bad)
+        default: return ("clock.fill", Theme.warn)
+        }
+    }
+
     func bucketRow(index: Int, label: String, p: Double) -> some View {
-        HStack(spacing: 8) {
-            Text(label).font(.caption).frame(width: 78, alignment: .leading)
-            GeometryReader { g in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Theme.line)
-                    Capsule().fill(label == "On time" ? Theme.ok : (label == "Cancelled" ? Theme.bad : Theme.warn))
-                        .frame(width: barsIn ? max(2, g.size.width * p) : 2)
+        let style = Self.bucketStyle(label)
+        let pct = Int((p * 100).rounded())
+        let bar = GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Theme.line)
+                Capsule().fill(style.tint)
+                    .overlay(
+                        // Diagonal hatching on the non-green bars adds a pattern cue on top of the colour.
+                        Capsule().stroke(Color.white.opacity(label == "On time" ? 0 : 0.5), style: StrokeStyle(lineWidth: 2, dash: [2, 3]))
+                    )
+                    .frame(width: barsIn ? max(2, g.size.width * p) : 2)
+            }
+        }
+        .frame(height: 8)
+        .contrailAnimation(Theme.Motion.stagger(index), value: barsIn)
+        return Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label { Text("\(label) \(pct)%") } icon: { Image(systemName: style.symbol).foregroundStyle(style.tint) }.font(.caption)
+                    bar
+                }
+            } else {
+                HStack(spacing: 8) {
+                    Label { Text(label) } icon: { Image(systemName: style.symbol).foregroundStyle(style.tint) }
+                        .font(.caption)
+                        .frame(width: 110, alignment: .leading)
+                    bar
+                    Text("\(pct)%").font(.caption.monospacedDigit()).frame(width: 40, alignment: .trailing)
+                        .contrailNumeric(value: pct)
                 }
             }
-            .frame(height: 8)
-            .contrailAnimation(Theme.Motion.stagger(index), value: barsIn)
-            Text("\(Int((p * 100).rounded()))%").font(.caption.monospacedDigit()).frame(width: 38, alignment: .trailing)
-                .contrailNumeric(value: Int((p * 100).rounded()))
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label)")
+        .accessibilityValue("\(pct) percent")
         .onAppear { barsIn = true }
     }
 }
@@ -87,20 +128,21 @@ struct InboundCard: View {
                     }
                     Spacer()
                     Text(inb.from.code + " → " + flight.departure.airport.code).font(.subheadline.monospaced().weight(.semibold))
+                        .fixedSize()
                 }
-                HStack {
-                    KeyValue(key: "Lands here", value: Fmt.time(inb.arrival, tz: tz), mono: true)
+                AdaptiveRow {
+                    KeyValue(key: "Lands here", value: Fmt.timeWithZone(inb.arrival, tz: tz), mono: true)
                     KeyValue(key: "Time on the ground", value: slack > 0 ? Fmt.duration(Double(slack) * 60) : "None", mono: true)
-                    KeyValue(key: "Ready to board by", value: Fmt.time(ready, tz: tz), mono: true)
+                    KeyValue(key: "Ready to board by", value: Fmt.timeWithZone(ready, tz: tz), mono: true)
                 }
                 if ready > flight.departure.best {
-                    Label("Your plane can't be ready before \(Fmt.time(ready, tz: tz)). Expect a later departure.", systemImage: "exclamationmark.triangle.fill")
+                    Label("Your plane can't be ready before \(Fmt.timeWithZone(ready, tz: tz)). Expect a later departure.", systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote).foregroundStyle(Theme.warn)
                 }
             } else if flight.departure.scheduled.timeIntervalSince(now) > 25 * 3600 {
                 Text("Tracking starts 25 hours before departure, once the airline assigns an aircraft.").font(.footnote).foregroundStyle(Theme.muted)
             } else {
-                Text("The incoming aircraft isn't known yet. It usually appears once the airline assigns a tail number.").font(.footnote).foregroundStyle(Theme.muted)
+                EmptyValue(text: "Aircraft not assigned yet. The incoming plane usually appears once the airline assigns a tail number.")
             }
         }
     }
@@ -124,21 +166,23 @@ struct ConnectionCard: View {
         let hub = c.first.arrival.airport
         Card(title: incoming ? "Arriving from \(c.first.number)" : "Connection at \(hub.code)", systemImage: "arrow.triangle.branch") {
             HStack(alignment: .firstTextBaseline) {
-                Text(c.rating.rawValue).font(.title3.bold()).foregroundStyle(Theme.rating(c.rating))
+                Label(c.rating.rawValue, systemImage: c.rating == .risky ? "exclamationmark.triangle.fill" : (c.rating == .tight ? "exclamationmark.circle" : "checkmark.circle"))
+                    .font(.title3.bold()).foregroundStyle(Theme.rating(c.rating))
                 Text("\(Fmt.duration(Double(c.layoverMinutes) * 60)) layover").font(.subheadline)
                 Spacer()
                 Text("Minimum \(c.minimumConnection) min").font(.caption).foregroundStyle(Theme.muted)
             }
-            Text("\(c.first.number) arrives \(c.first.arrival.gate.map { "at gate \($0)" } ?? "") \(c.first.arrival.terminal.map { "(Terminal \($0))" } ?? ""). \(c.next.number) leaves from \(c.next.departure.gate.map { "gate \($0)" } ?? "a gate not yet assigned") \(c.next.departure.terminal.map { "(Terminal \($0))" } ?? "").")
+            Text("\(c.first.number) arrives \(c.first.arrival.gate.map { "at gate \($0)" } ?? "at a gate not published yet") \(c.first.arrival.terminal.map { "(Terminal \($0))" } ?? ""). \(c.next.number) leaves from \(c.next.departure.gate.map { "gate \($0)" } ?? "a gate not published yet") \(c.next.departure.terminal.map { "(Terminal \($0))" } ?? "").")
                 .font(.footnote).foregroundStyle(Theme.muted)
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(c.steps) { s in
                     HStack {
-                        Image(systemName: s.icon).frame(width: 22).foregroundStyle(Theme.sky)
+                        Image(systemName: s.icon).frame(width: 22).foregroundStyle(Theme.sky).accessibilityHidden(true)
                         Text(s.title).font(.subheadline)
                         Spacer()
                         Text("\(s.minutes) min").font(.subheadline.monospacedDigit()).foregroundStyle(Theme.muted)
                     }
+                    .accessibilityElement(children: .combine)
                 }
             }
             Divider()
@@ -160,6 +204,7 @@ struct ConnectionCard: View {
                 item.name = "\(hub.name) Terminal \(c.next.departure.terminal ?? "")"
                 item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking])
             } label: { Label("Open terminal map", systemImage: "map") }
+                .accessibilityHint("Opens walking directions in Maps")
                 .font(.footnote.weight(.semibold))
         }
     }
@@ -170,26 +215,54 @@ struct ConnectionCard: View {
 struct GateCard: View {
     var flight: Flight
     var history: [Flight]
+    var now: Date = .now
+
+    private func value(_ text: String?, empty: String) -> some View {
+        Group {
+            if let text { Text(text).font(.body.weight(.semibold)).fixedSize(horizontal: false, vertical: true) }
+            else { EmptyValue(text: empty) }
+        }
+    }
+
+    private func field(_ key: String, _ text: String?, empty: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(key).font(.caption).foregroundStyle(Theme.muted)
+            value(text, empty: empty)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
 
     var body: some View {
         let f = flight
+        let predicted = f.departure.gate == nil ? GatePredictor.likelyGate(f, history: history) : nil
         Card(title: "Gates and bags", systemImage: "door.right.hand.open") {
-            HStack {
-                KeyValue(key: "Departure terminal", value: f.departure.terminal ?? "—")
-                KeyValue(key: "Departure gate", value: f.departure.gate ?? "Not assigned")
+            AdaptiveRow {
+                field("Departure terminal", f.departure.terminal, empty: "Terminal not published yet")
+                if let g = f.departure.gate {
+                    field("Departure gate", g, empty: "")
+                } else if let p = predicted {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Departure gate").font(.caption).foregroundStyle(Theme.muted)
+                        EmptyValue(text: "Gate not published yet")
+                        PredictedChip(value: p.gate)
+                        Text("Used \(p.count) of the last \(p.of) flights").font(.caption2).foregroundStyle(Theme.muted)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .combine)
+                } else {
+                    field("Departure gate", nil, empty: "Gate not published yet")
+                }
             }
-            if f.departure.gate == nil, let p = GatePredictor.likelyGate(f, history: history) {
-                Label("Usually gate \(p.gate) (\(p.count) of the last \(p.of) flights)", systemImage: "sparkles")
-                    .font(.footnote).foregroundStyle(Theme.sky)
+            AdaptiveRow {
+                field("Arrival terminal", f.arrival.terminal, empty: "Terminal not published yet")
+                field("Arrival gate", f.arrival.gate, empty: "Gate not published yet")
             }
-            HStack {
-                KeyValue(key: "Arrival terminal", value: f.arrival.terminal ?? "—")
-                KeyValue(key: "Arrival gate", value: f.arrival.gate ?? "—")
+            AdaptiveRow {
+                field("Baggage belt", f.arrival.baggageBelt.map { "Belt \($0)" }, empty: "Belt not assigned yet")
+                field("Check-in desk", f.departure.checkInDesk, empty: "Desk not announced yet")
             }
-            HStack {
-                KeyValue(key: "Baggage belt", value: f.arrival.baggageBelt ?? "After landing")
-                KeyValue(key: "Check-in desk", value: f.departure.checkInDesk ?? "—")
-            }
+            FreshnessBadge(flight: f, fields: [.depGate, .arrGate, .depTerminal, .arrTerminal, .belt], now: now)
         }
     }
 }
@@ -248,7 +321,7 @@ struct LeaveCard: View {
     var body: some View {
         Card(title: "When to leave", systemImage: "car") {
             if let plan = model.leavePlans[flight.id] {
-                Text("Leave at \(Fmt.time(plan.leaveAt, tz: .current))").font(.title3.bold()).foregroundStyle(Theme.route)
+                Text("Leave at \(Fmt.timeWithZone(plan.leaveAt, tz: .current))").font(.title3.bold()).foregroundStyle(Theme.route)
                 Text("\(plan.driveMinutes) min \(model.settings.leaveByTransit ? "by transit" : "drive") in expected traffic, then \(plan.bufferMinutes) min at the airport before departure. You'll get a reminder.")
                     .font(.footnote).foregroundStyle(Theme.muted)
                 if let r = plan.routine { RoutineSteps(routine: r) }
@@ -336,26 +409,26 @@ struct ArrivalForecastCard: View {
         let gate = departed ? f.arrival.best : landing.addingTimeInterval(taxiIn)
         let diff = Int((gate.timeIntervalSince(f.arrival.scheduled) / 60).rounded())
         let steps = [
-            Step(title: "Leave the gate", time: out, tz: dTZ, duration: nil),
+            Step(title: "Gate out", time: out, tz: dTZ, duration: nil),
             Step(title: "Taxi out", time: nil, tz: dTZ, duration: "\(Int((taxiOut / 60).rounded())) min"),
             Step(title: "Takeoff", time: takeoff, tz: dTZ, duration: nil),
             Step(title: "Air time", time: nil, tz: aTZ, duration: Fmt.duration(air)),
             Step(title: "Landing", time: landing, tz: aTZ, duration: nil),
             Step(title: "Taxi in", time: nil, tz: aTZ, duration: "\(Int((taxiIn / 60).rounded())) min"),
-            Step(title: "At the gate", time: gate, tz: aTZ, duration: nil)
+            Step(title: "Gate in", time: gate, tz: aTZ, duration: nil)
         ]
         Card(title: "Arrival forecast", systemImage: "airplane.arrival") {
             Text(diff <= -5 ? "Arrives \(-diff) min early" : (diff >= 5 ? "Arrives \(diff) min late" : "Arrives on time"))
                 .font(.title3.bold())
                 .foregroundStyle(diff >= 15 ? Theme.warn : (diff <= -5 ? Theme.ok : Color.primary))
                 .contrailNumeric(value: diff)
-            Text("Against the scheduled \(Fmt.time(f.arrival.scheduled, tz: aTZ)).").font(.footnote).foregroundStyle(Theme.muted)
+            Text("Against the scheduled \(Fmt.timeWithZone(f.arrival.scheduled, tz: aTZ)). This is our own estimate, not the airline's.").font(.footnote).foregroundStyle(Theme.muted)
             ForEach(steps) { st in
                 HStack {
                     Text(st.title).font(st.time == nil ? .footnote : .subheadline).foregroundStyle(st.time == nil ? Theme.muted : Color.primary)
                     Spacer()
                     if let t = st.time {
-                        Text(Fmt.time(t, tz: st.tz)).font(.subheadline.monospacedDigit().weight(.semibold))
+                        Text(Fmt.timeWithZone(t, tz: st.tz)).font(.subheadline.monospacedDigit().weight(.semibold))
                     } else if let d = st.duration {
                         Text(d).font(.footnote.monospacedDigit()).foregroundStyle(Theme.muted)
                     }
@@ -378,12 +451,12 @@ struct PickupCard: View {
         let f = flight
         let meetAt = f.arrival.best.addingTimeInterval(FlightClock.isInternational(f) ? 45 * 60 : 25 * 60)
         Card(title: "Picking them up", systemImage: "figure.wave") {
-            Text("Meet around \(Fmt.time(meetAt, tz: f.arrival.airport.timeZone)) at \(f.arrival.terminal.map { "Terminal \($0)" } ?? f.arrival.airport.code)")
+            Text("Meet around \(Fmt.timeWithZone(meetAt, tz: f.arrival.airport.timeZone)) at \(f.arrival.terminal.map { "Terminal \($0)" } ?? f.arrival.airport.code)")
                 .font(.headline)
             Text("That allows time to reach the gate\(FlightClock.isInternational(f) ? ", clear passport control" : "") and collect bags\(f.arrival.baggageBelt.map { " from belt \($0)" } ?? "").")
                 .font(.footnote).foregroundStyle(Theme.muted)
             if let eta {
-                Text("Leave at \(Fmt.time(meetAt.addingTimeInterval(-eta), tz: .current)) (\(Int(eta / 60)) min drive now)").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.route)
+                Text("Leave at \(Fmt.timeWithZone(meetAt.addingTimeInterval(-eta), tz: .current)) (\(Int(eta / 60)) min drive now)").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.route)
             }
             Button {
                 Task {
@@ -403,6 +476,7 @@ struct PickupCard: View {
 
 struct AircraftCard: View {
     var flight: Flight
+    var now: Date = .now
 
     var body: some View {
         let a = flight.aircraft
@@ -410,24 +484,31 @@ struct AircraftCard: View {
             if let url = a?.photoURL {
                 AsyncImage(url: url) { img in img.resizable().scaledToFill() } placeholder: { Theme.line }
                     .frame(height: 160).frame(maxWidth: .infinity).clipShape(RoundedRectangle(cornerRadius: 12))
+                    .accessibilityLabel("Photo of \(a?.model ?? "the aircraft")")
                 if let c = a?.photoCredit { Text("Photo: \(c)").font(.caption2).foregroundStyle(Theme.muted) }
             }
-            Text(a?.model ?? "Aircraft type not known yet").font(.headline)
-            HStack {
-                KeyValue(key: "Tail number", value: a?.registration ?? "—", mono: true)
-                KeyValue(key: "Age", value: a?.ageYears.map { "\(Fmt.number($0, digits: 1)) years" } ?? "—")
+            if let m = a?.model {
+                Text(m).font(.headline)
+            } else {
+                Text("Aircraft not assigned yet").font(.headline)
+                EmptyValue(text: "Airlines usually assign the plane and tail number a day or less before departure.")
             }
-            HStack {
-                KeyValue(key: "First flight", value: a?.firstFlight.map { Fmt.dayYear($0) } ?? "—")
-                KeyValue(key: "Seats", value: a?.seats.map(String.init) ?? "—")
+            AdaptiveRow {
+                KeyValue(key: "Tail number", value: a?.registration ?? "Not assigned yet", mono: a?.registration != nil)
+                KeyValue(key: "Age", value: a?.ageYears.map { "\(Fmt.number($0, digits: 1)) years" } ?? "Not available")
+            }
+            AdaptiveRow {
+                KeyValue(key: "First flight", value: a?.firstFlight.map { Fmt.dayYear($0) } ?? "Not available")
+                KeyValue(key: "Seats", value: a?.seats.map(String.init) ?? "Not available")
             }
             if let perf = a?.performance {
-                HStack {
+                AdaptiveRow {
                     KeyValue(key: "Cruise speed", value: "\(perf.cruiseKt) kt", mono: true)
                     KeyValue(key: "Range", value: "\(Fmt.number(Double(perf.rangeKm))) km", mono: true)
                 }
             }
             if let e = a?.engines { Text("Engines: \(e)").font(.footnote).foregroundStyle(Theme.muted) }
+            FreshnessBadge(flight: flight, fields: [.aircraft], now: now)
         }
     }
 }
@@ -457,18 +538,23 @@ struct HistoryCard: View {
                         let d = max(0, x.arrival.delayMinutes)
                         VStack(spacing: 4) {
                             Text(d >= 5 ? "\(d)" : "").font(.caption2.monospacedDigit()).foregroundStyle(Theme.muted)
+                            Image(systemName: x.phase == .cancelled ? "xmark.octagon.fill" : (d >= 15 ? "clock.fill" : "checkmark.circle.fill"))
+                                .font(.caption2)
+                                .foregroundStyle(x.phase == .cancelled ? Theme.bad : (d >= 15 ? Theme.warn : Theme.ok))
+                                .accessibilityHidden(true)
                             RoundedRectangle(cornerRadius: 3)
                                 .fill(x.phase == .cancelled ? Theme.bad : (d >= 15 ? Theme.warn : Theme.ok))
+                                .overlay(RoundedRectangle(cornerRadius: 3).stroke(Color.white.opacity(d >= 15 || x.phase == .cancelled ? 0.5 : 0), style: StrokeStyle(lineWidth: 1.5, dash: [2, 2])))
                                 .frame(height: max(6, min(90, CGFloat(d) * 1.2 + 6)))
                             Text(Fmt.day(x.departure.scheduled, tz: x.departure.airport.timeZone).prefix(3)).font(.caption2).foregroundStyle(Theme.muted)
                         }
                         .frame(maxWidth: .infinity)
                         .accessibilityElement(children: .combine)
-                        .accessibilityLabel("\(Fmt.day(x.departure.scheduled, tz: x.departure.airport.timeZone)): \(x.phase == .cancelled ? "cancelled" : Fmt.delay(d))")
+                        .accessibilityLabel("\(Fmt.day(x.departure.scheduled, tz: x.departure.airport.timeZone)): \(x.phase == .cancelled ? "cancelled" : (d >= 5 ? Fmt.spokenDuration(Double(d) * 60) + " late" : "on time"))")
                     }
                 }
-                .frame(height: 120)
-                Text("Bar height is minutes late on arrival.").font(.caption2).foregroundStyle(Theme.muted)
+                .frame(height: 130)
+                Text("Bar height is minutes late on arrival. Check: on time. Clock with dashes: 15 min or more late. Cross: cancelled.").font(.caption2).foregroundStyle(Theme.muted)
             }
         }
     }
@@ -489,13 +575,14 @@ struct ArrivalCard: View {
         let plan = JetLagPlan.make(for: f)
         Card(title: "On arrival", systemImage: daylight ? "sun.max" : "moon.stars") {
             Text(daylight ? "You land in daylight" : "You land in the dark").font(.headline)
-            if let next { Text("\(daylight ? "Sunset" : "Sunrise") at \(f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city): \(Fmt.time(next, tz: tz))").font(.subheadline).foregroundStyle(Theme.muted) }
+            if let next { Text("\(daylight ? "Sunset" : "Sunrise") at \(f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city): \(Fmt.timeWithZone(next, tz: tz))").font(.subheadline).foregroundStyle(Theme.muted) }
             Divider()
             HStack(alignment: .firstTextBaseline) {
                 Text("Jet lag").font(.subheadline.weight(.semibold))
                 Spacer()
                 Text(abs(plan.shiftHours) < 0.5 ? "Same time zone" : "\(plan.shiftHours > 0 ? "+" : "")\(Fmt.number(plan.shiftHours, digits: plan.shiftHours.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 1)) h · \(plan.direction)")
                     .font(.subheadline.monospacedDigit())
+                    .multilineTextAlignment(.trailing)
             }
             if plan.recoveryDays > 0 { Text("Expect about \(plan.recoveryDays) day\(plan.recoveryDays == 1 ? "" : "s") to adjust.").font(.footnote).foregroundStyle(Theme.muted) }
             ForEach(plan.tips, id: \.self) { t in Label(t, systemImage: "circle.fill").labelStyle(BulletLabel()).font(.footnote) }
@@ -513,7 +600,7 @@ struct FootprintCard: View {
         let f = flight
         let co2 = Emissions.kgCO2(distanceKm: f.distanceKm, cabin: f.cabin)
         Card(title: "Distance and footprint", systemImage: "leaf") {
-            HStack {
+            AdaptiveRow {
                 KeyValue(key: "Great-circle distance", value: Fmt.distance(f.distanceKm, miles: miles), mono: true)
                 KeyValue(key: "CO₂ per passenger", value: "≈ \(Fmt.number(co2)) kg", mono: true)
             }
@@ -538,6 +625,7 @@ struct EventsCard: View {
                         Spacer()
                         Text(Fmt.relative(e.date)).font(.caption).foregroundStyle(Theme.muted)
                     }
+                    .accessibilityElement(children: .combine)
                 }
             }
         }
@@ -552,10 +640,10 @@ struct PersonalCard: View {
 
     var body: some View {
         Card(title: "Your booking", systemImage: "person.text.rectangle") {
-            HStack {
-                KeyValue(key: "Seat", value: flight.seat ?? "—", mono: true)
-                KeyValue(key: "Cabin", value: flight.cabin ?? "—")
-                KeyValue(key: "Booking code", value: flight.bookingCode ?? "—", mono: true)
+            AdaptiveRow {
+                KeyValue(key: "Seat", value: flight.seat ?? "Not set", mono: flight.seat != nil)
+                KeyValue(key: "Cabin", value: flight.cabin ?? "Not set")
+                KeyValue(key: "Booking code", value: flight.bookingCode ?? "Not set", mono: flight.bookingCode != nil)
             }
             if let n = flight.notes, !n.isEmpty { Text(n).font(.footnote) }
             Button("Edit", action: onEdit).font(.footnote.weight(.semibold))

@@ -107,13 +107,18 @@ struct FriendImportSheet: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) var dismiss
     var flight: Flight
+    @ScaledMetric(relativeTo: .largeTitle) var iconSize: CGFloat = 54
 
     var body: some View {
         NavigationStack {
+            ScrollView {
             VStack(spacing: 20) {
-                Image(systemName: "person.crop.circle.badge.plus").font(.system(size: 54)).foregroundStyle(Theme.route)
+                Image(systemName: "person.crop.circle.badge.plus").font(.system(size: iconSize)).foregroundStyle(Theme.route)
+                    .accessibilityHidden(true)
                 Text("\(flight.friendName ?? "A friend") shared a flight").font(.title2.bold())
-                Text("\(flight.number)  \(flight.departure.airport.code) → \(flight.arrival.airport.code)\n\(Fmt.day(flight.departure.scheduled, tz: flight.departure.airport.timeZone)), departs \(Fmt.time(flight.departure.scheduled, tz: flight.departure.airport.timeZone))")
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+                Text("\(flight.number)  \(flight.departure.airport.code) → \(flight.arrival.airport.code)\n\(Fmt.day(flight.departure.scheduled, tz: flight.departure.airport.timeZone)), departs \(Fmt.timeWithZone(flight.departure.scheduled, tz: flight.departure.airport.timeZone))")
                     .multilineTextAlignment(.center).foregroundStyle(Theme.muted)
                 Text("You'll get their gate, delay and landing alerts, and a pickup plan for when they arrive. Seat and booking code are never shared.")
                     .font(.footnote).multilineTextAlignment(.center).foregroundStyle(Theme.muted)
@@ -124,6 +129,7 @@ struct FriendImportSheet: View {
                     .buttonStyle(.borderedProminent).controlSize(.large)
             }
             .padding(24)
+            }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Not now") { dismiss() } } }
         }
         .presentationDetents([.medium])
