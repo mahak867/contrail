@@ -19,6 +19,37 @@ enum OpenSky {
     }
 }
 
+/// Another aircraft near the one you're following, from an OpenSky bounding-box query.
+struct NearbyAircraft: Identifiable, Hashable {
+    var id: String            // ICAO 24-bit address
+    var callsign: String
+    var coordinate: Coord
+    var trackDeg: Double?
+    var altitudeFt: Double?
+    var onGround: Bool
+}
+
+extension OpenSky {
+    /// All state vectors inside a box. Anonymous access is rate limited, so callers should poll no faster than every ~20 s.
+    static func traffic(lamin: Double, lomin: Double, lamax: Double, lomax: Double, limit: Int = 150) async -> [NearbyAircraft] {
+        let q = String(format: "lamin=%.3f&lomin=%.3f&lamax=%.3f&lomax=%.3f", lamin, lomin, lamax, lomax)
+        guard let url = URL(string: "https://opensky-network.org/api/states/all?\(q)"),
+              let j = try? await HTTP.json(url) as? JSONDict,
+              let states = j["states"] as? [[Any]] else { return [] }
+        var out: [NearbyAircraft] = []
+        for s in states where s.count > 10 {
+            func d(_ i: Int) -> Double? { (s[i] as? NSNumber)?.doubleValue }
+            guard let hex = s[0] as? String, let lon = d(5), let lat = d(6) else { continue }
+            let call = (s[1] as? String)?.trimmingCharacters(in: .whitespaces) ?? ""
+            out.append(NearbyAircraft(id: hex, callsign: call.isEmpty ? hex.uppercased() : call, coordinate: Coord(lat: lat, lon: lon),
+                                      trackDeg: d(10), altitudeFt: (d(13) ?? d(7)).map { $0 * 3.28084 },
+                                      onGround: (s[8] as? NSNumber)?.boolValue ?? false))
+            if out.count >= limit { break }
+        }
+        return out
+    }
+}
+
 // MARK: - Weather (METAR / TAF from aviationweather.gov, no key)
 
 struct AirportWeather: Hashable {

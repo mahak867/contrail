@@ -32,11 +32,25 @@ enum Notifier {
         UNUserNotificationCenter.current().add(r)
     }
 
+    /// Fires now for something that isn't tied to one flight (an airport going into a ground stop).
+    static func postGeneral(_ title: String, _ body: String, thread: String) {
+        let c = UNMutableNotificationContent()
+        c.title = title
+        c.body = body
+        c.sound = .default
+        c.threadIdentifier = thread
+        c.interruptionLevel = .timeSensitive
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "\(thread)-\(UUID().uuidString)", content: c, trigger: nil))
+    }
+
+    private static let reminderKeys = ["checkin", "leave", "boarding", "bags", "brief"]
+
     /// Reminders that depend only on the schedule. Re-run after every change.
-    static func scheduleReminders(for f: Flight, settings: AppSettings, leaveAt: Date?) {
+    /// Crew (the global switch or this flight's travel reason) skips the passenger-only ones: check-in and boarding.
+    static func scheduleReminders(for f: Flight, settings: AppSettings, leaveAt: Date?, plan: LeavePlan? = nil) {
         let center = UNUserNotificationCenter.current()
         let prefix = "sched-\(f.id.uuidString)-"
-        center.removePendingNotificationRequests(withIdentifiers: ["checkin", "leave", "boarding", "bags"].map { prefix + $0 })
+        center.removePendingNotificationRequests(withIdentifiers: reminderKeys.map { prefix + $0 })
         guard !f.isFriend, f.phase != .cancelled else { return }
         func add(_ key: String, _ date: Date, _ title: String, _ body: String) {
             guard date > .now else { return }
@@ -49,20 +63,48 @@ enum Notifier {
             center.add(UNNotificationRequest(identifier: prefix + key, content: c, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
         }
         let dTZ = f.departure.airport.timeZone
-        if settings.alertCheckIn && !settings.crewMode {
+        let crew = settings.crewMode || f.travelReason == .crew
+        if settings.alertCheckIn && !crew {
             add("checkin", FlightClock.checkInOpens(f), "Check-in is open for \(f.number)", "\(f.departure.airport.code) → \(f.arrival.airport.code), departs \(Fmt.time(f.departure.best, tz: dTZ)).")
         }
-        if settings.alertWhenToLeave, let leaveAt {
-            add("leave", leaveAt, "Time to leave for \(f.departure.airport.code)", "Leave now to make \(f.number) with your usual buffer.")
+        let leave = leaveAt ?? plan?.leaveAt
+        if settings.alertWhenToLeave, let leave {
+            add("leave", leave, "Time to leave for \(f.departure.airport.code)", "Leave now to make \(f.number) with your usual buffer.")
         }
-        if settings.alertBoarding {
+        if settings.alertBoarding && !crew {
             add("boarding", FlightClock.boardingStart(f), "Boarding soon: \(f.number)", "Gate \(f.departure.gate ?? "not yet assigned"). Departs \(Fmt.time(f.departure.best, tz: dTZ)).")
         }
+        if settings.alertMorningBrief, let when = morningBriefTime(f) {
+            add("brief", when, "Today: \(f.number) to \(f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city)", morningBriefBody(f, leaveAt: leave, holiday: plan?.holidayName))
+        }
+    }
+
+    /// 07:00 local to the departure airport on departure day, or 3 hours before departure when that is earlier and still ahead.
+    static func morningBriefTime(_ f: Flight, now: Date = .now) -> Date? {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = f.departure.airport.timeZone
+        let dep = f.departure.best
+        var when = cal.date(bySettingHour: 7, minute: 0, second: 0, of: dep) ?? dep.addingTimeInterval(-6 * 3600)
+        let threeBefore = dep.addingTimeInterval(-3 * 3600)
+        if threeBefore < when && threeBefore > now { when = threeBefore }
+        return when > now ? when : nil
+    }
+
+    static func morningBriefBody(_ f: Flight, leaveAt: Date?, holiday: String?) -> String {
+        let dTZ = f.departure.airport.timeZone
+        var parts = ["Departs \(f.departure.airport.code) at \(Fmt.time(f.departure.best, tz: dTZ))."]
+        let place = [f.departure.terminal.map { "Terminal \($0)" }, f.departure.gate.map { "Gate \($0)" }].compactMap { $0 }.joined(separator: ", ")
+        if !place.isEmpty { parts.append(place + ".") }
+        if let fo = f.forecast, fo.expectedMinutes >= 10 { parts.append("Forecast delay about \(fo.expectedMinutes) min.") }
+        else if f.departure.delayMinutes >= 10 { parts.append("Running \(f.departure.delayMinutes) min late.") }
+        if let leaveAt { parts.append("Leave by \(Fmt.time(leaveAt, tz: .current)).") }
+        if let holiday { parts.append("\(holiday) can mean busy roads and queues.") }
+        return parts.joined(separator: " ")
     }
 
     static func cancelAll(for f: Flight) {
         let prefix = "sched-\(f.id.uuidString)-"
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["checkin", "leave", "boarding", "bags"].map { prefix + $0 })
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: reminderKeys.map { prefix + $0 })
     }
 }
 
@@ -200,15 +242,29 @@ final class LocationGate: NSObject, CLLocationManagerDelegate {
 struct LeavePlan: Hashable {
     var leaveAt: Date
     var driveMinutes: Int
+    /// Minutes at the airport before departure, including any holiday allowance.
     var bufferMinutes: Int
     var computedAt: Date
+    /// Set when the departure day or the day before is a public holiday and a warning applies.
+    var holidayName: String? = nil
+    /// Extra minutes added for the holiday (0 when none).
+    var holidayExtraMinutes: Int = 0
+    /// The routine used instead of the flat buffer, when "My airport routine" is on.
+    var routine: AirportRoutine? = nil
 }
 
 enum WhenToLeave {
-    /// Traffic-aware drive time to the departure airport, plus the user's buffer before departure.
+    /// Traffic-aware drive time to the departure airport, plus the user's buffer (or routine) before departure.
     static func plan(for f: Flight, settings: AppSettings) async -> LeavePlan? {
         guard await LocationGate.shared.requestWhenInUse() else { return nil }
-        let buffer = FlightClock.isInternational(f) ? settings.bufferInternational : settings.bufferDomestic
+        var buffer = settings.useRoutine ? settings.routine.total : (FlightClock.isInternational(f) ? settings.bufferInternational : settings.bufferDomestic)
+        var holiday: String?
+        var extra = 0
+        if settings.holidayWarnings, let h = await Holidays.holiday(for: f) {
+            holiday = h
+            extra = 20
+            buffer += extra
+        }
         let arriveBy = f.departure.best.addingTimeInterval(-Double(buffer) * 60)
         let req = MKDirections.Request()
         req.source = MKMapItem.forCurrentLocation()
@@ -218,7 +274,8 @@ enum WhenToLeave {
         req.arrivalDate = arriveBy
         guard let eta = try? await MKDirections(request: req).calculateETA() else { return nil }
         let drive = Int((eta.expectedTravelTime / 60).rounded())
-        return LeavePlan(leaveAt: arriveBy.addingTimeInterval(-eta.expectedTravelTime), driveMinutes: drive, bufferMinutes: buffer, computedAt: .now)
+        return LeavePlan(leaveAt: arriveBy.addingTimeInterval(-eta.expectedTravelTime), driveMinutes: drive, bufferMinutes: buffer, computedAt: .now,
+                         holidayName: holiday, holidayExtraMinutes: extra, routine: settings.useRoutine ? settings.routine : nil)
     }
 }
 

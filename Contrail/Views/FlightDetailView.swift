@@ -74,6 +74,7 @@ struct FlightDetailView: View {
                 if ph == .enRoute || ph == .taxiOut { TelemetryCard(flight: f, now: now, miles: model.settings.usesMiles) }
                 if let c = model.connection(before: f) { ConnectionCard(plan: c, now: now, incoming: true) }
                 if !ph.hasDeparted, let fo = f.forecast { ForecastCard(flight: f, forecast: fo) }
+                if !ph.isFinished { ArrivalForecastCard(flight: f) }
                 if !ph.hasDeparted { InboundCard(flight: f, now: now) }
                 if let c = model.connection(after: f) { ConnectionCard(plan: c, now: now, incoming: false) }
                 MilestonesCard(flight: f, now: now, pulse: !(ph == .enRoute || ph == .taxiOut || ph == .boarding || ph == .gateClosed))
