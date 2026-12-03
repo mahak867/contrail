@@ -166,6 +166,50 @@ struct DelayForecast: Codable, Hashable {
     static let bucketLabels = ["On time", "15–29 min", "30–59 min", "60+ min", "Cancelled"]
 }
 
+// MARK: - Provenance
+
+/// The fields whose source and age we track and show.
+enum TrackedField: String, Codable, CaseIterable {
+    case depTime, arrTime, depGate, arrGate, depTerminal, arrTerminal, belt, status, position, aircraft
+}
+
+/// Where a value came from and when it was last seen to be true.
+struct FieldStamp: Codable, Hashable {
+    /// Human-readable source, e.g. "AeroDataBox", "OpenSky ADS-B", "FAA", "Boarding pass", "You".
+    var source: String
+    /// Last time a source reported this value (re-confirming the same value moves this forward).
+    var observedAt: Date
+    /// When the value last changed.
+    var changedAt: Date?
+}
+
+enum Freshness: String { case fresh, aging, stale, unknown }
+
+extension Flight {
+    func stamp(_ field: TrackedField) -> FieldStamp? { stamps?[field.rawValue] }
+
+    mutating func setStamp(_ field: TrackedField, source: String, at date: Date, changed: Bool) {
+        var all = stamps ?? [:]
+        let prev = all[field.rawValue]
+        all[field.rawValue] = FieldStamp(source: source, observedAt: date, changedAt: changed ? date : (prev?.changedAt ?? date))
+        stamps = all
+    }
+
+    /// How current a field is: fresh under 15 min, aging under 60 min, stale beyond. Position uses 2 / 5 min.
+    func freshness(_ field: TrackedField, now: Date = .now) -> Freshness {
+        guard let s = stamp(field) else { return .unknown }
+        let age = now.timeIntervalSince(s.observedAt)
+        let (fresh, aging): (TimeInterval, TimeInterval) = field == .position ? (120, 300) : (900, 3600)
+        return age < fresh ? .fresh : age < aging ? .aging : .stale
+    }
+
+    /// All numbers this flight is known by, operating first.
+    var allNumbers: [String] {
+        var seen = Set<String>()
+        return ([operatingNumber ?? number, number] + (marketingNumbers ?? [])).filter { seen.insert($0).inserted }
+    }
+}
+
 // MARK: - Personal settings types
 
 enum TravelReason: String, Codable, CaseIterable, Identifiable {
@@ -238,6 +282,14 @@ struct Flight: Codable, Hashable, Identifiable {
     /// Set when the flight belongs to someone else (Friends).
     var friendName: String?
     var divertedTo: AirportRef?
+
+    // Accuracy and provenance. Optional so older saved flights still decode.
+    /// Where each tracked field last came from and when it was last confirmed, keyed by `TrackedField.rawValue`.
+    var stamps: [String: FieldStamp]?
+    /// Operating carrier's flight number when `number` is a marketing (codeshare) number, e.g. "AA 6155" sold, "BA 117" operated.
+    var operatingNumber: String?
+    /// Other numbers this same flight is sold under.
+    var marketingNumbers: [String]?
 
     var isFriend: Bool { friendName != nil }
     var distanceKm: Double { GeoMath.distanceKm(departure.airport.coordinate, arrival.airport.coordinate) }
