@@ -251,12 +251,18 @@ struct LeaveCard: View {
                 Text("Leave at \(Fmt.time(plan.leaveAt, tz: .current))").font(.title3.bold()).foregroundStyle(Theme.route)
                 Text("\(plan.driveMinutes) min \(model.settings.leaveByTransit ? "by transit" : "drive") in expected traffic, then \(plan.bufferMinutes) min at the airport before departure. You'll get a reminder.")
                     .font(.footnote).foregroundStyle(Theme.muted)
+                if let r = plan.routine { RoutineSteps(routine: r) }
+                if let h = plan.holidayName {
+                    Label("\(h) is near your departure day, so Contrail added \(plan.holidayExtraMinutes) min for busier roads and queues.", systemImage: "calendar.badge.exclamationmark")
+                        .font(.footnote).foregroundStyle(Theme.warn)
+                }
                 if Calendar.current.isDateInWeekend(plan.leaveAt) == false, let h = Calendar.current.dateComponents([.hour], from: plan.leaveAt).hour, (7...9).contains(h) || (16...18).contains(h) {
                     Label("Rush hour. Traffic can change; check again before you go.", systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Theme.warn)
                 }
             } else {
-                Text("Uses your location and live traffic to work out when to set off, with a \(FlightClock.isInternational(flight) ? model.settings.bufferInternational : model.settings.bufferDomestic) min airport buffer (change it in Settings).")
+                Text("Uses your location and live traffic to work out when to set off, with a \(model.settings.useRoutine ? model.settings.routine.total : (FlightClock.isInternational(flight) ? model.settings.bufferInternational : model.settings.bufferDomestic)) min airport \(model.settings.useRoutine ? "routine" : "buffer") (change it in Settings).")
                     .font(.footnote).foregroundStyle(Theme.muted)
+                if model.settings.useRoutine { RoutineSteps(routine: model.settings.routine) }
                 if failed { Text("Couldn't get a route. Check location access in Settings.").font(.footnote).foregroundStyle(Theme.warn) }
             }
             Button {
@@ -266,6 +272,98 @@ struct LeaveCard: View {
                 if working { ProgressView() } else { Label(model.leavePlans[flight.id] == nil ? "Work out my leave time" : "Update with current traffic", systemImage: "location") }
             }
             .buttonStyle(.bordered)
+        }
+    }
+}
+
+/// The steps between the kerb and the gate, one per line, skipping any set to 0 minutes.
+struct RoutineSteps: View {
+    var routine: AirportRoutine
+
+    var steps: [(String, Int, String)] {
+        [("Parking", routine.parking, "parkingsign"), ("Bag drop", routine.bagDrop, "suitcase"), ("Security", routine.security, "person.badge.shield.checkmark"),
+         ("Lounge", routine.lounge, "cup.and.saucer"), ("Walk to gate", routine.walkToGate, "figure.walk")].filter { $0.1 > 0 }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(steps, id: \.0) { step in
+                HStack {
+                    Label(step.0, systemImage: step.2).font(.footnote)
+                    Spacer()
+                    Text("\(step.1) min").font(.footnote.monospacedDigit()).foregroundStyle(Theme.muted)
+                }
+            }
+            HStack {
+                Text("Airport routine").font(.footnote.weight(.semibold))
+                Spacer()
+                Text("\(routine.total) min").font(.footnote.monospacedDigit().weight(.semibold))
+            }
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Arrival forecast
+
+/// Our own gate-to-gate estimate, compared with the airline's scheduled arrival.
+struct ArrivalForecastCard: View {
+    var flight: Flight
+
+    /// A milestone has a clock time; the legs between them show a duration instead.
+    struct Step: Identifiable { var id: String { title }; var title: String; var time: Date?; var tz: TimeZone; var duration: String? }
+
+    /// Estimated gate-out: the later of the airline's estimate and our forecast while the plane is still at the gate.
+    static func estimatedOut(_ f: Flight) -> Date {
+        let out = f.departure.best
+        guard !FlightClock.phase(f).hasDeparted, let fo = f.forecast else { return out }
+        return max(out, f.departure.scheduled.addingTimeInterval(Double(fo.expectedMinutes) * 60))
+    }
+
+    var body: some View {
+        let f = flight
+        let dTZ = f.departure.airport.timeZone, aTZ = f.arrival.airport.timeZone
+        let departed = FlightClock.phase(f).hasDeparted
+        let out = Self.estimatedOut(f)
+        let taxiOut = FlightClock.taxiOutMinutes(f).map { Double($0) * 60 } ?? FlightClock.typicalTaxiOut
+        let takeoff = departed ? FlightClock.takeoff(f) : out.addingTimeInterval(taxiOut)
+        let rawAir = FlightClock.landing(f).timeIntervalSince(FlightClock.takeoff(f))
+        let air = rawAir > 600 ? rawAir : max(600, f.scheduledDuration - FlightClock.typicalTaxiOut - FlightClock.typicalTaxiIn)
+        let landing = departed ? FlightClock.landing(f) : takeoff.addingTimeInterval(air)
+        let rawIn = f.arrival.best.timeIntervalSince(FlightClock.landing(f))
+        let taxiIn = rawIn > 60 ? rawIn : FlightClock.typicalTaxiIn
+        let gate = departed ? f.arrival.best : landing.addingTimeInterval(taxiIn)
+        let diff = Int((gate.timeIntervalSince(f.arrival.scheduled) / 60).rounded())
+        let steps = [
+            Step(title: "Leave the gate", time: out, tz: dTZ, duration: nil),
+            Step(title: "Taxi out", time: nil, tz: dTZ, duration: "\(Int((taxiOut / 60).rounded())) min"),
+            Step(title: "Takeoff", time: takeoff, tz: dTZ, duration: nil),
+            Step(title: "Air time", time: nil, tz: aTZ, duration: Fmt.duration(air)),
+            Step(title: "Landing", time: landing, tz: aTZ, duration: nil),
+            Step(title: "Taxi in", time: nil, tz: aTZ, duration: "\(Int((taxiIn / 60).rounded())) min"),
+            Step(title: "At the gate", time: gate, tz: aTZ, duration: nil)
+        ]
+        Card(title: "Arrival forecast", systemImage: "airplane.arrival") {
+            Text(diff <= -5 ? "Arrives \(-diff) min early" : (diff >= 5 ? "Arrives \(diff) min late" : "Arrives on time"))
+                .font(.title3.bold())
+                .foregroundStyle(diff >= 15 ? Theme.warn : (diff <= -5 ? Theme.ok : Color.primary))
+                .contrailNumeric(value: diff)
+            Text("Against the scheduled \(Fmt.time(f.arrival.scheduled, tz: aTZ)).").font(.footnote).foregroundStyle(Theme.muted)
+            ForEach(steps) { st in
+                HStack {
+                    Text(st.title).font(st.time == nil ? .footnote : .subheadline).foregroundStyle(st.time == nil ? Theme.muted : Color.primary)
+                    Spacer()
+                    if let t = st.time {
+                        Text(Fmt.time(t, tz: st.tz)).font(.subheadline.monospacedDigit().weight(.semibold))
+                    } else if let d = st.duration {
+                        Text(d).font(.footnote.monospacedDigit()).foregroundStyle(Theme.muted)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+            Text("Estimated from the airline's times, our delay forecast and typical taxi times. It updates as the flight progresses.")
+                .font(.caption2).foregroundStyle(Theme.muted)
         }
     }
 }
@@ -480,6 +578,16 @@ struct EditFlightSheet: View {
                         ForEach(["Economy", "Premium economy", "Business", "First"], id: \.self) { Text($0) }
                     }
                     TextField("Booking code", text: Binding($flight.bookingCode, default: "")).textInputAutocapitalization(.characters)
+                }
+                Section("Why you're flying") {
+                    Picker("Travel reason", selection: Binding<TravelReason>(get: { flight.travelReason ?? .personal }, set: { flight.travelReason = $0 })) {
+                        ForEach(TravelReason.allCases) { Text($0.label).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .sensoryFeedback(.selection, trigger: flight.travelReason)
+                    if flight.travelReason == .crew {
+                        Text("Crew flights skip check-in, boarding and baggage alerts.").font(.footnote).foregroundStyle(Theme.muted)
+                    }
                 }
                 Section("Gates") {
                     TextField("Departure terminal", text: Binding($flight.departure.terminal, default: ""))

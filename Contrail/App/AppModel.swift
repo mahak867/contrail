@@ -124,6 +124,12 @@ final class AppModel: ObservableObject {
             faaFetchedAt = now
         }
         for f in due { await refresh(id: f.id, force: true) }
+        if settings.alertAirportDisruptions {
+            for code in settings.favoriteAirports.prefix(8) {
+                if let a = AirportDatabase.shared.airport(code) { await loadConditions(a) }
+            }
+            checkAirportDisruptions()
+        }
         await LiveActivities.autoManage(flights, enabled: settings.autoLiveActivities)
         persist()
     }
@@ -181,7 +187,7 @@ final class AppModel: ObservableObject {
         f.events.append(contentsOf: events)
         if let i = flights.firstIndex(where: { $0.id == id }) { flights[i] = f }
         notify(events, for: f, previous: old)
-        Notifier.scheduleReminders(for: f, settings: settings, leaveAt: leavePlans[f.id]?.leaveAt)
+        Notifier.scheduleReminders(for: f, settings: settings, leaveAt: leavePlans[f.id]?.leaveAt, plan: leavePlans[f.id])
         await LiveActivities.update(f)
         persist()
     }
@@ -206,7 +212,7 @@ final class AppModel: ObservableObject {
     func planLeave(for f: Flight) async {
         if let plan = await WhenToLeave.plan(for: f, settings: settings) {
             leavePlans[f.id] = plan
-            Notifier.scheduleReminders(for: f, settings: settings, leaveAt: plan.leaveAt)
+            Notifier.scheduleReminders(for: f, settings: settings, leaveAt: plan.leaveAt, plan: plan)
         }
     }
 
@@ -219,6 +225,7 @@ final class AppModel: ObservableObject {
         m.cabin = old.cabin ?? new.cabin
         m.bookingCode = old.bookingCode ?? new.bookingCode
         m.notes = old.notes ?? new.notes
+        m.travelReason = old.travelReason ?? new.travelReason
         m.friendName = old.friendName
         m.events = old.events
         m.forecast = old.forecast
@@ -271,6 +278,16 @@ final class AppModel: ObservableObject {
         if let a = o.aircraft?.registration, let b = n.aircraft?.registration, a != b {
             e.append(.init(date: now, kind: .aircraftChange, message: "Aircraft swapped: \(b)\(n.aircraft?.model.map { " (\($0))" } ?? "")"))
         }
+        if let reg = n.aircraft?.registration, !reg.isEmpty, reg != o.aircraft?.registration {
+            var detail = [n.aircraft?.model, n.aircraft?.ageYears.map { "\(Fmt.number($0, digits: 1)) yrs" }].compactMap { $0 }.joined(separator: ", ")
+            if !detail.isEmpty { detail = " (\(detail))" }
+            var msg = "Aircraft \(reg)\(detail) assigned"
+            let times = flights.filter {
+                !$0.isFriend && $0.id != n.id && $0.arrival.best < now && $0.aircraft?.registration?.uppercased() == reg.uppercased()
+            }.count
+            if times > 0 { msg += ". You've flown this plane before (\(times) time\(times == 1 ? "" : "s"))" }
+            e.append(.init(date: now, kind: .tailAssigned, message: msg))
+        }
         if o.arrival.baggageBelt == nil, let b = n.arrival.baggageBelt, FlightClock.phase(n).hasDeparted {
             e.append(.init(date: now, kind: .baggageBelt, message: "Bags on belt \(b)"))
         }
@@ -293,29 +310,85 @@ final class AppModel: ObservableObject {
         return e
     }
 
+    /// Whether a friend's alert level lets this event through.
+    private func friendAllows(_ ev: FlightEvent, for f: Flight) -> Bool {
+        let level = settings.friends.first { $0.name == f.friendName }?.alertLevel ?? .basics
+        switch level {
+        case .none: return false
+        case .everything: return true
+        case .justLanded: return ev.kind == .landed || ev.kind == .arrived
+        case .basics:
+            switch ev.kind {
+            case .departed, .takeoff, .landed, .arrived, .cancelled, .diverted: return true
+            case .delay: return f.departure.delayMinutes >= 30 || f.arrival.delayMinutes >= 30
+            default: return false
+            }
+        }
+    }
+
     private func notify(_ events: [FlightEvent], for f: Flight, previous: Flight) {
         let s = settings
         if f.isFriend && !s.alertFriends { return }
+        // Crew (global or per flight) don't need passenger-only alerts such as baggage.
+        let crew = s.crewMode || f.travelReason == .crew
+        let hasTail = events.contains { $0.kind == .tailAssigned }
         for ev in events {
+            if f.isFriend && !friendAllows(ev, for: f) { continue }
             let allowed: Bool
             switch ev.kind {
             case .gateChange, .terminalChange: allowed = s.alertGates
             case .delay, .earlier: allowed = s.alertDelays
             case .cancelled, .diverted: allowed = true
-            case .aircraftChange: allowed = s.alertAircraftSwap
-            case .baggageBelt: allowed = s.alertBaggage && !s.crewMode
+            // A swap also produces a tail event that says more, so only one of the two is shown.
+            case .aircraftChange: allowed = s.alertAircraftSwap && !hasTail
+            case .tailAssigned: allowed = s.alertAircraftSwap
+            case .baggageBelt: allowed = s.alertBaggage && !crew
             case .departed, .takeoff, .landed, .arrived: allowed = s.alertTakeoffLanding
             case .inboundLate: allowed = s.alertInbound
+            case .checkInOpen: allowed = s.alertCheckIn && !crew
+            case .boarding: allowed = s.alertBoarding && !crew
             default: allowed = false
             }
             guard allowed else { continue }
             let who = f.friendName.map { "\($0)'s flight " } ?? ""
             Notifier.post("\(who)\(f.number) \(f.departure.airport.code) → \(f.arrival.airport.code)", ev.message, flight: f)
         }
-        if s.alertConnections, let c = connection(after: f), c.rating == .risky || c.rating == .tight,
+        if !f.isFriend, s.alertConnections, let c = connection(after: f), c.rating == .risky || c.rating == .tight,
            let old = ConnectionAnalyzer.plans(for: active().map { $0.id == f.id ? previous : $0 }, citizenship: s.citizenship).first(where: { $0.first.id == f.id }),
            old.rating != c.rating {
             Notifier.post("Connection now \(c.rating.rawValue.lowercased())", "\(c.layoverMinutes) min at \(c.first.arrival.airport.code) to make \(c.next.number). You need about \(c.neededMinutes) min.", flight: f)
+        }
+    }
+
+    // MARK: Favorite airport disruptions
+
+    /// Posts one notification per favorite airport, day and kind of disruption (ground stop, ground delay program, high disruption index).
+    func checkAirportDisruptions(now: Date = .now) {
+        guard settings.alertAirportDisruptions else { return }
+        let defaults = SharedStore.defaults
+        for code in settings.favoriteAirports {
+            guard let a = AirportDatabase.shared.airport(code) else { continue }
+            let day = DateParse.localDay(now, tz: a.timeZone)
+            var found: [(kind: String, text: String)] = []
+            for p in faaPrograms where !a.iata.isEmpty && p.airport == a.iata {
+                if p.kind == "Ground stop" { found.append(("groundStop", p.plain)) }
+                else if p.kind == "Ground delay program" { found.append(("groundDelay", p.plain)) }
+            }
+            if let st = airportStats[a.code], let idx = [st.departureIndex, st.arrivalIndex].compactMap({ $0 }).max(), idx >= 3 {
+                found.append(("highDisruption", "Disruption index \(Fmt.number(idx, digits: 1)) out of 5. Expect delays and cancellations."))
+            }
+            for item in found {
+                let key = "airportDisruption.\(a.code).\(day).\(item.kind)"
+                guard !defaults.bool(forKey: key) else { continue }
+                defaults.set(true, forKey: key)
+                let title = item.kind == "groundStop" ? "Ground stop at \(a.code)" : (item.kind == "groundDelay" ? "Ground delay program at \(a.code)" : "Heavy disruption at \(a.code)")
+                Notifier.postGeneral(title, item.text, thread: "airport-\(a.code)")
+                for i in flights.indices where !flights[i].isFriend && flights[i].arrival.best > now
+                    && (flights[i].departure.airport.code == a.code || flights[i].arrival.airport.code == a.code) {
+                    flights[i].events.append(FlightEvent(date: now, kind: .airportDisruption, message: "\(title). \(item.text)"))
+                }
+                persist()
+            }
         }
     }
 

@@ -12,6 +12,9 @@ struct FlightMapView: View {
     @State private var satellite = false
     @State private var showNight = true
     @State private var camera: MapCameraPosition
+    @State private var showTraffic = false
+    @State private var traffic: [NearbyAircraft] = []
+    @EnvironmentObject private var model: AppModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(flight: Flight, now: Date, interactive: Bool = true) {
@@ -53,16 +56,50 @@ struct FlightMapView: View {
             try? await Task.sleep(nanoseconds: 250_000_000)
             fitRoute(animated: true)
         }
+        // Refresh every 20 s while the toggle is on and the map is on screen; the task is cancelled when it leaves.
+        .task(id: trafficTaskID) {
+            guard showTraffic, model.settings.useOpenSky else { return }
+            let c = trafficCenter
+            while !Task.isCancelled {
+                await loadTraffic(around: c)
+                try? await Task.sleep(nanoseconds: 20_000_000_000)
+            }
+        }
         .overlay(alignment: .topTrailing) {
             if interactive {
                 VStack(spacing: 8) {
                     MapButton(icon: satellite ? "map" : "globe.americas.fill", label: satellite ? "Map" : "Satellite") { satellite.toggle() }
                     MapButton(icon: showNight ? "sun.max" : "moon.stars", label: showNight ? "Hide night" : "Show night") { showNight.toggle() }
+                    if model.settings.useOpenSky {
+                        MapButton(icon: "dot.radiowaves.left.and.right", label: "Nearby traffic", active: showTraffic) {
+                            showTraffic.toggle()
+                            if !showTraffic { traffic = [] }
+                        }
+                    }
                     MapButton(icon: "scope", label: "Re-center") { fitRoute(animated: true) }
                 }
                 .padding(10)
             }
         }
+    }
+
+    /// Centre of the traffic box: the plane while it is moving, otherwise the departure airport.
+    private var trafficCenter: Coord {
+        planeIsMoving ? FlightClock.position(flight, at: .now).coord : flight.departure.airport.coordinate
+    }
+
+    /// Changes only when the centre moves about half a degree, so the refresh loop restarts on a new box and not on every tick.
+    private var trafficTaskID: String {
+        let c = trafficCenter
+        return "\(showTraffic && model.settings.useOpenSky)-\(Int((c.lat * 2).rounded()))-\(Int((c.lon * 2).rounded()))"
+    }
+
+    private func loadTraffic(around c: Coord) async {
+        let r = 1.5
+        let found = await OpenSky.traffic(lamin: max(-90, c.lat - r), lomin: max(-180, c.lon - r),
+                                          lamax: min(90, c.lat + r), lomax: min(180, c.lon + r))
+        let own = flight.aircraft?.icao24?.lowercased()
+        traffic = found.filter { $0.id.lowercased() != own }
     }
 
     private var planeIsMoving: Bool {
@@ -104,6 +141,15 @@ struct FlightMapView: View {
             if ph.hasDeparted {
                 MapPolyline(coordinates: flown.map(\.cl))
                     .stroke(Theme.route, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+            }
+            if showTraffic {
+                ForEach(traffic) { t in
+                    Annotation(t.callsign, coordinate: t.coordinate.cl) {
+                        Image(systemName: "airplane").font(.caption2).foregroundStyle(Color.gray)
+                            .rotationEffect(.degrees((t.trackDeg ?? 90) - 90))
+                            .accessibilityLabel("Nearby aircraft \(t.callsign)")
+                    }
+                }
             }
             Annotation(f.departure.airport.code, coordinate: a.cl) { AirportDot() }
             Annotation(f.arrival.airport.code, coordinate: b.cl) { AirportDot() }
@@ -151,13 +197,16 @@ private struct AirportDot: View {
 private struct MapButton: View {
     var icon: String
     var label: String
+    var active = false
     var action: () -> Void
     var body: some View {
         Button(action: action) {
             Image(systemName: icon).font(.body.weight(.semibold)).frame(width: 40, height: 40)
+                .foregroundStyle(active ? Theme.sky : Color.primary)
                 .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
         }
         .accessibilityLabel(label)
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 }
 

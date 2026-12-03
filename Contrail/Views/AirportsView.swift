@@ -5,6 +5,54 @@ import MapKit
 struct AirportsView: View {
     @EnvironmentObject var model: AppModel
     @State private var query = ""
+    @State private var mapSelection: AirportRef?
+
+    /// Green when normal, amber for delays or weather, red for ground stops or severe disruption; grey when there's no data yet.
+    func statusColor(_ a: AirportRef) -> Color {
+        let programs = model.faaPrograms.filter { !a.iata.isEmpty && $0.airport == a.iata }
+        let stats = model.airportStats[a.code], w = model.weather[a.code]
+        if programs.contains(where: { $0.kind == "Ground stop" || $0.kind == "Airport closure" }) { return Theme.bad }
+        let index = [stats?.departureIndex, stats?.arrivalIndex].compactMap { $0 }.max() ?? 0
+        let median = stats?.departureMedianMin ?? 0
+        if index >= 3 || median >= 45 || (w?.severity ?? 0) >= 0.5 { return Theme.bad }
+        if !programs.isEmpty || index >= 1.5 || median >= 15 || !(w?.concerns.isEmpty ?? true) { return Theme.warn }
+        if stats == nil && w == nil && programs.isEmpty { return Theme.muted }
+        return Theme.ok
+    }
+
+    @ViewBuilder
+    var statusMap: some View {
+        let pins = tracked.filter { $0.lat != 0 || $0.lon != 0 }
+        if !pins.isEmpty {
+            Section {
+                Map(initialPosition: .automatic) {
+                    ForEach(pins) { a in
+                        Annotation(a.code, coordinate: a.coordinate.cl) {
+                            Button { mapSelection = a } label: {
+                                Circle().fill(statusColor(a)).frame(width: 16, height: 16)
+                                    .overlay(Circle().stroke(Color.white, lineWidth: 2))
+                                    .shadow(color: .black.opacity(0.3), radius: 2)
+                                    .padding(6)
+                            }
+                            .accessibilityLabel("\(a.code), \(a.city)")
+                        }
+                    }
+                }
+                .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
+                .frame(height: 220)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                .listRowBackground(Color.clear)
+            } header: { Text("Status map") } footer: {
+                HStack(spacing: 12) {
+                    Label("Normal", systemImage: "circle.fill").foregroundStyle(Theme.ok)
+                    Label("Delays", systemImage: "circle.fill").foregroundStyle(Theme.warn)
+                    Label("Disrupted", systemImage: "circle.fill").foregroundStyle(Theme.bad)
+                }
+                .font(.caption2)
+            }
+        }
+    }
 
     var tracked: [AirportRef] {
         var seen = Set<String>(), out: [AirportRef] = []
@@ -25,6 +73,7 @@ struct AirportsView: View {
                     }
                 }
             } else {
+                statusMap
                 Section {
                     if tracked.isEmpty {
                         Text("Your flights' airports and the ones you star appear here.").font(.footnote).foregroundStyle(Theme.muted)
@@ -53,6 +102,7 @@ struct AirportsView: View {
         }
         .navigationTitle("Airports")
         .searchable(text: $query, prompt: "Search any airport")
+        .navigationDestination(item: $mapSelection) { AirportDetailView(airport: $0) }
         .refreshable { await model.refreshAll(force: true) }
     }
 }
