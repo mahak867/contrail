@@ -16,6 +16,8 @@ struct ImportCandidate: Identifiable, Hashable {
     var aircraft: String?
     var registration: String?
     var notes: String?
+    /// Read from a Reason / Flight reason column when the file has one.
+    var travelReason: TravelReason?
     var source: String
 
     var summary: String {
@@ -107,52 +109,212 @@ enum ImportParser {
                                source: "Boarding pass")
     }
 
-    // MARK: CSV (myFlightradar24, OpenFlights, Flighty, App in the Air exports, or a spreadsheet)
+    // MARK: CSV (myFlightradar24, OpenFlights, App in the Air, FlightMemory, Logmyflight, JetLovers, Flighty or a spreadsheet)
+
+    private static let codeRx = try! NSRegularExpression(pattern: "\\b([A-Z]{3,4})\\b")
+    private static let dateFormats: [DateFormatter] = [
+        "yyyy-MM-dd", "yyyy-MM-dd HH:mm", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd'T'HH:mm:ss", "yyyy/MM/dd",
+        "dd/MM/yyyy", "dd/MM/yyyy HH:mm", "MM/dd/yyyy", "MM/dd/yyyy HH:mm", "dd.MM.yyyy", "dd.MM.yyyy HH:mm", "dd-MM-yyyy",
+        "d MMM yyyy", "dd MMM yyyy", "d MMMM yyyy", "MMM d, yyyy", "MMMM d, yyyy", "dd-MMM-yy", "dd-MMM-yyyy", "EEE, d MMM yyyy", "yyyyMMdd"
+    ].map { f in
+        let x = DateFormatter(); x.locale = Locale(identifier: "en_US_POSIX"); x.dateFormat = f; return x
+    }
+
+    /// Pulls an airport out of "LHR", "EGLL", "LHR/EGLL" or "London Heathrow (LHR/EGLL)". Brackets win over loose words.
+    static func airport(in raw: String) -> AirportRef? {
+        let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !s.isEmpty else { return nil }
+        var scopes: [String] = []
+        if let open = s.lastIndex(of: "("), let close = s[open...].firstIndex(of: ")") { scopes.append(String(s[s.index(after: open)..<close])) }
+        scopes.append(s)
+        for scope in scopes {
+            let bare = scope.trimmingCharacters(in: .whitespaces)
+            if bare.count == 3 || bare.count == 4, !bare.contains(" "), let a = db.airport(bare) { return a }
+            for m in codeRx.matches(in: scope, range: NSRange(scope.startIndex..., in: scope)) {
+                if let r = Range(m.range(at: 1), in: scope), let a = db.airport(String(scope[r])) { return a }
+            }
+        }
+        return nil
+    }
+
+    /// OpenFlights uses B/L/C/O, myFlightradar24 and others use words or 1/2/3.
+    static func travelReason(from raw: String?) -> TravelReason? {
+        guard let t = raw?.trimmingCharacters(in: .whitespaces).lowercased(), !t.isEmpty else { return nil }
+        switch t {
+        case "b", "2": return .business
+        case "l", "p", "1": return .personal
+        case "c", "3": return .crew
+        default: break
+        }
+        if t.contains("business") || t.contains("work") || t.contains("commerc") { return .business }
+        if t.contains("crew") || t.contains("duty") || t.contains("pilot") || t.contains("cabin crew") { return .crew }
+        if t.contains("leisure") || t.contains("personal") || t.contains("holiday") || t.contains("vacation") || t.contains("private") || t.contains("other") { return .personal }
+        return nil
+    }
+
+    /// Cabin names from words, OpenFlights letters (Y/W/C/F) or myFlightradar24 digits (1 to 4).
+    static func cabin(from raw: String?) -> String? {
+        guard let t = raw?.trimmingCharacters(in: .whitespaces), !t.isEmpty else { return nil }
+        switch t.lowercased() {
+        case "y", "1", "e": return "Economy"
+        case "w", "4": return "Premium economy"
+        case "c", "j", "2": return "Business"
+        case "f", "3": return "First"
+        default: return t
+        }
+    }
 
     static func parseCSV(_ text: String) -> [ImportCandidate] {
-        let rows = csvRows(text)
-        guard let header = rows.first?.map({ $0.lowercased().trimmingCharacters(in: .whitespaces) }) else { return [] }
-        func col(_ names: [String]) -> Int? {
-            for n in names { if let i = header.firstIndex(where: { $0 == n }) { return i } }
-            for n in names { if let i = header.firstIndex(where: { $0.contains(n) }) { return i } }
-            return nil
+        var rows = csvRows(text.hasPrefix("\u{FEFF}") ? String(text.dropFirst()) : text)
+        // Some exports start with a title line before the header; use the first row that mentions a from/to style column.
+        if let k = rows.prefix(4).firstIndex(where: { r in r.contains { ["from", "origin", "to", "destination", "departure", "dep", "arrival", "arr"].contains($0.lowercased().trimmingCharacters(in: .whitespaces)) } }), k > 0 {
+            rows.removeFirst(k)
         }
-        let cDate = col(["date", "departure date", "dep date"]), cFlight = col(["flight number", "flight_number", "flight", "flight no"])
-        let cFrom = col(["from", "origin", "departure airport", "dep airport"]), cTo = col(["to", "destination", "arrival airport", "arr airport"])
-        let cAirline = col(["airline"]), cSeat = col(["seat number", "seat"]), cClass = col(["flight class", "class", "cabin"])
-        let cAircraft = col(["aircraft", "plane", "aircraft type"]), cReg = col(["registration", "tail"]), cDep = col(["dep time", "departure time", "gate departure (scheduled)"])
-        let cNote = col(["note", "notes"])
-        guard cFrom != nil, cTo != nil else { return [] }
+        guard let header = rows.first?.map({ $0.lowercased().replacingOccurrences(of: "_", with: " ").trimmingCharacters(in: .whitespaces) }) else { return [] }
 
-        let df = ["yyyy-MM-dd", "yyyy-MM-dd HH:mm", "yyyy-MM-dd HH:mm:ss", "dd/MM/yyyy", "MM/dd/yyyy", "yyyy/MM/dd", "dd.MM.yyyy", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd'T'HH:mm:ss"].map { f -> DateFormatter in
-            let x = DateFormatter(); x.locale = Locale(identifier: "en_US_POSIX"); x.dateFormat = f; return x
-        }
-        func code(_ s: String) -> AirportRef? {
-            if let a = db.airport(s.trimmingCharacters(in: .whitespaces)) { return a }
-            let rx = try! NSRegularExpression(pattern: "\\b([A-Z]{3})\\b")
-            for m in rx.matches(in: s, range: NSRange(s.startIndex..., in: s)) {
-                if let r = Range(m.range(at: 1), in: s), let a = db.airport(String(s[r])) { return a }
+        /// Exact header match in alias order first; then a loose "contains" for longer aliases, skipping headers with an avoided word.
+        func col(_ names: [String], avoid: [String] = [], not taken: [Int?] = []) -> Int? {
+            let used = Set(taken.compactMap { $0 })
+            for n in names { if let i = header.firstIndex(where: { $0 == n }), !used.contains(i) { return i } }
+            for n in names where n.count >= 4 {
+                for i in header.indices where !used.contains(i) && header[i].contains(n) {
+                    if !avoid.contains(where: { header[i].contains($0) }) { return i }
+                }
             }
             return nil
+        }
+        let cFrom = col(["from", "origin", "departure airport", "dep airport", "from airport", "origin airport", "airport from", "departure", "dep", "depart", "from iata", "from code"], avoid: ["date", "time", "oid"])
+        let cTo = col(["to", "destination", "arrival airport", "arr airport", "to airport", "destination airport", "airport to", "arrival", "arr", "to iata", "to code"], avoid: ["date", "time", "oid"], not: [cFrom])
+        let cDate = col(["date", "flight date", "departure date", "dep date", "date local", "depart date", "date of flight", "day"], avoid: ["arr", "update", "created", "oid"])
+        let cFlight = col(["flight number", "flight no", "flightno", "flight nr", "flight num", "flight", "flight code", "flight #", "flt no", "flight n°"], avoid: ["date", "time", "class", "reason", "duration", "distance", "oid", "aircraft"])
+        let cAirline = col(["airline", "airline name", "carrier", "operator"], avoid: ["id", "oid"])
+        let cSeat = col(["seat number", "seat no", "seat", "seat nr"], avoid: ["type", "class"])
+        let cClass = col(["flight class", "class", "cabin", "cabin class", "travel class", "seat class", "seat type"], avoid: ["oid"])
+        let cAircraft = col(["aircraft type", "aircraft", "plane type", "plane", "equipment", "aircraft model", "type"], avoid: ["reg", "tail", "oid", "seat", "id"])
+        let cReg = col(["registration", "reg", "reg.", "tail", "tail number", "tailnumber", "aircraft registration", "plane registration"])
+        let cDep = col(["dep time", "departure time", "gate departure scheduled", "departure time local", "std", "time"], avoid: ["arr", "duration", "flight", "oid", "date"])
+        let cArr = col(["arr time", "arrival time", "gate arrival scheduled", "arrival time local", "sta"], avoid: ["dep", "duration", "oid"])
+        let cNote = col(["note", "notes", "comment", "comments", "remarks", "memo"])
+        let cReason = col(["flight reason", "reason", "purpose", "trip type", "travel reason", "flight purpose"], avoid: ["oid"])
+        guard cFrom != nil, cTo != nil else { return [] }
+
+        func parseDate(_ s: String, tz: TimeZone) -> Date? {
+            for d in dateFormats { d.timeZone = tz; if let x = d.date(from: s) { return x } }
+            return DateParse.parse(s)
+        }
+        func clock(_ s: String, day: Date, tz: TimeZone) -> Date? {
+            if s.count > 8 { return parseDate(s, tz: tz) }
+            guard let hm = DateParse.parseHHMMSS(s) else { return nil }
+            var cal = Calendar(identifier: .gregorian); cal.timeZone = tz
+            return cal.date(byAdding: .minute, value: hm, to: cal.startOfDay(for: day))
         }
 
         return rows.dropFirst().compactMap { r in
             func v(_ i: Int?) -> String? { i.flatMap { $0 < r.count ? r[$0].trimmingCharacters(in: .whitespaces) : nil }.flatMap { $0.isEmpty ? nil : $0 } }
-            guard let f = v(cFrom).flatMap(code), let t = v(cTo).flatMap(code) else { return nil }
-            let tz = f.timeZone
+            guard let f = v(cFrom).flatMap(airport(in:)), let t = v(cTo).flatMap(airport(in:)) else { return nil }
             var date: Date?
-            for d in df { d.timeZone = tz; if let s = v(cDate), let x = d.date(from: s) { date = x; break } }
+            if let s = v(cDate) { date = parseDate(s, tz: f.timeZone) }
             var dep: Date?
-            if let s = v(cDep) {
-                for d in df { d.timeZone = tz; if let x = d.date(from: s) { dep = x; break } }
-                if dep == nil, let date, let hm = DateParse.parseHHMMSS(s + ":00") {
-                    dep = Calendar.current.date(byAdding: .minute, value: hm, to: Calendar.current.startOfDay(for: date))
-                }
+            if let s = v(cDep) { dep = date.flatMap { clock(s, day: $0, tz: f.timeZone) } ?? parseDate(s, tz: f.timeZone) }
+            var arr: Date?
+            if let s = v(cArr), let base = dep ?? date {
+                arr = clock(s, day: base, tz: t.timeZone) ?? parseDate(s, tz: t.timeZone)
+                // Same-day clock times that land before departure belong to the next day.
+                if let a = arr, a <= (dep ?? base) { arr = Calendar.current.date(byAdding: .day, value: 1, to: a) }
+                // Anything over a day long is a mis-read column: drop it and estimate instead.
+                if let a = arr, a.timeIntervalSince(dep ?? base) > 24 * 3600 { arr = nil }
             }
             let num = v(cFlight).map { FlightNumber.display($0) } ?? "—"
-            return ImportCandidate(number: num, date: date, from: f, to: t, departureTime: dep ?? date, seat: v(cSeat), cabin: v(cClass),
-                                   airlineName: v(cAirline), aircraft: v(cAircraft), registration: v(cReg), notes: v(cNote), source: "CSV import")
+            var c = ImportCandidate(number: num, date: date, from: f, to: t, departureTime: dep ?? date, arrivalTime: arr, seat: v(cSeat), cabin: cabin(from: v(cClass)),
+                                    airlineName: v(cAirline), aircraft: v(cAircraft), registration: v(cReg), notes: v(cNote), source: "CSV import")
+            c.travelReason = travelReason(from: v(cReason))
+            return c
         }
+    }
+
+    // MARK: Calendar feeds (.ics: TripIt, airline and travel-agent calendars)
+
+    /// Reads every VEVENT's SUMMARY, DESCRIPTION, LOCATION, DTSTART and DTEND. Summaries like "UA841 SFO to NRT" work.
+    static func parseICS(_ text: String) -> [ImportCandidate] {
+        // Unfold: a line starting with a space or tab continues the previous one.
+        var lines: [String] = []
+        for raw in text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n").components(separatedBy: "\n") {
+            if let first = raw.first, first == " " || first == "\t", !lines.isEmpty { lines[lines.count - 1] += String(raw.dropFirst()) }
+            else { lines.append(raw) }
+        }
+
+        struct Prop { var params: [String: String]; var value: String }
+        func unescape(_ s: String) -> String {
+            s.replacingOccurrences(of: "\\\\", with: "\u{0}").replacingOccurrences(of: "\\n", with: "\n").replacingOccurrences(of: "\\N", with: "\n")
+                .replacingOccurrences(of: "\\,", with: ",").replacingOccurrences(of: "\\;", with: ";").replacingOccurrences(of: "\u{0}", with: "\\")
+        }
+        func parseLine(_ line: String) -> (String, Prop)? {
+            // The value starts at the first colon that is outside double quotes.
+            var inQuotes = false
+            var split: String.Index?
+            for idx in line.indices {
+                let ch = line[idx]
+                if ch == "\"" { inQuotes.toggle() } else if ch == ":" && !inQuotes { split = idx; break }
+            }
+            guard let split else { return nil }
+            let head = line[..<split].split(separator: ";", omittingEmptySubsequences: true).map(String.init)
+            guard let name = head.first?.uppercased() else { return nil }
+            var params: [String: String] = [:]
+            for p in head.dropFirst() {
+                let kv = p.split(separator: "=", maxSplits: 1).map(String.init)
+                if kv.count == 2 { params[kv[0].uppercased()] = kv[1].trimmingCharacters(in: CharacterSet(charactersIn: "\"")) }
+            }
+            return (name, Prop(params: params, value: String(line[line.index(after: split)...])))
+        }
+        /// 20250115T133000Z, 20250115T133000 with TZID, or an all-day 20250115. Floating times use `fallback`.
+        func icsDate(_ p: Prop, fallback: TimeZone) -> (date: Date, allDay: Bool)? {
+            let v = p.value.trimmingCharacters(in: .whitespaces)
+            let f = DateFormatter()
+            f.locale = Locale(identifier: "en_US_POSIX")
+            if v.count == 8 || p.params["VALUE"] == "DATE" {
+                f.timeZone = fallback; f.dateFormat = "yyyyMMdd"
+                return f.date(from: String(v.prefix(8))).map { (date: $0, allDay: true) }
+            }
+            let zulu = v.hasSuffix("Z")
+            f.dateFormat = "yyyyMMdd'T'HHmmss"
+            f.timeZone = zulu ? TimeZone(identifier: "UTC") : (p.params["TZID"].flatMap { TimeZone(identifier: $0) } ?? fallback)
+            return f.date(from: zulu ? String(v.dropLast()) : v).map { (date: $0, allDay: false) }
+        }
+
+        var out: [ImportCandidate] = []
+        var seen = Set<String>()
+        var event: [String: Prop]?
+        for line in lines {
+            let up = line.uppercased()
+            if up == "BEGIN:VEVENT" { event = [:]; continue }
+            if up == "END:VEVENT" {
+                defer { event = nil }
+                guard let e = event else { continue }
+                if e["STATUS"]?.value.uppercased() == "CANCELLED" { continue }
+                let summary = unescape(e["SUMMARY"]?.value ?? ""), desc = unescape(e["DESCRIPTION"]?.value ?? ""), loc = unescape(e["LOCATION"]?.value ?? "")
+                // The title is the most reliable place for number and route, so try it alone before the noisy description.
+                var found = parseText(summary, source: "Calendar feed")
+                if found.isEmpty { found = Array(parseText([summary, loc, desc].filter { !$0.isEmpty }.joined(separator: "\n"), source: "Calendar feed").prefix(1)) }
+                for var c in found {
+                    let tz = c.from?.timeZone ?? .current
+                    if let s = e["DTSTART"].flatMap({ icsDate($0, fallback: tz) }) {
+                        c.date = s.date
+                        c.departureTime = s.allDay ? nil : s.date
+                        if !s.allDay, c.from != nil, c.to != nil, let end = e["DTEND"].flatMap({ icsDate($0, fallback: c.to?.timeZone ?? tz) })?.date,
+                           end > s.date, end.timeIntervalSince(s.date) <= 22 * 3600 {
+                            c.arrivalTime = end
+                        }
+                    } else if c.date == nil { continue }
+                    let key = FlightNumber.compact(c.number) + (c.date.map { DateParse.localDay($0, tz: tz) } ?? "")
+                    if seen.insert(key).inserted { out.append(c) }
+                }
+                continue
+            }
+            guard event != nil, let parsed = parseLine(line) else { continue }
+            let (name, prop) = parsed
+            if event?[name] == nil { event?[name] = prop }
+        }
+        return out
     }
 
     static func csvRows(_ text: String) -> [[String]] {

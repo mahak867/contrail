@@ -67,14 +67,20 @@ struct PassportView: View {
                     if stats.flights.isEmpty { Text("Your completed flights build your Passport.").foregroundStyle(Theme.muted) }
                 }
 
+                MonthlyChartCard(stats: stats, year: year)
                 TopList(title: "Airports", icon: "building.columns", items: stats.airports)
                 TopList(title: "Airlines", icon: "airplane.circle", items: stats.airlines)
                 TopList(title: "Aircraft", icon: "airplane", items: stats.aircraft)
+                AircraftReportCard(stats: stats)
+                ReasonsCard(stats: stats)
+                LayoversCard(stats: stats)
                 if !stats.countries.isEmpty {
                     Card(title: "Countries", systemImage: "flag") {
                         Text(stats.countries.joined(separator: " · ")).font(.subheadline)
                     }
                 }
+
+                StickerCard(stats: stats, year: year, miles: miles)
 
                 Card(title: "Your data", systemImage: "tray.full") {
                     Button { showReview = true } label: { Label("Year in review", systemImage: "sparkles") }
@@ -82,11 +88,11 @@ struct PassportView: View {
                     if let url = exportURL() {
                         ShareLink(item: url) { Label("Export all flights (CSV)", systemImage: "square.and.arrow.up") }
                     }
-                    Text("CSV import works with exports from myFlightradar24, OpenFlights, Flighty, App in the Air and most spreadsheets.").font(.caption).foregroundStyle(Theme.muted)
+                    Text("CSV import works with exports from myFlightradar24, OpenFlights, App in the Air, FlightMemory, Logmyflight, JetLovers, Flighty and most spreadsheets.").font(.caption).foregroundStyle(Theme.muted)
                     if let importMessage { Text(importMessage).font(.footnote).foregroundStyle(Theme.muted) }
                     if !importFound.isEmpty {
                         Button("Add all \(importFound.count) flights") {
-                            for c in importFound { if let f = model.flight(from: c) { model.flights.append(f) } }
+                            for c in importFound { if var f = model.flight(from: c) { f.travelReason = f.travelReason ?? c.travelReason; model.flights.append(f) } }
                             model.persist()
                             importMessage = "Added \(importFound.count) flights."
                             importFound = []
@@ -231,15 +237,18 @@ struct TopList: View {
     }
 }
 
-/// Every route you've flown, thicker and brighter the more often you've flown it.
+/// Every route you've flown, thicker and brighter the more often you've flown it. Flat map or pitched 3D.
 struct RoutesMap: View {
     var flights: [Flight]
+    @State private var threeD = false
+    @State private var position: MapCameraPosition = .automatic
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let grouped = Dictionary(grouping: flights) { f -> String in [f.departure.airport.code, f.arrival.airport.code].sorted().joined(separator: "-") }
         let maxN = grouped.values.map(\.count).max() ?? 1
         let airports = Dictionary(flights.flatMap { [($0.departure.airport.code, $0.departure.airport), ($0.arrival.airport.code, $0.arrival.airport)] }, uniquingKeysWith: { a, _ in a })
-        Map(initialPosition: .automatic) {
+        Map(position: $position) {
             ForEach(Array(grouped.keys).sorted(), id: \.self) { key in
                 if let f = grouped[key]?.first {
                     let n = grouped[key]?.count ?? 1
@@ -251,12 +260,44 @@ struct RoutesMap: View {
                 Annotation(a.code, coordinate: a.coordinate.cl) { Circle().fill(Theme.route).frame(width: 6, height: 6) }
             }
         }
-        .mapStyle(.standard(elevation: .realistic, emphasis: .muted, pointsOfInterest: .excludingAll))
+        .mapStyle(threeD
+                  ? MapStyle.imagery(elevation: .realistic)
+                  : MapStyle.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
+        .overlay(alignment: .topTrailing) {
+            Picker("Map view", selection: $threeD) {
+                Text("2D").tag(false)
+                Text("3D").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .frame(width: 96)
+            .padding(8)
+            .sensoryFeedback(.selection, trigger: threeD)
+        }
         .overlay {
             if flights.isEmpty {
                 Text("Your routes will be drawn here").font(.footnote).padding(8).background(.thinMaterial, in: Capsule())
             }
         }
+        .onChange(of: threeD) { _, on in
+            withAnimation(Theme.Motion.resolve(Theme.Motion.smooth, reduceMotion: reduceMotion)) {
+                position = on ? pitchedCamera(Array(airports.values)) : .automatic
+            }
+        }
+    }
+
+    /// Centre on the mean direction of the airports and back off far enough to see the farthest one.
+    private func pitchedCamera(_ airports: [AirportRef]) -> MapCameraPosition {
+        guard !airports.isEmpty else { return .automatic }
+        var x = 0.0, y = 0.0, z = 0.0
+        for a in airports {
+            let la = GeoMath.rad(a.lat), lo = GeoMath.rad(a.lon)
+            x += cos(la) * cos(lo); y += cos(la) * sin(lo); z += sin(la)
+        }
+        let n = Double(airports.count)
+        let center = Coord(lat: GeoMath.deg(atan2(z / n, sqrt(x * x + y * y) / n)), lon: GeoMath.deg(atan2(y / n, x / n)))
+        let reach = airports.map { GeoMath.distanceKm(center, $0.coordinate) }.max() ?? 500
+        let distance = min(max(reach * 1000 * 2.6, 600_000), 22_000_000)
+        return .camera(MapCamera(centerCoordinate: center.cl, distance: distance, heading: 0, pitch: 55))
     }
 }
 

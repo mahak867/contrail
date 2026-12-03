@@ -115,3 +115,110 @@ enum FlightSearch {
         return (results, expl)
     }
 }
+
+// MARK: - Passport insights (chart buckets, layovers, reasons, aircraft)
+
+/// One bar in the Passport chart: a month of the selected year, or a whole year for all-time.
+struct PassportBucket: Identifiable, Hashable {
+    var id: Int
+    var label: String
+    var flights: Int
+    var hours: Double
+}
+
+struct Layover: Identifiable, Hashable {
+    var id: UUID { second.id }
+    var airport: AirportRef
+    var first: Flight
+    var second: Flight
+    var minutes: Int
+    var date: Date { first.arrival.best }
+}
+
+struct ReasonSummary: Identifiable, Hashable {
+    var reason: TravelReason
+    var flights: Int
+    var hours: Double
+    var id: String { reason.rawValue }
+}
+
+struct AircraftTypeSummary: Identifiable, Hashable {
+    var name: String
+    var flights: Int
+    var hours: Double
+    var id: String { name }
+}
+
+struct AircraftReport {
+    struct Tail: Hashable { var registration: String; var count: Int }
+    var types: [AircraftTypeSummary]
+    var distinctTails: Int
+    var topTail: Tail?
+}
+
+extension PassportStats {
+    /// Hours between takeoff and landing, the same measure the In-the-air tile uses.
+    static func airborneHours(_ f: Flight) -> Double {
+        FlightClock.landing(f).timeIntervalSince(FlightClock.takeoff(f)) / 3600
+    }
+
+    /// Months of `year` (always twelve, so quiet months show as gaps), or one bucket per year when `year` is nil.
+    func buckets(year: Int?) -> [PassportBucket] {
+        let cal = Calendar.current
+        if let year {
+            var out = (0..<12).map { PassportBucket(id: $0 + 1, label: cal.shortMonthSymbols[$0], flights: 0, hours: 0) }
+            for f in flights where cal.component(.year, from: f.departure.scheduled) == year {
+                let m = cal.component(.month, from: f.departure.scheduled) - 1
+                guard out.indices.contains(m) else { continue }
+                out[m].flights += 1
+                out[m].hours += Self.airborneHours(f)
+            }
+            return out
+        }
+        let grouped = Dictionary(grouping: flights) { cal.component(.year, from: $0.departure.scheduled) }
+        return grouped.keys.sorted().map { y in
+            let fs = grouped[y] ?? []
+            return PassportBucket(id: y, label: String(y), flights: fs.count, hours: fs.reduce(0) { $0 + Self.airborneHours($1) })
+        }
+    }
+
+    /// Connections of 8 to 24 hours between consecutive flights through the same airport.
+    var longLayovers: [Layover] {
+        let sorted = flights.sorted { $0.departure.best < $1.departure.best }
+        var out: [Layover] = []
+        for (i, a) in sorted.enumerated() where i + 1 < sorted.count {
+            let b = sorted[i + 1]
+            guard a.arrival.airport.code == b.departure.airport.code else { continue }
+            let minutes = Int(b.departure.best.timeIntervalSince(a.arrival.best) / 60)
+            guard minutes >= 8 * 60, minutes <= 24 * 60 else { continue }
+            out.append(Layover(airport: a.arrival.airport, first: a, second: b, minutes: minutes))
+        }
+        return out.sorted { $0.date > $1.date }
+    }
+
+    /// Flights and hours by reason; flights without a reason count as Personal.
+    var reasonBreakdown: [ReasonSummary] {
+        TravelReason.allCases.map { r in
+            let fs = flights.filter { ($0.travelReason ?? .personal) == r }
+            return ReasonSummary(reason: r, flights: fs.count, hours: fs.reduce(0) { $0 + Self.airborneHours($1) })
+        }
+    }
+
+    var aircraftReport: AircraftReport {
+        var byType: [String: (Int, Double)] = [:]
+        var tails: [String: Int] = [:]
+        for f in flights {
+            if let m = f.aircraft?.model?.trimmingCharacters(in: .whitespaces), !m.isEmpty {
+                var e = byType[m] ?? (0, 0)
+                e.0 += 1; e.1 += Self.airborneHours(f)
+                byType[m] = e
+            }
+            if let r = f.aircraft?.registration?.trimmingCharacters(in: .whitespaces).uppercased(), !r.isEmpty { tails[r, default: 0] += 1 }
+        }
+        let types = byType.map { AircraftTypeSummary(name: $0.key, flights: $0.value.0, hours: $0.value.1) }
+            .sorted { $0.flights > $1.flights || ($0.flights == $1.flights && $0.name < $1.name) }
+        let top = tails.max { $0.value < $1.value || ($0.value == $1.value && $0.key > $1.key) }
+            .map { AircraftReport.Tail(registration: $0.key, count: $0.value) }
+        return AircraftReport(types: types, distinctTails: tails.count, topTail: top)
+    }
+}
