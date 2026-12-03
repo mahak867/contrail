@@ -6,7 +6,22 @@ entitlementsPath: Contrail.entitlements
 iconPath: AppIcon.png
 resources:
   - airports.json
+  - loc/app/en.lproj
+  - loc/app/es.lproj
+  - loc/app/fr.lproj
+  - loc/app/de.lproj
+  - loc/app/ja.lproj
+  - loc/app/hi.lproj
+  - loc/app/zh-Hans.lproj
 extensions:
   - product: ContrailWidgets
     infoPath: ContrailWidgets-Info.plist
     entitlementsPath: ContrailWidgets.entitlements
+    resources:
+      - loc/widgets/en.lproj
+      - loc/widgets/es.lproj
+      - loc/widgets/fr.lproj
+      - loc/widgets/de.lproj
+      - loc/widgets/ja.lproj
+      - loc/widgets/hi.lproj
+      - loc/widgets/zh-Hans.lproj

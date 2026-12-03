@@ -331,7 +331,7 @@ objs[project_id] = ("PBXProject", {
                              tests_t: {"CreatedOnToolsVersion": "16.0", "TestTargetID": app_t},
                              **({watchwidgets_t: {"CreatedOnToolsVersion": "16.0"}} if WITH_WATCH else {})}},
     "buildConfigurationList": proj_cfg, "developmentRegion": "en", "hasScannedForEncodings": 0,
-    "knownRegions": ["en", "Base"], "mainGroup": main_group, "preferredProjectObjectVersion": 77,
+    "knownRegions": ["en", "Base", "es", "fr", "de", "ja", "hi", "zh-Hans"], "mainGroup": main_group, "preferredProjectObjectVersion": 77,
     "productRefGroup": products_group, "projectDirPath": "", "projectRoot": "",
     "targets": [app_t, widgets_t, watch_t, tests_t] + ([watchwidgets_t] if WITH_WATCH else [])}, "Project object")
 

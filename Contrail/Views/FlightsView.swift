@@ -25,7 +25,7 @@ struct FlightsView: View {
         }
         .safeAreaInset(edge: .bottom) {
             if let r = removed {
-                UndoSnackbar(message: "\(r.number) removed · Undo") {
+                UndoSnackbar(message: String(localized: "\(r.number) removed · Undo")) {
                     model.add(r)
                     withAnimation(Theme.Motion.snappy) { removed = nil }
                 }
@@ -34,7 +34,7 @@ struct FlightsView: View {
         }
         .task(id: removed?.id) {
             guard let r = removed else { return }
-            AccessibilityNotification.Announcement("\(r.number) removed. Undo is available.").post()
+            AccessibilityNotification.Announcement(String(localized: "\(r.number) removed. Undo is available.")).post()
             // Longer when VoiceOver is on, since reaching the button takes time.
             let seconds: UInt64 = UIAccessibility.isVoiceOverRunning ? 10 : 5
             try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
@@ -127,8 +127,8 @@ struct FlightsView: View {
 
     private var emptyState: some View {
         VStack(spacing: 14) {
-            EmptyStateView(symbol: "airplane.departure", title: "No upcoming flights",
-                           message: "Add one by flight number, route, boarding pass, or by pasting a confirmation email.")
+            EmptyStateView(symbol: "airplane.departure", title: String(localized: "No upcoming flights"),
+                           message: String(localized: "Add one by flight number, route, boarding pass, or by pasting a confirmation email."))
             Button("Add a flight") { showAdd = true }.buttonStyle(.borderedProminent)
         }
         .padding(.vertical, 24)
@@ -148,8 +148,30 @@ struct NextUpCard: View {
     }
 
     struct Milestone {
-        var label: String
+        enum Kind { case boarding, departs, takeoff, lands, atGate }
+        var kind: Kind
         var date: Date
+
+        var label: String {
+            switch kind {
+            case .boarding: return String(localized: "Boarding in")
+            case .departs: return String(localized: "Departs in")
+            case .takeoff: return String(localized: "Takeoff in")
+            case .lands: return String(localized: "Lands in")
+            case .atGate: return String(localized: "At the gate in")
+            }
+        }
+
+        /// VoiceOver phrase; `duration` is already spoken text such as "42 minutes".
+        func spoken(_ duration: String) -> String {
+            switch kind {
+            case .boarding: return String(localized: "boarding in \(duration)")
+            case .departs: return String(localized: "departs in \(duration)")
+            case .takeoff: return String(localized: "takeoff in \(duration)")
+            case .lands: return String(localized: "lands in \(duration)")
+            case .atGate: return String(localized: "at the gate in \(duration)")
+            }
+        }
     }
 
     static func nextMilestone(_ f: Flight, now: Date) -> Milestone? {
@@ -157,17 +179,17 @@ struct NextUpCard: View {
         switch ph {
         case .scheduled, .checkIn, .boarding, .gateClosed, .unknown:
             let boardingAt = FlightClock.boardingStart(f)
-            if boardingAt > now && ph != .boarding && ph != .gateClosed { return Milestone(label: "Boarding in", date: boardingAt) }
-            if f.departure.best > now { return Milestone(label: "Departs in", date: f.departure.best) }
+            if boardingAt > now && ph != .boarding && ph != .gateClosed { return Milestone(kind: .boarding, date: boardingAt) }
+            if f.departure.best > now { return Milestone(kind: .departs, date: f.departure.best) }
             return nil
         case .taxiOut:
             let t = FlightClock.takeoff(f)
-            return t > now ? Milestone(label: "Takeoff in", date: t) : nil
+            return t > now ? Milestone(kind: .takeoff, date: t) : nil
         case .enRoute:
             let l = FlightClock.landing(f)
-            return l > now ? Milestone(label: "Lands in", date: l) : nil
+            return l > now ? Milestone(kind: .lands, date: l) : nil
         case .landed:
-            return f.arrival.best > now ? Milestone(label: "At the gate in", date: f.arrival.best) : nil
+            return f.arrival.best > now ? Milestone(kind: .atGate, date: f.arrival.best) : nil
         case .arrived, .cancelled, .diverted:
             return nil
         }
@@ -177,7 +199,7 @@ struct NextUpCard: View {
     static func clock(_ seconds: TimeInterval) -> String {
         let total = max(0, Int(seconds.rounded(.down)))
         let h = total / 3600, m = (total % 3600) / 60, s = total % 60
-        if h >= 24 { return "\(h / 24)d \(String(format: "%02d", h % 24))h" }
+        if h >= 24 { return String(localized: "\(h / 24)d \(String(format: "%02d", h % 24))h", comment: "Countdown, days and zero-padded hours, e.g. 2d 05h") }
         return "\(h):\(String(format: "%02d", m)):\(String(format: "%02d", s))"
     }
 
@@ -225,7 +247,7 @@ struct NextUpCard: View {
                     HStack(alignment: .firstTextBaseline) {
                         if let g = f.departure.gate, !ph.hasDeparted {
                             Label {
-                                BoardText(text: "Gate \(g)", changedAt: f.lastGateChange, now: now)
+                                BoardText(text: String(localized: "Gate \(g)"), changedAt: f.lastGateChange, now: now)
                             } icon: {
                                 Image(systemName: "door.right.hand.open").font(.caption).foregroundStyle(Theme.route)
                             }
@@ -245,7 +267,7 @@ struct NextUpCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("Next up: " + f.spokenSummary(now: now))
+            .accessibilityLabel(String(localized: "Next up: \(f.spokenSummary(now: now))"))
         }
 
         @ViewBuilder
@@ -277,7 +299,9 @@ struct StaleLine: View {
         Label("Updated \(Fmt.agoText(age))", systemImage: level == .stale ? "clock" : "circle.lefthalf.filled")
             .font(.caption.weight(.semibold))
             .foregroundStyle(level == .stale ? Theme.muted : Theme.warn)
-            .accessibilityLabel("Last updated \(Fmt.spokenDuration(age)) ago\(level == .stale ? ", may be out of date" : "")")
+            .accessibilityLabel(level == .stale
+                ? String(localized: "Last updated \(Fmt.spokenDuration(age)) ago, may be out of date")
+                : String(localized: "Last updated \(Fmt.spokenDuration(age)) ago"))
     }
 }
 
@@ -325,14 +349,14 @@ struct FlightRow: View {
                 Text(f.statusLine(now: now)).font(.footnote).foregroundStyle(Theme.muted)
                 Spacer()
                 if let g = f.departure.gate, !ph.hasDeparted {
-                    BoardText(text: "Gate \(g)", changedAt: f.lastGateChange, now: now, font: .footnote.weight(.semibold))
+                    BoardText(text: String(localized: "Gate \(g)"), changedAt: f.lastGateChange, now: now, font: .footnote.weight(.semibold))
                 }
             }
             if let r = f.rowFreshness(now: now), r.level != .fresh {
                 StaleLine(level: r.level, age: r.age)
             }
             if let c = connection {
-                Label("\(c.rating.rawValue) connection · \(Fmt.duration(Double(c.layoverMinutes) * 60)) at \(c.first.arrival.airport.code)", systemImage: c.rating == .risky ? "exclamationmark.triangle.fill" : "arrow.triangle.branch")
+                Label("\(c.rating.connectionLabel) · \(Fmt.duration(Double(c.layoverMinutes) * 60)) at \(c.first.arrival.airport.code)", systemImage: c.rating == .risky ? "exclamationmark.triangle.fill" : "arrow.triangle.branch")
                     .font(.caption.weight(.semibold)).foregroundStyle(Theme.rating(c.rating))
             }
             if let fo = f.forecast, fo.expectedMinutes >= 15, !ph.hasDeparted, f.departure.delayMinutes < 15 {
@@ -342,7 +366,7 @@ struct FlightRow: View {
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(f.spokenSummary(now: now) + (connection.map { ", \($0.rating.rawValue) connection" } ?? ""))
+        .accessibilityLabel(f.spokenSummary(now: now) + (connection.map { ", " + $0.rating.connectionLabel } ?? ""))
     }
 }
 

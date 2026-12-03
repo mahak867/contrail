@@ -126,7 +126,7 @@ struct ComplicationView: View {
 
     private func shortCountdown(_ f: Flight) -> String {
         let m = minutesToDeparture(f)
-        return m >= 60 ? "\(m / 60)h" : "\(m)m"
+        return m >= 60 ? String(localized: "\(m / 60)h") : String(localized: "\(m)m")
     }
 
     private func circular(_ f: Flight) -> some View {
@@ -160,7 +160,7 @@ struct ComplicationView: View {
             }
             Text("\(f.departure.airport.code) → \(f.arrival.airport.code)").font(.body.weight(.semibold))
             HStack(spacing: 4) {
-                Text(ph.hasDeparted ? "Lands" : "Departs").foregroundStyle(.secondary)
+                Text(ph.hasDeparted ? String(localized: "Lands") : String(localized: "Departs")).foregroundStyle(.secondary)
                 Text(Fmt.time(t, tz: tz)).monospacedDigit()
             }.font(.caption)
         }

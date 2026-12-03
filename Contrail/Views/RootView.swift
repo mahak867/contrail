@@ -85,11 +85,11 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .flights: return "Flights"
-        case .airports: return "Airports"
-        case .passport: return "Passport"
-        case .friends: return "Friends"
-        case .settings: return "Settings"
+        case .flights: return String(localized: "Flights")
+        case .airports: return String(localized: "Airports")
+        case .passport: return String(localized: "Passport")
+        case .friends: return String(localized: "Friends")
+        case .settings: return String(localized: "Settings")
         }
     }
     var symbol: String {
@@ -115,7 +115,7 @@ struct FriendImportSheet: View {
             VStack(spacing: 20) {
                 Image(systemName: "person.crop.circle.badge.plus").font(.system(size: iconSize)).foregroundStyle(Theme.route)
                     .accessibilityHidden(true)
-                Text("\(flight.friendName ?? "A friend") shared a flight").font(.title2.bold())
+                Text("\(flight.friendName ?? String(localized: "A friend")) shared a flight").font(.title2.bold())
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
                 Text("\(flight.number)  \(flight.departure.airport.code) → \(flight.arrival.airport.code)\n\(Fmt.day(flight.departure.scheduled, tz: flight.departure.airport.timeZone)), departs \(Fmt.timeWithZone(flight.departure.scheduled, tz: flight.departure.airport.timeZone))")

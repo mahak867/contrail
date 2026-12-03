@@ -57,7 +57,7 @@ struct FriendsView: View {
                         let mine = model.active(now: now)
                         if mine.isEmpty { Text("No upcoming flights of yours.").font(.footnote).foregroundStyle(Theme.muted) }
                         ForEach(mine) { f in
-                            NavigationLink(value: f.id) { FriendRow(flight: f, now: now, name: "You") }
+                            NavigationLink(value: f.id) { FriendRow(flight: f, now: now, name: String(localized: "You")) }
                         }
                     }
                 } header: { Text("You").accessibilityAddTraits(.isHeader) }
@@ -85,10 +85,10 @@ struct FriendsView: View {
 
                 if friends.isEmpty {
                     Section("Friends' flights") {
-                        EmptyStateView(symbol: "person.2.wave.2", title: "No friends' flights yet",
-                                       message: "When someone shares a Contrail flight link with you, open it and the flight lands here, with alerts and a pickup plan.")
+                        EmptyStateView(symbol: "person.2.wave.2", title: String(localized: "No friends' flights yet"),
+                                       message: String(localized: "When someone shares a Contrail flight link with you, open it and the flight lands here, with alerts and a pickup plan."))
                             .padding(.vertical, 12)
-                        ShareLink(item: "I'm tracking my flights with Contrail. Send me yours and I'll follow along.") {
+                        ShareLink(item: String(localized: "I'm tracking my flights with Contrail. Send me yours and I'll follow along.")) {
                             Label("Invite a friend", systemImage: "person.badge.plus")
                                 .frame(maxWidth: .infinity)
                         }
@@ -128,7 +128,7 @@ struct FriendsView: View {
                         .textContentType(.name)
                         .submitLabel(.done)
                     ForEach(model.active(now: now)) { f in
-                        ShareLink(item: f.shareText(now: now) + "\n\nTrack it in Contrail: " + model.shareURL(for: f, from: model.settings.displayName).absoluteString) {
+                        ShareLink(item: f.shareText(now: now) + "\n\n" + String(localized: "Track it in Contrail: ") + model.shareURL(for: f, from: model.settings.displayName).absoluteString) {
                             HStack {
                                 Text("\(f.number)  \(f.departure.airport.code) → \(f.arrival.airport.code)")
                                 Spacer()
@@ -158,7 +158,7 @@ struct FriendsView: View {
 
     private func personRow(_ p: FriendProfile) -> some View {
         let count = model.friendFlights.filter { $0.friendName == p.name }.count
-        let summary = count == 0 ? "No flights shared yet" : "\(count) flight\(count == 1 ? "" : "s") shared"
+        let summary = count == 0 ? String(localized: "No flights shared yet") : String(localized: "\(count) flights shared")
         let stacked = typeSize.isAccessibilitySize
         let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout())
         return layout {
@@ -190,10 +190,10 @@ struct AlertLevelMenu: View {
 
     static func explanation(_ l: FriendProfile.AlertLevel) -> String {
         switch l {
-        case .none: return "No alerts"
-        case .justLanded: return "Only when they land"
-        case .basics: return "Delays, cancellations, takeoff and landing"
-        case .everything: return "Every change, including gates"
+        case .none: return String(localized: "No alerts")
+        case .justLanded: return String(localized: "Only when they land")
+        case .basics: return String(localized: "Delays, cancellations, takeoff and landing")
+        case .everything: return String(localized: "Every change, including gates")
         }
     }
 
@@ -225,7 +225,7 @@ struct RunwayPodium: View {
 
     private func spoken(_ rank: Int) -> String {
         let r = regulars[rank]
-        return "Number \(rank + 1): \(r.airport.code), \(r.airport.city), \(r.visits) visits, most by \(r.topVisitor), \(r.topVisitorCount) times"
+        return String(localized: "Number \(rank + 1): \(r.airport.code), \(r.airport.city), \(r.visits) visits, most by \(r.topVisitor), \(r.topVisitorCount) times")
     }
 
     var body: some View {
@@ -299,7 +299,7 @@ struct FriendDetailView: View {
         let miles = model.settings.usesMiles
         ScrollView {
             VStack(spacing: 14) {
-                Card(title: "Alerts", systemImage: "bell") {
+                Card(title: String(localized: "Alerts"), systemImage: "bell") {
                     let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout())
                     layout {
                         Text("For \(name)'s flights")
@@ -308,7 +308,7 @@ struct FriendDetailView: View {
                     }
                 }
 
-                Card(title: "Flights shared with you", systemImage: "airplane") {
+                Card(title: String(localized: "Flights shared with you"), systemImage: "airplane") {
                     if theirs.isEmpty { Text("Nothing shared yet.").font(.footnote).foregroundStyle(Theme.muted) }
                     ForEach(theirs) { f in
                         NavigationLink(value: f.id) { FriendRow(flight: f, now: now) }.foregroundStyle(.primary)
@@ -329,15 +329,15 @@ struct FriendDetailView: View {
     private func sharedAirTime(_ theirs: [Flight], now: Date, miles: Bool) -> some View {
         let t = FriendInsights.totals(theirs, now: now)
         let m = FriendInsights.totals(model.myFlights, now: now)
-        Card(title: "Shared air time", systemImage: "person.2") {
+        Card(title: String(localized: "Shared air time"), systemImage: "person.2") {
             if t.flights == 0 {
                 Text("Once a flight \(name) shared with you has landed, you can compare it with your own here.").font(.footnote).foregroundStyle(Theme.muted)
             } else {
                 let rows: [(String, String, String)] = [
-                    ("Flights", "\(t.flights)", "\(m.flights)"),
-                    ("Countries", "\(t.countries.count)", "\(m.countries.count)"),
-                    ("Distance", Fmt.distance(t.km, miles: miles), Fmt.distance(m.km, miles: miles)),
-                    ("Hours", Fmt.number(t.hours, digits: 1), Fmt.number(m.hours, digits: 1))
+                    (String(localized: "Flights"), "\(t.flights)", "\(m.flights)"),
+                    (String(localized: "Countries"), "\(t.countries.count)", "\(m.countries.count)"),
+                    (String(localized: "Distance"), Fmt.distance(t.km, miles: miles), Fmt.distance(m.km, miles: miles)),
+                    (String(localized: "Hours"), Fmt.number(t.hours, digits: 1), Fmt.number(m.hours, digits: 1))
                 ]
                 if typeSize.isAccessibilitySize {
                     ForEach(rows, id: \.0) { row in
@@ -361,7 +361,7 @@ struct FriendDetailView: View {
                 }
                 let both = t.countries.intersection(m.countries).sorted()
                 if !both.isEmpty {
-                    Text("You've both flown in \(both.count) \(both.count == 1 ? "country" : "countries"): \(both.joined(separator: ", "))").font(.footnote)
+                    Text(String(localized: "You've both flown in \(both.count) countries: \(both.joined(separator: ", "))")).font(.footnote)
                 }
             }
             Text("This only covers flights \(name) shared with you, so their real totals are probably higher. Yours counts all of your completed flights.")
@@ -390,7 +390,7 @@ struct FriendDetailView: View {
     private func connectionsCard(_ theirs: [Flight]) -> some View {
         let list = FriendInsights.connections(in: theirs, citizenship: model.settings.citizenship)
         if !list.isEmpty {
-            Card(title: "Connections", systemImage: "arrow.triangle.swap") {
+            Card(title: String(localized: "Connections"), systemImage: "arrow.triangle.swap") {
                 ForEach(list) { c in
                     let plan = c.plan
                     let stacked = typeSize.isAccessibilitySize
@@ -403,14 +403,14 @@ struct FriendDetailView: View {
                         if !stacked { Spacer() }
                         Text(Fmt.duration(Double(plan.layoverMinutes) * 60)).font(.subheadline.monospacedDigit())
                         // Rating is an icon plus a word, with colour as the third cue.
-                        Label(plan.rating.rawValue, systemImage: Self.ratingSymbol(plan.rating)).font(.caption.weight(.semibold))
+                        Label(plan.rating.label, systemImage: Self.ratingSymbol(plan.rating)).font(.caption.weight(.semibold))
                             .padding(.horizontal, 8).padding(.vertical, 3)
                             .foregroundStyle(Theme.rating(plan.rating))
                             .background(Theme.rating(plan.rating).opacity(0.15), in: Capsule())
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Connection at \(plan.first.arrival.airport.code), flight \(plan.first.number) to \(plan.next.number), \(Fmt.dayYear(plan.first.arrival.best, tz: plan.first.arrival.airport.timeZone))")
-                    .accessibilityValue("\(Fmt.duration(Double(plan.layoverMinutes) * 60)) layover, rated \(plan.rating.rawValue)")
+                    .accessibilityValue(String(localized: "\(Fmt.duration(Double(plan.layoverMinutes) * 60)) layover, rated \(plan.rating.label)"))
                 }
             }
         }
@@ -428,8 +428,8 @@ struct FriendRow: View {
         let ph = FlightClock.phase(flight, at: now)
         let d = ph.hasDeparted ? flight.arrival.delayMinutes : flight.departure.delayMinutes
         let status = d >= 5 ? "\(ph.label), \(Fmt.delay(d))" : ph.label
-        let who = name ?? flight.friendName ?? "Friend"
-        return "\(who), flight \(flight.number) from \(flight.departure.airport.code) to \(flight.arrival.airport.code). \(status). Lands \(Fmt.time(flight.arrival.best, tz: flight.arrival.airport.timeZone)) local, \(Fmt.relative(flight.arrival.best, now: now))."
+        let who = name ?? flight.friendName ?? String(localized: "Friend")
+        return String(localized: "\(who), flight \(flight.number) from \(flight.departure.airport.code) to \(flight.arrival.airport.code). \(status). Lands \(Fmt.time(flight.arrival.best, tz: flight.arrival.airport.timeZone)) local, \(Fmt.relative(flight.arrival.best, now: now)).", comment: "VoiceOver sentence about a friend's flight")
     }
 
     init(flight: Flight, now: Date, name: String? = nil) {
@@ -442,7 +442,7 @@ struct FriendRow: View {
         VStack(alignment: .leading, spacing: 6) {
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout())
             layout {
-                Label(name ?? flight.friendName ?? "Friend", systemImage: name == nil ? "person.crop.circle.fill" : "person.crop.circle.badge.checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(name == nil ? Theme.sky : Theme.route)
+                Label(name ?? flight.friendName ?? String(localized: "Friend"), systemImage: name == nil ? "person.crop.circle.fill" : "person.crop.circle.badge.checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(name == nil ? Theme.sky : Theme.route)
                 if !typeSize.isAccessibilitySize { Spacer() }
                 StatusPill(flight: flight, now: now)
             }
@@ -488,7 +488,7 @@ struct SettingsView: View {
         if status == .notDetermined { _ = await Notifier.requestAuthorization() }
         await refreshAuthorization()
         guard !notificationsDenied else { return }
-        Notifier.postGeneral("Test alert from Contrail", "Alerts are working. This is what a delay or gate change looks like.", thread: "contrail-test")
+        Notifier.postGeneral(String(localized: "Test alert from Contrail"), String(localized: "Alerts are working. This is what a delay or gate change looks like."), thread: "contrail-test")
         testSent = true
     }
 
@@ -514,7 +514,7 @@ struct SettingsView: View {
                 SecureField("AeroDataBox API key", text: $key)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                     .submitLabel(.done)
-                Button(keySaved ? "Saved" : "Save key") {
+                Button(keySaved ? String(localized: "Saved") : String(localized: "Save key")) {
                     model.apiKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
                     if !key.isEmpty { model.settings.useDemoData = false }
                     keySaved = true
@@ -528,7 +528,7 @@ struct SettingsView: View {
                 Toggle("FAA air traffic programs", isOn: $model.settings.useFAA)
                 Toggle("Airport weather (METAR/TAF)", isOn: $model.settings.useWeather)
             } header: { Text("Flight data").accessibilityAddTraits(.isHeader) } footer: {
-                Text((model.apiKey?.isEmpty == false ? "A key is stored in your Keychain. Data now comes from \(model.provider.displayName)." : "Without a key, Contrail runs on simulated flights so you can try everything. The free AeroDataBox tier covers a few hundred lookups a month.") + " OpenSky shows the live plane position when ADS-B is available. FAA programs flag ground stops and delays at US airports. Weather adds the airport forecast to each flight.")
+                Text((model.apiKey?.isEmpty == false ? String(localized: "A key is stored in your Keychain. Data now comes from \(model.provider.displayName).") : String(localized: "Without a key, Contrail runs on simulated flights so you can try everything. The free AeroDataBox tier covers a few hundred lookups a month.")) + " " + String(localized: "OpenSky shows the live plane position when ADS-B is available. FAA programs flag ground stops and delays at US airports. Weather adds the airport forecast to each flight."))
             }
 
             Section {

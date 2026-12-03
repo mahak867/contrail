@@ -93,8 +93,8 @@ struct StatusPill: View {
         let d = ph.hasDeparted ? flight.arrival.delayMinutes : flight.departure.delayMinutes
         let text: String = {
             switch ph {
-            case .scheduled, .checkIn: return d >= 5 ? Fmt.delay(d) : (ph == .checkIn ? "Check-in open" : "On time")
-            case .arrived: return d >= 5 ? "Arrived \(Fmt.delay(d))" : "Arrived on time"
+            case .scheduled, .checkIn: return d >= 5 ? Fmt.delay(d) : (ph == .checkIn ? String(localized: "Check-in open") : String(localized: "On time"))
+            case .arrived: return d >= 5 ? String(localized: "Arrived \(Fmt.delay(d))", comment: "Argument is a delay such as 25m late") : String(localized: "Arrived on time")
             default: return ph.label
             }
         }()

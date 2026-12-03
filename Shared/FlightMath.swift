@@ -291,24 +291,24 @@ struct JetLagPlan {
         var tips: [String] = []
         let landHour = Calendar.current.dateComponents(in: toTZ, from: f.arrival.best).hour ?? 12
         if mag < 3 {
-            tips.append("Under 3 hours of change. Most people feel normal within a day.")
-            return JetLagPlan(shiftHours: shift, direction: mag < 0.5 ? "No change" : (east ? "East" : "West"), recoveryDays: mag < 0.5 ? 0 : 1, tips: tips)
+            tips.append(String(localized: "Under 3 hours of change. Most people feel normal within a day."))
+            return JetLagPlan(shiftHours: shift, direction: mag < 0.5 ? String(localized: "No change") : (east ? String(localized: "East") : String(localized: "West")), recoveryDays: mag < 0.5 ? 0 : 1, tips: tips)
         }
         if east {
-            tips.append("For 3 days before, go to bed and wake up 1 hour earlier each day.")
-            tips.append("After landing, get bright light in the morning and avoid it after about 6 pm local time.")
+            tips.append(String(localized: "For 3 days before, go to bed and wake up 1 hour earlier each day."))
+            tips.append(String(localized: "After landing, get bright light in the morning and avoid it after about 6 pm local time."))
         } else {
-            tips.append("For 3 days before, go to bed and wake up 1 hour later each day.")
-            tips.append("After landing, get light in the late afternoon and stay up until local bedtime.")
+            tips.append(String(localized: "For 3 days before, go to bed and wake up 1 hour later each day."))
+            tips.append(String(localized: "After landing, get light in the late afternoon and stay up until local bedtime."))
         }
         if (5...11).contains(landHour) {
-            tips.append("You land in the morning. Sleep in the second half of the flight and avoid a long nap on arrival.")
+            tips.append(String(localized: "You land in the morning. Sleep in the second half of the flight and avoid a long nap on arrival."))
         } else if landHour >= 20 || landHour < 2 {
-            tips.append("You land in the evening. Stay awake for most of the flight so you can sleep on arrival.")
+            tips.append(String(localized: "You land in the evening. Stay awake for most of the flight so you can sleep on arrival."))
         }
-        tips.append("Keep caffeine to the local morning and drink water through the flight.")
+        tips.append(String(localized: "Keep caffeine to the local morning and drink water through the flight."))
         let days = Int((east ? mag : mag / 1.5).rounded())
-        return JetLagPlan(shiftHours: shift, direction: east ? "East" : "West", recoveryDays: max(1, days), tips: tips)
+        return JetLagPlan(shiftHours: shift, direction: east ? String(localized: "East") : String(localized: "West"), recoveryDays: max(1, days), tips: tips)
     }
 }
 
@@ -369,9 +369,9 @@ enum FlightSanity {
     static func check(_ f: Flight) -> [String] {
         var out: [String] = []
         let block = f.arrival.best.timeIntervalSince(f.departure.best)
-        if block < 0 { out.append("Arrival is before departure") }
-        else if block < minBlock { out.append("Flight time of \(Int(block / 60)) min is implausibly short") }
-        else if block > maxBlock { out.append("Flight time of \(Int(block / 3600)) h is implausibly long") }
+        if block < 0 { out.append(String(localized: "Arrival is before departure")) }
+        else if block < minBlock { out.append(String(localized: "Flight time of \(Int(block / 60)) min is implausibly short")) }
+        else if block > maxBlock { out.append(String(localized: "Flight time of \(Int(block / 3600)) h is implausibly long")) }
         return out
     }
 
@@ -380,7 +380,7 @@ enum FlightSanity {
         var out = check(new)
         let dep = abs(new.departure.scheduled.timeIntervalSince(old.departure.scheduled))
         let arr = abs(new.arrival.scheduled.timeIntervalSince(old.arrival.scheduled))
-        if dep > maxScheduleShift || arr > maxScheduleShift { out.append("Scheduled time moved by more than 36 h, likely a different day's flight") }
+        if dep > maxScheduleShift || arr > maxScheduleShift { out.append(String(localized: "Scheduled time moved by more than 36 h, likely a different day's flight")) }
         return out
     }
 }

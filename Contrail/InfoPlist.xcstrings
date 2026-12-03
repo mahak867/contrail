@@ -1,0 +1,292 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail"
+          }
+        }
+      }
+    },
+    "NSCalendarsFullAccessUsageDescription" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail busca vuelos en tu calendario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail parcourt votre calendrier pour trouver des vols."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail durchsucht Ihren Kalender nach Flügen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailはカレンダーを調べてフライトを見つけます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail उड़ानें खोजने के लिए आपका कैलेंडर देखता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail 会查看你的日历以查找航班。"
+          }
+        }
+      },
+      "comment" : "English: Contrail looks through your calendar to find flights."
+    },
+    "NSCalendarsUsageDescription" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail busca vuelos en tu calendario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail parcourt votre calendrier pour trouver des vols."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail durchsucht Ihren Kalender nach Flügen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailはカレンダーを調べてフライトを見つけます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail उड़ानें खोजने के लिए आपका कैलेंडर देखता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail 会查看你的日历以查找航班。"
+          }
+        }
+      },
+      "comment" : "English: Contrail looks through your calendar to find flights."
+    },
+    "NSCalendarsWriteOnlyAccessUsageDescription" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail añade tus vuelos a tu calendario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail ajoute vos vols à votre calendrier."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail fügt Ihre Flüge zu Ihrem Kalender hinzu."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailはフライトをカレンダーに追加します。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail आपकी उड़ानें आपके कैलेंडर में जोड़ता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail 会将你的航班添加到日历。"
+          }
+        }
+      },
+      "comment" : "English: Contrail adds your flights to your calendar."
+    },
+    "NSCameraUsageDescription" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail usa la cámara para escanear tarjetas de embarque."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail utilise l'appareil photo pour scanner les cartes d'embarquement."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail verwendet die Kamera, um Boardingpässe zu scannen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailはカメラを使って搭乗券をスキャンします。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail बोर्डिंग पास स्कैन करने के लिए कैमरे का उपयोग करता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail 使用相机扫描登机牌。"
+          }
+        }
+      },
+      "comment" : "English: Contrail uses the camera to scan boarding passes."
+    },
+    "NSLocationWhenInUseUsageDescription" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail usa tu ubicación para calcular cuándo salir hacia el aeropuerto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail utilise votre position pour calculer l'heure à laquelle partir pour l'aéroport."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail verwendet Ihren Standort, um zu berechnen, wann Sie zum Flughafen aufbrechen sollten."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailは位置情報を使って、空港へ出発するタイミングを算出します。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail आपके स्थान का उपयोग यह निकालने के लिए करता है कि हवाई अड्डे के लिए कब निकलना है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail 使用你的位置来计算何时出发前往机场。"
+          }
+        }
+      },
+      "comment" : "English: Contrail uses your location to work out when to leave for the airport."
+    },
+    "NSPhotoLibraryUsageDescription" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail lee una captura de pantalla de tu tarjeta de embarque desde tus fotos para añadir el vuelo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail lit une capture d'écran de carte d'embarquement dans vos photos pour ajouter le vol."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail liest einen Boardingpass-Screenshot aus Ihren Fotos, um den Flug hinzuzufügen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailは、フライトを追加するために、写真に保存された搭乗券のスクリーンショットを読み取ります。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail उड़ान जोड़ने के लिए आपकी फ़ोटो से बोर्डिंग पास का स्क्रीनशॉट पढ़ता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail 会读取你照片中的登机牌截图以添加航班。"
+          }
+        }
+      },
+      "comment" : "English: Contrail reads a boarding-pass screenshot from your photos to add the flight."
+    }
+  },
+  "version" : "1.0"
+}

@@ -18,7 +18,7 @@ enum DelayPredictor {
     static func forecast(_ f: Flight, _ x: Inputs, now: Date = .now) -> DelayForecast {
         var reasons: [String] = []
         let airline = Double(max(0, f.departure.delayMinutes))
-        if airline >= 5 { reasons.append("The airline already shows \(Int(airline)) min late.") }
+        if airline >= 5 { reasons.append(String(localized: "The airline already shows \(Int(airline)) min late.")) }
 
         // 1. Where's my plane: the aircraft can't leave before it has arrived and turned around.
         var inboundDelay = 0.0
@@ -26,9 +26,9 @@ enum DelayPredictor {
             let ready = inb.arrival.addingTimeInterval(minimumTurn(f) * 60)
             inboundDelay = max(0, ready.timeIntervalSince(f.departure.scheduled) / 60)
             if inboundDelay >= 5 {
-                reasons.append("Your plane lands from \(inb.from.city.isEmpty ? inb.from.code : inb.from.city) at \(Fmt.time(inb.arrival, tz: f.departure.airport.timeZone)) and needs about \(Int(minimumTurn(f))) min to turn around.")
+                reasons.append(String(localized: "Your plane lands from \(inb.from.city.isEmpty ? inb.from.code : inb.from.city) at \(Fmt.time(inb.arrival, tz: f.departure.airport.timeZone)) and needs about \(Int(minimumTurn(f))) min to turn around."))
             } else if inb.arrivalDelayMinutes >= 15 {
-                reasons.append("Your plane is running \(inb.arrivalDelayMinutes) min late, but the scheduled turnaround absorbs it.")
+                reasons.append(String(localized: "Your plane is running \(inb.arrivalDelayMinutes) min late, but the scheduled turnaround absorbs it."))
             }
         }
         let base = max(airline, inboundDelay)
@@ -41,18 +41,20 @@ enum DelayPredictor {
             switch p.kind {
             case "Ground stop":
                 faaAdd = max(faaAdd, 50); cancelRisk += 0.08
-                reasons.append("Ground stop at \(p.airport)\(p.reason.map { " (\($0.lowercased()))" } ?? "").")
+                if let why = p.reason { reasons.append(String(localized: "Ground stop at \(p.airport) (\(why.lowercased())).")) }
+                else { reasons.append(String(localized: "Ground stop at \(p.airport).")) }
             case "Ground delay program":
                 let m = Double(p.averageMinutes ?? 45)
                 faaAdd = max(faaAdd, m)
-                reasons.append("FAA ground delay program for \(p.airport): flights held about \(Int(m)) min on average.")
+                reasons.append(String(localized: "FAA ground delay program for \(p.airport): flights held about \(Int(m)) min on average."))
             case "Airport closure":
                 faaAdd = max(faaAdd, 90); cancelRisk += 0.2
-                reasons.append("\(p.airport) is closed\(p.reason.map { ": \($0.lowercased())" } ?? "").")
+                if let why = p.reason { reasons.append(String(localized: "\(p.airport) is closed: \(why.lowercased()).")) }
+                else { reasons.append(String(localized: "\(p.airport) is closed.")) }
             default:
                 let m = Double(p.averageMinutes ?? 20)
                 faaAdd = max(faaAdd, m * 0.8)
-                reasons.append("\(p.kind) at \(p.airport).")
+                reasons.append(String(localized: "\(p.kindLabel) at \(p.airport)."))
             }
         }
 
@@ -62,14 +64,14 @@ enum DelayPredictor {
             guard let w, w.severity > 0 else { continue }
             wxAdd = max(wxAdd, w.severity * 45)
             cancelRisk += w.severity * 0.05
-            reasons.append("\(code) weather: \(w.concerns.joined(separator: ", ").lowercased()).")
+            reasons.append(String(localized: "\(code) weather: \(w.concerns.joined(separator: ", ").lowercased())."))
         }
 
         // 4. How the airport is running right now.
         var airportAdd = 0.0
         if let s = x.departureStats, let med = s.departureMedianMin, med >= 10 {
             airportAdd = Double(med) * 0.5
-            reasons.append("Departures at \(f.departure.airport.code) are running a median \(med) min late.")
+            reasons.append(String(localized: "Departures at \(f.departure.airport.code) are running a median \(med) min late."))
             if let c = s.cancelledDepartures, let t = s.totalDepartures, t > 0 { cancelRisk += Double(c) / Double(t) }
         }
 
@@ -80,7 +82,7 @@ enum DelayPredictor {
             let median = past[past.count / 2]
             let late = past.filter { $0 >= 15 }.count
             if median >= 10 { historyAdd = median * 0.3 }
-            reasons.append("Recent record: late on \(late) of the last \(past.count) days (median \(Int(median)) min).")
+            reasons.append(String(localized: "Recent record: late on \(late) of the last \(past.count) days (median \(Int(median)) min)."))
         }
 
         let extras = faaAdd + wxAdd + airportAdd + historyAdd
@@ -96,7 +98,7 @@ enum DelayPredictor {
         let total = buckets.reduce(0, +)
         buckets = buckets.map { $0 / total }
 
-        if reasons.isEmpty { reasons.append("No warning signs: the inbound aircraft, airports and weather all look normal.") }
+        if reasons.isEmpty { reasons.append(String(localized: "No warning signs: the inbound aircraft, airports and weather all look normal.")) }
         let confidence: DelayForecast.Confidence = x.inbound != nil && hoursOut < 4 ? .high : (x.inbound != nil || !x.faa.isEmpty || x.departureStats != nil ? .medium : .low)
         return DelayForecast(expectedMinutes: Int(expected.rounded()), buckets: buckets, reasons: reasons, confidence: confidence, computedAt: now)
     }
@@ -106,7 +108,28 @@ enum DelayPredictor {
 
 struct ConnectionPlan: Identifiable {
     struct Step: Identifiable { var id = UUID(); var title: String; var minutes: Int; var icon: String }
-    enum Rating: String { case relaxed = "Relaxed", normal = "Normal", tight = "Tight", risky = "Risky" }
+    enum Rating: String {
+        case relaxed = "Relaxed", normal = "Normal", tight = "Tight", risky = "Risky"
+
+        var label: String {
+            switch self {
+            case .relaxed: return String(localized: "Relaxed")
+            case .normal: return String(localized: "Normal")
+            case .tight: return String(localized: "Tight")
+            case .risky: return String(localized: "Risky")
+            }
+        }
+
+        /// "Tight connection": the rating as a phrase, so languages can order noun and adjective themselves.
+        var connectionLabel: String {
+            switch self {
+            case .relaxed: return String(localized: "Relaxed connection")
+            case .normal: return String(localized: "Normal connection")
+            case .tight: return String(localized: "Tight connection")
+            case .risky: return String(localized: "Risky connection")
+            }
+        }
+    }
 
     var id: UUID { next.id }
     var first: Flight
@@ -141,28 +164,28 @@ enum ConnectionAnalyzer {
         let citizen = !citizenship.isEmpty && citizenship.caseInsensitiveCompare(hub.country) == .orderedSame
         let differentAirport = a.arrival.airport.code != b.departure.airport.code
         var steps: [ConnectionPlan.Step] = []
-        steps.append(.init(title: "Leave the aircraft", minutes: a.aircraft?.isWidebody == true ? 15 : 10, icon: "figure.walk.departure"))
+        steps.append(.init(title: String(localized: "Leave the aircraft"), minutes: a.aircraft?.isWidebody == true ? 15 : 10, icon: "figure.walk.departure"))
         let usStyle = ["United States", "Canada"].contains(hub.country)
         if arrivingIntl && (usStyle || !leavingIntl) {
-            steps.append(.init(title: citizen ? "Passport control (citizen lanes / e-gates)" : "Passport control", minutes: citizen ? 12 : 30, icon: "person.text.rectangle"))
+            steps.append(.init(title: citizen ? String(localized: "Passport control (citizen lanes / e-gates)") : String(localized: "Passport control"), minutes: citizen ? 12 : 30, icon: "person.text.rectangle"))
             if usStyle {
-                steps.append(.init(title: "Collect bags, customs, and recheck", minutes: 25, icon: "suitcase.rolling"))
+                steps.append(.init(title: String(localized: "Collect bags, customs, and recheck"), minutes: 25, icon: "suitcase.rolling"))
             } else {
-                steps.append(.init(title: "Customs", minutes: 5, icon: "checkmark.shield"))
+                steps.append(.init(title: String(localized: "Customs"), minutes: 5, icon: "checkmark.shield"))
             }
-            steps.append(.init(title: "Transfer security screening", minutes: 15, icon: "lock.shield"))
+            steps.append(.init(title: String(localized: "Transfer security screening"), minutes: 15, icon: "lock.shield"))
         } else if arrivingIntl && leavingIntl {
-            steps.append(.init(title: "Transfer security screening", minutes: hub.country == "United Kingdom" ? 20 : 12, icon: "lock.shield"))
+            steps.append(.init(title: String(localized: "Transfer security screening"), minutes: hub.country == "United Kingdom" ? 20 : 12, icon: "lock.shield"))
         }
         if differentAirport {
             let km = GeoMath.distanceKm(a.arrival.airport.coordinate, b.departure.airport.coordinate)
-            steps.append(.init(title: "Travel to \(b.departure.airport.code) (\(Int(km)) km) and check in again", minutes: Int(km * 2.2) + 60, icon: "car"))
+            steps.append(.init(title: String(localized: "Travel to \(b.departure.airport.code) (\(Fmt.distance(km, miles: SharedStore.usesMiles))) and check in again"), minutes: Int(km * 2.2) + 60, icon: "car"))
         } else if let t1 = a.arrival.terminal, let t2 = b.departure.terminal, t1 != t2 {
-            steps.append(.init(title: "Change from Terminal \(t1) to Terminal \(t2)", minutes: 20, icon: "tram"))
+            steps.append(.init(title: String(localized: "Change from Terminal \(t1) to Terminal \(t2)"), minutes: 20, icon: "tram"))
         } else {
-            steps.append(.init(title: "Walk to gate \(b.departure.gate ?? "")", minutes: 10, icon: "figure.walk"))
+            steps.append(.init(title: String(localized: "Walk to gate \(b.departure.gate ?? "")"), minutes: 10, icon: "figure.walk"))
         }
-        steps.append(.init(title: "Boarding closes", minutes: 15, icon: "door.left.hand.closed"))
+        steps.append(.init(title: String(localized: "Boarding closes"), minutes: 15, icon: "door.left.hand.closed"))
 
         let layover = Int(b.departure.best.timeIntervalSince(a.arrival.best) / 60)
         let needed = steps.reduce(0) { $0 + $1.minutes }

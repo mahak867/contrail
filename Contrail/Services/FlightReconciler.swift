@@ -17,7 +17,8 @@ enum FlightReconciler {
         let problems = FlightSanity.check(old: old, new: new)
         if !problems.isEmpty, FlightSanity.check(old).isEmpty {
             var kept = old
-            appendNote(&kept, "Ignored an update that didn't add up: \(problems.joined(separator: "; ")). Kept the previous times.", now: now)
+            let why = problems.joined(separator: "; ")
+            appendNote(&kept, String(localized: "Ignored an update that didn't add up: \(why). Kept the previous times."), now: now)
             return kept
         }
 
@@ -60,8 +61,8 @@ enum FlightReconciler {
         m.departure = mergeEndpoint(old: old.departure, new: new.departure, lockSchedule: scheduleLocked, clearRevised: new.source == .live)
         m.arrival = mergeEndpoint(old: old.arrival, new: new.arrival, lockSchedule: scheduleLocked, clearRevised: new.source == .live)
         if scheduleLocked {
-            noteRetime(&m, "departure", old.departure, new.departure, now: now)
-            noteRetime(&m, "arrival", old.arrival, new.arrival, now: now)
+            noteRetime(&m, isDeparture: true, old.departure, new.departure, now: now)
+            noteRetime(&m, isDeparture: false, old.arrival, new.arrival, now: now)
         }
         // The departure airport pins the leg.
         if old.departure.airport.code != "???" { m.departure.airport = old.departure.airport }
@@ -72,7 +73,7 @@ enum FlightReconciler {
         if m.phase == .cancelled, old.phase != .cancelled, new.isCodeshared == true, new.operatingVerified != true {
             m.phase = old.phase
             m.phaseIsReported = old.phaseIsReported
-            appendNote(&m, "\(new.number) shows cancelled for the airline that sells it, but the operating flight hasn't confirmed. Not treating it as cancelled yet.", now: now)
+            appendNote(&m, String(localized: "\(new.number) shows cancelled for the airline that sells it, but the operating flight hasn't confirmed. Not treating it as cancelled yet."), now: now)
         }
 
         // Diversions: keep the filed arrival and record where the aircraft actually went.
@@ -84,7 +85,7 @@ enum FlightReconciler {
             if new.phaseIsReported, new.phase == .diverted || new.phase.hasDeparted {
                 m.divertedTo = new.divertedTo ?? new.arrival.airport
             } else {
-                appendNote(&m, "The data source lists \(new.arrival.airport.code) as the destination; kept the filed \(old.arrival.airport.code).", now: now)
+                appendNote(&m, String(localized: "The data source lists \(new.arrival.airport.code) as the destination; kept the filed \(old.arrival.airport.code)."), now: now)
             }
             m.arrival.airport = old.arrival.airport
         } else if old.arrival.airport.code != "???" {
@@ -144,10 +145,14 @@ enum FlightReconciler {
         return n
     }
 
-    private static func noteRetime(_ m: inout Flight, _ what: String, _ old: FlightEndpoint, _ new: FlightEndpoint, now: Date) {
+    private static func noteRetime(_ m: inout Flight, isDeparture: Bool, _ old: FlightEndpoint, _ new: FlightEndpoint, now: Date) {
         guard abs(new.scheduled.timeIntervalSince(old.scheduled)) >= 5 * 60 else { return }
         let tz = old.airport.timeZone
-        appendNote(&m, "The source now lists \(what) at \(Fmt.time(new.scheduled, tz: tz)) instead of the \(Fmt.time(old.scheduled, tz: tz)) we had. Kept the original schedule and treated the new time as a revision.", now: now)
+        let newT = Fmt.time(new.scheduled, tz: tz), oldT = Fmt.time(old.scheduled, tz: tz)
+        let text = isDeparture
+            ? String(localized: "The source now lists the departure at \(newT) instead of the \(oldT) we had. Kept the original schedule and treated the new time as a revision.")
+            : String(localized: "The source now lists the arrival at \(newT) instead of the \(oldT) we had. Kept the original schedule and treated the new time as a revision.")
+        appendNote(&m, text, now: now)
     }
 
     /// Adds a note unless the same one is already among the latest events.
@@ -219,63 +224,74 @@ enum FlightReconciler {
         let ng = n.departure.gate
         if let g = ng, !GateNormalizer.same(o.departure.gate, o.departure.terminal, ng, n.departure.terminal) {
             if let y = GateNormalizer.flipBack(n.gateLog, side: "dep") {
-                e.append(.init(date: now, kind: .note, message: "Gate briefly showed \(y)"))
+                e.append(.init(date: now, kind: .note, message: String(localized: "Gate briefly showed \(y)")))
             } else if let og = o.departure.gate, !GateNormalizer.normalize(gate: og, terminal: o.departure.terminal).isEmpty {
-                e.append(.init(date: now, kind: .gateChange, message: "Gate changed from \(og) to \(g)", short: "Gate \(og) → \(g)"))
+                e.append(.init(date: now, kind: .gateChange, message: String(localized: "Gate changed from \(og) to \(g)"), short: String(localized: "Gate \(og) → \(g)")))
             } else {
-                e.append(.init(date: now, kind: .gateChange, message: "Departure gate assigned: \(g)", short: "Gate \(g)"))
+                e.append(.init(date: now, kind: .gateChange, message: String(localized: "Departure gate assigned: \(g)"), short: String(localized: "Gate \(g)")))
             }
         }
         if let ot = o.departure.terminal, !GateNormalizer.normalizeTerminal(ot).isEmpty, let t = n.departure.terminal,
            GateNormalizer.normalizeTerminal(ot) != GateNormalizer.normalizeTerminal(t) {
-            e.append(.init(date: now, kind: .terminalChange, message: "Departure terminal changed to \(t)", short: "Terminal \(t)"))
+            e.append(.init(date: now, kind: .terminalChange, message: String(localized: "Departure terminal changed to \(t)"), short: String(localized: "Terminal \(t)")))
         }
         let dd = n.departure.best.timeIntervalSince(o.departure.best) / 60
         if dd >= 10 {
-            e.append(.init(date: now, kind: .delay, message: "Departure moved \(Int(dd)) min later, now \(Fmt.time(n.departure.best, tz: dTZ))",
-                           short: "Delayed \(max(Int(dd), n.departure.delayMinutes)) min"))
+            let mins = Int(dd), nowT = Fmt.time(n.departure.best, tz: dTZ), shortMins = max(Int(dd), n.departure.delayMinutes)
+            e.append(.init(date: now, kind: .delay, message: String(localized: "Departure moved \(mins) min later, now \(nowT)"),
+                           short: String(localized: "Delayed \(shortMins) min")))
         }
         if dd <= -10 {
-            e.append(.init(date: now, kind: .earlier, message: "Departure moved \(Int(-dd)) min earlier, now \(Fmt.time(n.departure.best, tz: dTZ))",
-                           short: "\(Int(-dd)) min earlier"))
+            let mins = Int(-dd), nowT = Fmt.time(n.departure.best, tz: dTZ)
+            e.append(.init(date: now, kind: .earlier, message: String(localized: "Departure moved \(mins) min earlier, now \(nowT)"),
+                           short: String(localized: "\(mins) min earlier")))
         }
-        if o.phase != .cancelled && n.phase == .cancelled { e.append(.init(date: now, kind: .cancelled, message: "\(n.number) is cancelled", short: "Cancelled")) }
+        if o.phase != .cancelled && n.phase == .cancelled { e.append(.init(date: now, kind: .cancelled, message: String(localized: "\(n.number) is cancelled"), short: String(localized: "Cancelled"))) }
         func diverted(_ f: Flight) -> Bool { f.phase == .diverted || f.divertedTo != nil }
         if diverted(n) && !diverted(o) {
-            let to = n.divertedTo.map { " to \($0.code)" } ?? ""
-            e.append(.init(date: now, kind: .diverted, message: "\(n.number) diverted\(to)", short: "Diverted\(to)"))
+            if let d = n.divertedTo {
+                e.append(.init(date: now, kind: .diverted, message: String(localized: "\(n.number) diverted to \(d.code)"), short: String(localized: "Diverted to \(d.code)")))
+            } else {
+                e.append(.init(date: now, kind: .diverted, message: String(localized: "\(n.number) diverted"), short: String(localized: "Diverted")))
+            }
         }
         if let a = o.aircraft?.registration, let b = n.aircraft?.registration, a != b {
-            e.append(.init(date: now, kind: .aircraftChange, message: "Aircraft swapped: \(b)\(n.aircraft?.model.map { " (\($0))" } ?? "")", short: "Aircraft \(b)"))
+            let swapped = n.aircraft?.model.map { String(localized: "Aircraft swapped: \(b) (\($0))") } ?? String(localized: "Aircraft swapped: \(b)")
+            e.append(.init(date: now, kind: .aircraftChange, message: swapped, short: String(localized: "Aircraft \(b)")))
         }
         if let reg = n.aircraft?.registration, !reg.isEmpty, reg != o.aircraft?.registration {
-            var detail = [n.aircraft?.model, n.aircraft?.ageYears.map { "\(Fmt.number($0, digits: 1)) yrs" }].compactMap { $0 }.joined(separator: ", ")
-            if !detail.isEmpty { detail = " (\(detail))" }
-            var msg = "Aircraft \(reg)\(detail) assigned"
+            let detail = [n.aircraft?.model, n.aircraft?.ageYears.map { String(localized: "\(Fmt.number($0, digits: 1)) yrs") }].compactMap { $0 }.joined(separator: ", ")
+            var msg = detail.isEmpty ? String(localized: "Aircraft \(reg) assigned") : String(localized: "Aircraft \(reg) (\(detail)) assigned")
             let times = others.filter {
                 !$0.isFriend && $0.id != n.id && $0.arrival.best < now && $0.aircraft?.registration?.uppercased() == reg.uppercased()
             }.count
-            if times > 0 { msg += ". You've flown this plane before (\(times) time\(times == 1 ? "" : "s"))" }
-            e.append(.init(date: now, kind: .tailAssigned, message: msg, short: "Aircraft \(reg)"))
+            if times > 0 { msg += ". " + String(localized: "You've flown this plane before (\(times) times)") }
+            e.append(.init(date: now, kind: .tailAssigned, message: msg, short: String(localized: "Aircraft \(reg)")))
         }
         if o.arrival.baggageBelt == nil, let b = n.arrival.baggageBelt, FlightClock.phase(n, at: now).hasDeparted {
-            e.append(.init(date: now, kind: .baggageBelt, message: "Bags on belt \(b)", short: "Belt \(b)"))
+            e.append(.init(date: now, kind: .baggageBelt, message: String(localized: "Bags on belt \(b)"), short: String(localized: "Belt \(b)")))
         }
         let po = FlightClock.phase(o, at: o.lastUpdated ?? now), pn = FlightClock.phase(n, at: now)
         if po != pn {
             switch pn {
-            case .taxiOut: e.append(.init(date: now, kind: .departed, message: "Left the gate\(FlightClock.taxiOutMinutes(n).map { ", \($0) min taxi" } ?? "")", short: "Left the gate"))
-            case .enRoute: e.append(.init(date: now, kind: .takeoff, message: "Took off from \(n.departure.airport.code)", short: "Took off"))
-            case .landed: e.append(.init(date: now, kind: .landed, message: "Landed at \((n.divertedTo ?? n.arrival.airport).code)", short: "Landed"))
-            case .arrived: e.append(.init(date: now, kind: .arrived, message: "Arrived at the gate\(n.arrival.gate.map { " \($0)" } ?? "")", short: "At the gate"))
+            case .taxiOut:
+                let left = FlightClock.taxiOutMinutes(n).map { String(localized: "Left the gate, \($0) min taxi") } ?? String(localized: "Left the gate")
+                e.append(.init(date: now, kind: .departed, message: left, short: String(localized: "Left the gate")))
+            case .enRoute: e.append(.init(date: now, kind: .takeoff, message: String(localized: "Took off from \(n.departure.airport.code)"), short: String(localized: "Took off")))
+            case .landed:
+                let land = (n.divertedTo ?? n.arrival.airport).code
+                e.append(.init(date: now, kind: .landed, message: String(localized: "Landed at \(land)"), short: String(localized: "Landed")))
+            case .arrived:
+                let at = n.arrival.gate.map { String(localized: "Arrived at the gate \($0)") } ?? String(localized: "Arrived at the gate")
+                e.append(.init(date: now, kind: .arrived, message: at, short: String(localized: "At the gate")))
             default: break
             }
         }
         if let ni = n.inbound, ni.arrivalDelayMinutes >= 20, (o.inbound?.arrivalDelayMinutes ?? 0) < 20 {
-            e.append(.init(date: now, kind: .inboundLate, message: "Your plane is coming from \(ni.from.code) \(ni.arrivalDelayMinutes) min late", short: "Plane \(ni.arrivalDelayMinutes) min late"))
+            e.append(.init(date: now, kind: .inboundLate, message: String(localized: "Your plane is coming from \(ni.from.code) \(ni.arrivalDelayMinutes) min late"), short: String(localized: "Plane \(ni.arrivalDelayMinutes) min late")))
         }
         if let fo = n.forecast, fo.expectedMinutes >= 20, (o.forecast?.expectedMinutes ?? 0) < 20, n.departure.delayMinutes < 15 {
-            e.append(.init(date: now, kind: .delay, message: "Likely delay of about \(fo.expectedMinutes) min before the airline says so", short: "Likely ~\(fo.expectedMinutes) min late"))
+            e.append(.init(date: now, kind: .delay, message: String(localized: "Likely delay of about \(fo.expectedMinutes) min before the airline says so"), short: String(localized: "Likely ~\(fo.expectedMinutes) min late")))
         }
         return e
     }
@@ -304,7 +320,7 @@ enum FlightReconciler {
             let p = ev.short ?? ev.message
             if !parts.contains(p) { parts.append(p) }
         }
-        if parts.count > 4 { return parts.prefix(3).joined(separator: " · ") + " · +\(parts.count - 3) more" }
+        if parts.count > 4 { return parts.prefix(3).joined(separator: " · ") + " · " + String(localized: "+\(parts.count - 3) more") }
         return parts.joined(separator: " · ")
     }
 }

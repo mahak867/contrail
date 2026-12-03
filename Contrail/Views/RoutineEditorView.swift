@@ -15,11 +15,11 @@ struct RoutineEditorView: View {
             }
 
             Section {
-                step("Parking or drop-off", icon: "parkingsign", value: $model.settings.routine.parking)
-                step("Bag drop", icon: "suitcase", value: $model.settings.routine.bagDrop)
-                step("Security and passport control", icon: "person.badge.shield.checkmark", value: $model.settings.routine.security)
-                step("Lounge or food", icon: "cup.and.saucer", value: $model.settings.routine.lounge)
-                step("Walk to the gate", icon: "figure.walk", value: $model.settings.routine.walkToGate)
+                step(String(localized: "Parking or drop-off"), icon: "parkingsign", value: $model.settings.routine.parking)
+                step(String(localized: "Bag drop"), icon: "suitcase", value: $model.settings.routine.bagDrop)
+                step(String(localized: "Security and passport control"), icon: "person.badge.shield.checkmark", value: $model.settings.routine.security)
+                step(String(localized: "Lounge or food"), icon: "cup.and.saucer", value: $model.settings.routine.lounge)
+                step(String(localized: "Walk to the gate"), icon: "figure.walk", value: $model.settings.routine.walkToGate)
                 let totalLayout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout())
                 totalLayout {
                     Text("Total at the airport").font(.headline)

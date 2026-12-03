@@ -84,7 +84,7 @@ struct WatchFlightList: View {
                             Text(f.statusLine(now: now)).font(.caption2).foregroundStyle(.secondary).lineLimit(3)
                         }
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("\(f.isFriend ? "Friend's flight " : "Flight ")\(f.number), \(f.departure.airport.city) to \(f.arrival.airport.city)")
+                        .accessibilityLabel(f.isFriend ? String(localized: "Friend's flight \(f.number), \(f.departure.airport.city) to \(f.arrival.airport.city)") : String(localized: "Flight \(f.number), \(f.departure.airport.city) to \(f.arrival.airport.city)"))
                         .accessibilityValue(f.statusLine(now: now))
                     }
                 }
@@ -114,8 +114,8 @@ struct WatchFlightDetail: View {
                             .accessibilityValue("\(Int((FlightClock.gateProgress(f, at: now) * 100).rounded())) percent")
                         row(f.departure.airport.code, f.departure)
                         if let g = f.departure.gate {
-                            Text("Gate \(g)\(f.departure.terminal.map { " · T\($0)" } ?? "")").font(.caption).foregroundStyle(.cyan)
-                                .accessibilityLabel("Gate \(g)\(f.departure.terminal.map { ", terminal \($0)" } ?? "")")
+                            Text(f.departure.terminal.map { String(localized: "Gate \(g) · T\($0)") } ?? String(localized: "Gate \(g)")).font(.caption).foregroundStyle(.cyan)
+                                .accessibilityLabel(f.departure.terminal.map { String(localized: "Gate \(g), terminal \($0)") } ?? String(localized: "Gate \(g)"))
                         }
                         row(f.arrival.airport.code, f.arrival)
                         if ph.hasDeparted && !ph.isFinished {

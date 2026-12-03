@@ -113,7 +113,7 @@ struct NextFlightView: View {
         let ph = FlightClock.phase(f, at: now)
         var t = Text("\(f.number) to \(f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city). \(s). ")
         if k.date > now {
-            t = t + Text("\(k.label == "Lands" ? "Lands" : "Departs") in ") + Text(k.date, style: .relative)
+            t = t + (k.lands ? Text("Lands in ") : Text("Departs in ")) + Text(k.date, style: .relative)
         } else {
             t = t + Text("\(k.label) at \(Fmt.time(k.date, tz: f.arrival.airport.timeZone)) local")
         }
@@ -129,18 +129,18 @@ struct NextFlightView: View {
         let d = ph.hasDeparted ? f.arrival.delayMinutes : f.departure.delayMinutes
         let t: String
         switch ph {
-        case .scheduled, .checkIn: t = d >= 5 ? Fmt.delay(d) : "On time"
-        case .arrived: t = d >= 5 ? "Arrived \(Fmt.delay(d))" : "Arrived"
+        case .scheduled, .checkIn: t = d >= 5 ? Fmt.delay(d) : String(localized: "On time")
+        case .arrived: t = d >= 5 ? String(localized: "Arrived \(Fmt.delay(d))") : String(localized: "Arrived")
         default: t = ph.label
         }
         return (t, WTheme.color(ph, delay: d))
     }
 
-    func keyTime(_ f: Flight) -> (label: String, date: Date) {
+    func keyTime(_ f: Flight) -> (label: String, date: Date, lands: Bool) {
         let ph = FlightClock.phase(f, at: now)
-        if !ph.hasDeparted { return ("Departs", f.departure.best) }
-        if !ph.isFinished { return ("Lands", FlightClock.landing(f)) }
-        return ("Arrived", f.arrival.best)
+        if !ph.hasDeparted { return (String(localized: "Departs"), f.departure.best, false) }
+        if !ph.isFinished { return (String(localized: "Lands"), FlightClock.landing(f), true) }
+        return (String(localized: "Arrived"), f.arrival.best, false)
     }
 
     func small(_ f: Flight) -> some View {
@@ -179,9 +179,9 @@ struct NextFlightView: View {
                 Text(s).font(.caption.weight(.semibold)).foregroundStyle(c)
             }
             HStack(alignment: .firstTextBaseline) {
-                end(f.departure, label: f.departure.gate.map { "Gate \($0)" } ?? f.departure.terminal.map { "Terminal \($0)" } ?? "")
+                end(f.departure, label: f.departure.gate.map { String(localized: "Gate \($0)") } ?? f.departure.terminal.map { String(localized: "Terminal \($0)") } ?? "")
                 Spacer()
-                end(f.arrival, label: f.arrival.baggageBelt.map { "Belt \($0)" } ?? f.arrival.gate.map { "Gate \($0)" } ?? "", trailing: true)
+                end(f.arrival, label: f.arrival.baggageBelt.map { String(localized: "Belt \($0)") } ?? f.arrival.gate.map { String(localized: "Gate \($0)") } ?? "", trailing: true)
             }
             GeometryReader { g in
                 ZStack(alignment: .leading) {
@@ -249,7 +249,7 @@ enum FlightActivityUI {
     static func spoken(_ a: FlightActivityAttributes, _ s: FlightActivityAttributes.ContentState) -> Text {
         var t = Text("\(a.number) from \(a.fromCode) to \(a.toCode). \(s.headline). ")
         if !s.phase.hasDeparted {
-            t = t + Text(s.gate.map { "Gate \($0). " } ?? "Gate not yet assigned. ")
+            t = t + Text(s.gate.map { String(localized: "Gate \($0). ") } ?? String(localized: "Gate not yet assigned. "))
             if s.departure > Date() {
                 t = t + Text("Departs in ") + Text(timerInterval: Date()...s.departure, countsDown: true)
             } else {
@@ -259,7 +259,7 @@ enum FlightActivityUI {
             t = t + Text("Lands at \(time(s.landing, a.toTZ)) local")
             if s.landing > Date() { t = t + Text(", in ") + Text(timerInterval: Date()...s.landing, countsDown: true) }
         } else {
-            t = t + Text(s.baggageBelt.map { "Bags on belt \($0)" } ?? (s.arrivalGate.map { "At gate \($0)" } ?? "Arrived"))
+            t = t + Text(s.baggageBelt.map { String(localized: "Bags on belt \($0)") } ?? (s.arrivalGate.map { String(localized: "At gate \($0)") } ?? String(localized: "Arrived")))
         }
         return t
     }
@@ -298,17 +298,17 @@ enum FlightActivityUI {
                     ActivityProgress(progress: s.progress)
                     HStack {
                         if !s.phase.hasDeparted {
-                            Label(s.gate.map { "Gate \($0)" } ?? "Gate TBA", systemImage: "door.left.hand.open")
+                            Label(s.gate.map { String(localized: "Gate \($0)") } ?? String(localized: "Gate TBA"), systemImage: "door.left.hand.open")
                             Spacer()
                             (Text("Departs ") + Text(s.departure, style: .relative))
                                 .contentTransition(.numericText(countsDown: true))
                         } else if !s.phase.isFinished {
-                            Label(s.arrivalGate.map { "Arr. gate \($0)" } ?? "In flight", systemImage: "airplane")
+                            Label(s.arrivalGate.map { String(localized: "Arr. gate \($0)") } ?? String(localized: "In flight"), systemImage: "airplane")
                             Spacer()
                             (Text("Lands in ") + Text(timerInterval: Date()...max(Date(), s.landing), countsDown: true))
                                 .contentTransition(.numericText(countsDown: true))
                         } else {
-                            Label(s.baggageBelt.map { "Bags: belt \($0)" } ?? "Arrived", systemImage: "suitcase.rolling")
+                            Label(s.baggageBelt.map { String(localized: "Bags: belt \($0)") } ?? String(localized: "Arrived"), systemImage: "suitcase.rolling")
                             Spacer()
                         }
                     }
@@ -323,7 +323,7 @@ enum FlightActivityUI {
                 Text(s.phase.hasDeparted ? a.toCode : (s.gate ?? a.fromCode)).font(.caption.weight(.semibold))
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(s.phase.hasDeparted ? "Flight \(a.number) to \(a.toCode)" : "Flight \(a.number), \(s.gate.map { "gate \($0)" } ?? "from \(a.fromCode)")")
+            .accessibilityLabel(s.phase.hasDeparted ? String(localized: "Flight \(a.number) to \(a.toCode)") : (s.gate.map { String(localized: "Flight \(a.number), gate \($0)") } ?? String(localized: "Flight \(a.number), from \(a.fromCode)")))
         } compactTrailing: {
             if !s.phase.hasDeparted, s.departure > Date() {
                 Text(timerInterval: Date()...s.departure, countsDown: true).monospacedDigit().frame(maxWidth: 52)
@@ -333,7 +333,7 @@ enum FlightActivityUI {
                     .contentTransition(.numericText(countsDown: true))
             } else {
                 Text(s.baggageBelt.map { "B\($0)" } ?? "✓")
-                    .accessibilityLabel(s.baggageBelt.map { "Bags on belt \($0)" } ?? "Arrived")
+                    .accessibilityLabel(s.baggageBelt.map { String(localized: "Bags on belt \($0)") } ?? String(localized: "Arrived"))
             }
         } minimal: {
             Image(systemName: "airplane").foregroundStyle(WTheme.route)
@@ -431,7 +431,7 @@ struct LockScreenActivity: View {
             ActivityProgress(progress: s.progress)
             HStack {
                 if !s.phase.hasDeparted {
-                    Text(s.terminal.map { "T\($0) · " } ?? "") + Text(s.gate.map { "Gate \($0)" } ?? "Gate not yet assigned")
+                    Text(s.terminal.map { String(localized: "T\($0) · ") } ?? "") + Text(s.gate.map { String(localized: "Gate \($0)") } ?? String(localized: "Gate not yet assigned"))
                     Spacer()
                     if s.departure > Date() { Text(s.departure, style: .relative) }
                 } else if !s.phase.isFinished {
@@ -442,7 +442,7 @@ struct LockScreenActivity: View {
                             .contentTransition(.numericText(countsDown: true))
                     }
                 } else {
-                    Text(s.baggageBelt.map { "Bags on belt \($0)" } ?? (s.arrivalGate.map { "At gate \($0)" } ?? "Arrived"))
+                    Text(s.baggageBelt.map { String(localized: "Bags on belt \($0)") } ?? (s.arrivalGate.map { String(localized: "At gate \($0)") } ?? String(localized: "Arrived")))
                     Spacer()
                 }
             }
@@ -507,7 +507,7 @@ struct SmallActivity: View {
             Text(timerInterval: Date()...s.landing, countsDown: true)
                 .contentTransition(.numericText(countsDown: true))
         } else {
-            Text(s.baggageBelt.map { "Belt \($0)" } ?? "Arrived")
+            Text(s.baggageBelt.map { String(localized: "Belt \($0)") } ?? String(localized: "Arrived"))
         }
     }
 }

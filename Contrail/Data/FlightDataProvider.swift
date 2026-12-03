@@ -22,6 +22,24 @@ struct BoardRow: Identifiable, Hashable {
     var gate: String?
     var aircraft: String?
     var best: Date { revised ?? scheduled }
+
+    /// The provider's status word, shown in the user's language.
+    var statusLabel: String {
+        switch status.lowercased() {
+        case "expected": return String(localized: "Expected")
+        case "delayed": return String(localized: "Delayed")
+        case "checkin": return String(localized: "Check-in open")
+        case "boarding": return String(localized: "Boarding")
+        case "gateclosed": return String(localized: "Gate closed")
+        case "departed": return String(localized: "Departed")
+        case "enroute": return String(localized: "En route")
+        case "approaching": return String(localized: "Approaching")
+        case "arrived": return String(localized: "Arrived")
+        case "canceled", "cancelled", "canceleduncertain": return String(localized: "Cancelled")
+        case "diverted": return String(localized: "Diverted")
+        default: return status
+        }
+    }
 }
 
 struct AirportBoard: Hashable {

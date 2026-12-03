@@ -105,7 +105,7 @@ enum ImportParser {
         let cabins = ["F": "First", "A": "First", "J": "Business", "C": "Business", "D": "Business", "Z": "Business", "W": "Premium economy", "P": "Premium economy"]
         let name = field(2, 20).replacingOccurrences(of: "/", with: " ")
         return ImportCandidate(number: "\(carrier) \(flight)", date: date, from: db.airport(from), to: db.airport(to), seat: seat.isEmpty ? nil : seat,
-                               cabin: cabins[cabinCode] ?? "Economy", bookingCode: pnr.isEmpty ? nil : pnr, notes: name.isEmpty ? nil : "Passenger: \(name)",
+                               cabin: cabins[cabinCode] ?? "Economy", bookingCode: pnr.isEmpty ? nil : pnr, notes: name.isEmpty ? nil : String(localized: "Passenger: \(name)"),
                                source: "Boarding pass")
     }
 
