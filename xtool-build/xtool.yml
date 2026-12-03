@@ -1,0 +1,12 @@
+version: 1
+bundleID: app.contrail.Contrail
+product: Contrail
+infoPath: Contrail-Info.plist
+entitlementsPath: Contrail.entitlements
+iconPath: AppIcon.png
+resources:
+  - airports.json
+extensions:
+  - product: ContrailWidgets
+    infoPath: ContrailWidgets-Info.plist
+    entitlementsPath: ContrailWidgets.entitlements

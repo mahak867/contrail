@@ -51,6 +51,8 @@ Requirements: Xcode 16+, iOS 17+.
 
 Demo mode works with no key. For live data, get a free AeroDataBox key on RapidAPI and paste it in Settings.
 
+**Windows:** there is no iPhone simulator for Windows, but you can build in WSL with xtool and install on a real iPhone. See [WINDOWS.md](WINDOWS.md).
+
 **Apple Watch:** install the watchOS platform in Xcode > Settings > Components, run `python3 tools/gen_xcodeproj.py --with-watch`, then reopen the project. (The watch app is not embedded by default so the iOS app builds without the watchOS platform.) `project.yml` is an XcodeGen alternative.
 
 **Free Apple ID:** if signing fails on the App Groups capability, delete the entitlements line (`CODE_SIGN_ENTITLEMENTS`) for the Contrail and ContrailWidgets targets. Widgets will then show no data.
