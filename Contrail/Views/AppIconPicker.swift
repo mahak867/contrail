@@ -7,6 +7,7 @@ struct AppIconPicker: View {
     @EnvironmentObject var model: AppModel
     @State private var current: String? = nil
     @State private var failed = false
+    @ScaledMetric(relativeTo: .body) private var iconSize = 72
 
     private struct Choice: Identifiable {
         let name: String?          // nil = primary icon
@@ -26,17 +27,19 @@ struct AppIconPicker: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if UIApplication.shared.supportsAlternateIcons {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 88, maximum: 120), spacing: 16)], spacing: 16) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: iconSize + 16, maximum: iconSize + 48), spacing: 16)], spacing: 16) {
                     ForEach(choices) { c in
                         Button { select(c) } label: { tile(c) }
                             .buttonStyle(.plain)
                             .accessibilityLabel("\(c.title) icon")
+                            .accessibilityHint(isSelected(c) ? "Current app icon" : "Changes the app icon")
                             .accessibilityAddTraits(isSelected(c) ? [.isSelected] : [])
                     }
                 }
                 if failed {
-                    Text("Couldn't change the icon. Try again in a moment.")
-                        .font(.footnote).foregroundStyle(.red)
+                    Label("Couldn't change the icon. Try again in a moment.", systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote).foregroundStyle(Theme.bad)
+                        .accessibilityAddTraits(.updatesFrequently)
                 }
             } else {
                 Text("Alternate icons aren't available on this device.")
@@ -55,7 +58,8 @@ struct AppIconPicker: View {
             ZStack(alignment: .bottomTrailing) {
                 Image(c.preview)
                     .resizable().scaledToFit()
-                    .frame(width: 72, height: 72)
+                    .frame(width: iconSize, height: iconSize)
+                    .accessibilityHidden(true)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -68,13 +72,14 @@ struct AppIconPicker: View {
                         .foregroundStyle(.white, Theme.route)
                         .offset(x: 6, y: 6)
                         .transition(.scale.combined(with: .opacity))
+                        .accessibilityHidden(true)
                 }
             }
-            .frame(width: 80, height: 80)
+            .frame(width: iconSize + 8, height: iconSize + 8)
             Text(c.title).font(.caption).foregroundStyle(isSelected(c) ? Color.primary : Color.secondary)
         }
         .frame(maxWidth: .infinity)
-        .animation(.snappy, value: current)
+        .contrailAnimation(Theme.Motion.snappy, value: current)
     }
 
     private func select(_ c: Choice) {

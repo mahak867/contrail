@@ -52,9 +52,22 @@ struct MonthlyChartCard: View {
                 .font(.caption2)
                 .frame(height: 170)
                 .contrailAnimation(Theme.Motion.smooth, value: metric)
+                // One spoken summary of the whole chart (final values, never the mid-reveal bar heights).
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(year == nil ? "\(metric.rawValue) per year chart" : "\(metric.rawValue) per month chart")
+                .accessibilityValue(summary(buckets))
                 .task(id: "\(year ?? 0)-\(buckets.count)-\(stats.flights.count)") { reveal(buckets.map(\.id)) }
             }
         }
+    }
+
+    private func summary(_ buckets: [PassportBucket]) -> String {
+        func spoken(_ b: PassportBucket) -> String {
+            metric == .flights ? "\(b.label): \(b.flights) \(b.flights == 1 ? "flight" : "flights")" : "\(b.label): \(Fmt.number(b.hours, digits: 1)) hours"
+        }
+        let nonEmpty = buckets.filter { value($0) > 0 }
+        guard let best = nonEmpty.max(by: { value($0) < value($1) }) else { return "No data" }
+        return "Highest: \(spoken(best)). " + buckets.map(spoken).joined(separator: ". ")
     }
 
     private func reveal(_ ids: [Int]) {
@@ -71,6 +84,7 @@ struct MonthlyChartCard: View {
 
 struct LayoversCard: View {
     var stats: PassportStats
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let list = stats.longLayovers
@@ -79,18 +93,20 @@ struct LayoversCard: View {
                 Text("Connections of 8 to 24 hours between your flights show up here.").font(.footnote).foregroundStyle(Theme.muted)
             }
             ForEach(list.prefix(8)) { l in
-                HStack(alignment: .firstTextBaseline) {
+                let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+                layout {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(l.airport.code).font(.system(.headline, design: .rounded).weight(.bold))
                         Text(l.airport.city).font(.caption).foregroundStyle(Theme.muted)
                     }
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 2) {
+                    if !typeSize.isAccessibilitySize { Spacer() }
+                    VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
                         Text(Fmt.duration(Double(l.minutes) * 60)).font(.subheadline.weight(.semibold).monospacedDigit())
                         Text(Fmt.dayYear(l.date, tz: l.airport.timeZone)).font(.caption).foregroundStyle(Theme.muted)
                     }
                 }
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Layover at \(l.airport.city), \(l.airport.code), \(Fmt.duration(Double(l.minutes) * 60)), \(Fmt.dayYear(l.date, tz: l.airport.timeZone))")
             }
             if list.count > 8 { Text("and \(list.count - 8) more").font(.caption).foregroundStyle(Theme.muted) }
         }
@@ -101,6 +117,10 @@ struct LayoversCard: View {
 
 struct ReasonsCard: View {
     var stats: PassportStats
+    @ScaledMetric(relativeTo: .subheadline) private var iconWidth = 22
+    @ScaledMetric(relativeTo: .subheadline) private var labelWidth = 78
+    @ScaledMetric(relativeTo: .subheadline) private var countWidth = 52
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     static func icon(_ r: TravelReason) -> String {
         switch r {
@@ -115,19 +135,24 @@ struct ReasonsCard: View {
         let maxFlights = max(1, rows.map(\.flights).max() ?? 1)
         Card(title: "Why you fly", systemImage: "briefcase") {
             ForEach(rows) { r in
-                HStack(spacing: 10) {
-                    Image(systemName: Self.icon(r.reason)).frame(width: 22).foregroundStyle(Theme.route)
-                    Text(r.reason.label).font(.subheadline.weight(.semibold)).frame(width: 78, alignment: .leading)
+                let stacked = typeSize.isAccessibilitySize
+                let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 10))
+                layout {
+                    HStack(spacing: 10) {
+                        Image(systemName: Self.icon(r.reason)).frame(width: iconWidth).foregroundStyle(Theme.route)
+                        Text(r.reason.label).font(.subheadline.weight(.semibold)).frame(width: stacked ? nil : labelWidth, alignment: .leading)
+                    }
                     GeometryReader { g in
                         Capsule().fill(Theme.route.opacity(0.75))
                             .frame(width: r.flights == 0 ? 0 : max(4, g.size.width * CGFloat(r.flights) / CGFloat(maxFlights)))
                     }.frame(height: 6)
-                    VStack(alignment: .trailing, spacing: 0) {
+                    VStack(alignment: stacked ? .leading : .trailing, spacing: 0) {
                         Text("\(r.flights)").font(.subheadline.monospacedDigit())
                         Text("\(Fmt.number(r.hours)) h").font(.caption2.monospacedDigit()).foregroundStyle(Theme.muted)
-                    }.frame(width: 52, alignment: .trailing)
+                    }.frame(minWidth: stacked ? nil : countWidth, alignment: stacked ? .leading : .trailing)
                 }
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(r.reason.label): \(r.flights) \(r.flights == 1 ? "flight" : "flights"), \(Fmt.number(r.hours)) hours")
             }
             Text("Flights without a reason count as Personal. Set one on a flight's detail page.").font(.caption).foregroundStyle(Theme.muted)
         }
@@ -138,6 +163,7 @@ struct ReasonsCard: View {
 
 struct AircraftReportCard: View {
     var stats: PassportStats
+    @ScaledMetric(relativeTo: .caption) private var hoursWidth = 62
 
     var body: some View {
         let report = stats.aircraftReport
@@ -147,13 +173,14 @@ struct AircraftReportCard: View {
             }
             ForEach(report.types.prefix(5)) { t in
                 HStack {
-                    Text(t.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Text(t.name).font(.subheadline.weight(.semibold)).lineLimit(2)
                     Spacer()
                     Text("\(t.flights)×").font(.subheadline.monospacedDigit())
                     Text("\(Fmt.number(t.hours, digits: 1)) h").font(.caption.monospacedDigit()).foregroundStyle(Theme.muted)
-                        .frame(width: 62, alignment: .trailing)
+                        .frame(minWidth: hoursWidth, alignment: .trailing)
                 }
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(t.name): \(t.flights) \(t.flights == 1 ? "flight" : "flights"), \(Fmt.number(t.hours, digits: 1)) hours")
             }
             if report.distinctTails > 0 {
                 Divider()
@@ -161,13 +188,21 @@ struct AircraftReportCard: View {
                     Label("Distinct tails flown", systemImage: "number")
                     Spacer()
                     Text("\(report.distinctTails)").font(.subheadline.weight(.semibold).monospacedDigit())
-                }.font(.subheadline)
+                }
+                .font(.subheadline)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Distinct tails flown")
+                .accessibilityValue("\(report.distinctTails)")
                 if let t = report.topTail {
                     HStack {
                         Label("Most-flown tail", systemImage: "star")
                         Spacer()
                         Text("\(t.registration) · \(t.count)×").font(.subheadline.weight(.semibold).monospaced())
-                    }.font(.subheadline)
+                    }
+                    .font(.subheadline)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Most-flown tail")
+                    .accessibilityValue("\(t.registration), \(t.count) flights")
                 }
             }
         }
@@ -186,6 +221,7 @@ struct StickerView: View {
 
     private static let magenta = Color(red: 1.0, green: 0.31, blue: 0.72)
     private static let ink = Color(red: 0.05, green: 0.07, blue: 0.13)
+    @ScaledMetric(relativeTo: .largeTitle) private var heroSize = 38
 
     var body: some View {
         VStack(spacing: 8) {
@@ -193,14 +229,17 @@ struct StickerView: View {
                 .frame(width: 280, height: 150)
             Text(label.uppercased()).font(.caption.weight(.heavy)).kerning(3).foregroundStyle(.white)
             Text("\(flights.count) flights")
-                .font(.system(size: 38, weight: .heavy, design: .rounded)).foregroundStyle(.white)
+                .font(.system(size: heroSize, weight: .heavy, design: .rounded)).foregroundStyle(.white)
             HStack(spacing: 18) {
                 stat(Fmt.distance(stats.totalKm, miles: miles), "flown")
                 stat("\(Fmt.number(stats.airborneHours)) h", "airborne")
                 stat("\(stats.countries.count)", "countries")
             }
-            Text("CONTRAIL").font(.system(size: 10, weight: .heavy)).kerning(3).foregroundStyle(Self.magenta)
+            Text("CONTRAIL").font(.caption2.weight(.heavy)).kerning(3).foregroundStyle(Self.magenta)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Sticker preview, \(label)")
+        .accessibilityValue("\(flights.count) flights, \(Fmt.distance(stats.totalKm, miles: miles)) flown, \(Fmt.number(stats.airborneHours)) hours airborne, \(stats.countries.count) countries")
         .shadow(color: Self.ink.opacity(0.85), radius: 1.5, x: 0, y: 1)
         .padding(20)
         .frame(width: 320)

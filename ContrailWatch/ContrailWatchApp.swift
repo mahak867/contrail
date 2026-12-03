@@ -71,18 +71,21 @@ struct WatchFlightList: View {
             let list = store.flights.filter { $0.arrival.best > now.addingTimeInterval(-6 * 3600) }.sorted { $0.departure.best < $1.departure.best }
             List {
                 if list.isEmpty {
-                    Text("Add flights in Contrail on your iPhone.").font(.footnote).foregroundStyle(.secondary)
+                    Label("Add flights in Contrail on your iPhone.", systemImage: "iphone").font(.footnote).foregroundStyle(.secondary)
                 }
                 ForEach(list) { f in
                     NavigationLink { WatchFlightDetail(flightID: f.id) } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack {
                                 Text(f.number).font(.headline)
-                                if f.isFriend { Image(systemName: "person.fill").font(.caption2).foregroundStyle(.cyan) }
+                                if f.isFriend { Image(systemName: "person.fill").font(.caption2).foregroundStyle(.cyan).accessibilityHidden(true) }
                             }
                             Text("\(f.departure.airport.code) → \(f.arrival.airport.code)").font(.subheadline)
-                            Text(f.statusLine(now: now)).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+                            Text(f.statusLine(now: now)).font(.caption2).foregroundStyle(.secondary).lineLimit(3)
                         }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(f.isFriend ? "Friend's flight " : "Flight ")\(f.number), \(f.departure.airport.city) to \(f.arrival.airport.city)")
+                        .accessibilityValue(f.statusLine(now: now))
                     }
                 }
             }
@@ -104,16 +107,24 @@ struct WatchFlightDetail: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(f.statusLine(now: now)).font(.footnote.weight(.semibold))
                         Gauge(value: FlightClock.gateProgress(f, at: now)) {
-                            EmptyView()
+                            Text("Flight progress")
                         } currentValueLabel: { EmptyView() } minimumValueLabel: { Text(f.departure.airport.code) } maximumValueLabel: { Text(f.arrival.airport.code) }
                             .gaugeStyle(.accessoryLinear)
+                            .accessibilityLabel("Flight progress from \(f.departure.airport.code) to \(f.arrival.airport.code)")
+                            .accessibilityValue("\(Int((FlightClock.gateProgress(f, at: now) * 100).rounded())) percent")
                         row(f.departure.airport.code, f.departure)
-                        if let g = f.departure.gate { Text("Gate \(g)\(f.departure.terminal.map { " · T\($0)" } ?? "")").font(.caption).foregroundStyle(.cyan) }
+                        if let g = f.departure.gate {
+                            Text("Gate \(g)\(f.departure.terminal.map { " · T\($0)" } ?? "")").font(.caption).foregroundStyle(.cyan)
+                                .accessibilityLabel("Gate \(g)\(f.departure.terminal.map { ", terminal \($0)" } ?? "")")
+                        }
                         row(f.arrival.airport.code, f.arrival)
                         if ph.hasDeparted && !ph.isFinished {
                             HStack { Text("Lands in"); Spacer(); Text(timerInterval: now...max(now, FlightClock.landing(f)), countsDown: true).monospacedDigit() }.font(.caption)
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(Text("Lands in ") + Text(timerInterval: now...max(now, FlightClock.landing(f)), countsDown: true))
                             let t = FlightClock.estimatedTelemetry(f, at: now)
                             Text("\(Fmt.number(t.altitudeFt)) ft · \(Fmt.number(t.speedKt)) kt").font(.caption2).foregroundStyle(.secondary)
+                                .accessibilityLabel("Estimated altitude \(Fmt.number(t.altitudeFt)) feet, speed \(Fmt.number(t.speedKt)) knots")
                         }
                         if let b = f.arrival.baggageBelt { Text("Bags: belt \(b)").font(.caption).foregroundStyle(.cyan) }
                         if let s = f.seat { Text("Seat \(s)").font(.caption) }
@@ -133,8 +144,13 @@ struct WatchFlightDetail: View {
             Spacer()
             VStack(alignment: .trailing) {
                 Text(Fmt.time(e.best, tz: e.airport.timeZone)).font(.headline.monospacedDigit())
-                if e.delayMinutes >= 5 { Text(Fmt.delay(e.delayMinutes)).font(.caption2).foregroundStyle(.orange) }
+                if e.delayMinutes >= 5 {
+                    Label(Fmt.delay(e.delayMinutes), systemImage: "exclamationmark.triangle.fill").font(.caption2).foregroundStyle(.orange)
+                }
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(code), \(e.airport.city)")
+        .accessibilityValue("\(Fmt.time(e.best, tz: e.airport.timeZone)) local\(e.delayMinutes >= 5 ? ", \(Fmt.delay(e.delayMinutes))" : "")")
     }
 }

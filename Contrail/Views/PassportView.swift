@@ -11,6 +11,7 @@ struct PassportView: View {
     @State private var importFound: [ImportCandidate] = []
     @State private var importMessage: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var scoped: [Flight] {
         guard let year else { return model.flights }
@@ -20,6 +21,7 @@ struct PassportView: View {
     var body: some View {
         let stats = PassportStats(scoped)
         let miles = model.settings.usesMiles
+        let tileColumns = typeSize.isAccessibilitySize ? [GridItem(.flexible())] : [GridItem(.flexible()), GridItem(.flexible())]
         ScrollView {
             VStack(spacing: 14) {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -31,8 +33,17 @@ struct PassportView: View {
                     }
                 }
 
+                if stats.flights.isEmpty && year == nil {
+                    VStack(spacing: 14) {
+                        EmptyStateView(symbol: "book.closed", title: "Your Passport is empty",
+                                       message: "Completed flights fill it with distance, airports, countries and more. Bring in your past flights to start.")
+                        Button { importing = true } label: { Label("Import past flights (CSV)", systemImage: "square.and.arrow.down") }
+                            .buttonStyle(.borderedProminent)
+                    }
+                    .padding(.vertical, 24)
+                } else {
                 RoutesMap(flights: stats.flights)
-                    .frame(height: 260)
+                    .frame(height: typeSize.isAccessibilitySize ? 340 : 260)
                     .clipShape(RoundedRectangle(cornerRadius: 18))
 
                 if !query.isEmpty {
@@ -45,7 +56,7 @@ struct PassportView: View {
                     }
                 }
 
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                LazyVGrid(columns: tileColumns, spacing: 12) {
                     StatTile(value: "\(stats.flights.count)", label: "Flights", target: Double(stats.flights.count)) { "\(Int($0.rounded()))" }
                     StatTile(value: Fmt.distance(stats.totalKm, miles: miles), label: "Distance", target: stats.totalKm) { Fmt.distance($0, miles: miles) }
                     StatTile(value: "\(Fmt.number(stats.airborneHours)) h", label: "In the air", target: stats.airborneHours) { "\(Fmt.number($0)) h" }
@@ -81,6 +92,7 @@ struct PassportView: View {
                 }
 
                 StickerCard(stats: stats, year: year, miles: miles)
+                }
 
                 Card(title: "Your data", systemImage: "tray.full") {
                     Button { showReview = true } label: { Label("Year in review", systemImage: "sparkles") }
@@ -89,14 +101,19 @@ struct PassportView: View {
                         ShareLink(item: url) { Label("Export all flights (CSV)", systemImage: "square.and.arrow.up") }
                     }
                     Text("CSV import works with exports from myFlightradar24, OpenFlights, App in the Air, FlightMemory, Logmyflight, JetLovers, Flighty and most spreadsheets.").font(.caption).foregroundStyle(Theme.muted)
-                    if let importMessage { Text(importMessage).font(.footnote).foregroundStyle(Theme.muted) }
+                    if let importMessage { Text(importMessage).font(.footnote).foregroundStyle(Theme.muted).accessibilityAddTraits(.updatesFrequently) }
                     if !importFound.isEmpty {
+                        Text("Flights found").font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                        ForEach(importFound.prefix(5)) { c in ImportCandidateRow(candidate: c) }
+                        if importFound.count > 5 { Text("and \(importFound.count - 5) more").font(.caption).foregroundStyle(Theme.muted) }
                         Button("Add all \(importFound.count) flights") {
                             for c in importFound { if var f = model.flight(from: c) { f.travelReason = f.travelReason ?? c.travelReason; model.flights.append(f) } }
                             model.persist()
                             importMessage = "Added \(importFound.count) flights."
                             importFound = []
-                        }.buttonStyle(.borderedProminent)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .sensoryFeedback(.success, trigger: importMessage)
                     }
                 }
             }
@@ -137,6 +154,8 @@ struct YearChip: View {
                 .background(selected ? Theme.route : Theme.card, in: Capsule())
         }
         .contrailAnimation(Theme.Motion.snappy, value: selected)
+        .accessibilityLabel(label == "All time" ? "All time" : "Year \(label)")
+        .accessibilityHint("Shows your stats for this period")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -148,6 +167,7 @@ struct StatTile: View {
     var target: Double?
     var format: ((Double) -> String)?
     @State private var shown = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(value: String, label: String, target: Double? = nil, format: ((Double) -> String)? = nil) {
         self.value = value
@@ -159,7 +179,7 @@ struct StatTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             number
-                .font(.system(.title2, design: .rounded).weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                .font(.system(.title2, design: .rounded).weight(.bold)).monospacedDigit().lineLimit(typeSize.isAccessibilitySize ? 2 : 1).minimumScaleFactor(typeSize.isAccessibilitySize ? 0.8 : 0.6)
             Text(label).font(.caption).foregroundStyle(Theme.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -167,7 +187,8 @@ struct StatTile: View {
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
         .onAppear { shown = true }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label): \(value)")
+        .accessibilityLabel(label)
+        .accessibilityValue(value)   // the final number, never an intermediate count-up frame
     }
 
     @ViewBuilder
@@ -186,13 +207,47 @@ struct RecordRow: View {
     var title: String
     var flight: Flight
     var miles: Bool
+    @ScaledMetric(relativeTo: .subheadline) private var titleWidth = 80
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        HStack {
-            Text(title).font(.subheadline.weight(.semibold)).frame(width: 80, alignment: .leading)
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout())
+        layout {
+            Text(title).font(.subheadline.weight(.semibold)).frame(width: typeSize.isAccessibilitySize ? nil : titleWidth, alignment: .leading)
             Text("\(flight.departure.airport.code) → \(flight.arrival.airport.code)").font(.subheadline.monospaced())
-            Spacer()
+            if !typeSize.isAccessibilitySize { Spacer() }
             Text(Fmt.distance(flight.distanceKm, miles: miles)).font(.subheadline.monospacedDigit()).foregroundStyle(Theme.muted)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title) flight: \(flight.departure.airport.code) to \(flight.arrival.airport.code), \(Fmt.distance(flight.distanceKm, miles: miles))")
+    }
+}
+
+/// One flight found in an imported file, spoken as a sentence.
+struct ImportCandidateRow: View {
+    var candidate: ImportCandidate
+
+    private var sentence: String {
+        var parts = [candidate.number.isEmpty ? "Flight" : "Flight \(candidate.number)"]
+        if let f = candidate.from, let t = candidate.to { parts.append("from \(f.code) to \(t.code)") }
+        if let d = candidate.date { parts.append("on \(Fmt.dayYear(d))") }
+        return parts.joined(separator: " ")
+    }
+
+    var body: some View {
+        HStack {
+            Image(systemName: "airplane").foregroundStyle(Theme.route).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(candidate.number.isEmpty ? "Flight" : candidate.number).font(.subheadline.weight(.semibold))
+                if let f = candidate.from, let t = candidate.to {
+                    Text("\(f.code) → \(t.code)").font(.caption.monospaced()).foregroundStyle(Theme.muted)
+                }
+            }
+            Spacer()
+            if let d = candidate.date { Text(Fmt.dayYear(d)).font(.caption).foregroundStyle(Theme.muted) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(sentence)
     }
 }
 
@@ -208,6 +263,9 @@ struct PastRow: View {
             Spacer()
             Text(Fmt.distance(flight.distanceKm, miles: miles)).font(.caption.monospacedDigit()).foregroundStyle(Theme.muted)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Flight \(flight.number), \(flight.departure.airport.code) to \(flight.arrival.airport.code), \(Fmt.dayYear(flight.departure.scheduled, tz: flight.departure.airport.timeZone)), \(Fmt.distance(flight.distanceKm, miles: miles))")
+        .accessibilityAddTraits(.isLink)
     }
 }
 
@@ -216,22 +274,35 @@ struct TopList: View {
     var icon: String
     var items: [PassportStats.Count]
     @State private var expanded = false
+    @ScaledMetric(relativeTo: .subheadline) private var nameWidth = 120
+    @ScaledMetric(relativeTo: .subheadline) private var countWidth = 30
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if !items.isEmpty {
             Card(title: title, systemImage: icon) {
                 let maxCount = items.first?.count ?? 1
                 ForEach(items.prefix(expanded ? 30 : 5)) { it in
-                    HStack(spacing: 10) {
-                        Text(it.name).font(.subheadline.weight(.semibold)).lineLimit(1).frame(width: 120, alignment: .leading)
-                        GeometryReader { g in
-                            Capsule().fill(Theme.route.opacity(0.75)).frame(width: max(4, g.size.width * CGFloat(it.count) / CGFloat(maxCount)))
-                        }.frame(height: 6)
-                        Text("\(it.count)").font(.subheadline.monospacedDigit()).frame(width: 30, alignment: .trailing)
+                    let stacked = typeSize.isAccessibilitySize
+                    let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 10))
+                    layout {
+                        Text(it.name).font(.subheadline.weight(.semibold)).lineLimit(stacked ? 3 : 1)
+                            .frame(width: stacked ? nil : nameWidth, alignment: .leading)
+                        HStack(spacing: 10) {
+                            GeometryReader { g in
+                                Capsule().fill(Theme.route.opacity(0.75)).frame(width: max(4, g.size.width * CGFloat(it.count) / CGFloat(maxCount)))
+                            }.frame(height: 6)
+                            Text("\(it.count)").font(.subheadline.monospacedDigit()).frame(minWidth: countWidth, alignment: .trailing)
+                        }
                     }
-                    .accessibilityElement(children: .combine)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(it.detail.isEmpty || it.detail == it.name ? it.name : "\(it.name), \(it.detail)")
+                    .accessibilityValue(it.count == 1 ? "1 flight" : "\(it.count) flights")
                 }
-                if items.count > 5 { Button(expanded ? "Show less" : "Show all \(items.count)") { expanded.toggle() }.font(.footnote) }
+                if items.count > 5 {
+                    Button(expanded ? "Show less" : "Show all \(items.count)") { expanded.toggle() }.font(.footnote)
+                        .accessibilityHint(expanded ? "Collapses the \(title) list" : "Expands the \(title) list")
+                }
             }
         }
     }
@@ -263,6 +334,9 @@ struct RoutesMap: View {
         .mapStyle(threeD
                   ? MapStyle.imagery(elevation: .realistic)
                   : MapStyle.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
+        // The numbers below the map say the same thing in text, so the map is one quiet element.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(flights.isEmpty ? "Map of your routes, empty" : "Map of your routes: \(grouped.count) routes between \(airports.count) airports")
         .overlay(alignment: .topTrailing) {
             Picker("Map view", selection: $threeD) {
                 Text("2D").tag(false)
@@ -271,11 +345,12 @@ struct RoutesMap: View {
             .pickerStyle(.segmented)
             .frame(width: 96)
             .padding(8)
+            .accessibilityHint("Switches the map between flat and 3D")
             .sensoryFeedback(.selection, trigger: threeD)
         }
         .overlay {
             if flights.isEmpty {
-                Text("Your routes will be drawn here").font(.footnote).padding(8).background(.thinMaterial, in: Capsule())
+                Text("Your routes will be drawn here").font(.footnote).padding(8).background(.thinMaterial, in: Capsule()).accessibilityHidden(true)
             }
         }
         .onChange(of: threeD) { _, on in
@@ -308,6 +383,7 @@ struct YearInReview: View {
     @Environment(\.dismiss) var dismiss
     var year: Int
     @State private var page: Int? = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let flights = model.flights.filter { Calendar.current.component(.year, from: $0.departure.scheduled) == year }
@@ -339,13 +415,23 @@ struct YearInReview: View {
                 .scrollPosition(id: $page)
                 PageDots(count: pages.count, current: page ?? 0)
                     .padding(.bottom, 12)
+                    .accessibilityAdjustableAction { direction in
+                        let cur = page ?? 0
+                        withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) {
+                            switch direction {
+                            case .increment: page = min(pages.count - 1, cur + 1)
+                            case .decrement: page = max(0, cur - 1)
+                            @unknown default: break
+                            }
+                        }
+                    }
             }
             .background(Theme.ground)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
                 ToolbarItem(placement: .primaryAction) {
                     if let img = shareImage(s, miles: miles) {
-                        ShareLink(item: img, preview: SharePreview("My \(year) in the air", image: img)) { Image(systemName: "square.and.arrow.up") }
+                        ShareLink(item: img, preview: SharePreview("My \(year) in the air", image: img)) { Label("Share year in review", systemImage: "square.and.arrow.up").labelStyle(.iconOnly) }
                     }
                 }
             }
@@ -366,12 +452,13 @@ struct ReviewCard: View {
     var middle: String
     var small: String
     var year: Int
+    @ScaledMetric(relativeTo: .largeTitle) private var bigSize = 48
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("CONTRAIL · \(String(year))").font(.caption.weight(.bold)).kerning(2).foregroundStyle(.white.opacity(0.7))
             Spacer()
-            Text(big).font(.system(size: 48, weight: .heavy, design: .rounded)).foregroundStyle(.white).minimumScaleFactor(0.4).lineLimit(2)
+            Text(big).font(.system(size: bigSize, weight: .heavy, design: .rounded)).foregroundStyle(.white).minimumScaleFactor(0.4).lineLimit(3)
             Text(middle).font(.title2.weight(.semibold)).foregroundStyle(.white.opacity(0.9))
             Text(small).font(.body).foregroundStyle(.white.opacity(0.75))
             Spacer()
@@ -380,6 +467,9 @@ struct ReviewCard: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background { ReviewBackground() }
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(year) in review: \(big) \(middle)")
+        .accessibilityValue(small)
     }
 }
 
@@ -426,7 +516,8 @@ struct PageDots: View {
         }
         .contrailAnimation(Theme.Motion.snappy, value: current)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Page \(current + 1) of \(count)")
+        .accessibilityLabel("Year in review page")
+        .accessibilityValue("\(current + 1) of \(count)")
     }
 }
 
