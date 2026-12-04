@@ -519,6 +519,44 @@
         }
       }
     },
+    "%lld percent of the way. " : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%lld por ciento del trayecto. "
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%lld pour cent du trajet. "
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%lld Prozent der Strecke. "
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "行程の%lld パーセント。 "
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "रास्ते का %lld प्रतिशत। "
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "航程已完成百分之 %lld。 "
+        }
+      }
+    },
     "%lldh %@m" : {
       "localizations" : {
         "es" : {
@@ -596,6 +634,44 @@
             "state" : "translated",
             "value" : "%lld分"
           }
+        }
+      }
+    },
+    ", gate changed" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : ", puerta cambiada"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : ", porte modifiée"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : ", Gate geändert"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "、ゲート変更"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : ", गेट बदला"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "，登机口已变更"
         }
       }
     },
@@ -2119,6 +2195,44 @@
         }
       }
     },
+    "Flight %@ arrived" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Vuelo %@ ha llegado"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Vol %@ arrivé"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Flug %@ angekommen"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%@便は到着しました"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "उड़ान %@ पहुँच गई"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "航班%@已到达"
+        }
+      }
+    },
     "Flight %@ to %@" : {
       "localizations" : {
         "es" : {
@@ -2156,6 +2270,82 @@
             "state" : "translated",
             "value" : "航班%@，飞往%@"
           }
+        }
+      }
+    },
+    "Flight %@ to %@, %lld percent of the way" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Vuelo %1$@ a %2$@, %3$lld por ciento del trayecto"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Vol %1$@ vers %2$@, %3$lld pour cent du trajet"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Flug %1$@ nach %2$@, %3$lld Prozent der Strecke"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%1$@便、%2$@行き、行程の%3$lld パーセント"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "उड़ान %1$@, %2$@ के लिए, रास्ते का %3$lld प्रतिशत"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "航班%1$@，飞往%2$@，航程已完成百分之 %3$lld"
+        }
+      }
+    },
+    "Flight %@ to %@, counting down to departure" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Vuelo %1$@ a %2$@, cuenta atrás para la salida"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Vol %1$@ vers %2$@, compte à rebours avant le départ"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Flug %1$@ nach %2$@, Countdown bis zum Abflug"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%1$@便、%2$@行き、出発までカウントダウン中"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "उड़ान %1$@, %2$@ के लिए, प्रस्थान में उल्टी गिनती"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "航班%1$@，飞往%2$@，正在倒计时至起飞"
         }
       }
     },
@@ -2236,6 +2426,44 @@
             "state" : "translated",
             "value" : "航班%@，登机口%@"
           }
+        }
+      }
+    },
+    "Flight path" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Trayectoria del vuelo"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Trajectoire du vol"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Flugroute"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "飛行経路"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "उड़ान का मार्ग"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "航线"
         }
       }
     },
@@ -2439,6 +2667,44 @@
         }
       }
     },
+    "Gate" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Puerta"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Porte"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Gate"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "ゲート"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "गेट"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "登机口"
+        }
+      }
+    },
     "Gate %@" : {
       "localizations" : {
         "es" : {
@@ -2476,6 +2742,44 @@
             "state" : "translated",
             "value" : "登机口 %@"
           }
+        }
+      }
+    },
+    "Gate %@, changed" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Puerta %@, cambiada"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Porte %@, modifiée"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Gate %@, geändert"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "ゲート%@、変更あり"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "गेट %@, बदला"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "登机口 %@，已变更"
         }
       }
     },
@@ -2556,6 +2860,44 @@
             "state" : "translated",
             "value" : "登机口待定"
           }
+        }
+      }
+    },
+    "Gate changed. " : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Puerta cambiada. "
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Porte modifiée. "
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Gate geändert. "
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "ゲートが変更されました。 "
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "गेट बदल गया। "
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "登机口已变更。 "
         }
       }
     },
