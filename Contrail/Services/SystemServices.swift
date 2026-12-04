@@ -127,23 +127,33 @@ enum LiveActivities {
 
     static func isRunning(_ f: Flight) -> Bool { activity(for: f) != nil }
 
+    /// Goes stale 15 minutes after landing, so a missed update dims the card instead of silently lingering.
+    private static func staleDate(_ f: Flight) -> Date { FlightClock.landing(f).addingTimeInterval(15 * 60) }
+
     static func start(_ f: Flight) {
-        guard enabled, activity(for: f) == nil else { return }
+        guard enabled, activity(for: f) == nil, !FlightClock.phase(f).isFinished else { return }
         let attrs = FlightActivityAttributes(flightID: f.id, number: f.number, fromCode: f.departure.airport.code, toCode: f.arrival.airport.code,
                                              fromCity: f.departure.airport.city, toCity: f.arrival.airport.city,
                                              fromTZ: f.departure.airport.tz, toTZ: f.arrival.airport.tz, seat: f.seat)
-        let content = ActivityContent(state: FlightActivityAttributes.ContentState(flight: f), staleDate: f.arrival.best.addingTimeInterval(3600))
+        let content = ActivityContent(state: FlightActivityAttributes.ContentState(flight: f), staleDate: staleDate(f))
         _ = try? Activity.request(attributes: attrs, content: content, pushType: nil)
     }
 
+    /// Once the flight is over (arrived, cancelled, or diverted and on the ground) the activity ends with a final state
+    /// that the system removes 15 minutes after landing (immediately if that time has passed). It never waits for
+    /// the 8 hour system limit. A diverted flight still in the air keeps updating, since that is when it matters most.
+    /// An activity can only be ended while the app runs, so this relies on the refresh calling it.
     static func update(_ f: Flight) async {
         guard let a = activity(for: f) else { return }
         let ph = FlightClock.phase(f)
         let state = FlightActivityAttributes.ContentState(flight: f)
-        if ph == .arrived && Date().timeIntervalSince(f.arrival.best) > 30 * 60 || ph == .cancelled {
-            await a.end(ActivityContent(state: state, staleDate: nil), dismissalPolicy: .after(.now.addingTimeInterval(15 * 60)))
+        let over = ph == .arrived || ph == .cancelled || (ph == .diverted && (f.position?.onGround == true || Date() > FlightClock.landing(f).addingTimeInterval(3600)))
+        if over {
+            // Cancelled and diverted flights have no meaningful landing time, so they use now.
+            let base = ph == .arrived ? FlightClock.landing(f) : Date()
+            await a.end(ActivityContent(state: state, staleDate: nil), dismissalPolicy: .after(base.addingTimeInterval(15 * 60)))
         } else {
-            await a.update(ActivityContent(state: state, staleDate: f.arrival.best.addingTimeInterval(3600)))
+            await a.update(ActivityContent(state: state, staleDate: staleDate(f)))
         }
     }
 
@@ -159,6 +169,11 @@ enum LiveActivities {
             let window = f.departure.best.timeIntervalSinceNow < 4 * 3600 && !ph.isFinished
             if auto && window { start(f) }
             await update(f)
+        }
+        // Sweep activities whose flight was deleted or is no longer tracked, so none lingers.
+        let live = Set(flights.filter { !$0.isFriend }.map(\.id))
+        for a in Activity<FlightActivityAttributes>.activities where !live.contains(a.attributes.flightID) {
+            await a.end(nil, dismissalPolicy: .immediate)
         }
     }
     #else

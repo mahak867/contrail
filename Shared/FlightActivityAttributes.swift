@@ -18,6 +18,9 @@ struct FlightActivityAttributes: ActivityAttributes {
         var baggageBelt: String?
         var progress: Double
         var headline: String
+        /// When the departure gate was last assigned or changed (from the change log). Optional with a nil default,
+        /// so payloads encoded before this field existed still decode.
+        var gateChangedAt: Date? = nil
     }
 
     var flightID: UUID
@@ -47,8 +50,23 @@ extension FlightActivityAttributes.ContentState {
             arrivalGate: f.arrival.gate,
             baggageBelt: f.arrival.baggageBelt,
             progress: FlightClock.gateProgress(f, at: now),
-            headline: f.statusLine(now: now)
+            headline: f.statusLine(now: now),
+            gateChangedAt: Self.lastDepartureGateChange(f.gateLog)
         )
+    }
+
+    /// When the departure gate last moved from one gate to another. The log only appends on a change, so every
+    /// departure entry after the first is a real move; a first assignment is not flagged.
+    static func lastDepartureGateChange(_ log: [GateSighting]?) -> Date? {
+        let dep = (log ?? []).filter { $0.side == "dep" }.sorted { $0.at < $1.at }
+        return dep.count > 1 ? dep.last?.at : nil
+    }
+
+    /// True for 30 minutes after a gate event, so the Live Activity can flag it. Evaluated when the view renders
+    /// (pushes and app updates), it cannot tick on its own.
+    var gateRecentlyChanged: Bool {
+        guard let d = gateChangedAt else { return false }
+        return Date().timeIntervalSince(d) < 30 * 60
     }
 }
 #endif

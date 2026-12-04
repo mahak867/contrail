@@ -242,20 +242,46 @@ struct NextFlightView: View {
 
 // MARK: - Live Activity and Dynamic Island
 
+typealias FlightState = FlightActivityAttributes.ContentState
+
+/// Contrast (WCAG, against WTheme.bg): white 19:1, sky 11.6:1, warn 11.6:1, bad 7.3:1, route 6.4:1.
+/// Dark text on the sky and warn gate tile fills is 11.6:1 (>= 7:1).
 enum FlightActivityUI {
     static func time(_ d: Date, _ tz: String) -> String { Fmt.time(d, tz: TimeZone(identifier: tz) ?? .current) }
 
-    /// "BA 117 from LHR to JFK. Boarding. Gate B32. Departs in 0:42:10." Countdowns stay live for VoiceOver.
-    static func spoken(_ a: FlightActivityAttributes, _ s: FlightActivityAttributes.ContentState) -> Text {
+    static func range(_ a: Date, _ b: Date) -> ClosedRange<Date> { a <= b ? a...b : b...b }
+
+    static func percent(_ s: FlightState) -> Int { Int((min(max(s.progress, 0), 1) * 100).rounded()) }
+
+    /// Window a system-driven ring fills over: the last 3 hours before departure, then takeoff to landing.
+    /// nil means "no timer": show a static full or empty ring (taxi out, landed, arrived).
+    static func ringWindow(_ s: FlightState) -> ClosedRange<Date>? {
+        if !s.phase.hasDeparted { return range(s.departure.addingTimeInterval(-3 * 3600), s.departure) }
+        if s.phase == .enRoute { return range(s.takeoff, s.landing) }
+        return nil
+    }
+
+    /// Window for the flight-path track: airborne time only.
+    static func trackWindow(_ s: FlightState) -> ClosedRange<Date>? {
+        s.phase == .enRoute ? range(s.takeoff, s.landing) : nil
+    }
+
+    static func staticValue(_ s: FlightState) -> Double { s.phase == .taxiOut || !s.phase.hasDeparted ? 0 : 1 }
+
+    /// "BA 117 from LHR to JFK. Boarding. Gate B32, changed. Departs in 0:42:10." Countdowns stay live for VoiceOver.
+    /// The progress percent is as of the last update.
+    static func spoken(_ a: FlightActivityAttributes, _ s: FlightState) -> Text {
         var t = Text("\(a.number) from \(a.fromCode) to \(a.toCode). \(s.headline). ")
         if !s.phase.hasDeparted {
             t = t + Text(s.gate.map { String(localized: "Gate \($0). ") } ?? String(localized: "Gate not yet assigned. "))
+            if s.gateRecentlyChanged { t = t + Text("Gate changed. ") }
             if s.departure > Date() {
                 t = t + Text("Departs in ") + Text(timerInterval: Date()...s.departure, countsDown: true)
             } else {
                 t = t + Text("Departure time \(time(s.departure, a.fromTZ)) local")
             }
         } else if !s.phase.isFinished {
+            t = t + Text("\(percent(s)) percent of the way. ")
             t = t + Text("Lands at \(time(s.landing, a.toTZ)) local")
             if s.landing > Date() { t = t + Text(", in ") + Text(timerInterval: Date()...s.landing, countsDown: true) }
         } else {
@@ -264,8 +290,16 @@ enum FlightActivityUI {
         return t
     }
 
+    /// Short label for the ring: what it measures and how far along it is.
+    static func ringLabel(_ a: FlightActivityAttributes, _ s: FlightState) -> String {
+        if !s.phase.hasDeparted { return String(localized: "Flight \(a.number) to \(a.toCode), counting down to departure") }
+        if s.phase.isFinished { return String(localized: "Flight \(a.number) arrived") }
+        return String(localized: "Flight \(a.number) to \(a.toCode), \(percent(s)) percent of the way")
+    }
+
     static func island(_ ctx: ActivityViewContext<FlightActivityAttributes>) -> DynamicIsland {
         let a = ctx.attributes, s = ctx.state
+        let gateColor = s.gateRecentlyChanged ? WTheme.warn : Color.white
         return DynamicIsland {
             DynamicIslandExpandedRegion(.leading) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -295,15 +329,19 @@ enum FlightActivityUI {
             }
             DynamicIslandExpandedRegion(.bottom) {
                 VStack(spacing: 6) {
-                    ActivityProgress(progress: s.progress)
+                    FlightPathStrip(state: s)
                     HStack {
                         if !s.phase.hasDeparted {
-                            Label(s.gate.map { String(localized: "Gate \($0)") } ?? String(localized: "Gate TBA"), systemImage: "door.left.hand.open")
+                            WGateTile(gate: s.gate, changed: s.gateRecentlyChanged, style: .compact)
                             Spacer()
                             (Text("Departs ") + Text(s.departure, style: .relative))
                                 .contentTransition(.numericText(countsDown: true))
                         } else if !s.phase.isFinished {
-                            Label(s.arrivalGate.map { String(localized: "Arr. gate \($0)") } ?? String(localized: "In flight"), systemImage: "airplane")
+                            if let g = s.arrivalGate {
+                                WGateTile(gate: g, changed: false, style: .compact)
+                            } else {
+                                Label("In flight", systemImage: "airplane")
+                            }
                             Spacer()
                             (Text("Lands in ") + Text(timerInterval: Date()...max(Date(), s.landing), countsDown: true))
                                 .contentTransition(.numericText(countsDown: true))
@@ -318,12 +356,17 @@ enum FlightActivityUI {
                 .accessibilityLabel(FlightActivityUI.spoken(a, s))
             }
         } compactLeading: {
+            // Ring (self-advancing) around the plane, then the gate (before departure) or destination code.
             HStack(spacing: 3) {
-                Image(systemName: "airplane").foregroundStyle(WTheme.route)
-                Text(s.phase.hasDeparted ? a.toCode : (s.gate ?? a.fromCode)).font(.caption.weight(.semibold))
+                FlightRing(state: s, size: 20)
+                Text(s.phase.hasDeparted ? a.toCode : (s.gate ?? a.fromCode))
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(s.phase.hasDeparted ? Color.white : gateColor)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(s.phase.hasDeparted ? String(localized: "Flight \(a.number) to \(a.toCode)") : (s.gate.map { String(localized: "Flight \(a.number), gate \($0)") } ?? String(localized: "Flight \(a.number), from \(a.fromCode)")))
+            .accessibilityLabel(s.phase.hasDeparted
+                ? Text(FlightActivityUI.ringLabel(a, s))
+                : Text(s.gate.map { String(localized: "Flight \(a.number), gate \($0)") } ?? String(localized: "Flight \(a.number), from \(a.fromCode)")) + Text(s.gateRecentlyChanged ? String(localized: ", gate changed") : ""))
         } compactTrailing: {
             if !s.phase.hasDeparted, s.departure > Date() {
                 Text(timerInterval: Date()...s.departure, countsDown: true).monospacedDigit().frame(maxWidth: 52)
@@ -336,8 +379,9 @@ enum FlightActivityUI {
                     .accessibilityLabel(s.baggageBelt.map { String(localized: "Bags on belt \($0)") } ?? String(localized: "Arrived"))
             }
         } minimal: {
-            Image(systemName: "airplane").foregroundStyle(WTheme.route)
-                .accessibilityLabel("Flight \(a.number) to \(a.toCode)")
+            FlightRing(state: s, size: 22)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(FlightActivityUI.ringLabel(a, s))
         }
         .widgetURL(URL(string: "contrail://open?id=\(a.flightID.uuidString)"))
         .keylineTint(WTheme.route)
@@ -373,29 +417,148 @@ struct FlightLiveActivitySmartStack: Widget {
     }
 }
 
-struct ActivityProgress: View {
-    var progress: Double
+// MARK: - Building blocks
+
+/// Progress ring that advances by itself: a system-driven `ProgressView(timerInterval:)`, no pushes needed.
+/// The empty label closures matter: without them the circular style draws the running timer text in the middle.
+struct FlightRing: View {
+    var state: FlightState
+    var size: CGFloat
+
     var body: some View {
-        GeometryReader { g in
-            ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.2)).frame(height: 4)
-                Capsule().fill(WTheme.route).frame(width: g.size.width * progress, height: 4)
-                Image(systemName: "airplane").font(.caption).foregroundStyle(WTheme.route)
-                    .offset(x: min(max(0, g.size.width * progress - 7), g.size.width - 14))
+        ZStack {
+            if let w = FlightActivityUI.ringWindow(state) {
+                ProgressView(timerInterval: w, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+                    .progressViewStyle(.circular)
+            } else {
+                ProgressView(value: FlightActivityUI.staticValue(state)).progressViewStyle(.circular)
             }
-            .frame(maxHeight: .infinity)
-            .animation(.smooth, value: progress)
+            Image(systemName: "airplane")
+                .font(.system(size: size * 0.38, weight: .bold))
+                .foregroundStyle(WTheme.route)
         }
-        .frame(height: 16)
+        .tint(WTheme.sky)
+        .frame(width: size, height: size)
+    }
+}
+
+/// Solid, high-contrast gate tile (dark text on a solid fill, 11.6:1). The warn fill plus the triangle marks a
+/// gate that was just assigned or changed, so colour is not the only cue.
+struct WGateTile: View {
+    enum Style { case large, compact }
+    var gate: String?
+    var changed: Bool = false
+    var style: Style = .large
+
+    private var caption: some View {
+        HStack(spacing: 2) {
+            if changed { Image(systemName: "exclamationmark.triangle.fill").font(.caption2) }
+            Text("Gate").font(.caption2.weight(.heavy).smallCaps())
+        }
+    }
+
+    var body: some View {
+        Group {
+            switch style {
+            case .large:
+                VStack(spacing: 0) {
+                    caption
+                    Text(gate ?? "–").font(.system(.title, design: .rounded, weight: .heavy))
+                        .minimumScaleFactor(0.6).lineLimit(1)
+                }
+                .padding(.horizontal, 12).padding(.vertical, 6)
+            case .compact:
+                HStack(spacing: 4) {
+                    caption
+                    Text(gate ?? "–").font(.system(.subheadline, design: .rounded, weight: .heavy))
+                        .minimumScaleFactor(0.6).lineLimit(1)
+                }
+                .padding(.horizontal, 8).padding(.vertical, 3)
+            }
+        }
+        .foregroundStyle(WTheme.bg)
+        .background(changed ? WTheme.warn : WTheme.sky, in: RoundedRectangle(cornerRadius: style == .large ? 12 : 8, style: .continuous))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Flight progress")
-        .accessibilityValue("\(Int((progress * 100).rounded())) percent")
+        .accessibilityLabel(gate.map { changed ? String(localized: "Gate \($0), changed") : String(localized: "Gate \($0)") } ?? String(localized: "Gate not yet assigned"))
+    }
+}
+
+/// An arc from `from` to `to` as a quadratic curve bulging upward. `upTo` draws only the first part (0...1 of the curve parameter).
+struct FlightArc: Shape {
+    var upTo: Double = 1
+
+    static func point(_ t: Double, in r: CGRect) -> CGPoint {
+        let c = CGPoint(x: r.midX, y: r.maxY - 2 * r.height)   // control point: the curve peaks at r.minY
+        let u = 1 - t
+        return CGPoint(x: u * u * r.minX + 2 * u * t * c.x + t * t * r.maxX,
+                       y: u * u * r.maxY + 2 * u * t * c.y + t * t * r.maxY)
+    }
+
+    /// Direction of travel at `t` in radians (y points down, as in SwiftUI), for rotating the plane glyph.
+    static func angle(_ t: Double, in r: CGRect) -> Double {
+        let c = CGPoint(x: r.midX, y: r.maxY - 2 * r.height)
+        let u = 1 - t
+        let dx = 2 * u * (c.x - r.minX) + 2 * t * (r.maxX - c.x)
+        let dy = 2 * u * (c.y - r.maxY) + 2 * t * (r.maxY - c.y)
+        return atan2(dy, dx)
+    }
+
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let end = min(max(upTo, 0), 1)
+        let steps = max(1, Int((40 * end).rounded(.up)))
+        p.move(to: FlightArc.point(0, in: r))
+        for i in 1...steps { p.addLine(to: FlightArc.point(end * Double(i) / Double(steps), in: r)) }
+        return p
+    }
+}
+
+/// Flight path strip: dashed arc, the part flown so far in solid, plane glyph at the progress fraction, and a thin
+/// timer-driven track underneath.
+///
+/// Honest limits: Live Activities cannot run a ticking timeline or custom animations. The plane glyph and the solid
+/// arc use `state.progress` from the last push or app update, so they move only when new state arrives. The track bar
+/// is a system-driven `ProgressView(timerInterval:)` over takeoff...landing, so it keeps moving by itself, offline,
+/// between pushes. When the two disagree slightly, the track bar is the live one.
+struct FlightPathStrip: View {
+    var state: FlightState
+    var height: CGFloat = 22
+
+    var body: some View {
+        let p = min(max(state.progress, 0), 1)
+        VStack(spacing: 3) {
+            GeometryReader { g in
+                let r = CGRect(x: 10, y: 0, width: max(g.size.width - 20, 1), height: max(g.size.height - 4, 1))
+                ZStack {
+                    FlightArc().stroke(.white.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [2, 4]))
+                    FlightArc(upTo: p).stroke(WTheme.route, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    Image(systemName: "airplane")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(WTheme.route)
+                        .rotationEffect(.radians(FlightArc.angle(p, in: r)))
+                        .position(FlightArc.point(p, in: r))
+                }
+            }
+            .frame(height: height)
+            Group {
+                if let w = FlightActivityUI.trackWindow(state) {
+                    ProgressView(timerInterval: w, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+                        .progressViewStyle(.linear)
+                } else {
+                    ProgressView(value: FlightActivityUI.staticValue(state)).progressViewStyle(.linear)
+                }
+            }
+            .tint(WTheme.sky)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Flight path")
+        .accessibilityValue("\(FlightActivityUI.percent(state)) percent")
     }
 }
 
 struct LockScreenActivity: View {
     var attr: FlightActivityAttributes
-    var state: FlightActivityAttributes.ContentState
+    var state: FlightState
 
     func t(_ d: Date, _ tz: String) -> String { Fmt.time(d, tz: TimeZone(identifier: tz) ?? .current) }
 
@@ -409,7 +572,7 @@ struct LockScreenActivity: View {
                 Text(s.headline).font(.caption.weight(.semibold)).foregroundStyle(WTheme.color(s.phase, delay: 0)).lineLimit(1)
                     .contentTransition(.numericText())
             }
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(a.fromCode).font(.title2.weight(.bold))
                     Text(t(s.departure, a.fromTZ)).font(.subheadline.monospacedDigit())
@@ -418,7 +581,7 @@ struct LockScreenActivity: View {
                         Text("was \(t(s.departureScheduled, a.fromTZ))").font(.caption2).strikethrough().foregroundStyle(.secondary)
                     }
                 }
-                Spacer()
+                FlightPathStrip(state: s)
                 VStack(alignment: .trailing, spacing: 1) {
                     Text(a.toCode).font(.title2.weight(.bold))
                     Text(t(s.arrival, a.toTZ)).font(.subheadline.monospacedDigit())
@@ -428,32 +591,34 @@ struct LockScreenActivity: View {
                     }
                 }
             }
-            ActivityProgress(progress: s.progress)
-            HStack {
+            HStack(alignment: .center, spacing: 10) {
                 if !s.phase.hasDeparted {
-                    Text(s.terminal.map { String(localized: "T\($0) · ") } ?? "") + Text(s.gate.map { String(localized: "Gate \($0)") } ?? String(localized: "Gate not yet assigned"))
+                    WGateTile(gate: s.gate, changed: s.gateRecentlyChanged)
+                    if let term = s.terminal { Text("Terminal \(term)").font(.caption.weight(.semibold)).foregroundStyle(WTheme.sky) }
                     Spacer()
-                    if s.departure > Date() { Text(s.departure, style: .relative) }
+                    if s.departure > Date() {
+                        (Text("Departs ") + Text(s.departure, style: .relative)).font(.caption.monospacedDigit().weight(.semibold)).foregroundStyle(WTheme.sky)
+                    }
                 } else if !s.phase.isFinished {
-                    Text("Lands at \(t(s.landing, a.toTZ))")
+                    if let g = s.arrivalGate { WGateTile(gate: g) }
+                    Text("Lands at \(t(s.landing, a.toTZ))").font(.caption.monospacedDigit().weight(.semibold)).foregroundStyle(WTheme.sky)
                     Spacer()
                     if s.landing > Date() {
-                        Text(timerInterval: Date()...s.landing, countsDown: true).frame(maxWidth: 70, alignment: .trailing)
+                        Text(timerInterval: Date()...s.landing, countsDown: true).font(.title3.monospacedDigit().weight(.semibold))
+                            .foregroundStyle(WTheme.sky).frame(maxWidth: 90, alignment: .trailing)
                             .contentTransition(.numericText(countsDown: true))
                     }
                 } else {
                     Text(s.baggageBelt.map { String(localized: "Bags on belt \($0)") } ?? (s.arrivalGate.map { String(localized: "At gate \($0)") } ?? String(localized: "Arrived")))
+                        .font(.caption.weight(.semibold)).foregroundStyle(WTheme.sky)
                     Spacer()
                 }
             }
-            .font(.caption.monospacedDigit().weight(.semibold))
-            .foregroundStyle(WTheme.sky)
         }
         .padding(16)
         .foregroundStyle(.white)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(FlightActivityUI.spoken(a, s))
-        .accessibilityValue("Progress \(Int((s.progress * 100).rounded())) percent")
     }
 }
 
@@ -462,7 +627,7 @@ struct LockScreenActivity: View {
 struct AdaptiveLockScreenActivity: View {
     @Environment(\.activityFamily) private var family
     var attr: FlightActivityAttributes
-    var state: FlightActivityAttributes.ContentState
+    var state: FlightState
 
     var body: some View {
         switch family {
@@ -472,25 +637,35 @@ struct AdaptiveLockScreenActivity: View {
     }
 }
 
-/// Compact layout: route codes, one countdown, progress bar.
+/// Compact layout: ring, route codes, one countdown, gate. No heavy backgrounds: the tile is the only solid fill,
+/// so the system can tint or glass the rest. `widgetAccentable()` puts the ring and countdown in the accent group
+/// where the surface applies tinting (it is a no-op elsewhere).
 struct SmallActivity: View {
     var attr: FlightActivityAttributes
-    var state: FlightActivityAttributes.ContentState
+    var state: FlightState
 
     var body: some View {
         let s = state, a = attr
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 4) {
-                Text(a.fromCode).font(.headline.weight(.bold))
-                Image(systemName: "airplane").font(.caption2).foregroundStyle(WTheme.route)
-                Text(a.toCode).font(.headline.weight(.bold))
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                FlightRing(state: s, size: 36).widgetAccentable()
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 4) {
+                        Text(a.fromCode).font(.headline.weight(.bold))
+                        Image(systemName: "airplane").font(.caption2).foregroundStyle(WTheme.route)
+                        Text(a.toCode).font(.headline.weight(.bold))
+                    }
+                    countdown(s)
+                        .font(.subheadline.monospacedDigit().weight(.semibold))
+                        .foregroundStyle(WTheme.sky)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .widgetAccentable()
+                }
                 Spacer(minLength: 0)
             }
-            countdown(s)
-                .font(.title3.monospacedDigit().weight(.semibold))
-                .foregroundStyle(WTheme.sky)
-                .lineLimit(1).minimumScaleFactor(0.7)
-            ActivityProgress(progress: s.progress)
+            if !s.phase.hasDeparted {
+                WGateTile(gate: s.gate, changed: s.gateRecentlyChanged, style: .compact)
+            }
         }
         .padding(.horizontal, 4)
         .foregroundStyle(.white)
@@ -499,7 +674,7 @@ struct SmallActivity: View {
     }
 
     @ViewBuilder
-    private func countdown(_ s: FlightActivityAttributes.ContentState) -> some View {
+    private func countdown(_ s: FlightState) -> some View {
         if !s.phase.hasDeparted, s.departure > Date() {
             Text(timerInterval: Date()...s.departure, countsDown: true)
                 .contentTransition(.numericText(countsDown: true))
