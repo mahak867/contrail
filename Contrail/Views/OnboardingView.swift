@@ -260,7 +260,7 @@ struct RouteArcDemo: View {
                 if reduceMotion {
                     arc(progress: 0.6)
                 } else {
-                    TimelineView(.animation) { ctx in arc(progress: Self.progress(at: ctx.date)) }
+                    TimelineView(.animation(minimumInterval: 1.0 / 30)) { ctx in arc(progress: Self.progress(at: ctx.date)) }
                 }
             }
             .frame(height: 150)

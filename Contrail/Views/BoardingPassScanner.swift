@@ -15,6 +15,7 @@ enum CameraAccess {
     enum Problem { case denied, unsupported, unavailable }
 
     /// Asks for camera permission the first time and says why the camera can't be used, or nil when it can.
+    @MainActor
     static func check() async -> Problem? {
         guard DataScannerViewController.isSupported else { return .unsupported }
         switch AVCaptureDevice.authorizationStatus(for: .video) {
@@ -80,17 +81,20 @@ struct BarcodeScanner: UIViewControllerRepresentable {
         var parent: BarcodeScanner
         var started = false
         private var done = false
+        /// Hashes of barcodes already refused, so a non-pass barcode in view is not re-parsed on every frame.
+        private var refused = Set<Int>()
         init(_ parent: BarcodeScanner) { self.parent = parent }
 
         private func handle(_ items: [RecognizedItem], in scanner: DataScannerViewController) {
             guard !done else { return }
             for case .barcode(let b) in items {
-                guard let s = b.payloadStringValue, s.count <= BoardingPass.maxLength else { continue }
+                guard let s = b.payloadStringValue, s.count <= BoardingPass.maxLength, !refused.contains(s.hashValue) else { continue }
                 if parent.onPayload(s) {
                     done = true
                     scanner.stopScanning()
                     return
                 }
+                if refused.count < 64 { refused.insert(s.hashValue) }
             }
         }
 

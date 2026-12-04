@@ -151,7 +151,7 @@ struct StoryCardView: View {
     /// Count-up and ring draw. Off for the share image and under Reduce Motion.
     var animate = false
     @State private var shown = false
-    @ScaledMetric(relativeTo: .largeTitle) private var bigSize = 52
+    @ScaledMetric(relativeTo: .largeTitle) private var bigSize: CGFloat = 52
 
     var body: some View {
         let p = StoryPalette.make(scheme)
@@ -180,7 +180,9 @@ struct StoryCardView: View {
                 .background(p.background)
                 .environment(\.dynamicTypeSize, .large)
         } else {
+            // Capped so the fixed-height card still fits; the text scales up to the largest accessibility size that fits.
             content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         }
     }
 
@@ -359,7 +361,7 @@ struct YearStoryView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIAccessibility.voiceOverStatusDidChangeNotification)) { _ in
             voiceOver = UIAccessibility.isVoiceOverRunning
         }
-        .task(id: "\(index)-\(light)") { renderShare() }
+        .task(id: "\(index)-\(light)") { await renderShare() }
         .sensoryFeedback(.selection, trigger: index)
         .preferredColorScheme(light ? .light : .dark)
     }

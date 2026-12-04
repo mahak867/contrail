@@ -43,7 +43,6 @@ struct RootView: View {
             }
         }
         .task {
-            try? Tips.configure([.displayFrequency(.daily)])
             ContrailTipState.onboarded = onboardingDone
         }
         .onChange(of: onboardingDone) { _, done in ContrailTipState.onboarded = done }

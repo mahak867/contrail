@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Success haptic used when a flight is added (fires even while the sheet is dismissing).
 enum AddHaptics {
@@ -280,6 +281,7 @@ struct NumberSearch: View {
         .task { numberFocused = true }
     }
 
+    @MainActor
     func search() async {
         touched = true
         guard FlightNumber.parse(number) != nil else {
@@ -360,7 +362,7 @@ struct RouteSearch: View {
                                 Text(r.airline).font(.caption).foregroundStyle(Theme.muted)
                             }
                             if !typeSize.isAccessibilitySize { Spacer() }
-                            Text(r.status).font(.caption).foregroundStyle(Theme.muted)
+                            Text(r.statusLabel).font(.caption).foregroundStyle(Theme.muted)
                         }
                     }
                     .foregroundStyle(.primary)
@@ -439,13 +441,13 @@ struct PasteImport: View {
                 TextField("Paste a confirmation email, itinerary or message", text: $text, axis: .vertical)
                     .lineLimit(6...14)
                 Button("Find flights") {
-                    found = ImportParser.parseText(text); searched = true
+                    found = ImportParser.parseText(String(text.prefix(50_000))); searched = true
                     AccessibilityNotification.Announcement(found.isEmpty ? String(localized: "No flights found") : String(localized: "\(found.count) flights found")).post()
                 }
                 .disabled(text.isEmpty)
                 if text.isEmpty { InlineNotice(text: String(localized: "Paste text that contains a flight number, or tap Paste."), tone: .info) }
                 PasteButton(payloadType: String.self) { s in
-                    text = s.joined(separator: "\n")
+                    text = String(s.joined(separator: "\n").prefix(50_000))
                     found = ImportParser.parseText(text); searched = true
                     AccessibilityNotification.Announcement(found.isEmpty ? String(localized: "No flights found") : String(localized: "\(found.count) flights found")).post()
                 }
@@ -502,6 +504,7 @@ struct CalendarImport: View {
                     .submitLabel(.done)
                     .onSubmit(addFeed)
                 Button("Add", action: addFeed)
+                    .buttonStyle(.borderless)
                     .disabled(AppModel.feedURL(feedURL) == nil)
                     .accessibilityLabel("Add calendar feed")
             }
@@ -571,12 +574,16 @@ struct ManualEntry: View {
             }
             Section {
                 DatePicker("Departure", selection: $dep)
+                    .environment(\.timeZone, from?.timeZone ?? .current)
                 Toggle("Estimate arrival from distance", isOn: $autoArrival)
-                if !autoArrival { DatePicker("Arrival", selection: $arr) }
+                if !autoArrival {
+                    DatePicker("Arrival", selection: $arr)
+                        .environment(\.timeZone, to?.timeZone ?? .current)
+                }
                 TextField("Seat (optional)", text: $seat).textInputAutocapitalization(.characters)
                     .focused($focus, equals: .seat).submitLabel(.done).onSubmit { focus = nil }
                 if !autoArrival && arr <= dep { InlineNotice(text: String(localized: "Arrival must be after departure")) }
-            } footer: { Text("Times use your phone's time zone here and are shown in each airport's local time afterwards. Use this for past flights or private and charter flights.") }
+            } footer: { Text("Enter each time in that airport's local time. Use this for past flights or private and charter flights.") }
             Button("Add flight") {
                 guard let from, let to else { return }
                 let km = GeoMath.distanceKm(from.coordinate, to.coordinate)
@@ -590,9 +597,11 @@ struct ManualEntry: View {
                 AddHaptics.success()
                 dismiss()
             }
-            .disabled(from == nil || to == nil || (!autoArrival && arr <= dep))
+            .disabled(from == nil || to == nil || from?.code == to?.code || (!autoArrival && arr <= dep))
             if from == nil || to == nil {
                 InlineNotice(text: String(localized: "Choose where you're flying from and to"), tone: .info)
+            } else if from?.code == to?.code {
+                InlineNotice(text: String(localized: "Choose two different airports"))
             }
         }
     }

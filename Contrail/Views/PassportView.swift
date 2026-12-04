@@ -105,8 +105,10 @@ struct PassportView: View {
                     Button { showReview = true } label: { Label("Year in review", systemImage: "sparkles") }
                         .disabled(!model.flights.contains { !$0.isFriend && Calendar.current.component(.year, from: $0.departure.scheduled) == reviewYear })
                     Button { importing = true } label: { Label("Import past flights (CSV)", systemImage: "square.and.arrow.down") }
-                    if let url = exportURL() {
-                        ShareLink(item: url) { Label("Export all flights (CSV)", systemImage: "square.and.arrow.up") }
+                    if !model.myFlights.isEmpty {
+                        ShareLink(item: FlightsCSV(flights: model.myFlights), preview: SharePreview("Contrail flights")) {
+                            Label("Export all flights (CSV)", systemImage: "square.and.arrow.up")
+                        }
                     }
                     Text("CSV import works with exports from myFlightradar24, OpenFlights, App in the Air, FlightMemory, Logmyflight, JetLovers, Flighty and most spreadsheets.").font(.caption).foregroundStyle(Theme.muted)
                     if let importMessage { Text(importMessage).font(.footnote).foregroundStyle(Theme.muted).accessibilityAddTraits(.updatesFrequently) }
@@ -115,7 +117,17 @@ struct PassportView: View {
                         ForEach(importFound.prefix(5)) { c in ImportCandidateRow(candidate: c) }
                         if importFound.count > 5 { Text("and \(importFound.count - 5) more").font(.caption).foregroundStyle(Theme.muted) }
                         Button("Add all \(importFound.count) flights") {
-                            for c in importFound { if var f = model.flight(from: c) { f.travelReason = f.travelReason ?? c.travelReason; model.flights.append(f) } }
+                            // Same flight on the same day is skipped, so importing one file twice adds nothing new.
+                            for c in importFound {
+                                guard var f = model.flight(from: c) else { continue }
+                                let dup = model.flights.contains { e in
+                                    e.sharesNumber(with: f) && e.departure.airport.code == f.departure.airport.code
+                                        && Calendar.current.isDate(e.departure.scheduled, inSameDayAs: f.departure.scheduled) && !e.isFriend
+                                }
+                                if dup { continue }
+                                f.travelReason = f.travelReason ?? c.travelReason
+                                model.flights.append(f)
+                            }
                             model.persist()
                             importMessage = String(localized: "Added \(importFound.count) flights.")
                             importFound = []
@@ -130,6 +142,10 @@ struct PassportView: View {
         .background(Theme.ground)
         .navigationTitle("Passport")
         .sensoryFeedback(.selection, trigger: year)
+        // A year whose flights were all deleted has no chip any more, so fall back to All time.
+        .onChange(of: model.flights.count) { _, _ in
+            if let y = year, !PassportStats.years(in: model.flights).contains(y) { year = nil }
+        }
         .searchable(text: $query, prompt: "Try “longest flight this year” or “to Tokyo”")
         .fullScreenCover(isPresented: $showReview) { YearStoryView(year: reviewYear, flights: model.flights, miles: miles) }
         .onAppear { PassportIntro.hasPlayed = true }
@@ -142,7 +158,9 @@ struct PassportView: View {
             guard case .success(let url) = result else { return }
             let ok = url.startAccessingSecurityScopedResource()
             defer { if ok { url.stopAccessingSecurityScopedResource() } }
-            guard let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
+            // A flight list is a few hundred KB at most; anything larger is not one, and is not read into memory.
+            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            guard size <= 10_000_000, let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
                 importMessage = String(localized: "Couldn't read that file."); return
             }
             importFound = ImportParser.parseCSV(text)
@@ -150,9 +168,18 @@ struct PassportView: View {
         }
     }
 
-    func exportURL() -> URL? {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Contrail flights.csv")
-        do { try ImportParser.exportCSV(model.myFlights).write(to: url, atomically: true, encoding: .utf8); return url } catch { return nil }
+}
+
+/// The CSV is written only when the share sheet asks for it, not on every redraw of the Passport.
+struct FlightsCSV: Transferable {
+    var flights: [Flight]
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .commaSeparatedText) { item in
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("Contrail flights.csv")
+            try ImportParser.exportCSV(item.flights).write(to: url, atomically: true, encoding: .utf8)
+            return SentTransferredFile(url)
+        }
     }
 }
 
@@ -191,6 +218,8 @@ struct YearChip: View {
                 .padding(.horizontal, 14).padding(.vertical, 7)
                 .foregroundStyle(selected ? Color.white : .primary)
                 .background(selected ? Theme.route : Theme.card, in: Capsule())
+                .frame(minHeight: 44)
+                .contentShape(Capsule())
         }
         .contrailAnimation(Theme.Motion.snappy, value: selected)
         .accessibilityLabel(isAll ? String(localized: "All time") : String(localized: "Year \(label)"))
@@ -249,7 +278,7 @@ struct RecordRow: View {
     var title: String
     var flight: Flight
     var miles: Bool
-    @ScaledMetric(relativeTo: .subheadline) private var titleWidth = 80
+    @ScaledMetric(relativeTo: .subheadline) private var titleWidth: CGFloat = 80
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -316,8 +345,8 @@ struct TopList: View {
     var icon: String
     var items: [PassportStats.Count]
     @State private var expanded = false
-    @ScaledMetric(relativeTo: .subheadline) private var nameWidth = 120
-    @ScaledMetric(relativeTo: .subheadline) private var countWidth = 30
+    @ScaledMetric(relativeTo: .subheadline) private var nameWidth: CGFloat = 120
+    @ScaledMetric(relativeTo: .subheadline) private var countWidth: CGFloat = 30
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {

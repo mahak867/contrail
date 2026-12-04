@@ -11,7 +11,7 @@ enum Theme {
     static let route = dyn(0xC2187A, 0xFF4FB8)      // FMS magenta
     static let sky = dyn(0x0B7DA3, 0x4FD2FF)        // altitude / live data cyan
     static let ok = dyn(0x1A7F4B, 0x3CCF8E)
-    static let warn = dyn(0xB26A00, 0xFFB547)
+    static let warn = dyn(0x9A5B00, 0xFFB547)  // light: 5.4:1 on white, 4.8:1 on ground (WCAG AA for small text)
     static let bad = dyn(0xC62F2F, 0xFF6B6B)
     static let card = dyn(0xFFFFFF, 0x111A27)
     static let ground = dyn(0xEEF1F5, 0x070B12)

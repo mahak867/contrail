@@ -208,6 +208,7 @@ struct AlertLevelMenu: View {
                 .labelStyle(.titleAndIcon)
         }
         .buttonStyle(.borderless)
+        .frame(minHeight: 44)
         .sensoryFeedback(.selection, trigger: level)
         .accessibilityLabel("Alert level")
         .accessibilityValue("\(level.label). \(AlertLevelMenu.explanation(level))")
@@ -221,7 +222,7 @@ struct RunwayPodium: View {
     @State private var shown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .caption) private var barScale = 1.0
+    @ScaledMetric(relativeTo: .caption) private var barScale: CGFloat = 1.0
 
     private func spoken(_ rank: Int) -> String {
         let r = regulars[rank]
