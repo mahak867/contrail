@@ -18,13 +18,15 @@ final class AirportDatabase {
               let rows = try? JSONDecoder().decode([Row].self, from: data) else { return }
         all = rows.map { AirportRef(iata: $0.i, icao: $0.c, name: $0.n, city: $0.t, country: $0.k, lat: $0.la, lon: $0.lo, tz: $0.z) }
         for a in all {
-            byIATA[a.iata] = a
+            // An ICAO-only airport has an empty IATA code; keying on "" would make airport("") return a random one.
+            if !a.iata.isEmpty { byIATA[a.iata] = a }
             if !a.icao.isEmpty { byICAO[a.icao] = a }
         }
     }
 
     func airport(_ code: String) -> AirportRef? {
         let c = code.uppercased().trimmingCharacters(in: .whitespaces)
+        guard !c.isEmpty else { return nil }
         return c.count == 4 ? (byICAO[c] ?? byIATA[c]) : (byIATA[c] ?? byICAO[c])
     }
 

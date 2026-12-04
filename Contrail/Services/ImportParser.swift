@@ -323,7 +323,12 @@ enum ImportParser {
     }
 
     static func exportCSV(_ flights: [Flight]) -> String {
-        func q(_ s: String?) -> String { "\"\((s ?? "").replacingOccurrences(of: "\"", with: "\"\""))\"" }
+        func q(_ s: String?) -> String {
+            var v = s ?? ""
+            // A cell that starts like a formula would run in Excel or Sheets (CSV injection). Numbers such as "-5" stay as they are.
+            if let c = v.first, "=+@\t\r".contains(c) || (c == "-" && Double(v) == nil) { v = "'" + v }
+            return "\"\(v.replacingOccurrences(of: "\"", with: "\"\""))\""
+        }
         var out = "Date,Flight number,From,To,Dep time,Arr time,Airline,Aircraft,Registration,Seat,Class,Dep terminal,Dep gate,Arr terminal,Arr gate,Delay min,Distance km,Note\n"
         for f in flights.sorted(by: { $0.departure.scheduled < $1.departure.scheduled }) {
             let dtz = f.departure.airport.timeZone, atz = f.arrival.airport.timeZone

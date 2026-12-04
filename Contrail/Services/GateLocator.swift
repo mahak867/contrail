@@ -82,23 +82,28 @@ actor GateLocator {
 
     private let ttl: TimeInterval = 30 * 24 * 3600
     private var memory: [String: [GateRecord]] = [:]
-    private var inFlight: [String: Task<[GateRecord], Never>] = [:]
+    private var inFlight: [String: Task<[GateRecord]?, Never>] = [:]
+    /// When a request last failed, so a flaky network does not turn every tap into a new request.
+    private var failedAt: [String: Date] = [:]
+    private let retryAfterFailure: TimeInterval = 5 * 60
 
     /// Coordinate of `gate` at the airport, or nil when OSM has no matching gate (or the request failed).
     func coordinate(forGate gate: String, terminal: String?, airportCode: String, near center: Coord) async -> Coord? {
-        let gates = await gates(airportCode: airportCode, near: center)
-        return GateMatcher.match(gate: gate, terminal: terminal, in: gates)?.coordinate
+        let known = await gates(airportCode: airportCode, near: center)
+        return GateMatcher.match(gate: gate, terminal: terminal, in: known)?.coordinate
     }
 
     private func gates(airportCode: String, near center: Coord) async -> [GateRecord] {
         let key = airportCode.uppercased()
         if let hit = memory[key] { return hit }
         if let disk = readDisk(key) { memory[key] = disk; return disk }
-        if let running = inFlight[key] { return await running.value }
+        if let running = inFlight[key] { return await running.value ?? [] }
+        if let failed = failedAt[key], Date().timeIntervalSince(failed) < retryAfterFailure { return [] }
         let task = Task { await GateLocator.fetch(near: center) }
         inFlight[key] = task
         let fetched = await task.value
         inFlight[key] = nil
+        if fetched == nil { failedAt[key] = Date() } else { failedAt[key] = nil }
         if let fetched {
             memory[key] = fetched
             // An empty answer may be a partial Overpass hiccup: remember it for this launch only, never on disk.

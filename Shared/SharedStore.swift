@@ -41,9 +41,18 @@ enum SharedStore {
         return d
     }()
 
+    /// Decodes each flight on its own, so one unreadable record does not drop the rest (and the next save does not erase them).
+    private struct Lossy: Decodable {
+        let flight: Flight?
+        init(from decoder: Decoder) throws { flight = try? Flight(from: decoder) }
+    }
+
     static func loadFlights() -> [Flight] {
         guard let data = try? Data(contentsOf: flightsURL) else { return [] }
-        return (try? decoder.decode([Flight].self, from: data)) ?? []
+        if let rows = try? decoder.decode([Lossy].self, from: data) { return rows.compactMap(\.flight) }
+        // The file is not a flight list at all: keep a copy before a later save overwrites it.
+        try? data.write(to: flightsURL.deletingLastPathComponent().appendingPathComponent("flights.unreadable.json"), options: .atomic)
+        return []
     }
 
     static func saveFlights(_ flights: [Flight]) {

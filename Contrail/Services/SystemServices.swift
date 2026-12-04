@@ -138,7 +138,8 @@ enum Notifier {
         let dep = f.departure.best
         var when = cal.date(bySettingHour: 7, minute: 0, second: 0, of: dep) ?? dep.addingTimeInterval(-6 * 3600)
         let threeBefore = dep.addingTimeInterval(-3 * 3600)
-        if threeBefore < when && threeBefore > now { when = threeBefore }
+        // An early departure (before 07:00) must not get a brief that arrives after the plane has left.
+        if (threeBefore < when && threeBefore > now) || when >= dep { when = threeBefore }
         return when > now ? when : nil
     }
 
@@ -294,6 +295,7 @@ final class LocationGate: NSObject, CLLocationManagerDelegate {
         if s == .authorizedWhenInUse || s == .authorizedAlways { return true }
         if s == .denied || s == .restricted { return false }
         m.delegate = self
+        cont?.resume(returning: false)
         return await withCheckedContinuation { c in
             cont = c
             m.requestWhenInUseAuthorization()
@@ -364,8 +366,11 @@ enum Spotlight {
             a.endDate = f.arrival.best
             return CSSearchableItem(uniqueIdentifier: f.id.uuidString, domainIdentifier: "flights", attributeSet: a)
         }
-        CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: ["flights"]) { _ in
-            CSSearchableIndex.default().indexSearchableItems(items)
-        }
+        // Indexing again replaces items with the same identifier; deleting the whole domain first raced with the next save.
+        CSSearchableIndex.default().indexSearchableItems(items)
+    }
+
+    static func remove(_ id: UUID) {
+        CSSearchableIndex.default().deleteSearchableItems(withIdentifiers: [id.uuidString]) { _ in }
     }
 }

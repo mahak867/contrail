@@ -3,12 +3,18 @@ import BackgroundTasks
 import UserNotifications
 import WatchConnectivity
 import CoreSpotlight
+import TipKit
 
 @main
 struct ContrailApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
     @StateObject private var model = AppModel.shared
     @Environment(\.scenePhase) private var phase
+
+    init() {
+        // TipKit must be configured exactly once per launch, before any tip view appears.
+        try? Tips.configure([.displayFrequency(.daily)])
+    }
 
     var body: some Scene {
         WindowGroup {

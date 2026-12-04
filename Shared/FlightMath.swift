@@ -285,7 +285,9 @@ struct JetLagPlan {
 
     static func make(for f: Flight) -> JetLagPlan {
         let fromTZ = f.departure.airport.timeZone, toTZ = f.arrival.airport.timeZone
-        let shift = Double(toTZ.secondsFromGMT(for: f.arrival.best) - fromTZ.secondsFromGMT(for: f.departure.best)) / 3600
+        var shift = Double(toTZ.secondsFromGMT(for: f.arrival.best) - fromTZ.secondsFromGMT(for: f.departure.best)) / 3600
+        // The body takes the shorter way round: +18 h east is 6 h west.
+        if shift > 12 { shift -= 24 } else if shift < -12 { shift += 24 }
         let east = shift > 0
         let mag = abs(shift)
         var tips: [String] = []
