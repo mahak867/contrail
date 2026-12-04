@@ -245,14 +245,9 @@ struct NextUpCard: View {
                 RouteProgressBar(flight: f, now: now)
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(alignment: .firstTextBaseline) {
-                        if let g = f.departure.gate, !ph.hasDeparted {
-                            Label {
-                                BoardText(text: String(localized: "Gate \(g)"), changedAt: f.lastGateChange, now: now)
-                            } icon: {
-                                Image(systemName: "door.right.hand.open").font(.caption).foregroundStyle(Theme.route)
-                            }
-                        } else if f.departure.gate == nil, !ph.hasDeparted, ph != .cancelled {
-                            Text("Gate not published yet").font(.footnote).foregroundStyle(Theme.muted)
+                        if !ph.hasDeparted, ph != .cancelled || f.departure.gate != nil {
+                            GateBadge(gate: f.departure.gate, terminal: f.departure.terminal,
+                                      changed: GateBadge.isRecent(f.lastGateChange, now: now))
                         }
                         Spacer(minLength: 8)
                         Text(f.statusLine(now: now)).font(.footnote).foregroundStyle(Theme.muted)
@@ -349,7 +344,8 @@ struct FlightRow: View {
                 Text(f.statusLine(now: now)).font(.footnote).foregroundStyle(Theme.muted)
                 Spacer()
                 if let g = f.departure.gate, !ph.hasDeparted {
-                    BoardText(text: String(localized: "Gate \(g)"), changedAt: f.lastGateChange, now: now, font: .footnote.weight(.semibold))
+                    GateBadge(gate: g, terminal: f.departure.terminal, size: .compact,
+                              changed: GateBadge.isRecent(f.lastGateChange, now: now))
                 }
             }
             if let r = f.rowFreshness(now: now), r.level != .fresh {

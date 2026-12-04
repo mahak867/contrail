@@ -17,6 +17,10 @@ enum Theme {
     static let ground = dyn(0xEEF1F5, 0x070B12)
     static let line = dyn(0xD5DBE3, 0x223044)
     static let muted = dyn(0x5A6678, 0x8B98AB)
+    /// Gate tile: near-black on light, near-white on dark, so it stands apart from cards.
+    /// Contrast of `gateInk` on `gateTile`: light 0xFFFFFF on 0x0B1220 = 18.8:1; dark 0x070B12 on 0xF2F5FA = 17.6:1.
+    static let gateTile = dyn(0x0B1220, 0xF2F5FA)
+    static let gateInk = dyn(0xFFFFFF, 0x070B12)
 
     static func color(for phase: FlightPhase, delay: Int) -> Color {
         switch phase {
@@ -432,4 +436,159 @@ struct CountingText: View, Animatable {
     }
 
     var body: some View { Text(format(value)) }
+}
+
+// MARK: - Liquid Glass
+
+private struct ContrailGlassModifier<S: Shape>: ViewModifier {
+    var shape: S
+    var interactive: Bool
+    var tint: Color?
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func body(content: Content) -> some View {
+        if reduceTransparency {
+            content
+                .background(Theme.card, in: shape)
+                .overlay(shape.stroke(Theme.line, lineWidth: 0.5))
+        } else if #available(iOS 26.0, *) {
+            let base: Glass = .regular
+            let tinted: Glass = tint.map { base.tint($0) } ?? base
+            content.glassEffect(interactive ? tinted.interactive() : tinted, in: shape)
+        } else {
+            content
+                .background(.thinMaterial, in: shape)
+                .overlay(shape.stroke(Theme.line, lineWidth: 0.5))
+        }
+    }
+}
+
+extension View {
+    /// Liquid Glass on iOS 26+, thin material with a hairline below. Opaque card under Reduce Transparency.
+    /// For the control layer only (floating buttons, pills, snackbars), never for list rows or cards.
+    func contrailGlass<S: Shape>(in shape: S, interactive: Bool = false, tint: Color? = nil) -> some View {
+        modifier(ContrailGlassModifier(shape: shape, interactive: interactive, tint: tint))
+    }
+
+    func contrailGlass() -> some View {
+        contrailGlass(in: Capsule())
+    }
+}
+
+/// Groups adjacent glass controls so they blend and render together (iOS 26+); plain content below.
+struct ContrailGlassGroup<Content: View>: View {
+    var spacing: CGFloat = 12
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        if #available(iOS 26.0, *) {
+            GlassEffectContainer(spacing: spacing) { content }
+        } else {
+            content
+        }
+    }
+}
+
+// MARK: - Gate badge
+
+/// Solid high-contrast gate tile: "GATE" over a heavy monospaced number, optional terminal segment.
+struct GateBadge: View {
+    enum Size { case compact, regular, hero }
+
+    var gate: String?
+    var terminal: String?
+    var size: Size = .regular
+    var changed = false
+    var action: (() -> Void)?
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .caption) private var compactNumber: CGFloat = 17
+    @ScaledMetric(relativeTo: .title2) private var regularNumber: CGFloat = 26
+    @ScaledMetric(relativeTo: .largeTitle) private var heroNumber: CGFloat = 44
+
+    init(gate: String?, terminal: String? = nil, size: Size = .regular, changed: Bool = false, action: (() -> Void)? = nil) {
+        self.gate = gate
+        self.terminal = terminal
+        self.size = size
+        self.changed = changed
+        self.action = action
+    }
+
+    /// True for ten minutes after a gate change.
+    static func isRecent(_ date: Date?, now: Date) -> Bool {
+        guard let date else { return false }
+        let e = now.timeIntervalSince(date)
+        return e >= 0 && e < 600
+    }
+
+    private var numberSize: CGFloat {
+        switch size { case .compact: return compactNumber; case .regular: return regularNumber; case .hero: return heroNumber }
+    }
+    private var labelSize: CGFloat { max(9, numberSize * 0.34) }
+    private var pad: CGFloat { size == .compact ? 6 : (size == .regular ? 8 : 12) }
+    private var corner: CGFloat { size == .compact ? 8 : 12 }
+
+    private var shownGate: String { (gate?.isEmpty == false ? gate : nil) ?? "\u{2014}" }
+
+    private var spoken: String {
+        guard let gate, !gate.isEmpty else { return String(localized: "Gate not yet assigned") }
+        if let terminal, !terminal.isEmpty {
+            return String(localized: "Gate \(gate), terminal \(terminal)")
+        }
+        return String(localized: "Gate \(gate)")
+    }
+
+    private var tile: some View {
+        HStack(spacing: 0) {
+            if let terminal, !terminal.isEmpty {
+                VStack(spacing: 0) {
+                    Text("TERM").font(.system(size: labelSize * 0.85, weight: .bold, design: .rounded)).kerning(0.6)
+                        .opacity(0.75)
+                    Text(terminal).font(.system(size: numberSize * 0.6, weight: .heavy, design: .rounded))
+                }
+                .padding(.trailing, pad)
+                Rectangle().fill(Theme.gateInk.opacity(0.35)).frame(width: 1)
+                    .padding(.trailing, pad)
+            }
+            VStack(spacing: 0) {
+                Text("GATE").font(.system(size: labelSize, weight: .bold, design: .rounded)).kerning(1.2)
+                    .opacity(0.75)
+                Text(shownGate)
+                    .font(.system(size: numberSize, weight: .heavy, design: .rounded).monospacedDigit())
+                    .contentTransition(.numericText())
+                    .minimumScaleFactor(0.6).lineLimit(1)
+            }
+        }
+        .foregroundStyle(Theme.gateInk)
+        .padding(.horizontal, pad + 2).padding(.vertical, pad - 2)
+        .background(Theme.gateTile, in: RoundedRectangle(cornerRadius: corner, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: corner + 2, style: .continuous)
+                .stroke(Theme.warn, lineWidth: 3)
+                .padding(-3)
+                .opacity(changed ? 1 : 0)
+        )
+        .phaseAnimator(changed && !reduceMotion ? [1.0, 1.08, 1.0] : [1.0], trigger: changed ? shownGate : nil) { view, scale in
+            view.scaleEffect(scale)
+        } animation: { _ in Theme.Motion.bouncy }
+        .contrailAnimation(Theme.Motion.snappy, value: shownGate)
+        .sensoryFeedback(.warning, trigger: shownGate) { old, new in changed && old != new }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    }
+
+    var body: some View {
+        if let action {
+            Button(action: action) {
+                tile.frame(minWidth: 44, minHeight: 44)
+            }
+            .buttonStyle(.plain)
+            .contentShape(Rectangle())
+            .accessibilityLabel(spoken)
+            .accessibilityHint(String(localized: "Shows the gate on the map"))
+        } else {
+            tile
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spoken)
+        }
+    }
 }
