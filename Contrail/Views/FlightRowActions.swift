@@ -66,8 +66,7 @@ struct UndoSnackbar: View {
                 .frame(minWidth: 44, minHeight: 44)
         }
         .padding(.horizontal, 16).padding(.vertical, 4)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.line, lineWidth: 1))
+        .contrailGlass(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .shadow(color: .black.opacity(0.15), radius: 8, y: 2)
         .padding(.horizontal, 16).padding(.bottom, 8)
         .accessibilityElement(children: .contain)
