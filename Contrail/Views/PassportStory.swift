@@ -292,7 +292,8 @@ enum StoryRenderer {
 
 // MARK: - Story
 
-/// Full-screen, tap-through story for one year. Tap right or left to move, hold to pause, swipe down to close.
+/// Full-screen, tap-through story for one year. Tap right or left to move, hold or use the pause button to pause,
+/// swipe down to close.
 struct YearStoryView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -304,6 +305,8 @@ struct YearStoryView: View {
     @State private var index = 0
     @State private var progress = 0.0
     @State private var held = false
+    /// Set by the pause button; unlike holding, it stays paused until tapped again.
+    @State private var paused = false
     @State private var touchStart: Date?
     @State private var dragY: CGFloat = 0
     /// Set once the person uses the share controls, so the story stops moving under them.
@@ -381,6 +384,15 @@ struct YearStoryView: View {
                 }
             }
             .accessibilityHidden(true)   // the card itself says "Card 2 of 6"
+            if autoAdvance {
+                Button { paused.toggle() } label: {
+                    Image(systemName: paused ? "play.fill" : "pause.fill")
+                        .font(.headline).foregroundStyle(p.ink).frame(width: 44, height: 44)
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                .contrailGlass(in: Circle(), interactive: true)
+                .accessibilityLabel(paused ? "Play" : "Pause")
+            }
             Button { dismiss() } label: {
                 Image(systemName: "xmark").font(.headline).foregroundStyle(p.ink).frame(width: 44, height: 44)
             }
@@ -423,7 +435,7 @@ struct YearStoryView: View {
     // MARK: Behaviour
 
     private func tick() {
-        guard autoAdvance, !held, !engaged, scenePhase == .active, cards.indices.contains(index) else { return }
+        guard autoAdvance, !held, !paused, !engaged, scenePhase == .active, cards.indices.contains(index) else { return }
         progress += 0.05 / Self.secondsPerCard
         if progress >= 1 {
             progress = 1

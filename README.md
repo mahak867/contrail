@@ -19,6 +19,8 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - Alerts for delays, gate and terminal changes, check-in, boarding, departure, takeoff, landing, arrival, baggage belt, aircraft swaps, connection risk, when to leave and friends' flights, each switchable. Crew mode for pilots and cabin crew.
 - When to leave: live drive or transit time plus your own airport buffer.
 - Every change is kept in the flight's alert history.
+- Gate changes, delays and boarding are Time Sensitive, so they get through Focus; routine updates stay quiet. Repeats are merged instead of stacked.
+- Alerts have actions: "Show gate" opens the flight with the map zoomed to the new gate, and "Mute" silences one flight without touching the rest.
 
 **Connections**
 - Connection assistant: minimum connection time, passport control, customs and bag recheck (US/Canada), transfer security, terminal and airport changes, with a relaxed / normal / tight / risky rating.
@@ -31,6 +33,7 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - Route heat map, natural-language search ("delayed flights to Tokyo in 2024"), Year in Review cards with image sharing.
 - Friends: share a flight link (no seat or booking code). Whoever opens it gets the flight with alerts and a pickup plan. No accounts needed.
 - Jet-lag tips for long time-zone changes.
+- Passport story: a full-screen, tap-through recap of your year (distance, hours, top routes, longest flight, new airports and countries, on-time rate) with a pause button, and a share card for each slide.
 
 **Import / export**
 - CSV import from other flight logs (myFlightradar24, OpenFlights and similar), CSV export, add flights to your calendar.
@@ -38,7 +41,7 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 **Platforms**
 - Live Activities and Dynamic Island (countdown to departure or landing, gate, belt).
 - Home Screen, Lock Screen and StandBy widgets.
-- Apple Watch app.
+- Apple Watch app with a gate tile, countdown and double-tap to open the next flight (watchOS 11).
 - Siri and Shortcuts ("What's my next flight", "Flight status", "When should I leave"), plus Spotlight search.
 
 **Accuracy you can check**
@@ -59,6 +62,7 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - Friends: alert level per person, reordering, shared air time, runway regulars podium, friends' connections.
 - Import from myFlightradar24, OpenFlights, App in the Air, FlightMemory, Logmyflight and JetLovers CSVs, and from TripIt or airline calendar feeds. A Shortcut can send an email's text to Contrail.
 - Apple Watch complications and Smart Stack, CarPlay Live Activity (iOS 26), iPad layout, Mac and Vision Pro (Designed for iPad), alternate icons.
+- A short first-run tour and in-context tips (gate badge, panel drag) that show once and then stay out of the way.
 - VoiceOver summaries everywhere, Dynamic Type layouts, status never shown by colour alone.
 - English, Spanish, French, German, Japanese, Hindi and Simplified Chinese.
 
@@ -73,7 +77,7 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 
 ## Tests
 
-`ContrailTests` covers geodesy, gate normalisation, sanity checks, merge rules, codeshares, diversions, DST, dead-reckoning, boarding-pass parsing and the forecast ledger. Run with ⌘U in Xcode.
+`ContrailTests` covers geodesy, gate normalisation, sanity checks, merge rules, codeshares, diversions, DST, dead-reckoning, boarding-pass parsing, notification policy, gate lookup, panel layout, airport delays, passport story and the forecast ledger. Run with ⌘U in Xcode.
 
 ## Run it
 
@@ -89,7 +93,7 @@ Demo mode works with no key. For live data, get a free AeroDataBox key on RapidA
 
 **Apple Watch:** install the watchOS platform in Xcode > Settings > Components, run `python3 tools/gen_xcodeproj.py --with-watch`, then reopen the project. (The watch app is not embedded by default so the iOS app builds without the watchOS platform.) `project.yml` is an XcodeGen alternative.
 
-**Free Apple ID:** if signing fails on the App Groups capability, delete the entitlements line (`CODE_SIGN_ENTITLEMENTS`) for the Contrail and ContrailWidgets targets. Widgets will then show no data.
+**Free Apple ID:** if signing fails on the App Groups capability, delete the entitlements line (`CODE_SIGN_ENTITLEMENTS`) for the Contrail and ContrailWidgets targets. Widgets will then show no data. A free Apple ID also cannot use the Time Sensitive notifications entitlement; removing the entitlements file removes it too, and alerts then arrive as normal notifications.
 
 ## Data sources & credits
 
