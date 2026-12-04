@@ -1,5 +1,6 @@
 import SwiftUI
 import WatchConnectivity
+import WatchKit
 import WidgetKit
 
 @main
@@ -8,7 +9,7 @@ struct ContrailWatchApp: App {
 
     var body: some Scene {
         WindowGroup {
-            NavigationStack { WatchFlightList() }
+            WatchRoot()
                 .environmentObject(store)
                 .tint(Color(red: 0.95, green: 0.31, blue: 0.72))
         }
@@ -62,95 +63,57 @@ final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
     }
 }
 
-struct WatchFlightList: View {
+/// Vertical pages of upcoming flights; a gate change that arrives while the app is open taps the wrist.
+struct WatchRoot: View {
     @EnvironmentObject var store: WatchStore
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var path: [UUID] = []
+    @State private var selection: UUID?
+    /// Last departure gate seen per flight ("" = none yet), to spot changes.
+    @State private var seenGates: [UUID: String] = [:]
+    @State private var gateChangedAt: [UUID: Date] = [:]
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 30)) { ctx in
-            let now = ctx.date
-            let list = store.flights.filter { $0.arrival.best > now.addingTimeInterval(-6 * 3600) }.sorted { $0.departure.best < $1.departure.best }
-            List {
+        NavigationStack(path: $path) {
+            TimelineView(.everyMinute) { ctx in
+                let now = ctx.date
+                let list = store.flights
+                    .filter { $0.arrival.best > now.addingTimeInterval(-6 * 3600) }
+                    .sorted { $0.departure.best < $1.departure.best }
                 if list.isEmpty {
-                    Label("Add flights in Contrail on your iPhone.", systemImage: "iphone").font(.footnote).foregroundStyle(.secondary)
-                }
-                ForEach(list) { f in
-                    NavigationLink { WatchFlightDetail(flightID: f.id) } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack {
-                                Text(f.number).font(.headline)
-                                if f.isFriend { Image(systemName: "person.fill").font(.caption2).foregroundStyle(.cyan).accessibilityHidden(true) }
-                            }
-                            Text("\(f.departure.airport.code) → \(f.arrival.airport.code)").font(.subheadline)
-                            Text(f.statusLine(now: now)).font(.caption2).foregroundStyle(.secondary).lineLimit(3)
-                        }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(f.isFriend ? String(localized: "Friend's flight \(f.number), \(f.departure.airport.city) to \(f.arrival.airport.city)") : String(localized: "Flight \(f.number), \(f.departure.airport.city) to \(f.arrival.airport.city)"))
-                        .accessibilityValue(f.statusLine(now: now))
+                    ScrollView {
+                        Label("Add flights in Contrail on your iPhone.", systemImage: "iphone")
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
+                } else {
+                    TabView(selection: $selection) {
+                        ForEach(list) { f in
+                            WatchFlightPage(flight: f, now: now, localGateChange: gateChangedAt[f.id]) { path.append(f.id) }
+                                .tag(Optional(f.id))
+                        }
+                    }
+                    .tabViewStyle(.verticalPage)
                 }
             }
+            .navigationDestination(for: UUID.self) { WatchFlightDetail(flightID: $0) }
         }
-        .navigationTitle("Flights")
-    }
-}
-
-struct WatchFlightDetail: View {
-    @EnvironmentObject var store: WatchStore
-    var flightID: UUID
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 15)) { ctx in
-            let now = ctx.date
-            if let f = store.flights.first(where: { $0.id == flightID }) {
-                let ph = FlightClock.phase(f, at: now)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(f.statusLine(now: now)).font(.footnote.weight(.semibold))
-                        Gauge(value: FlightClock.gateProgress(f, at: now)) {
-                            Text("Flight progress")
-                        } currentValueLabel: { EmptyView() } minimumValueLabel: { Text(f.departure.airport.code) } maximumValueLabel: { Text(f.arrival.airport.code) }
-                            .gaugeStyle(.accessoryLinear)
-                            .accessibilityLabel("Flight progress from \(f.departure.airport.code) to \(f.arrival.airport.code)")
-                            .accessibilityValue("\(Int((FlightClock.gateProgress(f, at: now) * 100).rounded())) percent")
-                        row(f.departure.airport.code, f.departure)
-                        if let g = f.departure.gate {
-                            Text(f.departure.terminal.map { String(localized: "Gate \(g) · T\($0)") } ?? String(localized: "Gate \(g)")).font(.caption).foregroundStyle(.cyan)
-                                .accessibilityLabel(f.departure.terminal.map { String(localized: "Gate \(g), terminal \($0)") } ?? String(localized: "Gate \(g)"))
-                        }
-                        row(f.arrival.airport.code, f.arrival)
-                        if ph.hasDeparted && !ph.isFinished {
-                            HStack { Text("Lands in"); Spacer(); Text(timerInterval: now...max(now, FlightClock.landing(f)), countsDown: true).monospacedDigit() }.font(.caption)
-                                .accessibilityElement(children: .ignore)
-                                .accessibilityLabel(Text("Lands in ") + Text(timerInterval: now...max(now, FlightClock.landing(f)), countsDown: true))
-                            let t = FlightClock.estimatedTelemetry(f, at: now)
-                            Text("\(Fmt.number(t.altitudeFt)) ft · \(Fmt.number(t.speedKt)) kt").font(.caption2).foregroundStyle(.secondary)
-                                .accessibilityLabel("Estimated altitude \(Fmt.number(t.altitudeFt)) feet, speed \(Fmt.number(t.speedKt)) knots")
-                        }
-                        if let b = f.arrival.baggageBelt { Text("Bags: belt \(b)").font(.caption).foregroundStyle(.cyan) }
-                        if let s = f.seat { Text("Seat \(s)").font(.caption) }
-                        Text(Fmt.distance(f.distanceKm, miles: store.usesMiles) + " · " + Fmt.duration(f.bestDuration)).font(.caption2).foregroundStyle(.secondary)
-                    }
-                }
-                .navigationTitle(f.number)
-            } else {
-                Text("This flight is no longer on your list.")
-            }
+        .onAppear {
+            checkGates(store.flights)
+            if selection == nil { selection = SharedStore.featuredFlight(in: store.flights)?.id }
         }
+        .onChange(of: store.flights) { _, new in checkGates(new) }
     }
 
-    func row(_ code: String, _ e: FlightEndpoint) -> some View {
-        HStack {
-            Text(code).font(.headline)
-            Spacer()
-            VStack(alignment: .trailing) {
-                Text(Fmt.time(e.best, tz: e.airport.timeZone)).font(.headline.monospacedDigit())
-                if e.delayMinutes >= 5 {
-                    Label(Fmt.delay(e.delayMinutes), systemImage: "exclamationmark.triangle.fill").font(.caption2).foregroundStyle(.orange)
-                }
+    private func checkGates(_ flights: [Flight]) {
+        var buzz = false
+        for f in flights where !f.isFriend {
+            let g = f.departure.gate ?? ""
+            if let old = seenGates[f.id], old != g, !g.isEmpty, !FlightClock.phase(f).hasDeparted {
+                if !old.isEmpty { gateChangedAt[f.id] = .now }
+                buzz = true
             }
+            seenGates[f.id] = g
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(code), \(e.airport.city)")
-        .accessibilityValue("\(Fmt.time(e.best, tz: e.airport.timeZone)) local\(e.delayMinutes >= 5 ? ", \(Fmt.delay(e.delayMinutes))" : "")")
+        if buzz && scenePhase == .active { WKInterfaceDevice.current().play(.notification) }
     }
 }

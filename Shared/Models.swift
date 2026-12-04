@@ -355,6 +355,15 @@ struct Flight: Codable, Hashable, Identifiable {
 }
 
 /// One observation of a gate, for flip-flop suppression.
+extension Flight {
+    /// When the departure gate last moved from one gate to another. The gate log only appends on a change, so every
+    /// departure entry after the first is a real move; a first assignment is not counted. Shared by app, widgets and watch.
+    var lastDepartureGateMove: Date? {
+        let dep = (gateLog ?? []).filter { $0.side == "dep" }.sorted { $0.at < $1.at }
+        return dep.count > 1 ? dep.last?.at : nil
+    }
+}
+
 struct GateSighting: Codable, Hashable {
     /// "dep" or "arr".
     var side: String
