@@ -1,0 +1,45 @@
+Contrail
+Copyright (c) 2026 mahak867. All rights reserved.
+
+This repository and everything in it (source code, designs, text, images,
+data files, translations and documentation, together "the Software") is
+proprietary. No licence is granted except as written below.
+
+1. No copying or redistribution
+   You may not copy, modify, merge, publish, distribute, sublicense, sell or
+   create derivative works of the Software, in whole or in part, without
+   prior written permission from the copyright holder.
+
+2. No artificial intelligence use
+   Without prior written permission you may not, directly or through anyone
+   else:
+   a. use the Software, or any part of it, to train, fine-tune, evaluate,
+      benchmark or otherwise develop any machine learning or artificial
+      intelligence model or system;
+   b. include the Software in any dataset, corpus, index, embedding store or
+      retrieval system;
+   c. let any AI agent, coding assistant, crawler or automated tool read,
+      ingest, summarise, reproduce or rewrite the Software, or produce code,
+      designs or text derived from it, for any purpose other than work done
+      for the copyright holder.
+   This applies whether the Software was obtained from this repository, a
+   fork, a mirror, a cache, an archive or any other copy.
+
+3. Permitted use
+   The copyright holder, and people and tools acting on the copyright
+   holder's instructions, may use the Software for developing, building,
+   testing and running it. Viewing the Software through a host such as GitHub
+   does not grant any right beyond that host's own terms.
+
+4. Third-party material
+   Files from third parties keep their own licences, as listed in the
+   "Data sources & credits" section of README.md. This licence does not
+   restrict rights those licences give.
+
+5. No warranty
+   The Software is provided "as is", without warranty of any kind. The
+   copyright holder is not liable for any claim, damages or other liability
+   arising from the Software or its use.
+
+For permission requests, contact the copyright holder through GitHub
+(github.com/mahak867).
