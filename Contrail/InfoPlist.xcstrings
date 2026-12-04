@@ -169,37 +169,37 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrail usa la cámara para escanear tarjetas de embarque."
+            "value" : "Contrail usa la cámara solo para leer el código de barras de tu tarjeta de embarque. No se graba ni se sube nada."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrail utilise l'appareil photo pour scanner les cartes d'embarquement."
+            "value" : "Contrail utilise l'appareil photo uniquement pour lire le code-barres de votre carte d'embarquement. Rien n'est enregistré ni envoyé."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrail verwendet die Kamera, um Boardingpässe zu scannen."
+            "value" : "Contrail verwendet die Kamera nur, um den Barcode auf Ihrem Boardingpass zu lesen. Es wird nichts aufgenommen oder hochgeladen."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrailはカメラを使って搭乗券をスキャンします。"
+            "value" : "Contrailはカメラを搭乗券のバーコードの読み取りにのみ使用します。録画やアップロードは一切行いません。"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrail बोर्डिंग पास स्कैन करने के लिए कैमरे का उपयोग करता है।"
+            "value" : "Contrail कैमरे का उपयोग केवल आपके बोर्डिंग पास पर बारकोड पढ़ने के लिए करता है। कुछ भी रिकॉर्ड या अपलोड नहीं किया जाता।"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrail 使用相机扫描登机牌。"
+            "value" : "Contrail 仅使用相机读取您登机牌上的条形码。不会录制或上传任何内容。"
           }
         }
       },

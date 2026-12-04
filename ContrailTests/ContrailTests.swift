@@ -272,7 +272,10 @@ final class ImportTests: XCTestCase {
         XCTAssertEqual(c?.bookingCode, "ABC123")
         XCTAssertEqual(c?.seat, "1A")
         XCTAssertEqual(c?.cabin, "First")
-        if let d = c?.date { XCTAssertEqual(Calendar(identifier: .gregorian).ordinality(of: .day, in: .year, for: d), 226) }
+        // The date is noon at the departure airport (Montreal), so read the day there, not in the test machine's zone.
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "America/Toronto")!
+        if let d = c?.date { XCTAssertEqual(cal.ordinality(of: .day, in: .year, for: d), 226) }
         XCTAssertNil(ImportParser.parseBoardingPass("not a pass"))
     }
 }

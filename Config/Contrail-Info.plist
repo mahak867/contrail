@@ -26,7 +26,7 @@
 		</dict>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Contrail uses the camera to scan boarding passes.</string>
+	<string>Contrail uses the camera only to read the barcode on your boarding pass. Nothing is recorded or uploaded.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Contrail reads a boarding-pass screenshot from your photos to add the flight.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>

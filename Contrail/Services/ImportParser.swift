@@ -81,32 +81,15 @@ enum ImportParser {
 
     // MARK: Boarding pass barcode (IATA BCBP, PDF417 / Aztec / QR)
 
+    /// First leg of a boarding-pass barcode, or nil when the payload is not a valid BCBP. See `BoardingPass.parse`.
     static func parseBoardingPass(_ raw: String, now: Date = .now) -> ImportCandidate? {
-        let s = Array(raw)
-        guard s.count >= 58, s[0] == "M" else { return nil }
-        func field(_ a: Int, _ len: Int) -> String { String(s[a..<min(s.count, a + len)]).trimmingCharacters(in: .whitespaces) }
-        let pnr = field(23, 7), from = field(30, 3), to = field(33, 3), carrier = field(36, 3)
-        var flight = field(39, 5).filter(\.isNumber)
-        while flight.hasPrefix("0") && flight.count > 1 { flight.removeFirst() }
-        let julian = Int(field(44, 3)) ?? 0
-        let cabinCode = field(47, 1)
-        var seat = field(48, 4)
-        while seat.hasPrefix("0") && seat.count > 2 { seat.removeFirst() }
-        guard !flight.isEmpty, julian > 0 else { return nil }
+        parseBoardingPassLegs(raw, now: now).first
+    }
 
-        // The pass stores only the day of the year: pick the year that puts it closest to today.
-        let cal = Calendar(identifier: .gregorian)
-        let y = cal.component(.year, from: now)
-        let dates = [y - 1, y, y + 1].compactMap { year -> Date? in
-            guard let jan1 = cal.date(from: DateComponents(year: year, month: 1, day: 1)) else { return nil }
-            return cal.date(byAdding: .day, value: julian - 1, to: jan1)
-        }
-        let date = dates.min { abs($0.timeIntervalSince(now)) < abs($1.timeIntervalSince(now)) }
-        let cabins = ["F": "First", "A": "First", "J": "Business", "C": "Business", "D": "Business", "Z": "Business", "W": "Premium economy", "P": "Premium economy"]
-        let name = field(2, 20).replacingOccurrences(of: "/", with: " ")
-        return ImportCandidate(number: "\(carrier) \(flight)", date: date, from: db.airport(from), to: db.airport(to), seat: seat.isEmpty ? nil : seat,
-                               cabin: cabins[cabinCode] ?? "Economy", bookingCode: pnr.isEmpty ? nil : pnr, notes: name.isEmpty ? nil : String(localized: "Passenger: \(name)"),
-                               source: "Boarding pass")
+    /// Every leg of a boarding-pass barcode (1 to 4). The passenger name is validated and dropped, never kept.
+    static func parseBoardingPassLegs(_ raw: String, now: Date = .now) -> [ImportCandidate] {
+        guard case .success(let pass) = BoardingPass.parse(raw, now: now) else { return [] }
+        return pass.legs.map(\.candidate)
     }
 
     // MARK: CSV (myFlightradar24, OpenFlights, App in the Air, FlightMemory, Logmyflight, JetLovers, Flighty or a spreadsheet)

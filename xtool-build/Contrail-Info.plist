@@ -30,7 +30,7 @@
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
 	<string>Contrail adds your flights to your calendar.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Contrail uses the camera to scan boarding passes.</string>
+	<string>Contrail uses the camera only to read the barcode on your boarding pass. Nothing is recorded or uploaded.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Contrail uses your location to work out when to leave for the airport.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
