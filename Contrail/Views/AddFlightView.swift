@@ -1,11 +1,23 @@
 import SwiftUI
-import PhotosUI
-import Vision
-import VisionKit
 
 /// Success haptic used when a flight is added (fires even while the sheet is dismissing).
 enum AddHaptics {
     @MainActor static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+}
+
+/// The one way a parsed flight becomes a saved flight: look it up, fall back to what was parsed, save, haptic.
+/// Shared by the result lists and the boarding-pass confirm card so the lookup logic lives in one place.
+enum CandidateAdder {
+    @MainActor static func add(_ c: ImportCandidate, to model: AppModel) async -> Bool {
+        guard var f = await model.resolve(c) else {
+            model.lastError = String(localized: "Couldn't find \(c.number). Try Manual.")
+            return false
+        }
+        f.travelReason = f.travelReason ?? c.travelReason
+        model.add(f)
+        AddHaptics.success()
+        return true
+    }
 }
 
 /// Last five flight numbers searched, newest first.
@@ -65,10 +77,27 @@ struct AddFlightView: View {
         }
     }
     @State private var mode: Mode = .number
+    /// Set by the top "Scan boarding pass" button; the Scan tab consumes it and opens the camera.
+    @State private var autoScan = false
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                if mode != .scan {
+                    Button {
+                        autoScan = true
+                        mode = .scan
+                    } label: {
+                        Label("Scan boarding pass", systemImage: "barcode.viewfinder")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .accessibilityHint("Opens the camera to read the barcode on your boarding pass")
+                }
                 if typeSize.isAccessibilitySize {
                     // Six segments can't hold large text; a menu keeps every option readable.
                     Picker("Add by", selection: $mode) {
@@ -95,7 +124,7 @@ struct AddFlightView: View {
                     case .number: NumberSearch()
                     case .route: RouteSearch()
                     case .paste: PasteImport()
-                    case .scan: ScanImport()
+                    case .scan: ScanImport(autoStart: $autoScan)
                     case .calendar: CalendarImport()
                     case .manual: ManualEntry()
                     }
@@ -145,17 +174,14 @@ struct CandidateList: View {
                     Button("Add") {
                         adding = c.id
                         Task {
-                            if var f = await model.resolve(c) {
-                                f.travelReason = f.travelReason ?? c.travelReason
-                                model.add(f)
-                                AddHaptics.success()
+                            if await CandidateAdder.add(c, to: model) {
                                 withAnimation(Theme.Motion.resolve(Theme.Motion.bouncy, reduceMotion: reduceMotion)) { _ = added.insert(c.id) }
                                 AccessibilityNotification.Announcement(String(localized: "Added \(c.number)")).post()
                                 if candidates.count == 1 {
                                     try? await Task.sleep(nanoseconds: 700_000_000)
                                     dismiss()
                                 }
-                            } else { model.lastError = String(localized: "Couldn't find \(c.number). Try Manual.") }
+                            }
                             adding = nil
                         }
                     }
@@ -431,105 +457,6 @@ struct PasteImport: View {
                     Text(found.isEmpty ? String(localized: "No flights found") : String(localized: "Found \(found.count)")).accessibilityAddTraits(.isHeader)
                 } footer: {
                     if found.isEmpty { Text("Try the Number tab, or paste the whole email including the flight number.") }
-                }
-            }
-        }
-    }
-}
-
-// MARK: - Boarding pass
-
-struct ScanImport: View {
-    @State private var scanning = false
-    @State private var photo: PhotosPickerItem?
-    @State private var found: [ImportCandidate] = []
-    @State private var message: String?
-
-    var body: some View {
-        Form {
-            Section {
-                if DataScannerViewController.isSupported {
-                    Button { scanning = true } label: { Label("Scan a boarding pass", systemImage: "barcode.viewfinder") }
-                }
-                PhotosPicker(selection: $photo, matching: .images) {
-                    Label("Choose a screenshot or photo", systemImage: "photo")
-                }
-            } footer: { Text("Reads the barcode on paper, PDF or Wallet boarding passes (IATA standard). Nothing leaves your phone.") }
-            if let message { Section { InlineNotice(text: message) } }
-            if !found.isEmpty { Section { CandidateList(candidates: found) } header: { Text("Found").accessibilityAddTraits(.isHeader) } }
-        }
-        .sheet(isPresented: $scanning) {
-            BarcodeScanner { payload in
-                scanning = false
-                handle(payload)
-            }
-            .ignoresSafeArea()
-            .accessibilityLabel("Boarding pass scanner. Point the camera at the barcode.")
-            .overlay(alignment: .topTrailing) {
-                Button { scanning = false } label: {
-                    Label("Close scanner", systemImage: "xmark.circle.fill").labelStyle(.iconOnly).font(.title).symbolRenderingMode(.palette).foregroundStyle(.white, .black.opacity(0.5))
-                }
-                .padding(16)
-            }
-        }
-        .onChange(of: photo) { _, item in
-            guard let item else { return }
-            Task {
-                guard let data = try? await item.loadTransferable(type: Data.self), let img = UIImage(data: data)?.cgImage else { return }
-                let payloads = BarcodeReader.read(img)
-                if payloads.isEmpty { message = String(localized: "No boarding-pass barcode found in that image.") }
-                payloads.forEach(handle)
-            }
-        }
-    }
-
-    func handle(_ payload: String) {
-        if let c = ImportParser.parseBoardingPass(payload) {
-            if !found.contains(where: { $0.number == c.number && $0.date == c.date }) { found.append(c) }
-            message = nil
-        } else {
-            message = String(localized: "That barcode isn't a boarding pass.")
-        }
-    }
-}
-
-enum BarcodeReader {
-    static func read(_ image: CGImage) -> [String] {
-        let req = VNDetectBarcodesRequest()
-        req.symbologies = [.pdf417, .aztec, .qr, .dataMatrix]
-        try? VNImageRequestHandler(cgImage: image).perform([req])
-        return (req.results ?? []).compactMap(\.payloadStringValue)
-    }
-}
-
-struct BarcodeScanner: UIViewControllerRepresentable {
-    var onFound: (String) -> Void
-
-    func makeUIViewController(context: Context) -> DataScannerViewController {
-        let vc = DataScannerViewController(recognizedDataTypes: [.barcode(symbologies: [.pdf417, .aztec, .qr, .dataMatrix])],
-                                           qualityLevel: .accurate, isHighlightingEnabled: true)
-        vc.delegate = context.coordinator
-        try? vc.startScanning()
-        return vc
-    }
-
-    func updateUIViewController(_ vc: DataScannerViewController, context: Context) {}
-
-    func makeCoordinator() -> Coordinator { Coordinator(onFound: onFound) }
-
-    final class Coordinator: NSObject, DataScannerViewControllerDelegate {
-        var onFound: (String) -> Void
-        var done = false
-        init(onFound: @escaping (String) -> Void) { self.onFound = onFound }
-
-        func dataScanner(_ dataScanner: DataScannerViewController, didAdd addedItems: [RecognizedItem], allItems: [RecognizedItem]) {
-            guard !done else { return }
-            for item in addedItems {
-                if case .barcode(let b) = item, let s = b.payloadStringValue {
-                    done = true
-                    dataScanner.stopScanning()
-                    onFound(s)
-                    return
                 }
             }
         }
