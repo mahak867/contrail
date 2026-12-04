@@ -3,12 +3,19 @@ import SwiftUI
 struct FlightDetailView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) var dismiss
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var flightID: UUID
     @State private var editing = false
     @State private var confirmDelete = false
     @State private var calendarMessage: String?
     @State private var liveOn = false
     @State private var refreshTick = 0
+    /// Gate the map should centre on; set by tapping the gate badge.
+    @State private var focusGate: String?
+    /// The detent the person picked; nil until they do, so the phase decides (and may change it as the flight progresses).
+    @State private var chosenDetent: DetailDetent? = DetailPanelMemory.lastDetent
+    @State private var stripHeight: CGFloat = 150
 
     var body: some View {
         if let f = model.flight(flightID) {
@@ -17,6 +24,7 @@ struct FlightDetailView: View {
             }
             .navigationTitle(f.number)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.hidden, for: .navigationBar)
             .toolbar { toolbar(f) }
             .refreshable {
                 await model.refresh(id: f.id, force: true)
@@ -43,6 +51,12 @@ struct FlightDetailView: View {
 
     @ToolbarContentBuilder
     func toolbar(_ f: Flight) -> some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            Text(f.number).font(.headline)
+                .padding(.horizontal, 14).padding(.vertical, 6)
+                .contrailGlass(in: Capsule())
+                .accessibilityAddTraits(.isHeader)
+        }
         ToolbarItem(placement: .primaryAction) {
             Menu {
                 ShareLink(item: f.shareText() + "\n\n" + String(localized: "Track it in Contrail: ") + model.shareURL(for: f, from: model.settings.displayName).absoluteString) {
@@ -62,49 +76,98 @@ struct FlightDetailView: View {
                 Button { Task { await model.refresh(id: f.id, force: true) } } label: { Label("Refresh now", systemImage: "arrow.clockwise") }
                 Divider()
                 Button(role: .destructive) { confirmDelete = true } label: { Label("Delete flight", systemImage: "trash") }
-            } label: { Image(systemName: "ellipsis.circle").accessibilityLabel("Flight actions") }
+            } label: { Image(systemName: "ellipsis.circle").accessibilityLabel("Flight actions").modifier(FloatingControl(shape: Circle())) }
         }
         if model.selectedFlightID != nil {
-            ToolbarItem(placement: .cancellationAction) { Button("Done") { model.selectedFlightID = nil } }
+            ToolbarItem(placement: .cancellationAction) { Button("Done") { model.selectedFlightID = nil }.modifier(FloatingControl(shape: Capsule())) }
         }
+    }
+
+    // MARK: Map-first layout
+
+    private func detent(for ph: FlightPhase) -> DetailDetent { chosenDetent ?? DetailLayout.defaultDetent(for: ph) }
+
+    private func choose(_ d: DetailDetent) {
+        chosenDetent = d
+        DetailPanelMemory.lastDetent = d
     }
 
     @ViewBuilder
     func content(_ f: Flight, now: Date) -> some View {
         let ph = FlightClock.phase(f, at: now)
-        ScrollView {
-            VStack(spacing: 14) {
-                if let mins = AccuracyBridge.unconfirmedMinutes(f, now: now) {
-                    UnconfirmedBanner(minutes: mins)
+        let current = detent(for: ph)
+        let wide = sizeClass == .regular
+        GeometryReader { geo in
+            let top = geo.safeAreaInsets.top, bottom = geo.safeAreaInsets.bottom
+            let metrics = DetailPanelMetrics(available: max(0, geo.size.height - top - bottom), bottomInset: bottom, strip: stripHeight)
+            ZStack(alignment: wide ? .topLeading : .bottom) {
+                // The route stays clear of the panel: the map's safe area shrinks by what the panel covers.
+                FlightMapView(flight: f, now: now, focusGate: $focusGate)
+                    .safeAreaPadding(.top, top)
+                    .safeAreaPadding(wide ? Edge.Set.leading : Edge.Set.bottom, wide ? 392 : metrics.height(current))
+                    .frame(width: geo.size.width, height: geo.size.height)
+                DetailPanel(detent: current, metrics: metrics, sidebar: wide,
+                            onDetent: choose, onStripHeight: { stripHeight = $0 }) {
+                    DetailStrip(flight: f, now: now) { gate in
+                        focusGate = gate
+                        // Lower the panel so the gate on the map is not hidden behind it.
+                        if !wide && current != .collapsed {
+                            withAnimation(Theme.Motion.resolve(Theme.Motion.smooth, reduceMotion: reduceMotion)) { choose(.collapsed) }
+                        }
+                    }
+                } content: {
+                    cardList(f, now: now, ph: ph, bottomInset: bottom)
                 }
-                HeaderCard(flight: f, now: now, history: model.histories[f.id] ?? [])
-                FlightMapView(flight: f, now: now)
-                    .frame(height: 300)
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                if ph == .enRoute || ph == .taxiOut { TelemetryCard(flight: f, now: now, miles: model.settings.usesMiles) }
-                if let c = model.connection(before: f) { ConnectionCard(plan: c, now: now, incoming: true) }
-                if !ph.hasDeparted, let fo = f.forecast { ForecastCard(flight: f, forecast: fo) }
-                if !ph.isFinished { ArrivalForecastCard(flight: f) }
-                if !ph.hasDeparted { InboundCard(flight: f, now: now) }
-                if let c = model.connection(after: f) { ConnectionCard(plan: c, now: now, incoming: false) }
-                MilestonesCard(flight: f, now: now, pulse: !(ph == .enRoute || ph == .taxiOut || ph == .boarding || ph == .gateClosed))
-                GateCard(flight: f, history: model.histories[f.id] ?? [], now: now)
-                if !ph.isFinished { ConditionsCard(flight: f) }
-                if !ph.hasDeparted && !f.isFriend { LeaveCard(flight: f) }
-                if f.isFriend && !ph.isFinished { PickupCard(flight: f) }
-                AircraftCard(flight: f, now: now)
-                HistoryCard(flight: f)
-                ArrivalCard(flight: f)
-                FootprintCard(flight: f, miles: model.settings.usesMiles)
-                EventsCard(flight: f)
-                if !f.isFriend { PersonalCard(flight: f) { editing = true } }
-                AlertsArmedLine().padding(.top, 4)
-                Text(sourceLine(f)).font(.caption2).foregroundStyle(Theme.muted).multilineTextAlignment(.center).padding(.top, 4)
+                .padding(.top, wide ? top + 8 : 0)
+                .padding(.bottom, wide ? bottom + 8 : 0)
+                .padding(.leading, wide ? 12 : 0)
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 24)
+            .frame(width: geo.size.width, height: geo.size.height, alignment: wide ? .topLeading : .bottom)
         }
+        .ignoresSafeArea()
         .background(Theme.ground)
+    }
+
+    private func cardList(_ f: Flight, now: Date, ph: FlightPhase, bottomInset: CGFloat) -> some View {
+        let before = model.connection(before: f), after = model.connection(after: f)
+        let kinds = DetailLayout.cards(for: ph, flight: f, hasIncomingConnection: before != nil, hasOutgoingConnection: after != nil)
+        return VStack(spacing: 14) {
+            if let mins = AccuracyBridge.unconfirmedMinutes(f, now: now) {
+                UnconfirmedBanner(minutes: mins)
+            }
+            ForEach(kinds, id: \.self) { kind in
+                card(kind, f, now: now, ph: ph, before: before, after: after)
+            }
+            AlertsArmedLine().padding(.top, 4)
+            Text(sourceLine(f)).font(.caption2).foregroundStyle(Theme.muted).multilineTextAlignment(.center).padding(.top, 4)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .padding(.bottom, 24 + bottomInset)
+    }
+
+    @ViewBuilder
+    private func card(_ kind: DetailCardKind, _ f: Flight, now: Date, ph: FlightPhase, before: ConnectionPlan?, after: ConnectionPlan?) -> some View {
+        switch kind {
+        case .header: HeaderCard(flight: f, now: now, history: model.histories[f.id] ?? [])
+        case .telemetry: TelemetryCard(flight: f, now: now, miles: model.settings.usesMiles)
+        case .incomingConnection: if let c = before { ConnectionCard(plan: c, now: now, incoming: true) }
+        case .forecast: if let fo = f.forecast { ForecastCard(flight: f, forecast: fo) }
+        case .arrivalForecast: ArrivalForecastCard(flight: f)
+        case .inbound: InboundCard(flight: f, now: now)
+        case .outgoingConnection: if let c = after { ConnectionCard(plan: c, now: now, incoming: false) }
+        case .milestones: MilestonesCard(flight: f, now: now, pulse: !(ph == .enRoute || ph == .taxiOut || ph == .boarding || ph == .gateClosed))
+        case .gate: GateCard(flight: f, history: model.histories[f.id] ?? [], now: now)
+        case .conditions: ConditionsCard(flight: f)
+        case .leave: LeaveCard(flight: f)
+        case .pickup: PickupCard(flight: f)
+        case .aircraft: AircraftCard(flight: f, now: now)
+        case .history: HistoryCard(flight: f)
+        case .arrival: ArrivalCard(flight: f)
+        case .footprint: FootprintCard(flight: f, miles: model.settings.usesMiles)
+        case .events: EventsCard(flight: f)
+        case .personal: PersonalCard(flight: f) { editing = true }
+        }
     }
 
     func sourceLine(_ f: Flight) -> String {
@@ -113,6 +176,19 @@ struct FlightDetailView: View {
         if let p = f.position { s += " · " + String(localized: "Position: \(Fmt.sourceName(p.source))") }
         if let u = f.lastUpdated { s += " · " + String(localized: "Updated \(Fmt.relative(u))") }
         return s
+    }
+}
+
+/// Glass backing for the floating top controls. iOS 26 already draws its own glass behind bar buttons.
+private struct FloatingControl<S: Shape>: ViewModifier {
+    var shape: S
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content
+        } else {
+            content.padding(.horizontal, 8).padding(.vertical, 5).contrailGlass(in: shape, interactive: true)
+        }
     }
 }
 
@@ -177,6 +253,11 @@ struct HeaderCard: View {
     }
 }
 
+extension FlightEndpoint {
+    /// True once the best time has moved a minute or more from the schedule; the scheduled time is then shown struck through.
+    var hasShifted: Bool { abs(best.timeIntervalSince(scheduled)) >= 60 }
+}
+
 struct EndpointColumn: View {
     var endpoint: FlightEndpoint
     var tz: TimeZone
@@ -201,7 +282,7 @@ struct EndpointColumn: View {
 
     var body: some View {
         let e = endpoint
-        let late = abs(e.best.timeIntervalSince(e.scheduled)) >= 60
+        let late = e.hasShifted
         VStack(alignment: alignment, spacing: 3) {
             Text(e.airport.code)
                 .font(.system(size: codeSize, weight: .bold, design: .rounded))
