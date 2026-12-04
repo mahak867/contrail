@@ -14,6 +14,8 @@ final class AppModel: ObservableObject {
     @Published var isRefreshing = false
     @Published var lastError: String?
     @Published var selectedFlightID: UUID?
+    /// Set by a "Show gate on map" notification action; the detail view consumes it and zooms to the gate.
+    @Published var pendingGateFocus: UUID?
     @Published var pendingFriendImport: Flight?
     /// When the last refresh finished without an error, foreground or background.
     @Published var lastCheck: Date?
@@ -330,19 +332,18 @@ final class AppModel: ObservableObject {
             }
             if allowed { toSend.append(ev) }
         }
-        // One notification per flight per refresh, however many things changed.
-        if !toSend.isEmpty {
-            let route = "\(f.number) \(f.departure.airport.code) → \(f.arrival.airport.code)"
-            let title = f.friendName.map { String(localized: "\($0)'s flight \(route)") } ?? route
-            let body = toSend.count == 1 ? toSend[0].message : FlightReconciler.combinedBody(toSend)
-            Notifier.post(title, body, flight: f)
-        }
+        // One notification per flight per refresh, however many things changed; facts already sent are dropped.
+        var last = Notifier.lastSent()
+        let fresh = NotificationPolicy.apply(toSend, flight: f, lastSent: &last)
+        Notifier.saveLastSent(last)
+        if let m = NotificationPolicy.message(events: fresh, flight: f, previous: previous) { Notifier.post(m, flight: f) }
         if !f.isFriend, s.alertConnections, let c = connection(after: f), c.rating == .risky || c.rating == .tight,
            let old = ConnectionAnalyzer.plans(for: active().map { $0.id == f.id ? previous : $0 }, citizenship: s.citizenship).first(where: { $0.first.id == f.id }),
            old.rating != c.rating {
             let title = c.rating == .risky ? String(localized: "Connection now risky") : String(localized: "Connection now tight")
             let body = String(localized: "\(c.layoverMinutes) min at \(c.first.arrival.airport.code) to make \(c.next.number). You need about \(c.neededMinutes) min.")
-            Notifier.post(title, body, flight: f)
+            Notifier.post(.init(title: title, body: body, level: .active, category: .general,
+                                relevance: NotificationPolicy.relevance(level: .active, flight: f), critical: false), flight: f)
         }
     }
 
@@ -396,7 +397,10 @@ final class AppModel: ObservableObject {
         guard url.scheme == "contrail", let c = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return }
         let q = Dictionary((c.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { a, _ in a })
         if c.host == "open" {
-            if let id = q["id"].flatMap(UUID.init(uuidString:)), flight(id) != nil { selectedFlightID = id }
+            if let id = q["id"].flatMap(UUID.init(uuidString:)), flight(id) != nil {
+                selectedFlightID = id
+                if q["gate"] == "1" { pendingGateFocus = id }
+            }
             return
         }
         guard let n = q["n"], let a = q["from"].flatMap(AirportDatabase.shared.airport), let b = q["to"].flatMap(AirportDatabase.shared.airport),

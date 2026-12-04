@@ -44,6 +44,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let info = response.notification.request.content.userInfo
+        // Background actions (mute) are handled without opening a flight.
+        if Notifier.handle(actionIdentifier: response.actionIdentifier, userInfo: info) { return }
+        if response.actionIdentifier == Notifier.showGateAction, let s = info["gateURL"] as? String, let u = URL(string: s) {
+            await MainActor.run { AppModel.shared.handle(url: u) }
+            return
+        }
         if let id = response.notification.request.content.userInfo["flightID"] as? String {
             await MainActor.run { AppModel.shared.selectedFlightID = UUID(uuidString: id) }
         }

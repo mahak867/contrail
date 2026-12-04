@@ -11,6 +11,7 @@ struct FlightDetailView: View {
     @State private var calendarMessage: String?
     @State private var liveOn = false
     @State private var refreshTick = 0
+    @State private var muted = false
     /// Gate the map should centre on; set by tapping the gate badge.
     @State private var focusGate: String?
     /// The detent the person picked; nil until they do, so the phase decides (and may change it as the flight progresses).
@@ -30,6 +31,16 @@ struct FlightDetailView: View {
                 await model.refresh(id: f.id, force: true)
                 refreshTick += 1
             }
+            .task(id: model.pendingGateFocus) {
+                // Opened from a "Show gate on map" alert: zoom to the gate the flight is using now.
+                guard model.pendingGateFocus == f.id else { return }
+                model.pendingGateFocus = nil
+                let departed = FlightClock.phase(f).hasDeparted
+                if let g = departed ? f.arrival.gate : f.departure.gate {
+                    chosenDetent = .collapsed
+                    focusGate = g
+                }
+            }
             .sensoryFeedback(trigger: refreshTick) { _, _ in
                 model.lastError == nil ? SensoryFeedback.success : SensoryFeedback.warning
             }
@@ -37,7 +48,7 @@ struct FlightDetailView: View {
             .sensoryFeedback(trigger: editing) { _, opened in
                 opened ? SensoryFeedback.impact(weight: .light) : nil
             }
-            .onAppear { liveOn = LiveActivities.isRunning(f) }
+            .onAppear { liveOn = LiveActivities.isRunning(f); muted = Notifier.isMuted(f.id) }
             .confirmationDialog("Delete \(f.number)?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete flight", role: .destructive) { model.delete(f); dismiss() }
             } message: { Text("It will also leave your Passport stats.") }
@@ -61,6 +72,14 @@ struct FlightDetailView: View {
             Menu {
                 ShareLink(item: f.shareText() + "\n\n" + String(localized: "Track it in Contrail: ") + model.shareURL(for: f, from: model.settings.displayName).absoluteString) {
                     Label("Share flight", systemImage: "square.and.arrow.up")
+                }
+                if !f.isFriend {
+                    Button {
+                        muted.toggle()
+                        Notifier.setMuted(muted, id: f.id)
+                    } label: {
+                        Label(muted ? "Unmute alerts" : "Mute alerts", systemImage: muted ? "bell" : "bell.slash")
+                    }
                 }
                 Button {
                     if liveOn { Task { await LiveActivities.stop(f) } } else { LiveActivities.start(f) }
