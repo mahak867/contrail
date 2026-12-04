@@ -2,16 +2,31 @@ import WidgetKit
 import SwiftUI
 import ActivityKit
 
+/// WidgetBundleBuilder has no `if #available ... else`, so each OS gets its own bundle and `main` picks one.
+/// iOS 18 adds supplemental activity families (Apple Watch Smart Stack, CarPlay on iOS 26).
 @main
+struct ContrailWidgetsMain {
+    static func main() {
+        if #available(iOS 18.0, *) {
+            ContrailWidgetBundle18.main()
+        } else {
+            ContrailWidgetBundle.main()
+        }
+    }
+}
+
 struct ContrailWidgetBundle: WidgetBundle {
     var body: some Widget {
         NextFlightWidget()
-        // iOS 18 adds supplemental activity families (Apple Watch Smart Stack, CarPlay on iOS 26).
-        if #available(iOS 18.0, *) {
-            FlightLiveActivitySmartStack()
-        } else {
-            FlightLiveActivity()
-        }
+        FlightLiveActivity()
+    }
+}
+
+@available(iOS 18.0, *)
+struct ContrailWidgetBundle18: WidgetBundle {
+    var body: some Widget {
+        NextFlightWidget()
+        FlightLiveActivitySmartStack()
     }
 }
 
