@@ -98,12 +98,13 @@ enum FlightSearch {
         var results = pool
         let leftover = q.components(separatedBy: CharacterSet.alphanumerics.inverted)
             .filter { !$0.isEmpty && !["flight", "flights", "my", "the", "longest", "shortest", "most", "all", "show", "to", "from", "in", "on", "delayed", "late", "upcoming", "past", "night", "international", "domestic", "next", "with", "cancelled", "canceled", "what", "was", "is", "which"].contains($0) }
+        func fields(_ f: Flight) -> [String] {
+            let parts: [String?] = [f.number, f.airlineName, f.airlineIATA, f.aircraft?.model, f.aircraft?.registration,
+                                    f.departure.airport.city, f.arrival.airport.city, f.departure.airport.code, f.arrival.airport.code, f.notes, f.seat]
+            return parts.compactMap { $0 }
+        }
         for w in leftover {
-            results = results.filter {
-                [$0.number, $0.airlineName, $0.airlineIATA, $0.aircraft?.model ?? "", $0.aircraft?.registration ?? "",
-                 $0.departure.airport.city, $0.arrival.airport.city, $0.departure.airport.code, $0.arrival.airport.code, $0.notes ?? "", $0.seat ?? ""]
-                    .contains { $0.lowercased().contains(w) }
-            }
+            results = results.filter { f in fields(f).contains { $0.lowercased().contains(w) } }
             notes.append(String(localized: "matching “\(w)”"))
         }
 

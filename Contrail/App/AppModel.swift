@@ -33,6 +33,9 @@ final class AppModel: ObservableObject {
     private var faaFetchedAt: Date?
     private var weatherFetchedAt: [String: Date] = [:]
     private var statsFetchedAt: [String: Date] = [:]
+    /// Registrations already looked up this launch (hit or miss), so a missing record is not requested on every refresh.
+    private var aircraftLookedUp: Set<String> = []
+    private var inboundFetchedAt: [UUID: Date] = [:]
 
     var apiKey: String? {
         get { Keychain.get("aerodatabox.key") }
@@ -111,6 +114,8 @@ final class AppModel: ObservableObject {
     func delete(_ f: Flight) {
         flights.removeAll { $0.id == f.id }
         Notifier.cancelAll(for: f)
+        Notifier.setMuted(false, id: f.id)
+        Spotlight.remove(f.id)
         Task { await LiveActivities.stop(f) }
         persist()
     }
@@ -204,13 +209,16 @@ final class AppModel: ObservableObject {
         let hoursToDep = f.departure.best.timeIntervalSinceNow / 3600
 
         // Aircraft details (age, first flight) once per registration.
-        if let reg = f.aircraft?.registration, f.aircraft?.ageYears == nil, !p.isDemo,
+        if let reg = f.aircraft?.registration, f.aircraft?.ageYears == nil, !p.isDemo, aircraftLookedUp.insert(reg.uppercased()).inserted,
            let info = try? await p.aircraft(registration: reg) {
             f.aircraft = FlightReconciler.mergeAircraft(f.aircraft, info)
             f.setStamp(.aircraft, source: p.displayName, at: .now, changed: false)
         }
         // Where's my plane: 25 hours before departure until we leave.
-        if hoursToDep < 25 && !FlightClock.phase(f).hasDeparted {
+        // At most every 10 minutes: the inbound lookup costs up to two requests.
+        if hoursToDep < 25 && !FlightClock.phase(f).hasDeparted,
+           inboundFetchedAt[id].map({ Date().timeIntervalSince($0) > 10 * 60 }) ?? true {
+            inboundFetchedAt[id] = Date()
             if let inb = try? await p.inbound(for: f) {
                 var inb = inb
                 if inb.position == nil, settings.useOpenSky, let hex = f.aircraft?.icao24 { inb.position = await OpenSky.position(icao24: hex) }
@@ -403,12 +411,16 @@ final class AppModel: ObservableObject {
             }
             return
         }
-        guard let n = q["n"], let a = q["from"].flatMap(AirportDatabase.shared.airport), let b = q["to"].flatMap(AirportDatabase.shared.airport),
-              let dep = q["dep"].flatMap(Double.init), let arr = q["arr"].flatMap(Double.init) else { return }
+        // The link is untrusted input: check every field before it becomes a flight.
+        guard let n = q["n"], n.count <= 12, FlightNumber.parse(n) != nil,
+              let a = q["from"].flatMap(AirportDatabase.shared.airport), let b = q["to"].flatMap(AirportDatabase.shared.airport),
+              let dep = q["dep"].flatMap(Double.init), let arr = q["arr"].flatMap(Double.init),
+              dep.isFinite, arr.isFinite, abs(dep) < 4_102_444_800, abs(arr) < 4_102_444_800,
+              arr > dep, arr - dep < FlightSanity.maxBlock else { return }
         var f = Flight(number: n, airlineName: "", airlineIATA: FlightNumber.parse(n)?.airline ?? "",
                        departure: FlightEndpoint(airport: a, scheduled: Date(timeIntervalSince1970: dep)),
                        arrival: FlightEndpoint(airport: b, scheduled: Date(timeIntervalSince1970: arr)))
-        f.friendName = q["by"] ?? String(localized: "A friend")
+        f.friendName = q["by"].map { String($0.prefix(40)) }.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "A friend")
         f.source = provider.isDemo ? .manual : .live
         pendingFriendImport = f
     }

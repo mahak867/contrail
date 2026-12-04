@@ -26,7 +26,7 @@ struct AeroDataBoxProvider: FlightDataProvider {
     // MARK: Flights
 
     func flights(number: String, day: DateComponents) async throws -> [Flight] {
-        let path = "/flights/number/\(FlightNumber.compact(number))/\(Self.dayString(day))"
+        let path = "/flights/number/\(FlightNumber.compact(number).urlCode)/\(Self.dayString(day))"
         let json = try await HTTP.json(url(path, ["withAircraftImage": "true", "withLocation": "true", "dateLocalRole": "Departure"]), headers: headers)
         let items = (json as? [JSONDict]) ?? ((json as? JSONDict).map { [$0] } ?? [])
         let flights = items.compactMap(Self.parseFlight)
@@ -92,7 +92,7 @@ struct AeroDataBoxProvider: FlightDataProvider {
         for offset in [0, -1] {
             guard let d = cal.date(byAdding: .day, value: offset, to: flight.departure.scheduled) else { continue }
             let day = cal.dateComponents([.year, .month, .day], from: d)
-            let path = "/flights/reg/\(reg.replacingOccurrences(of: " ", with: ""))/\(Self.dayString(day))"
+            let path = "/flights/reg/\(reg.urlCode)/\(Self.dayString(day))"
             if let json = try? await HTTP.json(url(path, ["withAircraftImage": "false", "withLocation": "true"]), headers: headers) {
                 legs += ((json as? [JSONDict]) ?? []).compactMap(Self.parseFlight)
             }
@@ -114,7 +114,7 @@ struct AeroDataBoxProvider: FlightDataProvider {
     // MARK: Aircraft
 
     func aircraft(registration: String) async throws -> AircraftInfo? {
-        let path = "/aircrafts/reg/\(registration.replacingOccurrences(of: " ", with: ""))"
+        let path = "/aircrafts/reg/\(registration.urlCode)"
         guard let j = try await HTTP.json(url(path, ["withImage": "true"]), headers: headers) as? JSONDict else { return nil }
         var a = AircraftInfo()
         a.registration = j.str("reg")
@@ -137,8 +137,9 @@ struct AeroDataBoxProvider: FlightDataProvider {
     // MARK: Airports
 
     func airportDelays(_ airport: AirportRef) async throws -> AirportDelayStats? {
-        guard !airport.icao.isEmpty else { return nil }
-        let json = try await HTTP.json(url("/airports/icao/\(airport.icao)/delays"), headers: headers)
+        let icao = airport.icao.urlCode
+        guard !icao.isEmpty else { return nil }
+        let json = try await HTTP.json(url("/airports/icao/\(icao)/delays"), headers: headers)
         let j: JSONDict? = (json as? JSONDict) ?? (json as? [JSONDict])?.last
         guard let j else { return nil }
         let dep = j.dict("departuresDelayInformation"), arr = j.dict("arrivalsDelayInformation")
@@ -152,7 +153,7 @@ struct AeroDataBoxProvider: FlightDataProvider {
     func board(_ airport: AirportRef, from: Date, hours: Int) async throws -> AirportBoard {
         let tz = airport.timeZone
         let to = from.addingTimeInterval(Double(min(hours, 12)) * 3600 - 60)
-        let path = "/flights/airports/iata/\(airport.iata)/\(DateParse.localMinute(from, tz: tz))/\(DateParse.localMinute(to, tz: tz))"
+        let path = "/flights/airports/iata/\(airport.iata.urlCode)/\(DateParse.localMinute(from, tz: tz))/\(DateParse.localMinute(to, tz: tz))"
         let q = ["withLeg": "false", "direction": "Both", "withCancelled": "true", "withCodeshared": "false",
                  "withCargo": "false", "withPrivate": "false", "withLocation": "false"]
         guard let j = try await HTTP.json(url(path, q), headers: headers) as? JSONDict else { return AirportBoard(departures: [], arrivals: []) }

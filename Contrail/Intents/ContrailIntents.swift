@@ -185,7 +185,8 @@ struct ImportFlightsFromTextIntent: AppIntent {
     static var parameterSummary: some ParameterSummary { Summary("Import flights from \(\.$text)") }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
-        let candidates = ImportParser.parseText(text, source: "Shortcut")
+        // Shortcut input is untrusted and each flight can trigger network lookups, so bound both.
+        let candidates = Array(ImportParser.parseText(String(text.prefix(100_000)), source: "Shortcut").prefix(10))
         let model = await MainActor.run { AppModel.shared }
         var added: [String] = []
         for c in candidates {

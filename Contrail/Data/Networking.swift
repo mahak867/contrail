@@ -63,6 +63,11 @@ enum Keychain {
     }
 }
 
+extension String {
+    /// Letters, digits and hyphen only, for a code that goes into a URL path or query (registration, ICAO, hex address).
+    var urlCode: String { String(filter { ($0.isASCII && ($0.isLetter || $0.isNumber)) || $0 == "-" }) }
+}
+
 // MARK: - Loose JSON helpers
 
 typealias JSONDict = [String: Any]

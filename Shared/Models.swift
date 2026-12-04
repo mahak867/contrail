@@ -247,6 +247,17 @@ struct FriendProfile: Codable, Hashable, Identifiable {
     var id: String { name }
 }
 
+extension FriendProfile {
+    private enum CodingKeys: String, CodingKey { case name, alertLevel }
+
+    /// Tolerant of a saved friend that lacks `alertLevel` (or holds an unknown one): one bad entry must not reset all settings.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decode(String.self, forKey: .name)
+        alertLevel = (try? c.decodeIfPresent(AlertLevel.self, forKey: .alertLevel)) ?? .basics
+    }
+}
+
 /// Minutes for each step between arriving at the airport and reaching the gate.
 struct AirportRoutine: Codable, Hashable {
     var parking = 10
@@ -255,6 +266,21 @@ struct AirportRoutine: Codable, Hashable {
     var lounge = 0
     var walkToGate = 10
     var total: Int { parking + bagDrop + security + lounge + walkToGate }
+}
+
+extension AirportRoutine {
+    private enum CodingKeys: String, CodingKey { case parking, bagDrop, security, lounge, walkToGate }
+
+    /// Missing steps keep their defaults, so a routine saved by an older version still loads.
+    init(from decoder: Decoder) throws {
+        self.init()
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        parking = try c.decodeIfPresent(Int.self, forKey: .parking) ?? parking
+        bagDrop = try c.decodeIfPresent(Int.self, forKey: .bagDrop) ?? bagDrop
+        security = try c.decodeIfPresent(Int.self, forKey: .security) ?? security
+        lounge = try c.decodeIfPresent(Int.self, forKey: .lounge) ?? lounge
+        walkToGate = try c.decodeIfPresent(Int.self, forKey: .walkToGate) ?? walkToGate
+    }
 }
 
 // MARK: - Flight

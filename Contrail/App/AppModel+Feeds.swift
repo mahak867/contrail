@@ -30,7 +30,7 @@ extension AppModel {
         let lower = s.lowercased()
         if lower.hasPrefix("webcals://") { s = "https://" + String(s.dropFirst("webcals://".count)) }
         else if lower.hasPrefix("webcal://") { s = "https://" + String(s.dropFirst("webcal://".count)) }
-        guard let url = URL(string: s), let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http", url.host != nil else { return nil }
+        guard let url = URL(string: s), let scheme = url.scheme?.lowercased(), scheme == "https", url.host != nil else { return nil }
         return url
     }
 
@@ -53,6 +53,8 @@ extension AppModel {
             do {
                 let (data, response) = try await URLSession.shared.data(for: request)
                 if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) { report.failed.append(raw); continue }
+                // A calendar is a few hundred KB at most; refuse anything bigger rather than parse it.
+                if data.count > 5_000_000 { report.failed.append(raw); continue }
                 guard let t = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else { report.failed.append(raw); continue }
                 text = t
             } catch {

@@ -3,7 +3,8 @@ import Foundation
 /// Free ADS-B positions from the OpenSky Network (anonymous access, rate limited).
 enum OpenSky {
     static func position(icao24: String) async -> LivePosition? {
-        guard let url = URL(string: "https://opensky-network.org/api/states/all?icao24=\(icao24.lowercased())"),
+        let hex = icao24.lowercased().urlCode
+        guard hex.count == 6, let url = URL(string: "https://opensky-network.org/api/states/all?icao24=\(hex)"),
               let j = try? await HTTP.json(url) as? JSONDict,
               let states = j["states"] as? [[Any]], let s = states.first, s.count > 10 else { return nil }
         func d(_ i: Int) -> Double? { (s[i] as? NSNumber)?.doubleValue }
@@ -100,8 +101,9 @@ struct AirportWeather: Hashable {
 
 enum AviationWeather {
     static func weather(for a: AirportRef) async -> AirportWeather? {
-        guard !a.icao.isEmpty,
-              let url = URL(string: "https://aviationweather.gov/api/data/metar?ids=\(a.icao)&format=json&taf=true"),
+        let icao = a.icao.urlCode
+        guard !icao.isEmpty,
+              let url = URL(string: "https://aviationweather.gov/api/data/metar?ids=\(icao)&format=json&taf=true"),
               let arr = try? await HTTP.json(url) as? [JSONDict], let m = arr.first else { return nil }
         var w = AirportWeather(raw: m.str("rawOb") ?? "")
         w.category = m.str("fltCat")
@@ -114,7 +116,7 @@ enum AviationWeather {
         w.ceilingFt = m.arr("clouds").filter { ["BKN", "OVC", "OVX"].contains($0.str("cover") ?? "") }.compactMap { $0.num("base") }.map { Int($0) }.min()
         w.observed = m.num("obsTime").map { Date(timeIntervalSince1970: $0) }
         w.taf = m.str("rawTaf")
-        if w.taf == nil, let tu = URL(string: "https://aviationweather.gov/api/data/taf?ids=\(a.icao)&format=json"),
+        if w.taf == nil, let tu = URL(string: "https://aviationweather.gov/api/data/taf?ids=\(icao)&format=json"),
            let t = try? await HTTP.json(tu) as? [JSONDict] {
             w.taf = t.first?.str("rawTAF")
         }
