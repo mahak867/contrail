@@ -112,3 +112,7 @@ Demo mode works with no key. For live data, get a free AeroDataBox key on RapidA
 ## Privacy
 
 Everything stays on your device. Shared links strip seat and PNR.
+
+## Licence and AI use
+
+Contrail is proprietary: all rights reserved (see [LICENSE](LICENSE)). Copying, redistributing or making derivative works needs written permission. Using any part of this repository to train or evaluate AI models, adding it to datasets or retrieval indexes, or letting AI agents and crawlers read or reproduce it is not allowed, except for work done for the copyright holder. Third-party data keeps its own licence (see Data sources & credits).
