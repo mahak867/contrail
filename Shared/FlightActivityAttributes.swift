@@ -51,15 +51,8 @@ extension FlightActivityAttributes.ContentState {
             baggageBelt: f.arrival.baggageBelt,
             progress: FlightClock.gateProgress(f, at: now),
             headline: f.statusLine(now: now),
-            gateChangedAt: Self.lastDepartureGateChange(f.gateLog)
+            gateChangedAt: f.lastDepartureGateMove
         )
-    }
-
-    /// When the departure gate last moved from one gate to another. The log only appends on a change, so every
-    /// departure entry after the first is a real move; a first assignment is not flagged.
-    static func lastDepartureGateChange(_ log: [GateSighting]?) -> Date? {
-        let dep = (log ?? []).filter { $0.side == "dep" }.sorted { $0.at < $1.at }
-        return dep.count > 1 ? dep.last?.at : nil
     }
 
     /// True for 30 minutes after a gate event, so the Live Activity can flag it. Evaluated when the view renders
