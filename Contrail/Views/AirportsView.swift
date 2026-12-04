@@ -38,7 +38,10 @@ struct AirportsView: View {
     @State private var mapSelection: AirportRef?
     @State private var searching = false
     @State private var lastUpdated: Date?
+    @AppStorage("airports.viewMode") private var mode: ViewMode = .list
     @Environment(\.dynamicTypeSize) private var typeSize
+
+    enum ViewMode: String { case list, map }
 
     private static func isStop(_ p: FAAProgram) -> Bool { p.kind == "Ground stop" || p.kind == "Airport closure" }
 
@@ -124,6 +127,32 @@ struct AirportsView: View {
     }
 
     var body: some View {
+        Group {
+            if mode == .map && query.isEmpty {
+                DelayMapView(airports: tracked) { mapSelection = $0 }
+            } else {
+                listBody
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if query.isEmpty {
+                Picker("View", selection: $mode) {
+                    Text("List").tag(ViewMode.list)
+                    Text("Map").tag(ViewMode.map)
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16).padding(.vertical, 8)
+                .background(Theme.ground)
+                .sensoryFeedback(.selection, trigger: mode)
+            }
+        }
+        .navigationTitle("Airports")
+        .searchable(text: $query, isPresented: $searching, prompt: "Search by code, city or name")
+        .autocorrectionDisabled()
+        .navigationDestination(item: $mapSelection) { AirportDetailView(airport: $0) }
+    }
+
+    private var listBody: some View {
         List {
             if !query.isEmpty {
                 let found = AirportDatabase.shared.search(query)
@@ -177,10 +206,6 @@ struct AirportsView: View {
                 } header: { Text("US air traffic control (FAA)").accessibilityAddTraits(.isHeader) } footer: { Text("Live from the FAA National Airspace System status feed.") }
             }
         }
-        .navigationTitle("Airports")
-        .searchable(text: $query, isPresented: $searching, prompt: "Search by code, city or name")
-        .autocorrectionDisabled()
-        .navigationDestination(item: $mapSelection) { AirportDetailView(airport: $0) }
         .refreshable {
             await model.refreshAll(force: true)
             lastUpdated = .now
