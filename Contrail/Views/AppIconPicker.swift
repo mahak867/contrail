@@ -7,7 +7,7 @@ struct AppIconPicker: View {
     @EnvironmentObject var model: AppModel
     @State private var current: String? = nil
     @State private var failed = false
-    @ScaledMetric(relativeTo: .body) private var iconSize = 72
+    @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 72
 
     private struct Choice: Identifiable {
         let name: String?          // nil = primary icon

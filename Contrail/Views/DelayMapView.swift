@@ -36,7 +36,7 @@ struct DelayPin: View {
                 shape.stroke(Theme.muted, style: StrokeStyle(lineWidth: 2, dash: [3, 2]))
             } else {
                 shape.fill(level == .closed ? Color.primary : level.color)
-                shape.strokeBorder(level == .closed ? Theme.bad : Color(.systemBackground), lineWidth: level == .closed ? 3 : 2)
+                shape.stroke(level == .closed ? Theme.bad : Color(.systemBackground), lineWidth: level == .closed ? 3 : 2)
             }
             Image(systemName: level.glyph)
                 .font(.system(size: size * 0.45, weight: .heavy))

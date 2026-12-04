@@ -118,9 +118,9 @@ struct LayoversCard: View {
 
 struct ReasonsCard: View {
     var stats: PassportStats
-    @ScaledMetric(relativeTo: .subheadline) private var iconWidth = 22
-    @ScaledMetric(relativeTo: .subheadline) private var labelWidth = 78
-    @ScaledMetric(relativeTo: .subheadline) private var countWidth = 52
+    @ScaledMetric(relativeTo: .subheadline) private var iconWidth: CGFloat = 22
+    @ScaledMetric(relativeTo: .subheadline) private var labelWidth: CGFloat = 78
+    @ScaledMetric(relativeTo: .subheadline) private var countWidth: CGFloat = 52
     @Environment(\.dynamicTypeSize) private var typeSize
 
     static func icon(_ r: TravelReason) -> String {
@@ -164,7 +164,7 @@ struct ReasonsCard: View {
 
 struct AircraftReportCard: View {
     var stats: PassportStats
-    @ScaledMetric(relativeTo: .caption) private var hoursWidth = 62
+    @ScaledMetric(relativeTo: .caption) private var hoursWidth: CGFloat = 62
 
     var body: some View {
         let report = stats.aircraftReport
@@ -222,7 +222,7 @@ struct StickerView: View {
 
     private static let magenta = Color(red: 1.0, green: 0.31, blue: 0.72)
     private static let ink = Color(red: 0.05, green: 0.07, blue: 0.13)
-    @ScaledMetric(relativeTo: .largeTitle) private var heroSize = 38
+    @ScaledMetric(relativeTo: .largeTitle) private var heroSize: CGFloat = 38
 
     var body: some View {
         VStack(spacing: 8) {
@@ -370,7 +370,7 @@ struct YearCardShareCard: View {
                 .sensoryFeedback(.selection, trigger: light)
                 Toggle("Hide exact dates", isOn: $hideDates)
                     .sensoryFeedback(.selection, trigger: hideDates)
-                Text(hideDates ? "The card shows only the months and year of your flights." : "The card shows the first and last day you flew.")
+                Text(hideDates ? LocalizedStringKey("The card shows only the months and year of your flights.") : LocalizedStringKey("The card shows the first and last day you flew."))
                     .font(.caption).foregroundStyle(Theme.muted)
                 ShareCard(label: title, stats: stats, miles: miles, scheme: scheme, hideExactDates: hideDates)
                     .frame(width: 360, height: 640)
@@ -388,7 +388,7 @@ struct YearCardShareCard: View {
                 }
             }
         }
-        .task(id: renderKey) { renderCard() }
+        .task(id: renderKey) { await renderCard() }
     }
 
     @MainActor

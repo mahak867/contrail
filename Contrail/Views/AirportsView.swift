@@ -265,7 +265,7 @@ struct AirportDetailView: View {
     @State private var boardError: String?
     @State private var loadingBoard = false
     @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .subheadline) private var timeWidth = 64
+    @ScaledMetric(relativeTo: .subheadline) private var timeWidth: CGFloat = 64
 
     var isFavorite: Bool { model.settings.favoriteAirports.contains(airport.code) }
 
