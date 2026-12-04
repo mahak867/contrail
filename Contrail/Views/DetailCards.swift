@@ -228,6 +228,7 @@ struct ConnectionCard: View {
             } label: { Label("Open terminal map", systemImage: "map") }
                 .accessibilityHint("Opens walking directions in Maps")
                 .font(.footnote.weight(.semibold))
+                .frame(minHeight: 44)
         }
     }
 }
@@ -381,6 +382,7 @@ struct LeaveCard: View {
                 if working { ProgressView() } else { Label(model.leavePlans[flight.id] == nil ? String(localized: "Work out my leave time") : String(localized: "Update with current traffic"), systemImage: "location") }
             }
             .buttonStyle(.bordered)
+            .disabled(working)
         }
     }
 }
@@ -496,8 +498,10 @@ struct PickupCard: View {
     var body: some View {
         let f = flight
         let meetAt = f.arrival.best.addingTimeInterval(FlightClock.isInternational(f) ? 45 * 60 : 25 * 60)
+        let meetTime = Fmt.timeWithZone(meetAt, tz: f.arrival.airport.timeZone)
+        let meetPlace = f.arrival.terminal.map { String(localized: "Terminal \($0)") } ?? f.arrival.airport.code
         Card(title: String(localized: "Picking them up"), systemImage: "figure.wave") {
-            Text("Meet around \(Fmt.timeWithZone(meetAt, tz: f.arrival.airport.timeZone)) at \(f.arrival.terminal.map { String(localized: "Terminal \($0)") } ?? f.arrival.airport.code)")
+            Text("Meet around \(meetTime) at \(meetPlace)")
                 .font(.headline)
             Text(Self.pickupAdvice(f))
                 .font(.footnote).foregroundStyle(Theme.muted)
@@ -566,6 +570,16 @@ struct HistoryCard: View {
     var flight: Flight
     @State private var loading = false
 
+    static func spokenDay(_ x: Flight) -> String {
+        let day = Fmt.day(x.departure.scheduled, tz: x.departure.airport.timeZone)
+        let d = max(0, x.arrival.delayMinutes)
+        let status: String
+        if x.phase == .cancelled { status = String(localized: "cancelled") }
+        else if d >= 5 { status = String(localized: "\(Fmt.spokenDuration(Double(d) * 60)) late") }
+        else { status = String(localized: "on time") }
+        return "\(day): \(status)"
+    }
+
     var body: some View {
         let h = (model.histories[flight.id] ?? []).sorted { $0.departure.scheduled < $1.departure.scheduled }
         Card(title: String(localized: "On-time record"), systemImage: "chart.bar") {
@@ -596,7 +610,7 @@ struct HistoryCard: View {
                         }
                         .frame(maxWidth: .infinity)
                         .accessibilityElement(children: .combine)
-                        .accessibilityLabel(String(localized: "\(Fmt.day(x.departure.scheduled, tz: x.departure.airport.timeZone)): \(x.phase == .cancelled ? String(localized: "cancelled") : (d >= 5 ? String(localized: "\(Fmt.spokenDuration(Double(d) * 60)) late") : String(localized: "on time")))"))
+                        .accessibilityLabel(Self.spokenDay(x))
                     }
                 }
                 .frame(height: 130)
@@ -619,14 +633,26 @@ struct ArrivalCard: View {
         let daylight = SunMath.isDaylight(at: c, date: landing)
         let next = SunMath.nextTransition(at: c, after: landing, rising: !daylight)
         let plan = JetLagPlan.make(for: f)
+        let place = f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city
+        let shiftText: String = {
+            if abs(plan.shiftHours) < 0.5 { return String(localized: "Same time zone") }
+            let sign = plan.shiftHours > 0 ? "+" : ""
+            let digits = plan.shiftHours.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 1
+            let amount = sign + Fmt.number(plan.shiftHours, digits: digits)
+            return String(localized: "\(amount) h · \(plan.direction)")
+        }()
         Card(title: String(localized: "On arrival"), systemImage: daylight ? "sun.max" : "moon.stars") {
             Text(daylight ? String(localized: "You land in daylight") : String(localized: "You land in the dark")).font(.headline)
-            if let next { Text(daylight ? String(localized: "Sunset at \(f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city): \(Fmt.timeWithZone(next, tz: tz))") : String(localized: "Sunrise at \(f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city): \(Fmt.timeWithZone(next, tz: tz))")).font(.subheadline).foregroundStyle(Theme.muted) }
+            if let next {
+                let when = Fmt.timeWithZone(next, tz: tz)
+                Text(daylight ? String(localized: "Sunset at \(place): \(when)") : String(localized: "Sunrise at \(place): \(when)"))
+                    .font(.subheadline).foregroundStyle(Theme.muted)
+            }
             Divider()
             HStack(alignment: .firstTextBaseline) {
                 Text("Jet lag").font(.subheadline.weight(.semibold))
                 Spacer()
-                Text(abs(plan.shiftHours) < 0.5 ? String(localized: "Same time zone") : String(localized: "\((plan.shiftHours > 0 ? "+" : "") + Fmt.number(plan.shiftHours, digits: plan.shiftHours.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 1)) h · \(plan.direction)"))
+                Text(shiftText)
                     .font(.subheadline.monospacedDigit())
                     .multilineTextAlignment(.trailing)
             }
@@ -692,7 +718,7 @@ struct PersonalCard: View {
                 KeyValue(key: String(localized: "Booking code"), value: flight.bookingCode ?? String(localized: "Not set"), mono: flight.bookingCode != nil)
             }
             if let n = flight.notes, !n.isEmpty { Text(n).font(.footnote) }
-            Button("Edit", action: onEdit).font(.footnote.weight(.semibold))
+            Button("Edit", action: onEdit).font(.footnote.weight(.semibold)).frame(minHeight: 44)
             Text("Seat and booking code stay on this device and are never included when you share.").font(.caption2).foregroundStyle(Theme.muted)
         }
     }

@@ -39,12 +39,12 @@ enum DetailLayout {
                                       .telemetry, .incomingConnection, .forecast, .outgoingConnection, .leave, .pickup, .personal]
         if !(ph == .enRoute || ph == .taxiOut) { s.remove(.telemetry) }
         if !hasIncomingConnection { s.remove(.incomingConnection) }
-        if ph.hasDeparted || f.forecast == nil { s.remove(.forecast) }
+        if ph.hasDeparted || ph.isFinished || f.forecast == nil { s.remove(.forecast) }
         if ph.isFinished { s.remove(.arrivalForecast) }
-        if ph.hasDeparted { s.remove(.inbound) }
+        if ph.hasDeparted || ph.isFinished { s.remove(.inbound) }
         if !hasOutgoingConnection { s.remove(.outgoingConnection) }
         if ph.isFinished { s.remove(.conditions) }
-        if ph.hasDeparted || f.isFriend { s.remove(.leave) }
+        if ph.hasDeparted || ph.isFinished || f.isFriend { s.remove(.leave) }
         if !f.isFriend || ph.isFinished { s.remove(.pickup) }
         if f.isFriend { s.remove(.personal) }
         return s

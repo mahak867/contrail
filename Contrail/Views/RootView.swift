@@ -30,7 +30,7 @@ struct RootView: View {
         .sensoryFeedback(trigger: alertCount) { old, new in
             new > old ? SensoryFeedback.warning : nil
         }
-        .sheet(item: Binding(get: { model.selectedFlightID.flatMap(model.flight) }, set: { model.selectedFlightID = $0?.id })) { f in
+        .sheet(item: Binding(get: { model.selectedFlightID.flatMap { model.flight($0) } }, set: { model.selectedFlightID = $0?.id })) { f in
             NavigationStack { FlightDetailView(flightID: f.id) }
         }
         .sheet(item: $model.pendingFriendImport) { f in

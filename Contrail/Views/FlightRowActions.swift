@@ -60,10 +60,13 @@ struct UndoSnackbar: View {
         HStack(spacing: 12) {
             Text(message).font(.subheadline)
             Spacer(minLength: 8)
-            Button("Undo", action: onUndo)
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(Theme.route)
-                .frame(minWidth: 44, minHeight: 44)
+            Button(action: onUndo) {
+                Text("Undo")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Theme.route)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
         }
         .padding(.horizontal, 16).padding(.vertical, 4)
         .contrailGlass(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
