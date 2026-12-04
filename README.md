@@ -62,6 +62,15 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - VoiceOver summaries everywhere, Dynamic Type layouts, status never shown by colour alone.
 - English, Spanish, French, German, Japanese, Hindi and Simplified Chinese.
 
+## Design and motion
+
+- **Map-first flight detail.** The map fills the screen. A draggable panel snaps between summary, half and full, and its cards are ordered by what matters in the current phase. On iPad it becomes a sidebar. VoiceOver can step the panel without dragging.
+- **Gate badge.** A solid high-contrast tile (over 17:1) with the terminal, a ring and pulse after a real gate move, and a tap that zooms the map to the gate using OpenStreetMap gate data.
+- **Smooth plane.** The plane moves at 15 Hz on screen, blends position corrections over 2.5 s and turns along the shortest angle. Follow-plane and heading-up camera modes; any pan hands control back.
+- **Live Activity.** A progress ring and route track that keep advancing between updates, a drawn flight path and a gate tile. It ends shortly after landing instead of lingering.
+- **Delay map.** Airports coloured and marked by delay level, each with its source and age. No data is shown as unknown, never as normal.
+- **Liquid Glass** on floating controls (iOS 26), with thin-material and opaque fallbacks for older systems and Reduce Transparency. Every animation has a Reduce Motion path.
+
 ## Tests
 
 `ContrailTests` covers geodesy, gate normalisation, sanity checks, merge rules, codeshares, diversions, DST, dead-reckoning, boarding-pass parsing and the forecast ledger. Run with ⌘U in Xcode.
@@ -88,6 +97,7 @@ Demo mode works with no key. For live data, get a free AeroDataBox key on RapidA
 - OpenSky Network (ADS-B positions; non-commercial terms).
 - aviationweather.gov (METAR/TAF).
 - FAA NAS Status.
+- Gate positions from OpenStreetMap via the Overpass API (ODbL).
 - Airports from OpenFlights (ODbL) via `@nwpr/airport-codes`.
 
 ## Honest limits
@@ -97,6 +107,7 @@ Demo mode works with no key. For live data, get a free AeroDataBox key on RapidA
 - CarPlay shows Contrail through its Live Activity (iOS 26); there is no separate CarPlay app.
 - Mac and Vision Pro run the iPad app (Designed for iPad); no Android.
 - Translations were machine-assisted; native-speaker review welcome.
+- Gate zoom only works where OpenStreetMap has the airport's gates mapped with gate numbers.
 
 ## Privacy
 
