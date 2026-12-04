@@ -1,6 +1,44 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@  %@" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%1$@  %2$@"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%1$@  %2$@"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%1$@  %2$@"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%1$@  %2$@"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%1$@  %2$@"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%1$@  %2$@"
+        }
+      }
+    },
     "%@  %@ → %@\n%@, departs %@" : {
       "localizations" : {
         "es" : {
@@ -1921,6 +1959,44 @@
         }
       }
     },
+    "%@ · %@" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%1$@ · %2$@"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%1$@ · %2$@"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%1$@ · %2$@"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%1$@ · %2$@"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%1$@ · %2$@"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%1$@ · %2$@"
+        }
+      }
+    },
     "%@ · %@ at %@" : {
       "localizations" : {
         "es" : {
@@ -2078,6 +2154,44 @@
             "state" : "translated",
             "value" : "%1$@的航班 %2$@"
           }
+        }
+      }
+    },
+    "%@, %@" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%1$@, %2$@"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%1$@, %2$@"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%1$@, %2$@"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%1$@、%2$@"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%1$@, %2$@"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "%1$@，%2$@"
         }
       }
     },
@@ -2791,6 +2905,238 @@
                   "state" : "translated",
                   "value" : "%lld 个机场"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld airports have no live data and are shown as unknown, not as normal." : {
+      "en" : {
+        "variations" : {
+          "plural" : {
+            "one" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld airport has no live data and is shown as unknown, not as normal."
+              }
+            },
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld airports have no live data and are shown as unknown, not as normal."
+              }
+            }
+          }
+        }
+      },
+      "es" : {
+        "variations" : {
+          "plural" : {
+            "one" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld aeropuerto no tiene datos en vivo y se muestra como desconocido, no como normal."
+              }
+            },
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld aeropuertos no tienen datos en vivo y se muestran como desconocidos, no como normales."
+              }
+            }
+          }
+        }
+      },
+      "fr" : {
+        "variations" : {
+          "plural" : {
+            "one" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld aéroport n'a pas de données en direct et s'affiche comme inconnu, et non comme normal."
+              }
+            },
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld aéroports n'ont pas de données en direct et s'affichent comme inconnus, et non comme normaux."
+              }
+            }
+          }
+        }
+      },
+      "de" : {
+        "variations" : {
+          "plural" : {
+            "one" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld Flughafen hat keine Live-Daten und wird als unbekannt angezeigt, nicht als normal."
+              }
+            },
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld Flughäfen haben keine Live-Daten und werden als unbekannt angezeigt, nicht als normal."
+              }
+            }
+          }
+        }
+      },
+      "ja" : {
+        "variations" : {
+          "plural" : {
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld件の空港にはライブデータがなく、通常ではなく不明として表示されています。"
+              }
+            }
+          }
+        }
+      },
+      "hi" : {
+        "variations" : {
+          "plural" : {
+            "one" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld हवाई अड्डे का लाइव डेटा नहीं है और उसे सामान्य नहीं, अज्ञात दिखाया गया है।"
+              }
+            },
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld हवाई अड्डों का लाइव डेटा नहीं है और उन्हें सामान्य नहीं, अज्ञात दिखाया गया है।"
+              }
+            }
+          }
+        }
+      },
+      "zh-Hans" : {
+        "variations" : {
+          "plural" : {
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld 个机场没有实时数据，显示为未知，而非正常。"
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld airports with delays" : {
+      "en" : {
+        "variations" : {
+          "plural" : {
+            "one" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld airport with delays"
+              }
+            },
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld airports with delays"
+              }
+            }
+          }
+        }
+      },
+      "es" : {
+        "variations" : {
+          "plural" : {
+            "one" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld aeropuerto con retrasos"
+              }
+            },
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld aeropuertos con retrasos"
+              }
+            }
+          }
+        }
+      },
+      "fr" : {
+        "variations" : {
+          "plural" : {
+            "one" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld aéroport avec des retards"
+              }
+            },
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld aéroports avec des retards"
+              }
+            }
+          }
+        }
+      },
+      "de" : {
+        "variations" : {
+          "plural" : {
+            "one" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld Flughafen mit Verspätungen"
+              }
+            },
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld Flughäfen mit Verspätungen"
+              }
+            }
+          }
+        }
+      },
+      "ja" : {
+        "variations" : {
+          "plural" : {
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "遅延のある空港%lld件"
+              }
+            }
+          }
+        }
+      },
+      "hi" : {
+        "variations" : {
+          "plural" : {
+            "one" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "देरी वाला %lld हवाई अड्डा"
+              }
+            },
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "देरी वाले %lld हवाई अड्डे"
+              }
+            }
+          }
+        }
+      },
+      "zh-Hans" : {
+        "variations" : {
+          "plural" : {
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld 个机场有延误"
               }
             }
           }
@@ -7333,6 +7679,122 @@
         }
       }
     },
+    "Airport delay map, %lld airports with delays" : {
+      "en" : {
+        "variations" : {
+          "plural" : {
+            "one" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "Airport delay map, %lld airport with delays"
+              }
+            },
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "Airport delay map, %lld airports with delays"
+              }
+            }
+          }
+        }
+      },
+      "es" : {
+        "variations" : {
+          "plural" : {
+            "one" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "Mapa de retrasos de aeropuertos, %lld aeropuerto con retrasos"
+              }
+            },
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "Mapa de retrasos de aeropuertos, %lld aeropuertos con retrasos"
+              }
+            }
+          }
+        }
+      },
+      "fr" : {
+        "variations" : {
+          "plural" : {
+            "one" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "Carte des retards des aéroports, %lld aéroport avec des retards"
+              }
+            },
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "Carte des retards des aéroports, %lld aéroports avec des retards"
+              }
+            }
+          }
+        }
+      },
+      "de" : {
+        "variations" : {
+          "plural" : {
+            "one" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "Flughafen-Verspätungskarte, %lld Flughafen mit Verspätungen"
+              }
+            },
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "Flughafen-Verspätungskarte, %lld Flughäfen mit Verspätungen"
+              }
+            }
+          }
+        }
+      },
+      "ja" : {
+        "variations" : {
+          "plural" : {
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "空港遅延マップ、遅延のある空港%lld件"
+              }
+            }
+          }
+        }
+      },
+      "hi" : {
+        "variations" : {
+          "plural" : {
+            "one" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "हवाई अड्डों की देरी का नक्शा, देरी वाला %lld हवाई अड्डा"
+              }
+            },
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "हवाई अड्डों की देरी का नक्शा, देरी वाले %lld हवाई अड्डे"
+              }
+            }
+          }
+        }
+      },
+      "zh-Hans" : {
+        "variations" : {
+          "plural" : {
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "机场延误地图，%lld 个机场有延误"
+              }
+            }
+          }
+        }
+      }
+    },
     "Airport routine" : {
       "localizations" : {
         "es" : {
@@ -9333,6 +9795,44 @@
         }
       }
     },
+    "Average delay" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Retraso medio"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Retard moyen"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Durchschnittliche Verspätung"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "平均遅延"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "औसत देरी"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "平均延误"
+        }
+      }
+    },
     "Bag drop" : {
       "localizations" : {
         "es" : {
@@ -10773,6 +11273,44 @@
         }
       }
     },
+    "Camera is following the plane." : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "La cámara sigue al avión."
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "La caméra suit l'avion."
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Die Kamera folgt dem Flugzeug."
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "カメラが機体を追っています。"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "कैमरा विमान का अनुसरण कर रहा है।"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "镜头正在跟随飞机。"
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "es" : {
@@ -11610,6 +12148,82 @@
             "state" : "translated",
             "value" : "关闭扫描器"
           }
+        }
+      }
+    },
+    "Closed" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Cerrado"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Fermé"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Gesperrt"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "閉鎖"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "बंद"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "已关闭"
+        }
+      }
+    },
+    "Collapse details" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Contraer detalles"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Réduire les détails"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Details ausblenden"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "詳細を折りたたむ"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "विवरण समेटें"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "收起详情"
         }
       }
     },
@@ -12493,6 +13107,44 @@
         }
       }
     },
+    "Couldn't reach FAA" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "No se pudo conectar con la FAA"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Impossible de joindre la FAA"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "FAA nicht erreichbar"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "FAAに接続できませんでした"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "FAA से संपर्क नहीं हो सका"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "无法连接FAA"
+        }
+      }
+    },
     "Couldn't read that file." : {
       "localizations" : {
         "es" : {
@@ -13250,6 +13902,82 @@
             "state" : "translated",
             "value" : "延误预测"
           }
+        }
+      }
+    },
+    "Delay index %@ of 5" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Índice de retrasos %@ de 5"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Indice de retard %@ sur 5"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Verspätungsindex %@ von 5"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "遅延指数 %@（5段階）"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "देरी सूचकांक 5 में से %@"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "延误指数 %@/5"
+        }
+      }
+    },
+    "Delay map updated" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Mapa de retrasos actualizado"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Carte des retards mise à jour"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Verspätungskarte aktualisiert"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "遅延マップを更新しました"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "देरी का नक्शा अपडेट हुआ"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "延误地图已更新"
         }
       }
     },
@@ -16333,6 +17061,44 @@
         }
       }
     },
+    "Expand details" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Ampliar detalles"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Développer les détails"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Details einblenden"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "詳細を展開"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "विवरण फैलाएँ"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "展开详情"
+        }
+      }
+    },
     "Expands the %@ list" : {
       "localizations" : {
         "es" : {
@@ -17291,6 +18057,44 @@
         }
       }
     },
+    "Flight details panel" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Panel de detalles del vuelo"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Panneau des détails du vol"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Flugdetails-Panel"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "フライト詳細パネル"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "उड़ान विवरण पैनल"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "航班详情面板"
+        }
+      }
+    },
     "Flight found" : {
       "localizations" : {
         "es" : {
@@ -17928,6 +18732,82 @@
             "state" : "translated",
             "value" : "雾"
           }
+        }
+      }
+    },
+    "Follow plane" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Seguir el avión"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Suivre l'avion"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Flugzeug folgen"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "機体を追う"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "विमान का अनुसरण करें"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "跟随飞机"
+        }
+      }
+    },
+    "Following plane" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Siguiendo el avión"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Suivi de l'avion"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Folgt dem Flugzeug"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "機体を追従中"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "विमान का अनुसरण हो रहा है"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "正在跟随飞机"
         }
       }
     },
@@ -18649,6 +19529,82 @@
         }
       }
     },
+    "Fully open" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Completamente abierto"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Entièrement ouvert"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Ganz geöffnet"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "完全に開いた状態"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "पूरा खुला"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "完全展开"
+        }
+      }
+    },
+    "GATE" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "PUERTA"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "PORTE"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "GATE"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "ゲート"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "गेट"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "登机口"
+        }
+      }
+    },
     "Gate %@" : {
       "localizations" : {
         "es" : {
@@ -18726,6 +19682,44 @@
             "state" : "translated",
             "value" : "登机口 %@ → %@"
           }
+        }
+      }
+    },
+    "Gate %@, terminal %@" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Puerta %1$@, terminal %2$@"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Porte %1$@, terminal %2$@"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Gate %1$@, Terminal %2$@"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "ゲート%1$@、ターミナル%2$@"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "गेट %1$@, टर्मिनल %2$@"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "登机口 %1$@，航站楼 %2$@"
         }
       }
     },
@@ -19049,6 +20043,44 @@
         }
       }
     },
+    "Gate location isn't in map data yet" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "La ubicación de la puerta aún no está en los datos del mapa"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "L'emplacement de la porte n'est pas encore dans les données de la carte"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Der Gate-Standort ist noch nicht in den Kartendaten"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "ゲートの位置はまだマップデータにありません"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "गेट की जगह अभी नक्शे के डेटा में नहीं है"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "地图数据中暂无登机口位置"
+        }
+      }
+    },
     "Gate not published yet" : {
       "localizations" : {
         "es" : {
@@ -19086,6 +20118,44 @@
             "state" : "translated",
             "value" : "登机口尚未公布"
           }
+        }
+      }
+    },
+    "Gate not yet assigned" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Puerta aún sin asignar"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Porte pas encore attribuée"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Gate noch nicht zugewiesen"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "ゲート未割り当て"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "गेट अभी असाइन नहीं हुआ"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "尚未分配登机口"
         }
       }
     },
@@ -19686,6 +20756,82 @@
             "state" : "translated",
             "value" : "阵风达 %lld kt"
           }
+        }
+      }
+    },
+    "Half open" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Medio abierto"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "À moitié ouvert"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Halb geöffnet"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "半分開いた状態"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "आधा खुला"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "半展开"
+        }
+      }
+    },
+    "Heading up" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Rumbo arriba"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Cap en haut"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Kurs oben"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "進行方向を上に"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "दिशा ऊपर"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "航向朝上"
         }
       }
     },
@@ -21849,6 +22995,44 @@
         }
       }
     },
+    "Legend: closed, severe, moderate, minor, normal, no data. Closed is a square, no data is a dashed outline, and each level has its own symbol." : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Leyenda: cerrado, grave, moderado, leve, normal, sin datos. Cerrado es un cuadrado, sin datos es un contorno discontinuo y cada nivel tiene su propio símbolo."
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Légende : fermé, important, modéré, mineur, normal, aucune donnée. Fermé est un carré, aucune donnée est un contour en pointillés, et chaque niveau a son propre symbole."
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Legende: gesperrt, stark, mäßig, gering, normal, keine Daten. Gesperrt ist ein Quadrat, keine Daten ein gestrichelter Umriss, und jede Stufe hat ihr eigenes Symbol."
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "凡例：閉鎖、深刻、中程度、軽微、通常、データなし。閉鎖は四角、データなしは破線の輪郭で、各レベルに固有のシンボルがあります。"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "संकेत: बंद, भारी, मध्यम, मामूली, सामान्य, कोई डेटा नहीं। बंद एक वर्ग है, कोई डेटा नहीं बिंदीदार रूपरेखा है, और हर स्तर का अपना प्रतीक है।"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "图例：已关闭、严重、中度、轻微、正常、无数据。已关闭为方形，无数据为虚线轮廓，每个级别都有各自的符号。"
+        }
+      }
+    },
     "Likely %@" : {
       "localizations" : {
         "es" : {
@@ -22086,6 +23270,44 @@
             "state" : "translated",
             "value" : "链接只包含航班和时间，绝不包含你的座位或预订码。没有安装该应用的人也能在消息中看到易读的状态。"
           }
+        }
+      }
+    },
+    "List" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Lista"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Liste"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Liste"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "リスト"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "सूची"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "列表"
         }
       }
     },
@@ -23009,6 +24231,44 @@
         }
       }
     },
+    "Map turns with the plane" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "El mapa gira con el avión"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "La carte tourne avec l'avion"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Die Karte dreht sich mit dem Flugzeug"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "マップが機体に合わせて回転します"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "नक्शा विमान के साथ घूमता है"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "地图随飞机旋转"
+        }
+      }
+    },
     "Map view" : {
       "localizations" : {
         "es" : {
@@ -23126,6 +24386,44 @@
             "state" : "translated",
             "value" : "指标"
           }
+        }
+      }
+    },
+    "Median of %lld of your departures in the last 2 hours" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Mediana de %lld de tus salidas en las últimas 2 horas"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Médiane de %lld de vos départs au cours des 2 dernières heures"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Median aus %lld Ihrer Abflüge der letzten 2 Stunden"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "直近2時間の出発%lld件の中央値"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "पिछले 2 घंटों में आपके %lld प्रस्थानों की माध्यिका"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "您最近 2 小时内 %lld 个出发航班的中位数"
         }
       }
     },
@@ -23286,6 +24584,82 @@
             "state" : "translated",
             "value" : "最少 %lld 分钟"
           }
+        }
+      }
+    },
+    "Minor delays" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Retrasos leves"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Retards mineurs"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Geringe Verspätungen"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "軽微な遅延"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "मामूली देरी"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "轻微延误"
+        }
+      }
+    },
+    "Moderate delays" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Retrasos moderados"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Retards modérés"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Mäßige Verspätungen"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "中程度の遅延"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "मध्यम देरी"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "中度延误"
         }
       }
     },
@@ -23849,6 +25223,44 @@
         }
       }
     },
+    "No FAA delay programs" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Sin programas de retraso de la FAA"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Aucun programme de retard de la FAA"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Keine FAA-Verzögerungsprogramme"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "FAAの遅延プログラムなし"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "FAA का कोई डिले प्रोग्राम नहीं"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "无FAA延误计划"
+        }
+      }
+    },
     "No account. Flights live on this device (and your Apple Watch). Requests go only to the data services above." : {
       "localizations" : {
         "es" : {
@@ -24166,6 +25578,44 @@
             "state" : "translated",
             "value" : "暂无数据"
           }
+        }
+      }
+    },
+    "No delays at the airports shown" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Sin retrasos en los aeropuertos mostrados"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Aucun retard dans les aéroports affichés"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Keine Verspätungen an den angezeigten Flughäfen"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "表示中の空港に遅延はありません"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "दिखाए गए हवाई अड्डों पर कोई देरी नहीं"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "所显示的机场没有延误"
         }
       }
     },
@@ -24569,6 +26019,44 @@
         }
       }
     },
+    "No live data" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Sin datos en vivo"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Pas de données en direct"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Keine Live-Daten"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "ライブデータなし"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "लाइव डेटा नहीं"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "无实时数据"
+        }
+      }
+    },
     "No live position. Any dot on the map is an estimate." : {
       "localizations" : {
         "es" : {
@@ -24606,6 +26094,44 @@
             "state" : "translated",
             "value" : "没有实时位置。地图上的任何点都是估算值。"
           }
+        }
+      }
+    },
+    "No longer following plane" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Ya no se sigue el avión"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "L'avion n'est plus suivi"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Flugzeug wird nicht mehr verfolgt"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "機体の追従を終了しました"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "विमान का अनुसरण बंद हो गया"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "已停止跟随飞机"
         }
       }
     },
@@ -24686,6 +26212,44 @@
             "state" : "translated",
             "value" : "无结果"
           }
+        }
+      }
+    },
+    "No source has reported on this airport yet. That is not the same as running normally." : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Ninguna fuente ha informado aún sobre este aeropuerto. Eso no es lo mismo que funcionar con normalidad."
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Aucune source n'a encore fourni d'information sur cet aéroport. Ce n'est pas la même chose qu'un fonctionnement normal."
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Für diesen Flughafen liegt noch keine Meldung einer Quelle vor. Das ist nicht dasselbe wie normaler Betrieb."
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "この空港についてはまだどの情報源からも報告がありません。通常運航とは限りません。"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "इस हवाई अड्डे के बारे में अभी किसी स्रोत ने जानकारी नहीं दी है। इसका मतलब यह नहीं कि सब कुछ सामान्य है।"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "目前还没有任何来源报告该机场的情况。这并不等同于运行正常。"
         }
       }
     },
@@ -25089,6 +26653,44 @@
         }
       }
     },
+    "North is up" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "El norte está arriba"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Le nord est en haut"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Norden ist oben"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "北が上です"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "उत्तर ऊपर है"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "正北朝上"
+        }
+      }
+    },
     "Not assigned yet" : {
       "localizations" : {
         "es" : {
@@ -25366,6 +26968,44 @@
             "state" : "translated",
             "value" : "未设置"
           }
+        }
+      }
+    },
+    "Not updated yet" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Aún sin actualizar"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Pas encore mis à jour"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Noch nicht aktualisiert"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "まだ更新されていません"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "अभी अपडेट नहीं हुआ"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "尚未更新"
         }
       }
     },
@@ -26046,6 +27686,44 @@
             "state" : "translated",
             "value" : "打开“设置”"
           }
+        }
+      }
+    },
+    "Open airport details" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Abrir detalles del aeropuerto"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Ouvrir les détails de l'aéroport"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Flughafendetails öffnen"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "空港の詳細を開く"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "हवाई अड्डे का विवरण खोलें"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "打开机场详情"
         }
       }
     },
@@ -28006,6 +29684,44 @@
             "state" : "translated",
             "value" : "参考 %@"
           }
+        }
+      }
+    },
+    "Refresh delays" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Actualizar retrasos"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Actualiser les retards"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Verspätungen aktualisieren"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "遅延を更新"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "देरी की जानकारी रीफ़्रेश करें"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "刷新延误"
         }
       }
     },
@@ -30129,6 +31845,44 @@
         }
       }
     },
+    "Severe delays" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Retrasos graves"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Retards importants"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Starke Verspätungen"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "深刻な遅延"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "भारी देरी"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "严重延误"
+        }
+      }
+    },
     "Share" : {
       "localizations" : {
         "es" : {
@@ -30726,6 +32480,120 @@
             "state" : "translated",
             "value" : "显示航班：%@"
           }
+        }
+      }
+    },
+    "Showing gate %@ on the map" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Mostrando la puerta %@ en el mapa"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Affichage de la porte %@ sur la carte"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Gate %@ wird auf der Karte angezeigt"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "ゲート%@をマップに表示しています"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "नक्शे पर गेट %@ दिखाया जा रहा है"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "地图上显示登机口 %@"
+        }
+      }
+    },
+    "Shows details" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Muestra los detalles"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Affiche les détails"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Zeigt Details an"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "詳細を表示します"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "विवरण दिखाता है"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "显示详情"
+        }
+      }
+    },
+    "Shows the gate on the map" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Muestra la puerta en el mapa"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Affiche la porte sur la carte"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Zeigt das Gate auf der Karte"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "ゲートをマップに表示します"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "नक्शे पर गेट दिखाता है"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "在地图上显示登机口"
         }
       }
     },
@@ -31369,6 +33237,44 @@
         }
       }
     },
+    "Summary only" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Solo resumen"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Résumé uniquement"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Nur Zusammenfassung"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "概要のみ"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "केवल सारांश"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "仅摘要"
+        }
+      }
+    },
     "Sunrise" : {
       "localizations" : {
         "es" : {
@@ -31489,6 +33395,44 @@
         }
       }
     },
+    "Swipe up or down to open or close the panel" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Desliza hacia arriba o hacia abajo para abrir o cerrar el panel"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Balayez vers le haut ou le bas pour ouvrir ou fermer le panneau"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Wischen Sie nach oben oder unten, um das Panel zu öffnen oder zu schließen"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "上下にスワイプしてパネルを開閉します"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "पैनल खोलने या बंद करने के लिए ऊपर या नीचे स्वाइप करें"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "上下滑动以打开或关闭面板"
+        }
+      }
+    },
     "Switches the map between flat and 3D" : {
       "localizations" : {
         "es" : {
@@ -31606,6 +33550,44 @@
             "state" : "translated",
             "value" : "正在同步"
           }
+        }
+      }
+    },
+    "TERM" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "TERM"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "TERM"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "TERM"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "T"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "टर्म"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "航站楼"
         }
       }
     },
@@ -35089,6 +37071,44 @@
         }
       }
     },
+    "View" : {
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Vista"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Affichage"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Ansicht"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "表示"
+        }
+      },
+      "hi" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "दृश्य"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "视图"
+        }
+      }
+    },
     "Visibility" : {
       "localizations" : {
         "es" : {
@@ -37441,6 +39461,122 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "一位好友"
+          }
+        }
+      }
+    },
+    "about %lld minutes" : {
+      "en" : {
+        "variations" : {
+          "plural" : {
+            "one" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "about %lld minute"
+              }
+            },
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "about %lld minutes"
+              }
+            }
+          }
+        }
+      },
+      "es" : {
+        "variations" : {
+          "plural" : {
+            "one" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "unos %lld minuto"
+              }
+            },
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "unos %lld minutos"
+              }
+            }
+          }
+        }
+      },
+      "fr" : {
+        "variations" : {
+          "plural" : {
+            "one" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "environ %lld minute"
+              }
+            },
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "environ %lld minutes"
+              }
+            }
+          }
+        }
+      },
+      "de" : {
+        "variations" : {
+          "plural" : {
+            "one" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "etwa %lld Minute"
+              }
+            },
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "etwa %lld Minuten"
+              }
+            }
+          }
+        }
+      },
+      "ja" : {
+        "variations" : {
+          "plural" : {
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "約%lld分"
+              }
+            }
+          }
+        }
+      },
+      "hi" : {
+        "variations" : {
+          "plural" : {
+            "one" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "लगभग %lld मिनट"
+              }
+            },
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "लगभग %lld मिनट"
+              }
+            }
+          }
+        }
+      },
+      "zh-Hans" : {
+        "variations" : {
+          "plural" : {
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "约 %lld 分钟"
+              }
+            }
           }
         }
       }
