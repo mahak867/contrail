@@ -19,27 +19,75 @@ enum Notifier {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
     }
 
-    /// Fires now. Used for changes we detect on refresh (gate change, delay, landing, belt...).
-    static func post(_ title: String, _ body: String, flight: Flight, timeSensitive: Bool = true) {
+    // MARK: Actions, categories and per-flight state
+
+    static let showGateAction = "contrail.action.showGate"
+    static let muteAction = "contrail.action.mute"
+
+    /// Registered once, lazily, so a background refresh that launches the app is covered without any app-delegate code.
+    private static let categoriesRegistered: Void = {
+        let show = UNNotificationAction(identifier: showGateAction, title: String(localized: "Show gate on map"), options: [.foreground])
+        let mute = UNNotificationAction(identifier: muteAction, title: String(localized: "Mute this flight"), options: [])
+        let set = Set(NotificationPolicy.Category.allCases.map {
+            UNNotificationCategory(identifier: $0.rawValue, actions: $0.offersGate ? [show, mute] : [mute], intentIdentifiers: [], options: [])
+        })
+        UNUserNotificationCenter.current().setNotificationCategories(set)
+    }()
+
+    private static let mutedKey = "notify.mutedFlights"
+    private static let lastSentKey = "notify.lastSent"
+
+    static func isMuted(_ id: UUID) -> Bool { (SharedStore.defaults.stringArray(forKey: mutedKey) ?? []).contains(id.uuidString) }
+
+    /// Muting also clears the flight's scheduled reminders; unmuting does not bring them back until the next refresh.
+    static func setMuted(_ muted: Bool, id: UUID) {
+        var ids = Set(SharedStore.defaults.stringArray(forKey: mutedKey) ?? [])
+        if muted { ids.insert(id.uuidString) } else { ids.remove(id.uuidString) }
+        SharedStore.defaults.set(Array(ids), forKey: mutedKey)
+        if muted { cancelAll(id: id) }
+    }
+
+    static func lastSent() -> [String: String] { SharedStore.defaults.dictionary(forKey: lastSentKey) as? [String: String] ?? [:] }
+    static func saveLastSent(_ d: [String: String]) { SharedStore.defaults.set(d, forKey: lastSentKey) }
+
+    /// The notification delegate calls this first. True means the response was a mute and is fully handled.
+    static func handle(actionIdentifier: String, userInfo: [AnyHashable: Any]) -> Bool {
+        guard actionIdentifier == muteAction, let id = (userInfo["flightID"] as? String).flatMap(UUID.init(uuidString:)) else { return false }
+        setMuted(true, id: id)
+        return true
+    }
+
+    private static func content(_ title: String, _ body: String, thread: String, level: NotificationPolicy.Level, relevance: Double,
+                                category: NotificationPolicy.Category, flightID: UUID?) -> UNMutableNotificationContent {
+        _ = categoriesRegistered
         let c = UNMutableNotificationContent()
         c.title = title
         c.body = body
-        c.sound = .default
-        c.threadIdentifier = flight.id.uuidString
-        c.userInfo = ["flightID": flight.id.uuidString]
-        if timeSensitive { c.interruptionLevel = .timeSensitive }
-        let r = UNNotificationRequest(identifier: "\(flight.id.uuidString)-\(UUID().uuidString)", content: c, trigger: nil)
-        UNUserNotificationCenter.current().add(r)
+        c.sound = level == .passive ? nil : .default
+        c.threadIdentifier = thread
+        c.categoryIdentifier = category.rawValue
+        c.relevanceScore = relevance
+        switch level {
+        case .timeSensitive: c.interruptionLevel = .timeSensitive
+        case .active: c.interruptionLevel = .active
+        case .passive: c.interruptionLevel = .passive
+        }
+        if let flightID {
+            c.userInfo = ["flightID": flightID.uuidString, "gateURL": "contrail://open?id=\(flightID.uuidString)&gate=1"]
+        }
+        return c
+    }
+
+    /// Fires now. Used for changes we detect on refresh (gate change, delay, landing, belt...). One per flight per refresh.
+    static func post(_ m: NotificationPolicy.Message, flight: Flight) {
+        if isMuted(flight.id) && !m.critical { return }
+        let c = content(m.title, m.body, thread: flight.id.uuidString, level: m.level, relevance: m.relevance, category: m.category, flightID: flight.id)
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "\(flight.id.uuidString)-\(UUID().uuidString)", content: c, trigger: nil))
     }
 
     /// Fires now for something that isn't tied to one flight (an airport going into a ground stop).
     static func postGeneral(_ title: String, _ body: String, thread: String) {
-        let c = UNMutableNotificationContent()
-        c.title = title
-        c.body = body
-        c.sound = .default
-        c.threadIdentifier = thread
-        c.interruptionLevel = .timeSensitive
+        let c = content(title, body, thread: thread, level: .active, relevance: 0.4, category: .general, flightID: nil)
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "\(thread)-\(UUID().uuidString)", content: c, trigger: nil))
     }
 
@@ -51,14 +99,13 @@ enum Notifier {
         let center = UNUserNotificationCenter.current()
         let prefix = "sched-\(f.id.uuidString)-"
         center.removePendingNotificationRequests(withIdentifiers: reminderKeys.map { prefix + $0 })
-        guard !f.isFriend, f.phase != .cancelled else { return }
+        guard !f.isFriend, f.phase != .cancelled, !isMuted(f.id) else { return }
+        // Only boarding is time-sensitive; check-in, time to leave and the morning brief are quieter.
         func add(_ key: String, _ date: Date, _ title: String, _ body: String) {
             guard date > .now else { return }
-            let c = UNMutableNotificationContent()
-            c.title = title; c.body = body; c.sound = .default
-            c.threadIdentifier = f.id.uuidString
-            c.userInfo = ["flightID": f.id.uuidString]
-            c.interruptionLevel = .timeSensitive
+            let level: NotificationPolicy.Level = key == "boarding" ? .timeSensitive : (key == "brief" ? .passive : .active)
+            let c = content(title, body, thread: f.id.uuidString, level: level, relevance: NotificationPolicy.relevance(level: level, flight: f, now: date),
+                            category: key == "boarding" ? .boarding : .general, flightID: f.id)
             let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
             center.add(UNNotificationRequest(identifier: prefix + key, content: c, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
         }
@@ -109,8 +156,10 @@ enum Notifier {
         return parts.joined(separator: " ")
     }
 
-    static func cancelAll(for f: Flight) {
-        let prefix = "sched-\(f.id.uuidString)-"
+    static func cancelAll(for f: Flight) { cancelAll(id: f.id) }
+
+    static func cancelAll(id: UUID) {
+        let prefix = "sched-\(id.uuidString)-"
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: reminderKeys.map { prefix + $0 })
     }
 }
