@@ -559,6 +559,46 @@
         }
       }
     },
+    ". Gate changed recently" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ". Puerta cambiada recientemente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ". Porte modifiée récemment"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ". Gate kürzlich geändert"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "。ゲートが最近変更されました"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "। गेट हाल ही में बदला"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "。登机口最近有变更"
+          }
+        }
+      }
+    },
     "15–29 min" : {
       "localizations" : {
         "es" : {
