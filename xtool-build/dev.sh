@@ -10,7 +10,12 @@ ROOT=..
 # sources in fresh each time. Edit the originals in ../Contrail, ../Shared and ../ContrailWidgets.
 rm -rf Sources
 mkdir -p Sources/Contrail Sources/ContrailWidgets
-for d in App Data Services Views Intents; do cp -R "$ROOT/Contrail/$d" Sources/Contrail/; done
+# Every source folder under Contrail/ except resources (Resources, Assets.xcassets), so new folders are not missed.
+for d in "$ROOT"/Contrail/*/; do
+  case "$(basename "$d")" in Resources|Assets.xcassets) continue ;; esac
+  cp -R "$d" Sources/Contrail/
+done
+for f in "$ROOT"/Contrail/*.swift; do [ -e "$f" ] && cp "$f" Sources/Contrail/; done
 cp -R "$ROOT/Shared" Sources/Contrail/Shared
 cp "$ROOT"/ContrailWidgets/*.swift Sources/ContrailWidgets/
 cp -R "$ROOT/Shared" Sources/ContrailWidgets/Shared
@@ -22,6 +27,7 @@ cp "$ROOT/Contrail/Resources/airports.json" airports.json
 rm -rf loc
 python3 "$ROOT/tools/xcstrings_to_lproj.py" "$ROOT/Contrail/Localizable.xcstrings" loc/app
 python3 "$ROOT/tools/xcstrings_to_lproj.py" "$ROOT/Contrail/InfoPlist.xcstrings" loc/app InfoPlist
+python3 "$ROOT/tools/xcstrings_to_lproj.py" "$ROOT/Contrail/AppShortcuts.xcstrings" loc/app AppShortcuts
 python3 "$ROOT/tools/xcstrings_to_lproj.py" "$ROOT/ContrailWidgets/Localizable.xcstrings" loc/widgets
 cp "$ROOT/Contrail/Assets.xcassets/AppIcon.appiconset/AppIcon.png" AppIcon.png
 
