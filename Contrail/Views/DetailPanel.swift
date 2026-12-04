@@ -1,4 +1,5 @@
 import SwiftUI
+import TipKit
 
 // MARK: - Remembered choice
 
@@ -93,6 +94,7 @@ struct DetailPanel<Strip: View, Content: View>: View {
         return VStack(spacing: 0) {
             VStack(spacing: 0) {
                 grabber
+                    .popoverTip(DetailPanelTip())
                 strip
             }
             .background(GeometryReader { g in Color.clear.preference(key: StripHeightKey.self, value: g.size.height) })
@@ -298,6 +300,7 @@ struct DetailStrip: View {
         let tap: (() -> Void)? = gate.map { g in { onGateTap(g) } }
         if gate != nil || (!ph.hasDeparted && ph != .cancelled) {
             GateBadge(gate: gate, terminal: terminal, size: .regular, changed: changed, action: tap)
+                .popoverTip(GateBadgeTip())
         }
     }
 }
