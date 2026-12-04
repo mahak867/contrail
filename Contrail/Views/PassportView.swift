@@ -10,6 +10,8 @@ struct PassportView: View {
     @State private var importing = false
     @State private var importFound: [ImportCandidate] = []
     @State private var importMessage: String?
+    /// True until the first-appear count-up and route reveal have had their turn this session.
+    @State private var introPending = !PassportIntro.hasPlayed
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -21,14 +23,18 @@ struct PassportView: View {
     var body: some View {
         let stats = PassportStats(scoped)
         let miles = model.settings.usesMiles
+        let intro = introPending && !reduceMotion   // Reduce Motion shows the final state straight away
+        let reviewYear = year ?? PassportStats.years(in: model.flights).first ?? Calendar.current.component(.year, from: .now)
         let tileColumns = typeSize.isAccessibilitySize ? [GridItem(.flexible())] : [GridItem(.flexible()), GridItem(.flexible())]
         ScrollView {
             VStack(spacing: 14) {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack {
                         YearChip(label: String(localized: "All time"), isAll: true, selected: year == nil) { withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) { year = nil } }
+                            .chipScrollEffect()
                         ForEach(PassportStats.years(in: model.flights), id: \.self) { y in
                             YearChip(label: String(y), selected: year == y) { withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) { year = y } }
+                                .chipScrollEffect()
                         }
                     }
                 }
@@ -42,7 +48,7 @@ struct PassportView: View {
                     }
                     .padding(.vertical, 24)
                 } else {
-                RoutesMap(flights: stats.flights)
+                RoutesMap(flights: stats.flights, animateIn: intro)
                     .frame(height: typeSize.isAccessibilitySize ? 340 : 260)
                     .clipShape(RoundedRectangle(cornerRadius: 18))
 
@@ -57,18 +63,18 @@ struct PassportView: View {
                 }
 
                 LazyVGrid(columns: tileColumns, spacing: 12) {
-                    StatTile(value: "\(stats.flights.count)", label: String(localized: "Flights"), target: Double(stats.flights.count)) { "\(Int($0.rounded()))" }
-                    StatTile(value: Fmt.distance(stats.totalKm, miles: miles), label: String(localized: "Distance"), target: stats.totalKm) { Fmt.distance($0, miles: miles) }
-                    StatTile(value: Fmt.hours(stats.airborneHours), label: String(localized: "In the air"), target: stats.airborneHours) { Fmt.hours($0) }
-                    StatTile(value: "\(stats.airports.count)", label: String(localized: "Airports"), target: Double(stats.airports.count)) { "\(Int($0.rounded()))" }
-                    StatTile(value: "\(stats.countries.count)", label: String(localized: "Countries"), target: Double(stats.countries.count)) { "\(Int($0.rounded()))" }
-                    StatTile(value: "\(stats.airlines.count)", label: String(localized: "Airlines"), target: Double(stats.airlines.count)) { "\(Int($0.rounded()))" }
-                    StatTile(value: "\(Fmt.number(stats.earthLaps, digits: 2))×", label: String(localized: "Around the Earth"), target: stats.earthLaps) { "\(Fmt.number($0, digits: 2))×" }
-                    StatTile(value: "\(Fmt.number(stats.moonShare * 100, digits: 1))%", label: String(localized: "Of the way to the Moon"), target: stats.moonShare * 100) { "\(Fmt.number($0, digits: 1))%" }
-                    StatTile(value: "\(stats.timeZonesCrossed)", label: String(localized: "Time zones crossed"), target: Double(stats.timeZonesCrossed)) { "\(Int($0.rounded()))" }
-                    StatTile(value: "\(stats.nightFlights)", label: String(localized: "Night departures"), target: Double(stats.nightFlights)) { "\(Int($0.rounded()))" }
-                    if let r = stats.onTimeRate { StatTile(value: "\(Int((r * 100).rounded()))%", label: String(localized: "Arrived on time"), target: r * 100) { "\(Int($0.rounded()))%" } }
-                    StatTile(value: "≈ \(Fmt.number(stats.co2Kg / 1000, digits: 1)) t", label: String(localized: "CO₂ (estimate)"), target: stats.co2Kg / 1000) { "≈ \(Fmt.number($0, digits: 1)) t" }
+                    StatTile(animates: intro, value: "\(stats.flights.count)", label: String(localized: "Flights"), target: Double(stats.flights.count)) { "\(Int($0.rounded()))" }
+                    StatTile(animates: intro, value: Fmt.distance(stats.totalKm, miles: miles), label: String(localized: "Distance"), target: stats.totalKm) { Fmt.distance($0, miles: miles) }
+                    StatTile(animates: intro, value: Fmt.hours(stats.airborneHours), label: String(localized: "In the air"), target: stats.airborneHours) { Fmt.hours($0) }
+                    StatTile(animates: intro, value: "\(stats.airports.count)", label: String(localized: "Airports"), target: Double(stats.airports.count)) { "\(Int($0.rounded()))" }
+                    StatTile(animates: intro, value: "\(stats.countries.count)", label: String(localized: "Countries"), target: Double(stats.countries.count)) { "\(Int($0.rounded()))" }
+                    StatTile(animates: intro, value: "\(stats.airlines.count)", label: String(localized: "Airlines"), target: Double(stats.airlines.count)) { "\(Int($0.rounded()))" }
+                    StatTile(animates: intro, value: "\(Fmt.number(stats.earthLaps, digits: 2))×", label: String(localized: "Around the Earth"), target: stats.earthLaps) { "\(Fmt.number($0, digits: 2))×" }
+                    StatTile(animates: intro, value: "\(Fmt.number(stats.moonShare * 100, digits: 1))%", label: String(localized: "Of the way to the Moon"), target: stats.moonShare * 100) { "\(Fmt.number($0, digits: 1))%" }
+                    StatTile(animates: intro, value: "\(stats.timeZonesCrossed)", label: String(localized: "Time zones crossed"), target: Double(stats.timeZonesCrossed)) { "\(Int($0.rounded()))" }
+                    StatTile(animates: intro, value: "\(stats.nightFlights)", label: String(localized: "Night departures"), target: Double(stats.nightFlights)) { "\(Int($0.rounded()))" }
+                    if let r = stats.onTimeRate { StatTile(animates: intro, value: "\(Int((r * 100).rounded()))%", label: String(localized: "Arrived on time"), target: r * 100) { "\(Int($0.rounded()))%" } }
+                    StatTile(animates: intro, value: "≈ \(Fmt.number(stats.co2Kg / 1000, digits: 1)) t", label: String(localized: "CO₂ (estimate)"), target: stats.co2Kg / 1000) { "≈ \(Fmt.number($0, digits: 1)) t" }
                 }
 
                 Card(title: String(localized: "Records"), systemImage: "trophy") {
@@ -92,10 +98,12 @@ struct PassportView: View {
                 }
 
                 StickerCard(stats: stats, year: year, miles: miles)
+                YearCardShareCard(stats: stats, year: year, miles: miles)
                 }
 
                 Card(title: String(localized: "Your data"), systemImage: "tray.full") {
                     Button { showReview = true } label: { Label("Year in review", systemImage: "sparkles") }
+                        .disabled(!model.flights.contains { !$0.isFriend && Calendar.current.component(.year, from: $0.departure.scheduled) == reviewYear })
                     Button { importing = true } label: { Label("Import past flights (CSV)", systemImage: "square.and.arrow.down") }
                     if let url = exportURL() {
                         ShareLink(item: url) { Label("Export all flights (CSV)", systemImage: "square.and.arrow.up") }
@@ -123,7 +131,13 @@ struct PassportView: View {
         .navigationTitle("Passport")
         .sensoryFeedback(.selection, trigger: year)
         .searchable(text: $query, prompt: "Try “longest flight this year” or “to Tokyo”")
-        .sheet(isPresented: $showReview) { YearInReview(year: year ?? Calendar.current.component(.year, from: .now)) }
+        .fullScreenCover(isPresented: $showReview) { YearStoryView(year: reviewYear, flights: model.flights, miles: miles) }
+        .onAppear { PassportIntro.hasPlayed = true }
+        .task {
+            // Long enough for the count-up and route reveal; after that, tiles that scroll into view show final numbers.
+            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            introPending = false
+        }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.commaSeparatedText, .plainText, .text]) { result in
             guard case .success(let url) = result else { return }
             let ok = url.startAccessingSecurityScopedResource()
@@ -140,6 +154,30 @@ struct PassportView: View {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Contrail flights.csv")
         do { try ImportParser.exportCSV(model.myFlights).write(to: url, atomically: true, encoding: .utf8); return url } catch { return nil }
     }
+}
+
+/// Remembers for the rest of the session that the Passport intro (count-up, route reveal) has played.
+enum PassportIntro {
+    static var hasPlayed = false
+}
+
+/// Chips fade and shrink a little as they leave the edge of the scroll view. Nothing under Reduce Motion.
+private struct ChipScrollEffect: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        if reduceMotion {
+            content
+        } else {
+            content.scrollTransition(axis: .horizontal) { view, phase in
+                view.opacity(phase.isIdentity ? 1 : 0.5).scaleEffect(phase.isIdentity ? 1 : 0.9)
+            }
+        }
+    }
+}
+
+extension View {
+    fileprivate func chipScrollEffect() -> some View { modifier(ChipScrollEffect()) }
 }
 
 struct YearChip: View {
@@ -167,10 +205,13 @@ struct StatTile: View {
     /// When set, the number counts up from zero on first appear and between values after.
     var target: Double?
     var format: ((Double) -> String)?
-    @State private var shown = false
+    @State private var shown: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(value: String, label: String, target: Double? = nil, format: ((Double) -> String)? = nil) {
+    /// `animates: false` starts at the final number (used after the first appearance and under Reduce Motion).
+    init(animates: Bool = true, value: String, label: String, target: Double? = nil, format: ((Double) -> String)? = nil) {
+        _shown = State(initialValue: !animates)
         self.value = value
         self.label = label
         self.target = target
@@ -197,7 +238,7 @@ struct StatTile: View {
         if let target, let format {
             let shownValue = shown ? target : 0
             CountingText(value: shownValue, format: format)
-                .contrailAnimation(Animation.easeOut(duration: 0.9), value: shownValue)
+                .animation(reduceMotion ? nil : Animation.easeOut(duration: 0.9), value: shownValue)
         } else {
             Text(value)
         }
@@ -314,18 +355,55 @@ struct RoutesMap: View {
     var flights: [Flight]
     @State private var threeD = false
     @State private var position: MapCameraPosition = .automatic
+    /// Routes drawn so far: whole numbers are finished routes, the fraction is the one being drawn. Infinity = all of them.
+    @State private var drawn: Double
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    var body: some View {
+    /// `animateIn` draws the routes one after another, oldest first, the first time the map appears.
+    init(flights: [Flight], animateIn: Bool = false) {
+        self.flights = flights
+        self.animateIn = animateIn
+        _drawn = State(initialValue: animateIn ? 0 : .infinity)
+    }
+
+    private var animateIn: Bool
+
+    private struct Route {
+        var key: String
+        var from: AirportRef
+        var to: AirportRef
+        var count: Int
+        var firstDate: Date
+    }
+
+    private func routes() -> [Route] {
         let grouped = Dictionary(grouping: flights) { f -> String in [f.departure.airport.code, f.arrival.airport.code].sorted().joined(separator: "-") }
-        let maxN = grouped.values.map(\.count).max() ?? 1
-        let airports = Dictionary(flights.flatMap { [($0.departure.airport.code, $0.departure.airport), ($0.arrival.airport.code, $0.arrival.airport)] }, uniquingKeysWith: { a, _ in a })
+        return grouped.compactMap { key, fs -> Route? in
+            guard let f = fs.first else { return nil }
+            return Route(key: key, from: f.departure.airport, to: f.arrival.airport, count: fs.count, firstDate: fs.map(\.departure.scheduled).min() ?? f.departure.scheduled)
+        }
+        .sorted { $0.firstDate < $1.firstDate || ($0.firstDate == $1.firstDate && $0.key < $1.key) }
+    }
+
+    /// MapKit polylines can't be trimmed, so the route being drawn is rebuilt with a growing prefix of its points.
+    private func points(_ r: Route, index: Int) -> [CLLocationCoordinate2D] {
+        let all = GeoMath.greatCircle(r.from.coordinate, r.to.coordinate, segments: 48).map(\.cl)
+        let progress = drawn - Double(index)
+        if progress >= 1 { return all }
+        return Array(all.prefix(max(2, Int(Double(all.count) * progress))))
+    }
+
+    var body: some View {
+        let list = routes()
+        let maxN = list.map(\.count).max() ?? 1
+        let reached = drawn.isFinite ? Int(drawn.rounded(.up)) : list.count
+        let airports = Dictionary(list.prefix(reached).flatMap { [($0.from.code, $0.from), ($0.to.code, $0.to)] }, uniquingKeysWith: { a, _ in a })
+        let allAirports = Dictionary(flights.flatMap { [($0.departure.airport.code, $0.departure.airport), ($0.arrival.airport.code, $0.arrival.airport)] }, uniquingKeysWith: { a, _ in a })
         Map(position: $position) {
-            ForEach(Array(grouped.keys).sorted(), id: \.self) { key in
-                if let f = grouped[key]?.first {
-                    let n = grouped[key]?.count ?? 1
-                    MapPolyline(coordinates: GeoMath.greatCircle(f.departure.airport.coordinate, f.arrival.airport.coordinate, segments: 48).map(\.cl))
-                        .stroke(Theme.route.opacity(0.35 + 0.65 * Double(n) / Double(maxN)), lineWidth: 1.5 + 3 * CGFloat(n) / CGFloat(maxN))
+            ForEach(Array(list.enumerated()), id: \.element.key) { i, r in
+                if drawn > Double(i) {
+                    MapPolyline(coordinates: points(r, index: i))
+                        .stroke(Theme.route.opacity(0.35 + 0.65 * Double(r.count) / Double(maxN)), lineWidth: 1.5 + 3 * CGFloat(r.count) / CGFloat(maxN))
                 }
             }
             ForEach(Array(airports.values), id: \.code) { a in
@@ -337,7 +415,7 @@ struct RoutesMap: View {
                   : MapStyle.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
         // The numbers below the map say the same thing in text, so the map is one quiet element.
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(flights.isEmpty ? String(localized: "Map of your routes, empty") : String(localized: "Map of your routes: \(grouped.count) routes between \(airports.count) airports"))
+        .accessibilityLabel(flights.isEmpty ? String(localized: "Map of your routes, empty") : String(localized: "Map of your routes: \(list.count) routes between \(allAirports.count) airports"))
         .overlay(alignment: .topTrailing) {
             Picker("Map view", selection: $threeD) {
                 Text("2D").tag(false)
@@ -356,9 +434,26 @@ struct RoutesMap: View {
         }
         .onChange(of: threeD) { _, on in
             withAnimation(Theme.Motion.resolve(Theme.Motion.smooth, reduceMotion: reduceMotion)) {
-                position = on ? pitchedCamera(Array(airports.values)) : .automatic
+                position = on ? pitchedCamera(Array(allAirports.values)) : .automatic
             }
         }
+        .task { await drawIn(routeCount: list.count) }
+    }
+
+    /// About 24 steps a second, eased out, two seconds at most. Reduce Motion skips straight to every route.
+    private func drawIn(routeCount: Int) async {
+        guard animateIn, drawn == 0 else { return }
+        guard !reduceMotion, routeCount > 0 else { drawn = .infinity; return }
+        let n = Double(routeCount)
+        let frames = Int(min(2.0, 0.4 + 0.15 * n) * 24)
+        try? await Task.sleep(nanoseconds: 400_000_000)   // let the map settle on its region first
+        for i in 1...frames {
+            if Task.isCancelled { drawn = .infinity; return }
+            let t = Double(i) / Double(frames)
+            drawn = n * (1 - (1 - t) * (1 - t))
+            try? await Task.sleep(nanoseconds: 41_000_000)
+        }
+        drawn = .infinity
     }
 
     /// Centre on the mean direction of the airports and back off far enough to see the farthest one.
@@ -377,200 +472,49 @@ struct RoutesMap: View {
     }
 }
 
-// MARK: - Year in review
+// MARK: - Share card
 
-struct YearInReview: View {
-    @EnvironmentObject var model: AppModel
-    @Environment(\.dismiss) var dismiss
-    var year: Int
-    @State private var page: Int? = 0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        let flights = model.flights.filter { Calendar.current.component(.year, from: $0.departure.scheduled) == year }
-        let s = PassportStats(flights)
-        let miles = model.settings.usesMiles
-        let pages: [(String, String, String)] = [
-            ("\(year)", Fmt.flights(s.flights.count), String(localized: "Your year in the air")),
-            (Fmt.distance(s.totalKm, miles: miles), String(localized: "flown"), String(localized: "That's \(Fmt.number(s.earthLaps, digits: 2)) times around the Earth")),
-            (String(localized: "\(Fmt.number(s.airborneHours)) hours"), String(localized: "above the clouds"), String(localized: "About \(Fmt.number(s.airborneHours / 24, digits: 1)) days aloft")),
-            (String(localized: "\(s.airports.count) airports"), String(localized: "in \(s.countries.count) countries"), s.airports.first.map { String(localized: "You passed through \($0.detail.isEmpty ? $0.name : $0.detail) the most: \($0.count) times") } ?? ""),
-            (s.longest.map { "\($0.departure.airport.code) → \($0.arrival.airport.code)" } ?? "—", String(localized: "longest flight"), s.longest.map { Fmt.distance($0.distanceKm, miles: miles) } ?? ""),
-            (s.airlines.first?.name ?? "—", String(localized: "your top airline"), s.aircraft.first.map { String(localized: "Favourite aircraft: \($0.name)") } ?? "")
-        ]
-        NavigationStack {
-            VStack(spacing: 0) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: 0) {
-                        ForEach(Array(pages.enumerated()), id: \.offset) { index, p in
-                            ReviewCard(big: p.0, middle: p.1, small: p.2, year: year)
-                                .padding(24)
-                                .containerRelativeFrame([.horizontal, .vertical])
-                                .reviewPageEffect()
-                                .id(index)
-                        }
-                    }
-                    .scrollTargetLayout()
-                }
-                .scrollTargetBehavior(.paging)
-                .scrollPosition(id: $page)
-                PageDots(count: pages.count, current: page ?? 0)
-                    .padding(.bottom, 12)
-                    .accessibilityAdjustableAction { direction in
-                        let cur = page ?? 0
-                        withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) {
-                            switch direction {
-                            case .increment: page = min(pages.count - 1, cur + 1)
-                            case .decrement: page = max(0, cur - 1)
-                            @unknown default: break
-                            }
-                        }
-                    }
-            }
-            .background(Theme.ground)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
-                ToolbarItem(placement: .primaryAction) {
-                    if let img = shareImage(s, miles: miles) {
-                        ShareLink(item: img, preview: SharePreview("My \(String(year)) in the air", image: img)) { Label("Share year in review", systemImage: "square.and.arrow.up").labelStyle(.iconOnly) }
-                    }
-                }
-            }
-        }
-    }
-
-    @MainActor
-    func shareImage(_ s: PassportStats, miles: Bool) -> Image? {
-        let card = ShareCard(year: year, stats: s, miles: miles).frame(width: 1080 / 3, height: 1920 / 3)
-        let r = ImageRenderer(content: card)
-        r.scale = 3
-        return r.uiImage.map { Image(uiImage: $0) }
-    }
-}
-
-struct ReviewCard: View {
-    var big: String
-    var middle: String
-    var small: String
-    var year: Int
-    @ScaledMetric(relativeTo: .largeTitle) private var bigSize = 48
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("CONTRAIL · \(String(year))").font(.caption.weight(.bold)).kerning(2).foregroundStyle(.white.opacity(0.7))
-            Spacer()
-            Text(big).font(.system(size: bigSize, weight: .heavy, design: .rounded)).foregroundStyle(.white).minimumScaleFactor(0.4).lineLimit(3)
-            Text(middle).font(.title2.weight(.semibold)).foregroundStyle(.white.opacity(0.9))
-            Text(small).font(.body).foregroundStyle(.white.opacity(0.75))
-            Spacer()
-        }
-        .padding(28)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background { ReviewBackground() }
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "\(String(year)) in review: \(big) \(middle)"))
-        .accessibilityValue(small)
-    }
-}
-
-/// Mesh gradient on iOS 18, the plain two-colour gradient on iOS 17.
-struct ReviewBackground: View {
-    private static let navy = Color(red: 0.05, green: 0.07, blue: 0.13)
-    private static let plum = Color(red: 0.45, green: 0.05, blue: 0.32)
-    private static let rose = Color(red: 0.72, green: 0.12, blue: 0.48)
-    private static let deep = Color(red: 0.09, green: 0.10, blue: 0.24)
-
-    var body: some View {
-        if #available(iOS 18.0, *) {
-            MeshGradient(
-                width: 3, height: 3,
-                points: [
-                    SIMD2<Float>(0.0, 0.0), SIMD2<Float>(0.5, 0.0), SIMD2<Float>(1.0, 0.0),
-                    SIMD2<Float>(0.0, 0.5), SIMD2<Float>(0.6, 0.4), SIMD2<Float>(1.0, 0.5),
-                    SIMD2<Float>(0.0, 1.0), SIMD2<Float>(0.5, 1.0), SIMD2<Float>(1.0, 1.0)
-                ],
-                colors: [
-                    ReviewBackground.navy, ReviewBackground.deep, ReviewBackground.navy,
-                    ReviewBackground.deep, ReviewBackground.plum, ReviewBackground.deep,
-                    ReviewBackground.plum, ReviewBackground.rose, ReviewBackground.plum
-                ]
-            )
-        } else {
-            LinearGradient(colors: [ReviewBackground.navy, ReviewBackground.plum], startPoint: .topLeading, endPoint: .bottomTrailing)
-        }
-    }
-}
-
-/// Page indicator for the Year in Review pager.
-struct PageDots: View {
-    var count: Int
-    var current: Int
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(0..<count, id: \.self) { i in
-                Capsule()
-                    .fill(i == current ? Theme.route : Theme.line)
-                    .frame(width: i == current ? 18 : 6, height: 6)
-            }
-        }
-        .contrailAnimation(Theme.Motion.snappy, value: current)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Year in review page")
-        .accessibilityValue("\(current + 1) of \(count)")
-    }
-}
-
-private struct ReviewPageEffect: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        if reduceMotion {
-            content
-        } else {
-            content.scrollTransition(axis: .horizontal) { view, phase in
-                view
-                    .scaleEffect(phase.isIdentity ? 1 : 0.9)
-                    .rotation3DEffect(.degrees(phase.value * -12), axis: (x: 0, y: 1, z: 0))
-                    .opacity(phase.isIdentity ? 1 : 0.6)
-            }
-        }
-    }
-}
-
-extension View {
-    func reviewPageEffect() -> some View { modifier(ReviewPageEffect()) }
-}
-
-/// Story-sized card for sharing.
+/// Story-sized card (360 x 640 pt, rendered at 3x = 1080 x 1920). Fixed palette, so the image looks the same wherever it lands.
 struct ShareCard: View {
-    var year: Int
+    var label: String
     var stats: PassportStats
     var miles: Bool
+    var scheme: ColorScheme = .dark
+    /// Month and year only, no days.
+    var hideExactDates = true
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("MY \(String(year)) IN THE AIR").font(.caption.weight(.heavy)).kerning(2).foregroundStyle(.white.opacity(0.7))
-            Text(Fmt.flights(stats.flights.count)).font(.system(size: 40, weight: .heavy, design: .rounded))
-            row(Fmt.distance(stats.totalKm, miles: miles), String(localized: "flown"))
-            row(Fmt.hours(stats.airborneHours), String(localized: "in the air"))
-            row("\(stats.airports.count)", String(localized: "airports"))
-            row("\(stats.countries.count)", String(localized: "countries"))
-            row("\(Fmt.number(stats.earthLaps, digits: 2))×", String(localized: "around the Earth"))
-            Spacer()
-            Text("Tracked with Contrail").font(.caption).foregroundStyle(.white.opacity(0.6))
-        }
-        .foregroundStyle(.white)
-        .padding(28)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(LinearGradient(colors: [Color(red: 0.05, green: 0.07, blue: 0.13), Color(red: 0.45, green: 0.05, blue: 0.32)], startPoint: .top, endPoint: .bottom))
+    private var period: String? {
+        let dates = stats.flights.map(\.departure.scheduled)
+        guard let first = dates.min(), let last = dates.max() else { return nil }
+        return PassportPeriod.label(first: first, last: last, hideExact: hideExactDates)
     }
 
-    func row(_ v: String, _ l: String) -> some View {
+    var body: some View {
+        let p = StoryPalette.make(scheme)
+        VStack(alignment: .leading, spacing: 14) {
+            Text("MY \(label.uppercased()) IN THE AIR").font(.caption.weight(.heavy)).kerning(2).foregroundStyle(p.accent)
+            if let period { Text(period).font(.footnote.weight(.medium)).foregroundStyle(p.secondary) }
+            Text(Fmt.flights(stats.flights.count)).font(.system(size: 40, weight: .heavy, design: .rounded))
+            row(Fmt.distance(stats.totalKm, miles: miles), String(localized: "flown"), p)
+            row(Fmt.hours(stats.airborneHours), String(localized: "in the air"), p)
+            row("\(stats.airports.count)", String(localized: "airports"), p)
+            row("\(stats.countries.count)", String(localized: "countries"), p)
+            row("\(Fmt.number(stats.earthLaps, digits: 2))\u{00D7}", String(localized: "around the Earth"), p)
+            Spacer()
+            Text("Tracked with Contrail").font(.caption).foregroundStyle(p.secondary)
+        }
+        .foregroundStyle(p.ink)
+        .padding(28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(p.background)
+        .environment(\.colorScheme, scheme)
+        .environment(\.dynamicTypeSize, .large)   // it is an image, so the type size must not depend on the sharer's settings
+    }
+
+    func row(_ v: String, _ l: String, _ p: StoryPalette) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(v).font(.title2.weight(.bold).monospacedDigit())
-            Text(l).font(.body).foregroundStyle(.white.opacity(0.75))
+            Text(l).font(.body).foregroundStyle(p.secondary)
         }
     }
 }

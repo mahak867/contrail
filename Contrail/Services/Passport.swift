@@ -222,3 +222,73 @@ extension PassportStats {
         return AircraftReport(types: types, distinctTails: tails.count, topTail: top)
     }
 }
+
+// MARK: - Year story (pure stat functions)
+
+extension PassportStats {
+    /// Share of flights that landed within `graceMinutes` of schedule.
+    struct OnTimeScore: Equatable {
+        var onTime: Int
+        var total: Int
+        var share: Double { total == 0 ? 0 : Double(onTime) / Double(total) }
+        var percent: Int { Int((share * 100).rounded()) }
+    }
+
+    /// On-time score from the user's own flights that carry real arrival data (imported and hand-typed flights have none).
+    /// A flight is on time when it landed 15 minutes late or less; early counts as on time.
+    static func onTimeScore(_ flights: [Flight], graceMinutes: Int = 15) -> OnTimeScore? {
+        let withData = flights.filter { !$0.isFriend && $0.phase != .cancelled && $0.source != .imported && $0.source != .manual }
+        guard !withData.isEmpty else { return nil }
+        return OnTimeScore(onTime: withData.filter { $0.arrival.delayMinutes <= graceMinutes }.count, total: withData.count)
+    }
+}
+
+/// One calendar year of the user's flights, with what was new that year.
+struct YearStory {
+    var year: Int
+    var stats: PassportStats
+    /// Airports first visited this year, in the order you reached them.
+    var newAirports: [AirportRef]
+    var newCountries: [String]
+    /// False for the first year with data, where everything would count as new.
+    var hasEarlierFlights: Bool
+    var onTime: PassportStats.OnTimeScore?
+
+    init(year: Int, flights all: [Flight], now: Date = .now, calendar: Calendar = .current) {
+        self.year = year
+        let completed = all.filter { !$0.isFriend && $0.phase != .cancelled && $0.arrival.best <= now }
+        let mine = completed.filter { calendar.component(.year, from: $0.departure.scheduled) == year }
+        let earlier = completed.filter { calendar.component(.year, from: $0.departure.scheduled) < year }
+        stats = PassportStats(mine, now: now)
+        hasEarlierFlights = !earlier.isEmpty
+        onTime = PassportStats.onTimeScore(mine)
+
+        let seenAirports = Set(earlier.flatMap { [$0.departure.airport.code, $0.arrival.airport.code] })
+        let seenCountries = Set(earlier.flatMap { [$0.departure.airport.country, $0.arrival.airport.country] })
+        var airports: [AirportRef] = []
+        var countries: Set<String> = []
+        for f in mine.sorted(by: { $0.departure.best < $1.departure.best }) {
+            for a in [f.departure.airport, f.arrival.airport] {
+                if !seenAirports.contains(a.code), !airports.contains(where: { $0.code == a.code }) { airports.append(a) }
+                if !a.country.isEmpty, !seenCountries.contains(a.country) { countries.insert(a.country) }
+            }
+        }
+        newAirports = airports
+        newCountries = countries.sorted()
+    }
+
+    var isEmpty: Bool { stats.flights.isEmpty }
+    var daysAloft: Double { stats.airborneHours / 24 }
+}
+
+/// "March – November 2026" (month and year only) or "14 Mar – 22 Nov 2026".
+enum PassportPeriod {
+    static func label(first: Date, last: Date, hideExact: Bool, calendar: Calendar = .current, locale: Locale = .current) -> String {
+        let f = DateIntervalFormatter()
+        f.calendar = calendar
+        f.locale = locale
+        f.timeZone = calendar.timeZone
+        f.dateTemplate = hideExact ? "MMMMy" : "dMMMy"
+        return f.string(from: min(first, last), to: max(first, last))
+    }
+}

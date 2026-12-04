@@ -257,8 +257,8 @@ struct StickerView: View {
 /// Great-circle routes in an equirectangular projection (longitude and latitude map straight to x and y).
 struct StickerRoutes: View {
     var flights: [Flight]
-
-    private static let magenta = Color(red: 1.0, green: 0.31, blue: 0.72)
+    var line = Color(red: 1.0, green: 0.31, blue: 0.72)
+    var dot = Color.white
 
     var body: some View {
         Canvas { ctx, size in
@@ -293,12 +293,12 @@ struct StickerRoutes: View {
                     let p = point(c)
                     if i == 0 || abs(c.lon - pts[i - 1].lon) > 180 { path.move(to: p) } else { path.addLine(to: p) }
                 }
-                ctx.stroke(path, with: .color(Self.magenta.opacity(0.55 + 0.45 * frac)),
+                ctx.stroke(path, with: .color(line.opacity(0.55 + 0.45 * frac)),
                            style: StrokeStyle(lineWidth: 1.2 + 1.8 * frac, lineCap: .round, lineJoin: .round))
             }
             for a in airports {
                 let p = point(a.coordinate)
-                ctx.fill(Path(ellipseIn: CGRect(x: p.x - 2.5, y: p.y - 2.5, width: 5, height: 5)), with: .color(.white))
+                ctx.fill(Path(ellipseIn: CGRect(x: p.x - 2.5, y: p.y - 2.5, width: 5, height: 5)), with: .color(dot))
             }
         }
         .accessibilityHidden(true)
@@ -338,6 +338,65 @@ struct StickerCard: View {
         guard !stats.flights.isEmpty else { image = nil; return }
         let r = ImageRenderer(content: StickerView(label: label, flights: stats.flights, stats: stats, miles: miles))
         r.scale = 3
+        image = r.uiImage.map { Image(uiImage: $0) }
+    }
+}
+
+// MARK: - Year card (share)
+
+/// Preview of the year card with a light/dark choice and a privacy switch that shows only month and year.
+struct YearCardShareCard: View {
+    var stats: PassportStats
+    var year: Int?
+    var miles: Bool
+    @AppStorage("passport.share.light") private var light = false
+    @AppStorage("passport.share.hideDates") private var hideDates = true
+    @State private var image: Image?
+
+    private var scheme: ColorScheme { light ? .light : .dark }
+    private var title: String { year.map(String.init) ?? String(localized: "All time") }
+    private var renderKey: String { "\(title)-\(stats.flights.count)-\(Int(stats.totalKm))-\(miles)-\(light)-\(hideDates)" }
+
+    var body: some View {
+        Card(title: String(localized: "Year card"), systemImage: "rectangle.portrait") {
+            if stats.flights.isEmpty {
+                Text("Complete a flight and you can share a card of your year.").font(.footnote).foregroundStyle(Theme.muted)
+            } else {
+                Picker("Card appearance", selection: $light) {
+                    Text("Dark").tag(false)
+                    Text("Light").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .sensoryFeedback(.selection, trigger: light)
+                Toggle("Hide exact dates", isOn: $hideDates)
+                    .sensoryFeedback(.selection, trigger: hideDates)
+                Text(hideDates ? "The card shows only the months and year of your flights." : "The card shows the first and last day you flew.")
+                    .font(.caption).foregroundStyle(Theme.muted)
+                ShareCard(label: title, stats: stats, miles: miles, scheme: scheme, hideExactDates: hideDates)
+                    .frame(width: 360, height: 640)
+                    .scaleEffect(0.5, anchor: .top)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 320)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(String(localized: "Year card preview, \(title)"))
+                    .accessibilityValue(String(localized: "\(Fmt.flights(stats.flights.count)), \(Fmt.distance(stats.totalKm, miles: miles)) flown, \(Fmt.number(stats.airborneHours)) hours airborne, \(stats.countries.count) countries"))
+                if let image {
+                    ShareLink(item: image, preview: SharePreview("My \(title.lowercased()) in the air", image: image)) {
+                        Label("Share year card", systemImage: "square.and.arrow.up")
+                    }
+                }
+            }
+        }
+        .task(id: renderKey) { renderCard() }
+    }
+
+    @MainActor
+    private func renderCard() {
+        guard !stats.flights.isEmpty else { image = nil; return }
+        let r = ImageRenderer(content: ShareCard(label: title, stats: stats, miles: miles, scheme: scheme, hideExactDates: hideDates).frame(width: 360, height: 640))
+        r.scale = 3   // 1080 x 1920
+        r.isOpaque = true
         image = r.uiImage.map { Image(uiImage: $0) }
     }
 }
