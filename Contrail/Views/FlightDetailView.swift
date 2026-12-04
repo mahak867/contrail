@@ -78,7 +78,7 @@ struct FlightDetailView: View {
                         muted.toggle()
                         Notifier.setMuted(muted, id: f.id)
                     } label: {
-                        Label(muted ? "Unmute alerts" : "Mute alerts", systemImage: muted ? "bell" : "bell.slash")
+                        Label(muted ? String(localized: "Unmute alerts") : String(localized: "Mute alerts"), systemImage: muted ? "bell" : "bell.slash")
                     }
                 }
                 Button {

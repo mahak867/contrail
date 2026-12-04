@@ -55,7 +55,11 @@ struct FreshnessBadge: View {
     @State private var showSources = false
 
     private var newest: (field: TrackedField, stamp: FieldStamp)? {
-        fields.compactMap { f in flight.stamp(f).map { (f, $0) } }.max { $0.1.observedAt < $1.1.observedAt }
+        let all: [(field: TrackedField, stamp: FieldStamp)] = fields.compactMap { f in
+            guard let s = flight.stamp(f) else { return nil }
+            return (field: f, stamp: s)
+        }
+        return all.max { $0.stamp.observedAt < $1.stamp.observedAt }
     }
 
     private var level: Freshness {
