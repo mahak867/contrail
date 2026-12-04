@@ -1,9 +1,11 @@
 import SwiftUI
 import UIKit
+import TipKit
 
 struct FlightsView: View {
     @EnvironmentObject var model: AppModel
     @State private var showAdd = false
+    @State private var showCalendar = false
     @State private var removed: Flight?
     @State private var refreshTick = 0
     @Namespace private var zoomNS
@@ -49,6 +51,7 @@ struct FlightsView: View {
             }
         }
         .sheet(isPresented: $showAdd) { AddFlightView() }
+        .sheet(isPresented: $showCalendar) { CalendarImportSheet() }
         .sensoryFeedback(trigger: showAdd) { _, opened in
             opened ? SensoryFeedback.impact(weight: .light) : nil
         }
@@ -83,6 +86,10 @@ struct FlightsView: View {
             if active.isEmpty {
                 Section { emptyState }
             } else {
+                Section {
+                    TipView(RowActionsTip())
+                        .listRowBackground(Color.clear)
+                }
                 Section("Upcoming and in progress") {
                     ForEach(active) { f in
                         NavigationLink(value: f.id) {
@@ -126,12 +133,28 @@ struct FlightsView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 14) {
-            EmptyStateView(symbol: "airplane.departure", title: String(localized: "No upcoming flights"),
-                           message: String(localized: "Add one by flight number, route, boarding pass, or by pasting a confirmation email."))
-            Button("Add a flight") { showAdd = true }.buttonStyle(.borderedProminent)
+        ContentUnavailableView {
+            Label {
+                Text("No upcoming flights")
+            } icon: {
+                Image(systemName: "airplane.departure").foregroundStyle(Theme.route)
+            }
+        } description: {
+            Text("Add one by flight number, route, boarding pass, or by pasting a confirmation email.")
+        } actions: {
+            VStack(spacing: 10) {
+                Button { showAdd = true } label: { Text("Add your first flight").frame(maxWidth: .infinity) }
+                    .buttonStyle(.borderedProminent).tint(Theme.route).controlSize(.large)
+                Button {
+                    if let id = SampleFlight.load(into: model) { model.selectedFlightID = id }
+                } label: { Text("Try a sample flight").frame(maxWidth: .infinity) }
+                    .buttonStyle(.bordered).tint(Theme.route).controlSize(.large)
+                Button { showCalendar = true } label: { Label("Import from Calendar", systemImage: "calendar") }
+                    .buttonStyle(.borderless)
+            }
+            .frame(maxWidth: 360)
         }
-        .padding(.vertical, 24)
+        .listRowBackground(Color.clear)
     }
 }
 

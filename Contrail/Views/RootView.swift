@@ -1,9 +1,11 @@
 import SwiftUI
+import TipKit
 
 struct RootView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var section: AppSection? = .flights
+    @AppStorage("onboarding.done") private var onboardingDone = false
 
     /// Grows whenever a gate change or delay lands in any flight's change log.
     private var alertCount: Int {
@@ -33,6 +35,26 @@ struct RootView: View {
         }
         .sheet(item: $model.pendingFriendImport) { f in
             FriendImportSheet(flight: f)
+        }
+        .fullScreenCover(isPresented: Binding(get: { !onboardingDone }, set: { if !$0 { onboardingDone = true } })) {
+            OnboardingView { outcome in
+                onboardingDone = true
+                if outcome == .sample { openSample() }
+            }
+        }
+        .task {
+            try? Tips.configure([.displayFrequency(.daily)])
+            ContrailTipState.onboarded = onboardingDone
+        }
+        .onChange(of: onboardingDone) { _, done in ContrailTipState.onboarded = done }
+    }
+
+    /// Adds one demo flight and opens it once the onboarding cover has finished dismissing.
+    private func openSample() {
+        let id = SampleFlight.load(into: model)
+        Task {
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            if let id { model.selectedFlightID = id }
         }
     }
 
