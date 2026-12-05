@@ -61,81 +61,49 @@ private func spokenFlight(_ f: Flight) -> String {
 struct AddFlightView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) var dismiss
-    @Environment(\.dynamicTypeSize) private var typeSize
 
-    enum Mode: String, CaseIterable, Identifiable {
-        case number = "Number", route = "Route", paste = "Paste", scan = "Scan", calendar = "Calendar", manual = "Manual"
-        var id: String { rawValue }
-        var title: String {
-            switch self {
-            case .number: return String(localized: "Number", comment: "Add flight tab: search by flight number")
-            case .route: return String(localized: "Route", comment: "Add flight tab: search by route")
-            case .paste: return String(localized: "Paste", comment: "Add flight tab: paste an email or text")
-            case .scan: return String(localized: "Scan", comment: "Add flight tab: scan a boarding pass")
-            case .calendar: return String(localized: "Calendar", comment: "Add flight tab: find flights in the calendar")
-            case .manual: return String(localized: "Manual", comment: "Add flight tab: enter by hand")
-            }
-        }
-    }
-    @State private var mode: Mode = .number
-    /// Set by the top "Scan boarding pass" button; the Scan tab consumes it and opens the camera.
+    @State private var path: [AddRoute] = []
+    /// Set when "Scan boarding pass" is chosen; the scanner consumes it and opens the camera.
     @State private var autoScan = false
+    /// Flights saved when the first screen was pushed. A pop with more flights than this closes the sheet.
+    @State private var baseline = 0
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                if mode != .scan {
-                    Button {
-                        autoScan = true
-                        mode = .scan
-                    } label: {
-                        Label("Scan boarding pass", systemImage: "barcode.viewfinder")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 6)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-                    .accessibilityHint("Opens the camera to read the barcode on your boarding pass")
+        NavigationStack(path: $path) {
+            AddFlightSearchRoot(close: { dismiss() }, go: { route in
+                if route == .scan { autoScan = true }
+                path.append(route)
+            })
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: AddRoute.self) { route in
+                switch route {
+                case .lookup(let number, let date):
+                    FlightLookupView(number: number, date: date)
+                case .route(let from):
+                    RouteSearch(from: from)
+                        .navigationTitle("Route search").navigationBarTitleDisplayMode(.inline)
+                case .scan:
+                    ScanImport(autoStart: $autoScan)
+                        .navigationTitle("Scan boarding pass").navigationBarTitleDisplayMode(.inline)
+                case .paste:
+                    PasteImport()
+                        .navigationTitle("Paste confirmation email").navigationBarTitleDisplayMode(.inline)
+                case .calendar:
+                    CalendarImport()
+                        .navigationTitle("Import from Calendar").navigationBarTitleDisplayMode(.inline)
+                case .manual:
+                    ManualEntry()
+                        .navigationTitle("Enter manually").navigationBarTitleDisplayMode(.inline)
+                case .airports:
+                    AirportsView()
                 }
-                if typeSize.isAccessibilitySize {
-                    // Six segments can't hold large text; a menu keeps every option readable.
-                    Picker("Add by", selection: $mode) {
-                        ForEach(Mode.allCases) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.menu)
-                    .sensoryFeedback(.selection, trigger: mode)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                } else {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        Picker("Add by", selection: $mode) {
-                            ForEach(Mode.allCases) { Text($0.title).tag($0) }
-                        }
-                        .pickerStyle(.segmented)
-                        .sensoryFeedback(.selection, trigger: mode)
-                        .frame(minWidth: 460)
-                        .padding(.horizontal, 16)
-                    }
-                    .padding(.vertical, 8)
-                }
-                Group {
-                    switch mode {
-                    case .number: NumberSearch()
-                    case .route: RouteSearch()
-                    case .paste: PasteImport()
-                    case .scan: ScanImport(autoStart: $autoScan)
-                    case .calendar: CalendarImport()
-                    case .manual: ManualEntry()
-                    }
-                }
-                .frame(maxHeight: .infinity, alignment: .top)
             }
-            .navigationTitle("Add flight")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
-            .task { await model.syncCalendarFeeds() }
+        }
+        .task { await model.syncCalendarFeeds() }
+        .onChange(of: path) { old, new in
+            if old.isEmpty && !new.isEmpty { baseline = model.myFlights.count }
+            // A pushed screen pops itself after adding a flight; close the whole sheet then.
+            if new.isEmpty && !old.isEmpty && model.myFlights.count > baseline { dismiss() }
         }
     }
 }
@@ -318,6 +286,8 @@ struct RouteSearch: View {
     @State private var searching = false
     @State private var message: String?
     @Environment(\.dynamicTypeSize) private var typeSize
+
+    init(from: AirportRef? = nil) { _from = State(initialValue: from) }
 
     var body: some View {
         Form {

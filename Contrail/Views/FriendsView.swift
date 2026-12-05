@@ -10,6 +10,7 @@ struct FriendsView: View {
     @EnvironmentObject var model: AppModel
     @State private var pendingRemoval: String?
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.shell) private var shell
 
     /// Names on received flights, in first-seen order.
     private var flightNames: [String] {
@@ -36,6 +37,13 @@ struct FriendsView: View {
         )
     }
 
+    /// Friends' upcoming and in-flight legs for the shell's backdrop map.
+    private func pushToMap() {
+        guard shell.isShell else { return }
+        let cutoff = Date().addingTimeInterval(-6 * 3600)
+        shell.showOnMap(model.friendFlights.filter { $0.arrival.best > cutoff }.sorted { $0.departure.best < $1.departure.best })
+    }
+
     private func remove(_ name: String) {
         for f in model.friendFlights where f.friendName == name { model.delete(f) }
         model.settings.friends.removeAll { $0.name == name }
@@ -51,6 +59,14 @@ struct FriendsView: View {
             let orderedNames = model.settings.friends.map(\.name) + flightNames.filter { n in !model.settings.friends.contains { $0.name == n } }
             let regulars = FriendInsights.regulars(mine: model.myFlights, friends: model.friendFlights)
             List {
+                if shell.isShell {
+                    Section {
+                        SheetHeader(title: String(localized: "Friends"), onShare: nil, onProfile: shell.openSettings)
+                            .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 4, trailing: 20))
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                    }
+                }
                 Section {
                     Toggle("Show my flights here", isOn: $model.settings.showMyFlightsWithFriends)
                     if model.settings.showMyFlightsWithFriends {
@@ -110,7 +126,15 @@ struct FriendsView: View {
                             }
                     }
                     .onMove { model.settings.friends.move(fromOffsets: $0, toOffset: $1) }
-                } header: { Text("People") } footer: {
+                } header: {
+                    HStack {
+                        Text("People")
+                        if shell.isShell {
+                            Spacer()
+                            EditButton().textCase(nil)
+                        }
+                    }
+                } footer: {
                     Text("Alert level sets how much you hear about each person's flights. Tap Edit to reorder; the order here is the order of the groups above.")
                 }
 
@@ -142,12 +166,14 @@ struct FriendsView: View {
                 }
             }
         }
+        .scrollContentBackground(shell.isShell ? .hidden : .automatic)
         .navigationTitle("Friends")
         .navigationDestination(for: UUID.self) { FlightDetailView(flightID: $0) }
         .navigationDestination(for: FriendRoute.self) { FriendDetailView(name: $0.name) }
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { EditButton() } }
-        .onAppear(perform: syncPeople)
+        .toolbar { if !shell.isShell { ToolbarItem(placement: .topBarTrailing) { EditButton() } } }
+        .onAppear { syncPeople(); pushToMap() }
         .onChange(of: model.friendFlights.count) { _, _ in syncPeople() }
+        .onChange(of: model.friendFlights.map(\.id)) { _, _ in pushToMap() }
         .confirmationDialog("Remove \(pendingRemoval ?? "this person")?", isPresented: Binding(get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } }), titleVisibility: .visible) {
             Button("Remove and delete their flights", role: .destructive) {
                 if let n = pendingRemoval { remove(n) }
