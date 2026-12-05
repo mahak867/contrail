@@ -2,7 +2,31 @@
 
 Contrail's look comes from an airliner's navigation display: the active route in FMS magenta, live data in cyan, cautions in amber and red, quiet everything else. The goal of the motion system is that nothing jumps: every change of state (a phase, a gate, a delay, a screen) moves in a way that explains what changed.
 
-Original work. Don't copy layouts, icons, colours or animations from other flight apps; borrow only general platform patterns.
+Original work. Don't copy names, wording, icons, colours, artwork or animations from other flight apps; borrow only general platform patterns (a map with a draggable sheet over it, as in Apple Maps and Find My, is one of them).
+
+## App shell (iPhone)
+
+- **Map first.** A full-screen map sits behind everything and draws whatever the current section is about: upcoming routes on My Flights, friends' flights on Friends, every route flown on Passport.
+- **Sheet over the map.** Each section lives in a draggable sheet with two stops: peek (map on top half) and full. Only the grabber and header drag it; the content scrolls normally. VoiceOver gets "Expand" and "Show map" actions.
+- **Floating tab bar.** A glass capsule with My Flights, Friends and Passport, and a separate round search button that opens Add Flight. Settings opens from the profile button in each sheet header; airports are browsed from search.
+- **iPad** keeps the sidebar split view.
+
+## Night Sector palette
+
+Hero surfaces turn the navigation-display accents into deep gradients (`Theme.Hero`), each readable with white text at 4.5:1 or better:
+
+| Style | Use | Base | Glow |
+|---|---|---|---|
+| `logbook` | lifetime stats | instrument teal-night | cyan |
+| `delays` | time lost to delays | ember | amber |
+| `aircraft` | aircraft | magenta dusk | magenta |
+| `sky` | light card (aircraft profile) | pale dawn | magenta |
+| `routes` | routes and countries | night blue | soft blue |
+| `airports` | airports | runway green | green |
+
+Each hero card has a share button that renders the card to an image. iOS 18 uses `MeshGradient`; iOS 17 falls back to a linear gradient. A faint double "contrail" arc crosses every card.
+
+Airlines appear as a two-letter code on a colour tile (`AirlineBadge`), never as a logo: logos are other companies' trademarks. Countries appear as flag emoji coins.
 
 ## Tokens
 
