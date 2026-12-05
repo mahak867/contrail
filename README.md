@@ -68,6 +68,12 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 
 ## Design and motion
 
+- **Map-first app.** On iPhone a full-screen map sits behind everything and draws what the current section is about. Each section lives in a draggable sheet (peek or full) under a floating glass tab bar for My Flights, Friends and Passport, with a separate search button for adding flights. Settings opens from the profile button. iPad keeps a sidebar.
+- **Night Sector palette.** Hero cards use deep gradients built from the navigation-display colours: teal-night logbook, ember delays, magenta-dusk aircraft, a light dawn card. Every hero card has a share button that saves it as an image.
+- **Flight rows that read at a glance.** A large countdown ("2 DAYS") leads each row, then the airline's code tile, the city pair and both local times. Delay, gate and forecast lines appear only when they matter. A slim connection-check row sits between connecting legs.
+- **Passport.** Logbook, minutes lost to delays, most flown aircraft (with an original airliner drawing) and top routes and countries, then past flights sortable by date, origin, destination, airline or aircraft. All flight, delay and aircraft stats each get their own page.
+- **One search to add a flight.** Type an airline, an airport or a flight number. Your most used airlines and airports are one tap away; scanning, pasting, calendar import and manual entry sit under More.
+- Airlines are shown as their two-letter code on a colour tile, never as a logo; logos belong to the airlines.
 - **Map-first flight detail.** The map fills the screen. A draggable panel snaps between summary, half and full, and its cards are ordered by what matters in the current phase. On iPad it becomes a sidebar. VoiceOver can step the panel without dragging.
 - **Gate badge.** A solid high-contrast tile (over 17:1) with the terminal, a ring and pulse after a real gate move, and a tap that zooms the map to the gate using OpenStreetMap gate data.
 - **Smooth plane.** The plane moves at 15 Hz on screen, blends position corrections over 2.5 s and turns along the shortest angle. Follow-plane and heading-up camera modes; any pan hands control back.
