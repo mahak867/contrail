@@ -57,20 +57,9 @@ struct RootView: View {
         }
     }
 
-    /// iPhone and compact widths: the familiar tab bar.
+    /// iPhone and compact widths: map-first shell with a draggable sheet and floating tab bar.
     private var tabLayout: some View {
-        TabView {
-            NavigationStack { FlightsView() }
-                .tabItem { Label("Flights", systemImage: "airplane") }
-            NavigationStack { AirportsView() }
-                .tabItem { Label("Airports", systemImage: "building.columns") }
-            NavigationStack { PassportView() }
-                .tabItem { Label("Passport", systemImage: "globe.europe.africa") }
-            NavigationStack { FriendsView() }
-                .tabItem { Label("Friends", systemImage: "person.2") }
-            NavigationStack { SettingsView() }
-                .tabItem { Label("Settings", systemImage: "gearshape") }
-        }
+        MapShell()
     }
 
     /// iPad and other regular widths: a sidebar of sections with the selected one in the detail column.
