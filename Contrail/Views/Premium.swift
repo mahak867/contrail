@@ -78,6 +78,7 @@ struct HeroCard<Content: View>: View {
                         .foregroundStyle(style.ink)
                         .frame(width: 44, height: 44)
                 }
+                .buttonStyle(.plain)
                 .padding(8)
                 .accessibilityLabel(Text("Share \(shareTitle)"))
             }
@@ -364,6 +365,7 @@ struct SheetHeader: View {
                         Button(action: onShare) {
                             Image(systemName: "square.and.arrow.up").font(.title3.weight(.medium)).frame(width: 48, height: 48)
                         }
+                        .buttonStyle(.plain)   // independent tap targets inside List rows
                         .contrailGlass(in: Circle(), interactive: true)
                         .accessibilityLabel("Share")
                     }
@@ -373,6 +375,7 @@ struct SheetHeader: View {
                                 .symbolRenderingMode(.hierarchical)
                                 .font(.system(size: 30)).frame(width: 48, height: 48)
                         }
+                        .buttonStyle(.plain)
                         .contrailGlass(in: Circle(), interactive: true)
                         .accessibilityLabel("Profile and settings")
                     }
