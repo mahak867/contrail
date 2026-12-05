@@ -2,22 +2,28 @@ import SwiftUI
 import UIKit
 import TipKit
 
+private struct ItineraryShare: Identifiable {
+    let id = UUID()
+    let text: String
+}
+
 struct FlightsView: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.shell) private var shell
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showAdd = false
     @State private var showCalendar = false
     @State private var removed: Flight?
     @State private var refreshTick = 0
+    @State private var itinerary: ItineraryShare?
     @Namespace private var zoomNS
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { ctx in
             list(now: ctx.date)
         }
-        .navigationTitle("Flights")
-        .navigationDestination(for: UUID.self) { id in
-            FlightDetailView(flightID: id).zoomDestination(id: id, namespace: zoomNS)
-        }
+        .modifier(FlightsNavigation(enabled: !shell.isShell, namespace: zoomNS))
+        .navigationTitle(shell.isShell ? "" : String(localized: "Flights"))
         .refreshable {
             await model.refreshAll(force: true)
             refreshTick += 1
@@ -44,14 +50,19 @@ struct FlightsView: View {
         }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button { showAdd = true } label: { Label("Add flight", systemImage: "plus") }
+                if !shell.isShell {
+                    Button { showAdd = true } label: { Label("Add flight", systemImage: "plus") }
+                }
             }
             ToolbarItem(placement: .topBarLeading) {
-                if model.isRefreshing { ProgressView().accessibilityLabel("Refreshing flights") }
+                if !shell.isShell, model.isRefreshing { ProgressView().accessibilityLabel("Refreshing flights") }
             }
         }
         .sheet(isPresented: $showAdd) { AddFlightView() }
         .sheet(isPresented: $showCalendar) { CalendarImportSheet() }
+        .sheet(item: $itinerary) { item in
+            ActivitySheet(items: [item.text]).presentationDetents([.medium, .large])
+        }
         .sensoryFeedback(trigger: showAdd) { _, opened in
             opened ? SensoryFeedback.impact(weight: .light) : nil
         }
@@ -64,87 +75,140 @@ struct FlightsView: View {
         }
     }
 
+    /// One line per flight in local times, no seat or booking reference.
+    private func itineraryText(_ flights: [Flight]) -> String {
+        flights.map { f in
+            let dTZ = f.departure.airport.timeZone, aTZ = f.arrival.airport.timeZone
+            let from = f.departure.airport.city.isEmpty ? f.departure.airport.code : f.departure.airport.city
+            let to = f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city
+            return "\(f.number) · \(from) → \(to) · \(Fmt.day(f.departure.best, tz: dTZ)) \(Fmt.time(f.departure.best, tz: dTZ))\u{2013}\(Fmt.time(f.arrival.best, tz: aTZ))"
+        }.joined(separator: "\n")
+    }
+
+    /// The Next up card is only for a flight leaving within 12 hours, or already under way.
+    private func showsNextUp(_ f: Flight, now: Date) -> Bool {
+        let ph = FlightClock.phase(f, at: now)
+        if ph.isFinished || ph == .arrived { return false }
+        return ph.hasDeparted || f.departure.best.timeIntervalSince(now) <= 12 * 3600
+    }
+
+    private var rowInsets: EdgeInsets { EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16) }
+
     private func list(now: Date) -> some View {
         let active = model.active(now: now)
         let featured = SharedStore.featuredFlight(in: model.flights, now: now)
+        let card = featured.flatMap { showsNextUp($0, now: now) ? $0 : nil }
+        let plans = model.connections
+        let inset: CGFloat = typeSize.isAccessibilitySize ? 0 : FlightRow.separatorInset
         return List {
-            if model.provider.isDemo { demoSection }
-            if let err = model.lastError {
-                Section { Label(err, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Theme.warn) }
-            }
-            if let featured {
-                Section {
-                    NavigationLink(value: featured.id) {
-                        NextUpCard(flight: featured)
+            if shell.isShell {
+                SheetHeader(title: String(localized: "My Flights"),
+                            onShare: active.isEmpty ? nil : ({ itinerary = ItineraryShare(text: itineraryText(active)) } as () -> Void),
+                            onProfile: { shell.openSettings() })
+                    .overlay(alignment: .bottomLeading) {
+                        if model.isRefreshing {
+                            ProgressView().controlSize(.small).accessibilityLabel("Refreshing flights")
+                                .offset(y: 14)
+                        }
                     }
-                    .zoomSource(id: featured.id, namespace: zoomNS)
-                    .flightRowActions(featured) { remove($0) }
-                    .listRowInsets(EdgeInsets())
+                    .padding(.bottom, 8)
+                    .listRowInsets(rowInsets)
+                    .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
+            }
+            if model.provider.isDemo { demoRow }
+            if let err = model.lastError {
+                Label(err, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Theme.warn)
+                    .listRowInsets(rowInsets).listRowSeparator(.hidden).listRowBackground(Color.clear)
+            }
+            if let card {
+                NavigationLink(value: card.id) {
+                    NextUpCard(flight: card)
                 }
+                .zoomSource(id: card.id, namespace: zoomNS)
+                .flightRowActions(card) { remove($0) }
+                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 12, trailing: 16))
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
             }
             if active.isEmpty {
-                Section { emptyState }
+                emptyState
+                    .listRowInsets(rowInsets).listRowSeparator(.hidden).listRowBackground(Color.clear)
             } else {
-                Section {
-                    TipView(RowActionsTip())
-                        .listRowBackground(Color.clear)
-                }
-                Section("Upcoming and in progress") {
-                    ForEach(active) { f in
-                        NavigationLink(value: f.id) {
-                            FlightRow(flight: f, now: now, connection: model.connection(after: f))
+                TipView(RowActionsTip())
+                    .listRowInsets(rowInsets).listRowSeparator(.hidden).listRowBackground(Color.clear)
+                ForEach(active) { f in
+                    NavigationLink(value: f.id) {
+                        FlightRow(flight: f, now: now)
+                    }
+                    .zoomSource(id: f.id, namespace: zoomNS, isEnabled: f.id != card?.id)
+                    .edgeFade()
+                    .transition(.push(from: .bottom).combined(with: .opacity))
+                    .swipeActions { Button("Delete", role: .destructive) { remove(f) } }
+                    .flightRowActions(f) { remove($0) }
+                    .listRowInsets(rowInsets)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparatorTint(Theme.hairline)
+                    .alignmentGuide(.listRowSeparatorLeading) { d in d[.leading] + inset }
+                    if let c = plans.first(where: { $0.first.id == f.id }) {
+                        // There is no deep link to the connection card, so this opens the next leg.
+                        NavigationLink(value: c.next.id) {
+                            ConnectionRow(plan: c)
                         }
-                        .zoomSource(id: f.id, namespace: zoomNS, isEnabled: f.id != featured?.id)
-                        .edgeFade()
-                        .transition(.push(from: .bottom).combined(with: .opacity))
-                        .swipeActions { Button("Delete", role: .destructive) { remove(f) } }
-                        .flightRowActions(f) { remove($0) }
+                        .listRowInsets(rowInsets)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparatorTint(Theme.hairline)
+                        .alignmentGuide(.listRowSeparatorLeading) { d in d[.leading] + inset }
                     }
                 }
             }
             let past = model.past(now: now)
             if !past.isEmpty {
-                Section {
-                    NavigationLink {
-                        PastFlightsView()
-                    } label: {
-                        Label("\(past.count) past flights", systemImage: "clock.arrow.circlepath")
-                    }
+                NavigationLink {
+                    PastFlightsView()
+                } label: {
+                    Label("\(past.count) past flights", systemImage: "clock.arrow.circlepath")
+                        .frame(minHeight: 44, alignment: .leading)
                 }
+                .listRowInsets(rowInsets)
+                .listRowBackground(Color.clear)
+                .listRowSeparatorTint(Theme.hairline)
             }
-            Section {
-                AlertsArmedLine()
-            }
-            .listRowBackground(Color.clear)
+            AlertsArmedLine()
+                .listRowInsets(rowInsets).listRowSeparator(.hidden).listRowBackground(Color.clear)
         }
-        .listStyle(.insetGrouped)
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Theme.sheet)
         .contrailAnimation(Theme.Motion.smooth, value: active.map(\.id))
+        .onAppear { shell.showOnMap(active) }
+        .onChange(of: active.map(\.id)) { _, _ in shell.showOnMap(active) }
     }
 
-    private var demoSection: some View {
-        Section {
-            HStack(alignment: .top, spacing: 12) {
-                DemoBadge()
-                Text("You're seeing demo data. Add a free flight-data key in Settings to track real flights.")
-                    .font(.footnote).foregroundStyle(Theme.muted)
-            }
+    private var demoRow: some View {
+        HStack(alignment: .top, spacing: 12) {
+            DemoBadge()
+            Text("You're seeing demo data. Add a free flight-data key in Settings to track real flights.")
+                .font(.footnote).foregroundStyle(Theme.muted)
         }
+        .listRowInsets(rowInsets).listRowSeparator(.hidden).listRowBackground(Color.clear)
     }
 
+    @ViewBuilder
     private var emptyState: some View {
-        ContentUnavailableView {
-            Label {
-                Text("No upcoming flights")
-            } icon: {
-                Image(systemName: "airplane.departure").foregroundStyle(Theme.route)
-            }
-        } description: {
-            Text("Add one by flight number, route, boarding pass, or by pasting a confirmation email.")
-        } actions: {
-            VStack(spacing: 10) {
-                Button { showAdd = true } label: { Text("Add your first flight").frame(maxWidth: .infinity) }
+        if shell.isShell {
+            VStack(spacing: 14) {
+                Image(systemName: "airplane.departure")
+                    .font(.system(size: 72, weight: .light))
+                    .foregroundStyle(LinearGradient(colors: [Theme.route, Theme.sky], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .padding(.top, 24)
+                    .accessibilityHidden(true)
+                Text("No upcoming flights").font(.title2.weight(.semibold))
+                Text("Add one by flight number, route, boarding pass, or by pasting a confirmation email.")
+                    .font(.subheadline).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                Button { shell.openSearch() } label: { Text("Add a flight").frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent).tint(Theme.route).controlSize(.large)
+                    .padding(.top, 6)
                 Button {
                     if let id = SampleFlight.load(into: model) { model.selectedFlightID = id }
                 } label: { Text("Try a sample flight").frame(maxWidth: .infinity) }
@@ -153,8 +217,48 @@ struct FlightsView: View {
                     .buttonStyle(.borderless)
             }
             .frame(maxWidth: 360)
+            .frame(maxWidth: .infinity)
+            .padding(.bottom, 24)
+        } else {
+            ContentUnavailableView {
+                Label {
+                    Text("No upcoming flights")
+                } icon: {
+                    Image(systemName: "airplane.departure").foregroundStyle(Theme.route)
+                }
+            } description: {
+                Text("Add one by flight number, route, boarding pass, or by pasting a confirmation email.")
+            } actions: {
+                VStack(spacing: 10) {
+                    Button { showAdd = true } label: { Text("Add your first flight").frame(maxWidth: .infinity) }
+                        .buttonStyle(.borderedProminent).tint(Theme.route).controlSize(.large)
+                    Button {
+                        if let id = SampleFlight.load(into: model) { model.selectedFlightID = id }
+                    } label: { Text("Try a sample flight").frame(maxWidth: .infinity) }
+                        .buttonStyle(.bordered).tint(Theme.route).controlSize(.large)
+                    Button { showCalendar = true } label: { Label("Import from Calendar", systemImage: "calendar") }
+                        .buttonStyle(.borderless)
+                }
+                .frame(maxWidth: 360)
+            }
         }
-        .listRowBackground(Color.clear)
+    }
+}
+
+/// Registers the flight detail destination only outside the shell (the shell registers its own).
+private struct FlightsNavigation: ViewModifier {
+    var enabled: Bool
+    var namespace: Namespace.ID
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if enabled {
+            content.navigationDestination(for: UUID.self) { id in
+                FlightDetailView(flightID: id).zoomDestination(id: id, namespace: namespace)
+            }
+        } else {
+            content
+        }
     }
 }
 
@@ -237,10 +341,12 @@ struct NextUpCard: View {
             let dTZ = f.departure.airport.timeZone, aTZ = f.arrival.airport.timeZone
             let ph = FlightClock.phase(f, at: now)
             let offset = Fmt.dayOffset(from: f.departure.best, aTZ: dTZ, to: f.arrival.best, bTZ: aTZ)
+            let style = Theme.Hero.logbook
+            HeroCard(style: style, shareTitle: nil) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Text("NEXT UP").font(.caption.weight(.semibold)).kerning(0.8).foregroundStyle(Theme.muted)
-                    Text(f.number).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                    Text("NEXT UP").font(.caption.weight(.semibold)).kerning(0.8).foregroundStyle(style.secondaryInk)
+                    Text(f.number).font(.caption.weight(.semibold)).foregroundStyle(style.secondaryInk)
                     Spacer()
                     StatusPill(flight: f, now: now)
                 }
@@ -252,7 +358,7 @@ struct NextUpCard: View {
                             .contrailNumeric(value: Fmt.time(f.departure.best, tz: dTZ))
                     }
                 } mid: {
-                    Image(systemName: "airplane").foregroundStyle(Theme.route).accessibilityHidden(true)
+                    Image(systemName: "airplane").foregroundStyle(style.glow).accessibilityHidden(true)
                 } arr: {
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(f.arrival.airport.code).font(.system(size: codeSize, weight: .bold, design: .rounded))
@@ -273,17 +379,15 @@ struct NextUpCard: View {
                                       changed: GateBadge.isRecent(f.lastGateChange, now: now))
                         }
                         Spacer(minLength: 8)
-                        Text(f.statusLine(now: now)).font(.footnote).foregroundStyle(Theme.muted)
+                        Text(f.statusLine(now: now)).font(.footnote).foregroundStyle(style.secondaryInk)
                             .multilineTextAlignment(.trailing)
                     }
                     if let r = f.rowFreshness(now: now), r.level != .fresh {
-                        StaleLine(level: r.level, age: r.age)
+                        StaleLine(level: r.level, age: r.age, onDark: true)
                     }
                 }
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(String(localized: "Next up: \(f.spokenSummary(now: now))"))
         }
@@ -293,12 +397,12 @@ struct NextUpCard: View {
             if let m = NextUpCard.nextMilestone(f, now: now) {
                 let text = NextUpCard.clock(m.date.timeIntervalSince(now))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(m.label).font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                    Text(m.label).font(.footnote.weight(.semibold)).foregroundStyle(Theme.Hero.logbook.secondaryInk)
                     Text(text)
                         .font(.system(size: countdownSize, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .lineLimit(1).minimumScaleFactor(0.5)
-                        .foregroundStyle(Theme.color(for: ph, delay: f.departure.delayMinutes))
+                        .foregroundStyle(Theme.Hero.logbook.ink)
                         .contrailNumeric(value: text, countsDown: true)
                 }
             } else {
@@ -312,104 +416,71 @@ struct NextUpCard: View {
 struct StaleLine: View {
     var level: Freshness
     var age: TimeInterval
+    var onDark = false
 
     var body: some View {
         Label("Updated \(Fmt.agoText(age))", systemImage: level == .stale ? "clock" : "circle.lefthalf.filled")
             .font(.caption.weight(.semibold))
-            .foregroundStyle(level == .stale ? Theme.muted : Theme.warn)
+            .foregroundStyle(onDark ? Theme.Hero.logbook.secondaryInk : (level == .stale ? Theme.muted : Theme.warn))
             .accessibilityLabel(level == .stale
                 ? String(localized: "Last updated \(Fmt.spokenDuration(age)) ago, may be out of date")
                 : String(localized: "Last updated \(Fmt.spokenDuration(age)) ago"))
     }
 }
 
-struct FlightRow: View {
-    var flight: Flight
-    var now: Date
-    var connection: ConnectionPlan?
-
-    var body: some View {
-        let f = flight
-        let dTZ = f.departure.airport.timeZone, aTZ = f.arrival.airport.timeZone
-        let ph = FlightClock.phase(f, at: now)
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(f.number).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
-                if f.source == .demo { DemoBadge() }
-                Spacer()
-                StatusPill(flight: f, now: now)
-            }
-            AdaptiveRoute {
-                VStack(alignment: .leading) {
-                    Text(f.departure.airport.code).font(.system(.title, design: .rounded).weight(.bold))
-                        .lineLimit(1).minimumScaleFactor(0.6)
-                    Text(Fmt.timeWithZone(f.departure.best, tz: dTZ)).font(.subheadline.monospacedDigit())
-                        .contrailNumeric(value: Fmt.time(f.departure.best, tz: dTZ))
-                        .changedHighlight(since: f.lastTimeChange, now: now)
-                }
-            } mid: {
-                Image(systemName: "airplane").foregroundStyle(Theme.route).accessibilityHidden(true)
-            } arr: {
-                VStack(alignment: .trailing) {
-                    Text(f.arrival.airport.code).font(.system(.title, design: .rounded).weight(.bold))
-                        .lineLimit(1).minimumScaleFactor(0.6)
-                    HStack(spacing: 2) {
-                        Text(Fmt.timeWithZone(f.arrival.best, tz: aTZ)).font(.subheadline.monospacedDigit())
-                            .contrailNumeric(value: Fmt.time(f.arrival.best, tz: aTZ))
-                        if let off = Fmt.dayOffset(from: f.departure.best, aTZ: dTZ, to: f.arrival.best, bTZ: aTZ) {
-                            DayOffsetBadge(offset: off)
-                        }
-                    }
-                }
-            }
-            if ph.hasDeparted && !ph.isFinished { RouteProgressBar(flight: f, now: now, compact: true) }
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(f.statusLine(now: now)).font(.footnote).foregroundStyle(Theme.muted)
-                Spacer()
-                if let g = f.departure.gate, !ph.hasDeparted {
-                    GateBadge(gate: g, terminal: f.departure.terminal, size: .compact,
-                              changed: GateBadge.isRecent(f.lastGateChange, now: now))
-                }
-            }
-            if let r = f.rowFreshness(now: now), r.level != .fresh {
-                StaleLine(level: r.level, age: r.age)
-            }
-            if let c = connection {
-                Label("\(c.rating.connectionLabel) · \(Fmt.duration(Double(c.layoverMinutes) * 60)) at \(c.first.arrival.airport.code)", systemImage: c.rating == .risky ? "exclamationmark.triangle.fill" : "arrow.triangle.branch")
-                    .font(.caption.weight(.semibold)).foregroundStyle(Theme.rating(c.rating))
-            }
-            if let fo = f.forecast, fo.expectedMinutes >= 15, !ph.hasDeparted, f.departure.delayMinutes < 15 {
-                Label("Forecast: about \(fo.expectedMinutes) min late", systemImage: "wand.and.stars")
-                    .font(.caption.weight(.semibold)).foregroundStyle(Theme.warn)
-            }
-        }
-        .padding(.vertical, 4)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(f.spokenSummary(now: now) + (connection.map { ", " + $0.rating.connectionLabel } ?? ""))
-    }
-}
-
 struct PastFlightsView: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private struct YearGroup: Identifiable {
+        var year: Int
+        var flights: [Flight]
+        var id: Int { year }
+    }
+
+    private func groups(_ flights: [Flight]) -> [YearGroup] {
+        let byYear = Dictionary(grouping: flights) { f -> Int in
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = f.departure.airport.timeZone
+            return cal.component(.year, from: f.departure.scheduled)
+        }
+        return byYear.keys.sorted(by: >).map { YearGroup(year: $0, flights: byYear[$0] ?? []) }
+    }
 
     var body: some View {
+        let inset: CGFloat = typeSize.isAccessibilitySize ? 0 : FlightRow.separatorInset
+        let insets = EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16)
         List {
-            ForEach(model.past()) { f in
-                NavigationLink(value: f.id) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text("\(f.departure.airport.code) → \(f.arrival.airport.code)").font(.headline)
-                            Spacer()
-                            Text(Fmt.dayYear(f.departure.scheduled, tz: f.departure.airport.timeZone)).font(.footnote).foregroundStyle(Theme.muted)
+            ForEach(groups(model.past())) { g in
+                Section {
+                    ForEach(g.flights) { f in
+                        NavigationLink(value: f.id) {
+                            PastFlightRow(flight: f, miles: model.settings.usesMiles)
                         }
-                        Text("\(f.number) · \(f.airlineName) · \(Fmt.distance(f.distanceKm, miles: model.settings.usesMiles))")
-                            .font(.footnote).foregroundStyle(Theme.muted)
+                        .swipeActions { Button("Delete", role: .destructive) { model.delete(f) } }
+                        .listRowInsets(insets)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparatorTint(Theme.hairline)
+                        .alignmentGuide(.listRowSeparatorLeading) { d in d[.leading] + inset }
                     }
+                } header: {
+                    HStack {
+                        Text(verbatim: String(g.year)).font(.headline)
+                        Spacer()
+                        Text(Fmt.flights(g.flights.count).uppercased())
+                            .font(.caption.weight(.semibold)).kerning(0.6).foregroundStyle(Theme.muted)
+                    }
+                    .textCase(nil)
+                    .foregroundStyle(Theme.ink)
                     .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
                 }
-                .swipeActions { Button("Delete", role: .destructive) { model.delete(f) } }
+                .listSectionSeparator(.hidden, edges: .top)
             }
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Theme.sheet)
         .navigationTitle("Past flights")
     }
 }
