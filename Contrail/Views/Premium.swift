@@ -95,6 +95,7 @@ struct HeroCard<Content: View>: View {
     @MainActor
     private func render(_ title: String) {
         let card = VStack(alignment: .leading, spacing: 0) { content }
+            .environment(\.isHeroSnapshot, true)
             .frame(width: 360, alignment: .leading)
             .padding(24)
             .foregroundStyle(style.ink)
@@ -157,7 +158,13 @@ struct HeroLinkLabel: View {
     var title: String
     var style: Theme.Hero
 
+    @Environment(\.isHeroSnapshot) private var snapshot
+
     var body: some View {
+        if !snapshot { row }
+    }
+
+    private var row: some View {
         HStack {
             Text(title).font(.headline)
             Spacer()
@@ -387,6 +394,16 @@ struct SheetHeader: View {
 }
 
 // MARK: - Shell environment
+
+private struct HeroSnapshotKey: EnvironmentKey { static let defaultValue = false }
+
+extension EnvironmentValues {
+    /// True while a hero card is being rendered to an image for sharing: interactive rows hide themselves.
+    var isHeroSnapshot: Bool {
+        get { self[HeroSnapshotKey.self] }
+        set { self[HeroSnapshotKey.self] = newValue }
+    }
+}
 
 /// Lets screens inside the map-first shell drive the shared backdrop map and open shell-level sheets.
 struct ShellActions {

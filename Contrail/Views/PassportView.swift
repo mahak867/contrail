@@ -4,13 +4,14 @@ import UniformTypeIdentifiers
 
 struct PassportView: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.shell) private var shell
     @State private var year: Int? = nil
     @State private var query = ""
     @State private var showReview = false
     @State private var importing = false
     @State private var importFound: [ImportCandidate] = []
     @State private var importMessage: String?
-    /// True until the first-appear count-up and route reveal have had their turn this session.
+    /// True until the first-appear count-up and card reveal have had their turn this session.
     @State private var introPending = !PassportIntro.hasPlayed
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -20,24 +21,23 @@ struct PassportView: View {
         return model.flights.filter { Calendar.current.component(.year, from: $0.departure.scheduled) == year }
     }
 
+    private var reviewYear: Int {
+        year ?? PassportStats.years(in: model.flights).first ?? Calendar.current.component(.year, from: .now)
+    }
+
     var body: some View {
         let stats = PassportStats(scoped)
         let miles = model.settings.usesMiles
         let intro = introPending && !reduceMotion   // Reduce Motion shows the final state straight away
-        let reviewYear = year ?? PassportStats.years(in: model.flights).first ?? Calendar.current.component(.year, from: .now)
-        let tileColumns = typeSize.isAccessibilitySize ? [GridItem(.flexible())] : [GridItem(.flexible()), GridItem(.flexible())]
         ScrollView {
-            VStack(spacing: 14) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack {
-                        YearChip(label: String(localized: "All time"), isAll: true, selected: year == nil) { withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) { year = nil } }
-                            .chipScrollEffect()
-                        ForEach(PassportStats.years(in: model.flights), id: \.self) { y in
-                            YearChip(label: String(y), selected: year == y) { withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) { year = y } }
-                                .chipScrollEffect()
-                        }
-                    }
+            VStack(spacing: 16) {
+                if shell.isShell {
+                    SheetHeader(title: String(localized: "Passport"),
+                                onShare: { showReview = true },
+                                onProfile: shell.openSettings)
+                    inlineSearch
                 }
+                yearChips
 
                 if stats.flights.isEmpty && year == nil {
                     VStack(spacing: 14) {
@@ -48,109 +48,50 @@ struct PassportView: View {
                     }
                     .padding(.vertical, 24)
                 } else {
-                RoutesMap(flights: stats.flights, animateIn: intro)
-                    .frame(height: typeSize.isAccessibilitySize ? 340 : 260)
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
-
-                if !query.isEmpty {
-                    let r = FlightSearch.run(query, in: scoped)
-                    Card(title: r.explanation, systemImage: "magnifyingglass") {
-                        if r.results.isEmpty { Text("No flights match.").foregroundStyle(Theme.muted) }
-                        ForEach(r.results.prefix(25)) { f in
-                            NavigationLink { FlightDetailView(flightID: f.id) } label: { PastRow(flight: f, miles: miles) }.foregroundStyle(.primary)
-                        }
+                    if !shell.isShell {
+                        RoutesMap(flights: stats.flights, animateIn: intro)
+                            .frame(height: typeSize.isAccessibilitySize ? 340 : 260)
+                            .clipShape(RoundedRectangle(cornerRadius: 18))
                     }
+
+                    if !query.isEmpty { searchResults(miles: miles) }
+
+                    LogbookHero(stats: stats, year: year, miles: miles, intro: intro)
+                        .passportCardMotion(index: 0, intro: intro)
+                    DelaysHero(stats: stats, scopeFlights: scoped, intro: intro)
+                        .passportCardMotion(index: 1, intro: intro)
+                    AircraftHero(stats: stats)
+                        .passportCardMotion(index: 2, intro: intro)
+                    RoutesHero(stats: stats)
+                        .passportCardMotion(index: 3, intro: intro)
+
+                    PastFlightsSection(flights: stats.flights)
+                        .padding(.top, 8)
+
+                    StickerCard(stats: stats, year: year, miles: miles)
+                    YearCardShareCard(stats: stats, year: year, miles: miles)
                 }
 
-                LazyVGrid(columns: tileColumns, spacing: 12) {
-                    StatTile(animates: intro, value: "\(stats.flights.count)", label: String(localized: "Flights"), target: Double(stats.flights.count)) { "\(Int($0.rounded()))" }
-                    StatTile(animates: intro, value: Fmt.distance(stats.totalKm, miles: miles), label: String(localized: "Distance"), target: stats.totalKm) { Fmt.distance($0, miles: miles) }
-                    StatTile(animates: intro, value: Fmt.hours(stats.airborneHours), label: String(localized: "In the air"), target: stats.airborneHours) { Fmt.hours($0) }
-                    StatTile(animates: intro, value: "\(stats.airports.count)", label: String(localized: "Airports"), target: Double(stats.airports.count)) { "\(Int($0.rounded()))" }
-                    StatTile(animates: intro, value: "\(stats.countries.count)", label: String(localized: "Countries"), target: Double(stats.countries.count)) { "\(Int($0.rounded()))" }
-                    StatTile(animates: intro, value: "\(stats.airlines.count)", label: String(localized: "Airlines"), target: Double(stats.airlines.count)) { "\(Int($0.rounded()))" }
-                    StatTile(animates: intro, value: "\(Fmt.number(stats.earthLaps, digits: 2))×", label: String(localized: "Around the Earth"), target: stats.earthLaps) { "\(Fmt.number($0, digits: 2))×" }
-                    StatTile(animates: intro, value: "\(Fmt.number(stats.moonShare * 100, digits: 1))%", label: String(localized: "Of the way to the Moon"), target: stats.moonShare * 100) { "\(Fmt.number($0, digits: 1))%" }
-                    StatTile(animates: intro, value: "\(stats.timeZonesCrossed)", label: String(localized: "Time zones crossed"), target: Double(stats.timeZonesCrossed)) { "\(Int($0.rounded()))" }
-                    StatTile(animates: intro, value: "\(stats.nightFlights)", label: String(localized: "Night departures"), target: Double(stats.nightFlights)) { "\(Int($0.rounded()))" }
-                    if let r = stats.onTimeRate { StatTile(animates: intro, value: "\(Int((r * 100).rounded()))%", label: String(localized: "Arrived on time"), target: r * 100) { "\(Int($0.rounded()))%" } }
-                    StatTile(animates: intro, value: "≈ \(Fmt.number(stats.co2Kg / 1000, digits: 1)) t", label: String(localized: "CO₂ (estimate)"), target: stats.co2Kg / 1000) { "≈ \(Fmt.number($0, digits: 1)) t" }
-                }
-
-                Card(title: String(localized: "Records"), systemImage: "trophy") {
-                    if let l = stats.longest { RecordRow(title: String(localized: "Longest"), flight: l, miles: miles) }
-                    if let s = stats.shortest, s.id != stats.longest?.id { RecordRow(title: String(localized: "Shortest"), flight: s, miles: miles) }
-                    if let r = stats.routes.first { Text("Most flown route: \(r.name) (\(r.count)×)").font(.subheadline) }
-                    if stats.flights.isEmpty { Text("Your completed flights build your Passport.").foregroundStyle(Theme.muted) }
-                }
-
-                MonthlyChartCard(stats: stats, year: year)
-                TopList(title: String(localized: "Airports"), icon: "building.columns", items: stats.airports)
-                TopList(title: String(localized: "Airlines"), icon: "airplane.circle", items: stats.airlines)
-                TopList(title: String(localized: "Aircraft"), icon: "airplane", items: stats.aircraft)
-                AircraftReportCard(stats: stats)
-                ReasonsCard(stats: stats)
-                LayoversCard(stats: stats)
-                if !stats.countries.isEmpty {
-                    Card(title: String(localized: "Countries"), systemImage: "flag") {
-                        Text(stats.countries.joined(separator: " · ")).font(.subheadline)
-                    }
-                }
-
-                StickerCard(stats: stats, year: year, miles: miles)
-                YearCardShareCard(stats: stats, year: year, miles: miles)
-                }
-
-                Card(title: String(localized: "Your data"), systemImage: "tray.full") {
-                    Button { showReview = true } label: { Label("Year in review", systemImage: "sparkles") }
-                        .disabled(!model.flights.contains { !$0.isFriend && Calendar.current.component(.year, from: $0.departure.scheduled) == reviewYear })
-                    Button { importing = true } label: { Label("Import past flights (CSV)", systemImage: "square.and.arrow.down") }
-                    if !model.myFlights.isEmpty {
-                        ShareLink(item: FlightsCSV(flights: model.myFlights), preview: SharePreview("Contrail flights")) {
-                            Label("Export all flights (CSV)", systemImage: "square.and.arrow.up")
-                        }
-                    }
-                    Text("CSV import works with exports from myFlightradar24, OpenFlights, App in the Air, FlightMemory, Logmyflight, JetLovers, Flighty and most spreadsheets.").font(.caption).foregroundStyle(Theme.muted)
-                    if let importMessage { Text(importMessage).font(.footnote).foregroundStyle(Theme.muted).accessibilityAddTraits(.updatesFrequently) }
-                    if !importFound.isEmpty {
-                        Text("Flights found").font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
-                        ForEach(importFound.prefix(5)) { c in ImportCandidateRow(candidate: c) }
-                        if importFound.count > 5 { Text("and \(importFound.count - 5) more").font(.caption).foregroundStyle(Theme.muted) }
-                        Button("Add all \(importFound.count) flights") {
-                            // Same flight on the same day is skipped, so importing one file twice adds nothing new.
-                            for c in importFound {
-                                guard var f = model.flight(from: c) else { continue }
-                                let dup = model.flights.contains { e in
-                                    e.sharesNumber(with: f) && e.departure.airport.code == f.departure.airport.code
-                                        && Calendar.current.isDate(e.departure.scheduled, inSameDayAs: f.departure.scheduled) && !e.isFriend
-                                }
-                                if dup { continue }
-                                f.travelReason = f.travelReason ?? c.travelReason
-                                model.flights.append(f)
-                            }
-                            model.persist()
-                            importMessage = String(localized: "Added \(importFound.count) flights.")
-                            importFound = []
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .sensoryFeedback(.success, trigger: importMessage)
-                    }
-                }
+                dataCard
             }
             .padding(16)
         }
-        .background(Theme.ground)
-        .navigationTitle("Passport")
+        .background(shell.isShell ? Color.clear : Theme.ground)
+        .modifier(PassportChrome(isShell: shell.isShell, query: $query))
         .sensoryFeedback(.selection, trigger: year)
         // A year whose flights were all deleted has no chip any more, so fall back to All time.
         .onChange(of: model.flights.count) { _, _ in
             if let y = year, !PassportStats.years(in: model.flights).contains(y) { year = nil }
+            drawOnMap()
         }
-        .searchable(text: $query, prompt: "Try “longest flight this year” or “to Tokyo”")
+        .onChange(of: year) { _, _ in drawOnMap() }
         .fullScreenCover(isPresented: $showReview) { YearStoryView(year: reviewYear, flights: model.flights, miles: miles) }
-        .onAppear { PassportIntro.hasPlayed = true }
+        .onAppear {
+            PassportIntro.hasPlayed = true
+            drawOnMap()
+        }
         .task {
-            // Long enough for the count-up and route reveal; after that, tiles that scroll into view show final numbers.
+            // Long enough for the count-up and card reveal; after that, cards that scroll into view show final numbers.
             try? await Task.sleep(nanoseconds: 2_500_000_000)
             introPending = false
         }
@@ -168,6 +109,113 @@ struct PassportView: View {
         }
     }
 
+    /// The routes of the selected period go on the shell's backdrop map.
+    private func drawOnMap() {
+        guard shell.isShell else { return }
+        shell.showOnMap(PassportStats(scoped).flights)
+    }
+
+    // MARK: Pieces
+
+    private var yearChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 4) {
+                YearChip(label: String(localized: "All-Time"), isAll: true, selected: year == nil) { withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) { year = nil } }
+                    .chipScrollEffect()
+                ForEach(PassportStats.years(in: model.flights), id: \.self) { y in
+                    YearChip(label: String(y), selected: year == y) { withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) { year = y } }
+                        .chipScrollEffect()
+                }
+            }
+        }
+    }
+
+    /// Without a navigation bar there is nowhere for `.searchable`, so the shell gets an inline field.
+    private var inlineSearch: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(Theme.muted).accessibilityHidden(true)
+            TextField("Try “longest flight this year” or “to Tokyo”", text: $query)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+            if !query.isEmpty {
+                Button { query = "" } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.muted).frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Clear search")
+            }
+        }
+        .padding(.horizontal, 14).frame(minHeight: 44)
+        .background(Theme.card, in: Capsule())
+        .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
+    }
+
+    private func searchResults(miles: Bool) -> some View {
+        let r = FlightSearch.run(query, in: scoped)
+        return Card(title: r.explanation, systemImage: "magnifyingglass") {
+            if r.results.isEmpty { Text("No flights match.").foregroundStyle(Theme.muted) }
+            ForEach(r.results.prefix(25)) { f in
+                NavigationLink { FlightDetailView(flightID: f.id) } label: { PastRow(flight: f, miles: miles) }.foregroundStyle(.primary)
+            }
+        }
+    }
+
+    private var dataCard: some View {
+        Card(title: String(localized: "Share & data"), systemImage: "tray.full") {
+            Button { showReview = true } label: { Label("Year in review", systemImage: "sparkles") }
+                .frame(minHeight: 44)
+                .disabled(!model.flights.contains { !$0.isFriend && Calendar.current.component(.year, from: $0.departure.scheduled) == reviewYear })
+            Button { importing = true } label: { Label("Import past flights (CSV)", systemImage: "square.and.arrow.down") }
+                .frame(minHeight: 44)
+            if !model.myFlights.isEmpty {
+                ShareLink(item: FlightsCSV(flights: model.myFlights), preview: SharePreview("Contrail flights")) {
+                    Label("Export all flights (CSV)", systemImage: "square.and.arrow.up")
+                }
+                .frame(minHeight: 44)
+            }
+            Text("CSV import works with exports from myFlightradar24, OpenFlights, App in the Air, FlightMemory, Logmyflight, JetLovers, Flighty and most spreadsheets.").font(.caption).foregroundStyle(Theme.muted)
+            if let importMessage { Text(importMessage).font(.footnote).foregroundStyle(Theme.muted).accessibilityAddTraits(.updatesFrequently) }
+            if !importFound.isEmpty {
+                Text("Flights found").font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                ForEach(importFound.prefix(5)) { c in ImportCandidateRow(candidate: c) }
+                if importFound.count > 5 { Text("and \(importFound.count - 5) more").font(.caption).foregroundStyle(Theme.muted) }
+                Button("Add all \(importFound.count) flights") {
+                    // Same flight on the same day is skipped, so importing one file twice adds nothing new.
+                    for c in importFound {
+                        guard var f = model.flight(from: c) else { continue }
+                        let dup = model.flights.contains { e in
+                            e.sharesNumber(with: f) && e.departure.airport.code == f.departure.airport.code
+                                && Calendar.current.isDate(e.departure.scheduled, inSameDayAs: f.departure.scheduled) && !e.isFriend
+                        }
+                        if dup { continue }
+                        f.travelReason = f.travelReason ?? c.travelReason
+                        model.flights.append(f)
+                    }
+                    model.persist()
+                    importMessage = String(localized: "Added \(importFound.count) flights.")
+                    importFound = []
+                }
+                .buttonStyle(.borderedProminent)
+                .sensoryFeedback(.success, trigger: importMessage)
+            }
+        }
+    }
+}
+
+/// Inside the shell: no navigation title and no bar. Elsewhere: the title and the search field.
+private struct PassportChrome: ViewModifier {
+    var isShell: Bool
+    @Binding var query: String
+
+    func body(content: Content) -> some View {
+        if isShell {
+            content.toolbar(.hidden, for: .navigationBar)
+        } else {
+            content
+                .navigationTitle("Passport")
+                .searchable(text: $query, prompt: "Try “longest flight this year” or “to Tokyo”")
+        }
+    }
 }
 
 /// The CSV is written only when the share sheet asks for it, not on every redraw of the Passport.
@@ -212,15 +260,23 @@ struct YearChip: View {
     var isAll = false
     var selected: Bool
     var action: () -> Void
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
         Button(action: action) {
             Text(label).font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 14).padding(.vertical, 7)
-                .foregroundStyle(selected ? Color.white : .primary)
-                .background(selected ? Theme.route : Theme.card, in: Capsule())
+                .foregroundStyle(selected ? Color.white : Theme.muted)
+                .background {
+                    if selected {
+                        Capsule().fill(scheme == .dark ? Color.white.opacity(0.16) : Color(hex: 0x0B1220).opacity(0.88))
+                            .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                    }
+                }
                 .frame(minHeight: 44)
                 .contentShape(Capsule())
         }
+        .buttonStyle(.plain)
         .contrailAnimation(Theme.Motion.snappy, value: selected)
         .accessibilityLabel(isAll ? String(localized: "All time") : String(localized: "Year \(label)"))
         .accessibilityHint("Shows your stats for this period")
