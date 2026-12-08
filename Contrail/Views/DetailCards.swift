@@ -1,6 +1,55 @@
 import SwiftUI
 import MapKit
 
+// MARK: - Card chrome
+
+/// Premium card surface for the detail panel: Theme.card on the Theme.sheet panel, 20pt continuous corners,
+/// hairline border, uppercase caption header with a symbol, optional status accent bar and soft glow.
+struct DetailCard<Content: View>: View {
+    var title: String?
+    var systemImage: String?
+    /// Status colour for a bar on the leading edge. The card's text always carries the status too.
+    var accent: Color? = nil
+    /// Soft corner glow for a "hero" moment (use sparingly).
+    var glow: Color? = nil
+    @ViewBuilder var content: Content
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        VStack(alignment: .leading, spacing: 12) {
+            if let title {
+                Label(title, systemImage: systemImage ?? "circle")
+                    .textCase(.uppercase)
+                    .font(.caption.weight(.semibold))
+                    .kerning(0.8)
+                    .foregroundStyle(Theme.muted)
+                    .labelStyle(.titleAndIcon)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityHeading(.h2)
+            }
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 16)
+        .padding(.trailing, 16)
+        .padding(.leading, accent == nil ? 16 : 20)
+        .background {
+            ZStack {
+                Theme.card
+                if let glow, !reduceTransparency {
+                    RadialGradient(colors: [glow.opacity(0.16), .clear], center: .topTrailing, startRadius: 0, endRadius: 220)
+                }
+            }
+        }
+        .overlay(alignment: .leading) {
+            if let accent { Rectangle().fill(accent).frame(width: 4).accessibilityHidden(true) }
+        }
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(Theme.hairline, lineWidth: 1))
+    }
+}
+
 // MARK: - Delay forecast
 
 struct ForecastCard: View {
@@ -12,7 +61,8 @@ struct ForecastCard: View {
     var body: some View {
         let fo = forecast
         let dTZ = flight.departure.airport.timeZone
-        Card(title: String(localized: "Delay forecast"), systemImage: "wand.and.stars") {
+        let accent = fo.expectedMinutes >= 30 ? Theme.bad : (fo.expectedMinutes >= 10 ? Theme.warn : Theme.ok)
+        DetailCard(title: String(localized: "Delay forecast"), systemImage: "wand.and.stars", accent: accent, glow: Theme.Hero.delays.glow) {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline) { headline(fo); Spacer(minLength: 8); confidence(fo) }
                 VStack(alignment: .leading, spacing: 2) { headline(fo); confidence(fo) }
@@ -124,7 +174,7 @@ struct InboundCard: View {
     var now: Date
 
     var body: some View {
-        Card(title: String(localized: "Where's my plane"), systemImage: "airplane.arrival") {
+        DetailCard(title: String(localized: "Where's my plane"), systemImage: "airplane.arrival", accent: Theme.sky) {
             if let inb = flight.inbound {
                 let tz = flight.departure.airport.timeZone
                 let ready = inb.arrival.addingTimeInterval(DelayPredictor.minimumTurn(flight) * 60)
@@ -186,7 +236,7 @@ struct ConnectionCard: View {
     var body: some View {
         let c = plan
         let hub = c.first.arrival.airport
-        Card(title: incoming ? String(localized: "Arriving from \(c.first.number)") : String(localized: "Connection at \(hub.code)"), systemImage: "arrow.triangle.branch") {
+        DetailCard(title: incoming ? String(localized: "Arriving from \(c.first.number)") : String(localized: "Connection at \(hub.code)"), systemImage: "arrow.triangle.branch", accent: Theme.rating(c.rating), glow: Theme.Hero.routes.glow) {
             HStack(alignment: .firstTextBaseline) {
                 Label(c.rating.label, systemImage: c.rating == .risky ? "exclamationmark.triangle.fill" : (c.rating == .tight ? "exclamationmark.circle" : "checkmark.circle"))
                     .font(.title3.bold()).foregroundStyle(Theme.rating(c.rating))
@@ -259,7 +309,13 @@ struct GateCard: View {
     var body: some View {
         let f = flight
         let predicted = f.departure.gate == nil ? GatePredictor.likelyGate(f, history: history) : nil
-        Card(title: String(localized: "Gates and bags"), systemImage: "door.right.hand.open") {
+        let departed = FlightClock.phase(f, at: now).hasDeparted
+        let nextGate = departed ? f.arrival.gate : f.departure.gate
+        let nextTerminal = departed ? f.arrival.terminal : f.departure.terminal
+        DetailCard(title: String(localized: "Gates and bags"), systemImage: "door.right.hand.open") {
+            if nextGate != nil {
+                GateBadge(gate: nextGate, terminal: nextTerminal, size: .regular)
+            }
             AdaptiveRow {
                 field(String(localized: "Departure terminal"), f.departure.terminal, empty: String(localized: "Terminal not published yet"))
                 if let g = f.departure.gate {
@@ -304,7 +360,7 @@ struct ConditionsCard: View {
 
     var body: some View {
         let f = flight
-        Card(title: String(localized: "Airport conditions"), systemImage: "cloud.sun") {
+        DetailCard(title: String(localized: "Airport conditions"), systemImage: "cloud.sun") {
             ForEach([f.departure.airport, f.arrival.airport], id: \.code) { a in
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
@@ -354,7 +410,7 @@ struct LeaveCard: View {
     }
 
     var body: some View {
-        Card(title: String(localized: "When to leave"), systemImage: "car") {
+        DetailCard(title: String(localized: "When to leave"), systemImage: "car") {
             if let plan = model.leavePlans[flight.id] {
                 Text("Leave at \(Fmt.timeWithZone(plan.leaveAt, tz: .current))").font(.title3.bold()).foregroundStyle(Theme.route)
                 Text(model.settings.leaveByTransit
@@ -455,7 +511,7 @@ struct ArrivalForecastCard: View {
             Step(title: String(localized: "Taxi in"), time: nil, tz: aTZ, duration: String(localized: "\(Int((taxiIn / 60).rounded())) min")),
             Step(title: String(localized: "Gate in"), time: gate, tz: aTZ, duration: nil)
         ]
-        Card(title: String(localized: "Arrival forecast"), systemImage: "airplane.arrival") {
+        DetailCard(title: String(localized: "Arrival forecast"), systemImage: "airplane.arrival") {
             Text(diff <= -5 ? String(localized: "Arrives \(-diff) min early") : (diff >= 5 ? String(localized: "Arrives \(diff) min late") : String(localized: "Arrives on time")))
                 .font(.title3.bold())
                 .foregroundStyle(diff >= 15 ? Theme.warn : (diff <= -5 ? Theme.ok : Color.primary))
@@ -500,7 +556,7 @@ struct PickupCard: View {
         let meetAt = f.arrival.best.addingTimeInterval(FlightClock.isInternational(f) ? 45 * 60 : 25 * 60)
         let meetTime = Fmt.timeWithZone(meetAt, tz: f.arrival.airport.timeZone)
         let meetPlace = f.arrival.terminal.map { String(localized: "Terminal \($0)") } ?? f.arrival.airport.code
-        Card(title: String(localized: "Picking them up"), systemImage: "figure.wave") {
+        DetailCard(title: String(localized: "Picking them up"), systemImage: "figure.wave") {
             Text("Meet around \(meetTime) at \(meetPlace)")
                 .font(.headline)
             Text(Self.pickupAdvice(f))
@@ -530,7 +586,7 @@ struct AircraftCard: View {
 
     var body: some View {
         let a = flight.aircraft
-        Card(title: String(localized: "Aircraft"), systemImage: "airplane.circle") {
+        DetailCard(title: String(localized: "Aircraft"), systemImage: "airplane.circle") {
             if let url = a?.photoURL {
                 AsyncImage(url: url) { img in img.resizable().scaledToFill() } placeholder: { Theme.line }
                     .frame(height: 160).frame(maxWidth: .infinity).clipShape(RoundedRectangle(cornerRadius: 12))
@@ -582,7 +638,7 @@ struct HistoryCard: View {
 
     var body: some View {
         let h = (model.histories[flight.id] ?? []).sorted { $0.departure.scheduled < $1.departure.scheduled }
-        Card(title: String(localized: "On-time record"), systemImage: "chart.bar") {
+        DetailCard(title: String(localized: "On-time record"), systemImage: "chart.bar") {
             if h.isEmpty {
                 Text("See how \(flight.number) did on each of the last 7 days. This uses 7 data requests.").font(.footnote).foregroundStyle(Theme.muted)
                 Button {
@@ -641,7 +697,7 @@ struct ArrivalCard: View {
             let amount = sign + Fmt.number(plan.shiftHours, digits: digits)
             return String(localized: "\(amount) h · \(plan.direction)")
         }()
-        Card(title: String(localized: "On arrival"), systemImage: daylight ? "sun.max" : "moon.stars") {
+        DetailCard(title: String(localized: "On arrival"), systemImage: daylight ? "sun.max" : "moon.stars") {
             Text(daylight ? String(localized: "You land in daylight") : String(localized: "You land in the dark")).font(.headline)
             if let next {
                 let when = Fmt.timeWithZone(next, tz: tz)
@@ -671,7 +727,7 @@ struct FootprintCard: View {
     var body: some View {
         let f = flight
         let co2 = Emissions.kgCO2(distanceKm: f.distanceKm, cabin: f.cabin)
-        Card(title: String(localized: "Distance and footprint"), systemImage: "leaf") {
+        DetailCard(title: String(localized: "Distance and footprint"), systemImage: "leaf") {
             AdaptiveRow {
                 KeyValue(key: String(localized: "Great-circle distance"), value: Fmt.distance(f.distanceKm, miles: miles), mono: true)
                 KeyValue(key: String(localized: "CO₂ per passenger"), value: "≈ \(Fmt.number(co2)) kg", mono: true)
@@ -687,7 +743,7 @@ struct EventsCard: View {
     var flight: Flight
 
     var body: some View {
-        Card(title: String(localized: "Alert history"), systemImage: "bell.badge") {
+        DetailCard(title: String(localized: "Alert history"), systemImage: "bell.badge") {
             if flight.events.isEmpty {
                 Text("Changes to this flight will be listed here, even if you missed the notification.").font(.footnote).foregroundStyle(Theme.muted)
             } else {
@@ -711,7 +767,7 @@ struct PersonalCard: View {
     var onEdit: () -> Void
 
     var body: some View {
-        Card(title: String(localized: "Your booking"), systemImage: "person.text.rectangle") {
+        DetailCard(title: String(localized: "Your booking"), systemImage: "person.text.rectangle") {
             AdaptiveRow {
                 KeyValue(key: String(localized: "Seat"), value: flight.seat ?? String(localized: "Not set"), mono: flight.seat != nil)
                 KeyValue(key: String(localized: "Cabin"), value: flight.cabin.map { Fmt.cabinName($0) } ?? String(localized: "Not set"))
