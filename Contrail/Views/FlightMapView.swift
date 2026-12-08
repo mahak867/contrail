@@ -13,7 +13,12 @@ struct FlightMapView: View {
     /// flight has landed or arrived. The view always resets it to nil when it has handled the request (found or not),
     /// so asking for the same gate twice works.
     @Binding var focusGate: String?
-    @State private var satellite = false
+    @AppStorage(ContrailMapStyle.storageKey) private var mapStyle: ContrailMapStyle = .satellite3D
+    @AppStorage(ContrailMapStyle.trafficKey) private var roadTraffic = false
+    /// Heading of the map camera, so the plane symbol keeps pointing the true way on a rotated map.
+    @State private var mapHeading = 0.0
+    /// Whether the flight was landed or arrived at the last look; nil until first seen. Drives the landing pull-in.
+    @State private var wasLanded: Bool?
     @State private var showNight = true
     @State private var camera: MapCameraPosition
     @State private var showTraffic = false
@@ -42,31 +47,47 @@ struct FlightMapView: View {
         self.interactive = interactive
         _focusGate = focusGate
         // Intro: start close to the departure airport, tilted; `fitRoute` then pulls back and settles on the whole route.
-        _camera = State(initialValue: .camera(MapCamera(centerCoordinate: flight.departure.airport.coordinate.cl, distance: 25_000, heading: 0, pitch: 55)))
+        _camera = State(initialValue: GlobeFraming.airport(flight.departure.airport.coordinate, distance: 25_000, pitch: 45).position)
     }
 
-    /// Rectangle that fits the whole great-circle route with some breathing room.
-    private var routeRect: MKMapRect {
-        var pts = GeoMath.greatCircle(flight.departure.airport.coordinate, flight.arrival.airport.coordinate, segments: 32)
+    /// 3D camera that fits the whole route: high and flat for long routes (the globe curves), tilted and along the route for short ones.
+    private var routeFrame: GlobeFraming.Frame {
+        let a = flight.departure.airport.coordinate, b = flight.arrival.airport.coordinate
+        var pts = [a, b, GeoMath.interpolate(a, b, 0.25), GeoMath.interpolate(a, b, 0.5), GeoMath.interpolate(a, b, 0.75)]
         if let div = flight.divertedTo { pts.append(div.coordinate) }
-        var rect = MKMapRect.null
-        for p in pts {
-            let mp = MKMapPoint(p.cl)
-            rect = rect.union(MKMapRect(origin: mp, size: MKMapSize(width: 0, height: 0)))
-        }
-        if rect.isNull { return MKMapRect.world }
-        let padX = max(rect.size.width * 0.25, 400_000)
-        let padY = max(rect.size.height * 0.45, 400_000)
-        return rect.insetBy(dx: -padX, dy: -padY)
+        return GlobeFraming.frame(fitting: pts, routeBearing: GeoMath.bearing(a, b))
+            ?? GlobeFraming.airport(a)
     }
 
-    private func fitRoute(animated: Bool, duration: Double = 1.2) {
-        let target = MapCameraPosition.rect(routeRect)
-        if animated && !reduceMotion {
-            withAnimation(.smooth(duration: duration)) { camera = target }
+    private func fitRoute(animated: Bool, slow: Bool = false) {
+        let target = routeFrame.position
+        if animated {
+            MapFly.move(reduceMotion: reduceMotion, slow: slow) { camera = target }
         } else {
-            withAnimation(Theme.Motion.reduced) { camera = target }
+            camera = target
         }
+    }
+
+    // MARK: Landing pull-in
+
+    private var isLanded: Bool {
+        let ph = FlightClock.phase(flight, at: now)
+        return ph == .landed || ph == .arrived
+    }
+
+    /// When the flight lands while the screen is open, ease in to the arrival airport. Never takes the camera from a user who is panning.
+    private func checkLanding(at t: Date) {
+        let ph = FlightClock.phase(flight, at: t)
+        let landed = ph == .landed || ph == .arrived
+        defer { wasLanded = landed }
+        guard let was = wasLanded, landed, !was else { return }
+        guard !camera.positionedByUser, gatePin == nil else { return }
+        stopFollowing(announce: false)
+        cameraTouched = true
+        let a = flight.departure.airport.coordinate, b = flight.arrival.airport.coordinate
+        let target = GlobeFraming.airport(b, distance: 9_000, heading: GeoMath.bearing(a, b), pitch: 50).position
+        MapFly.move(reduceMotion: reduceMotion) { camera = target }
+        AccessibilityNotification.Announcement(String(localized: "Landed. Showing the arrival airport.")).post()
     }
 
     // MARK: Render cadence
@@ -93,9 +114,16 @@ struct FlightMapView: View {
                 .accessibilityLabel("Flight map")
                 .accessibilityValue(mapSummary(at: t))
                 .accessibilityAddTraits(.updatesFrequently)
-                .onChange(of: ctx.date) { _, d in followTick(max(now, d)) }
+                .onChange(of: ctx.date) { _, d in
+                    let t = max(now, d)
+                    followTick(t)
+                    checkLanding(at: t)
+                }
         }
-        .onAppear { onScreen = true }
+        .onAppear {
+            onScreen = true
+            if wasLanded == nil { wasLanded = isLanded }
+        }
         .onDisappear { onScreen = false }
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
@@ -107,7 +135,7 @@ struct FlightMapView: View {
         .task {
             try? await Task.sleep(nanoseconds: 250_000_000)
             guard !cameraTouched, !camera.positionedByUser else { return }
-            fitRoute(animated: true, duration: 1.8)
+            fitRoute(animated: true, slow: true)
         }
         .task(id: focusGate) {
             if let g = focusGate { await focus(onGate: g) }
@@ -129,7 +157,7 @@ struct FlightMapView: View {
         .overlay(alignment: .topTrailing) {
             if interactive {
                 VStack(spacing: 8) {
-                    MapButton(icon: satellite ? "map" : "globe.americas.fill", label: satellite ? String(localized: "Map") : String(localized: "Satellite")) { satellite.toggle() }
+                    MapStyleMenu(size: 44)
                     MapButton(icon: showNight ? "sun.max" : "moon.stars", label: showNight ? String(localized: "Hide night") : String(localized: "Show night")) { showNight.toggle() }
                     if model.settings.useOpenSky {
                         MapButton(icon: "dot.radiowaves.left.and.right", label: String(localized: "Nearby traffic"), active: showTraffic) {
@@ -177,6 +205,8 @@ struct FlightMapView: View {
             stopFollowing(announce: true)
         } else {
             following = true
+            // Chase camera by default; turning with the plane is skipped under Reduce Motion.
+            followHeadingUp = !reduceMotion
             cameraTouched = true
             gatePin = nil
             followTick(max(now, .now), animated: true)
@@ -205,9 +235,15 @@ struct FlightMapView: View {
         let p = planeFrame(at: t, smoothing: smoothMotion)
         let ground = FlightClock.phase(flight, at: t) == .taxiOut
         let headingUp = followHeadingUp && !reduceMotion
-        let distance: Double = ground ? 3_000 : (headingUp ? 70_000 : 150_000)
-        let target = MapCameraPosition.camera(MapCamera(centerCoordinate: p.coord.cl, distance: distance,
-                                                        heading: headingUp ? p.heading : 0, pitch: headingUp ? 55 : 0))
+        let alt = FlightClock.estimatedTelemetry(flight, at: t).altitudeFt
+        let target: MapCameraPosition
+        if headingUp {
+            // 3D chase camera: looks along the track from behind and above, centred a little ahead of the plane.
+            target = GlobeFraming.chase(at: p.coord, trackDeg: p.heading, altitudeFt: alt, onGround: ground).position
+        } else {
+            let d: Double = ground ? 3_000 : min(160_000, max(40_000, 40_000 + alt * 0.3048 * 10))
+            target = .camera(MapCamera(centerCoordinate: p.coord.cl, distance: d, heading: 0, pitch: ground ? 45 : 35))
+        }
         if animated {
             withAnimation(reduceMotion ? Theme.Motion.reduced : .smooth(duration: 1.0)) { camera = target }
         } else if !smoothMotion && !reduceMotion {
@@ -365,20 +401,25 @@ struct FlightMapView: View {
         let a = f.departure.airport.coordinate, b = f.arrival.airport.coordinate
         let smooth = smoothMotion
         let frame = planeFrame(at: t, smoothing: smooth)
-        let full = GeoMath.greatCircle(a, b)
         let ph = FlightClock.phase(f, at: t)
         let estimated = isEstimated(at: t)
         // When the position is an estimate, the solid line stops at the last real fix and a dashed one runs on to the estimate.
         let fix: Coord? = estimated ? FlightClock.positionEstimate(f, at: t).lastFix : nil
-        let flown = GeoMath.greatCircle(a, fix ?? frame.coord, segments: 64)
+        let progress: GlowRoute.Progress = ph == .landed || ph == .arrived ? .complete : (ph.hasDeparted ? .partial(fix ?? frame.coord) : .planned)
+        let night = Date(timeIntervalSince1970: (t.timeIntervalSince1970 / 60).rounded(.down) * 60)
         let diverted = f.divertedTo
         let originCoord = fix ?? frame.coord
         let heading = frame.heading
 
         return Map(position: $camera, interactionModes: interactive ? .all : []) {
             if showNight {
-                MapPolygon(coordinates: NightRegion.polygon(at: t).map(\.cl))
-                    .foregroundStyle(Color.black.opacity(0.22))
+                // Soft night: the terminator, then civil and nautical twilight stacked darker where they apply.
+                ForEach(NightRegion.layers, id: \.self) { e in
+                    if let pts = NightRegion.polygon(at: night, elevationDeg: e) {
+                        MapPolygon(coordinates: pts.map(\.cl))
+                            .foregroundStyle(Color.black.opacity(e == 0 ? 0.14 : 0.1))
+                    }
+                }
             }
             if let inb = f.inbound, !ph.hasDeparted {
                 MapPolyline(coordinates: GeoMath.greatCircle(inb.from.coordinate, a, segments: 48).map(\.cl))
@@ -391,19 +432,13 @@ struct FlightMapView: View {
                     }
                 }
             }
-            MapPolyline(coordinates: full.map(\.cl))
-                .stroke(Theme.route.opacity(diverted == nil ? 0.55 : 0.2), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [6, 6]))
-            if ph.hasDeparted {
-                MapPolyline(coordinates: flown.map(\.cl))
-                    .stroke(diverted == nil ? Theme.route : Theme.route.opacity(0.5), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
-            }
+            GlowRoute(from: a, to: b, progress: progress, dimmed: diverted != nil)
             if let fix, estimated {
                 MapPolyline(coordinates: GeoMath.greatCircle(fix, frame.coord, segments: 16).map(\.cl))
                     .stroke(Theme.muted, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [3, 5]))
             }
             if let div = diverted {
-                MapPolyline(coordinates: GeoMath.greatCircle(originCoord, div.coordinate, segments: 48).map(\.cl))
-                    .stroke(Theme.warn, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                GlowRoute(from: originCoord, to: div.coordinate, progress: .complete, tint: Theme.warn)
             }
             if showTraffic {
                 ForEach(traffic) { t in
@@ -424,39 +459,20 @@ struct FlightMapView: View {
             }
             if ph == .enRoute || ph == .taxiOut || (ph == .diverted && f.position?.onGround == false) {
                 Annotation(estimated ? String(localized: "Estimated") : (frame.isLive ? String(localized: "Live") : String(localized: "Estimated")), coordinate: frame.coord.cl) {
-                    PlaneMarker(heading: heading, isLive: frame.isLive, estimated: estimated, reduceMotion: reduceMotion)
+                    AltitudePlaneMarker(heading: heading, mapHeading: mapHeading,
+                                        altitudeFt: FlightClock.estimatedTelemetry(f, at: t).altitudeFt,
+                                        isLive: frame.isLive, estimated: estimated, reduceMotion: reduceMotion)
                 }
             }
         }
-        .mapStyle(satellite ? .hybrid(elevation: .realistic) : .standard(elevation: .realistic, emphasis: .muted, pointsOfInterest: .excludingAll))
+        .contrailMapStyle(mapStyle, traffic: roadTraffic)
+        .onMapCameraChange { ctx in mapHeading = ctx.camera.heading }
         .mapControls {
             MapCompass()
             MapScaleView()
         }
         // Linear easing to the next tick so the plane glides instead of hopping (one frame at 15 Hz, one second otherwise).
         .animation(reduceMotion ? nil : .linear(duration: smooth ? 1.0 / 15.0 : 1), value: frame.coord)
-    }
-}
-
-/// The aircraft with a cyan ring that pulses outward. The ring stays still under Reduce Motion,
-/// and the whole marker goes grey with no ring when the position is only an estimate.
-private struct PlaneMarker: View {
-    var heading: Double
-    var isLive: Bool
-    var estimated: Bool
-    var reduceMotion: Bool
-
-    var body: some View {
-        ZStack {
-            PulseRing(color: Theme.sky, active: !reduceMotion && !estimated).frame(width: 30, height: 30)
-                .opacity(estimated ? 0 : 1)
-            Image(systemName: "airplane")
-                .font(.title2.weight(.bold))
-                .foregroundStyle(estimated ? Theme.muted : Theme.route)
-                .shadow(color: .black.opacity(0.35), radius: 2)
-                .rotationEffect(.degrees(heading - 90))
-        }
-        .accessibilityHidden(true)
     }
 }
 
@@ -509,21 +525,41 @@ private struct MapButton: View {
     }
 }
 
-/// Polygon covering the part of the Earth where the sun is down.
+/// Polygons covering the part of the Earth where the sun is below a given elevation.
 enum NightRegion {
-    static func polygon(at date: Date) -> [Coord] {
+    /// Sun elevations drawn, shallowest first: night starts at 0, civil twilight ends at -6, nautical at -12.
+    static let layers: [Double] = [0, -6, -12]
+
+    /// Region where the sun is below `elevationDeg`, closed through the pole in darkness. Nil when that region does not
+    /// reach the pole (a deep-twilight band near the equinox or in polar summer), as the line-by-longitude shape needs it.
+    static func polygon(at date: Date, elevationDeg: Double = 0) -> [Coord]? {
         let s = SunMath.subsolarPoint(date)
         let dec = GeoMath.rad(s.lat == 0 ? 0.01 : s.lat)
+        let sinE = sin(GeoMath.rad(elevationDeg))
+        if elevationDeg < 0 && abs(sin(dec)) <= abs(sinE) { return nil }
+        let poleLat = s.lat > 0 ? -85.0 : 85.0
         var pts: [Coord] = []
         for lonInt in stride(from: -179.5, through: 179.5, by: 3.0) {
             let h = GeoMath.rad(lonInt - s.lon)
-            let lat = GeoMath.deg(atan(-cos(h) / tan(dec)))
+            // Elevation = R sin(lat + psi); solve for the latitude on the night-pole side.
+            let a = sin(dec), b = cos(dec) * cos(h)
+            let r = (a * a + b * b).squareRoot()
+            let psi = atan2(b, a)
+            var lat = poleLat
+            if r > 1e-9, abs(sinE / r) <= 1 {
+                let k = asin(sinE / r)
+                var roots: [Double] = []
+                for x in [k - psi, Double.pi - k - psi] {
+                    let w = (x + .pi).truncatingRemainder(dividingBy: 2 * .pi)
+                    let n = (w < 0 ? w + 2 * .pi : w) - .pi
+                    if abs(n) <= .pi / 2 + 1e-9 { roots.append(GeoMath.deg(n)) }
+                }
+                if let m = (s.lat > 0 ? roots.min() : roots.max()) { lat = m }
+            }
             pts.append(Coord(lat: lat, lon: lonInt))
         }
-        // Close through the pole that is in darkness.
-        let pole = s.lat > 0 ? -85.0 : 85.0
-        pts.append(Coord(lat: pole, lon: 179.5))
-        pts.append(Coord(lat: pole, lon: -179.5))
+        pts.append(Coord(lat: poleLat, lon: 179.5))
+        pts.append(Coord(lat: poleLat, lon: -179.5))
         return pts
     }
 }
