@@ -77,7 +77,7 @@ struct DetailPanel<Strip: View, Content: View>: View {
     // MARK: Bottom panel
 
     private var shape: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(topLeadingRadius: 28, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: 28, style: .continuous)
+        UnevenRoundedRectangle(topLeadingRadius: 32, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: 32, style: .continuous)
     }
 
     /// Past either end the panel still follows the finger, but with growing resistance.
@@ -98,7 +98,7 @@ struct DetailPanel<Strip: View, Content: View>: View {
                 strip
             }
             .background(GeometryReader { g in Color.clear.preference(key: StripHeightKey.self, value: g.size.height) })
-            .background(Theme.card)
+            .background(Theme.sheet)
             .contentShape(Rectangle())
             .simultaneousGesture(panelDrag(fromContent: false))
             .onChange(of: gestureActive) { _, active in
@@ -112,7 +112,7 @@ struct DetailPanel<Strip: View, Content: View>: View {
                 }
             }
 
-            Divider()
+            Rectangle().fill(Theme.hairline).frame(height: 1)
             ScrollView {
                 VStack(spacing: 0) {
                     GeometryReader { g in
@@ -136,7 +136,7 @@ struct DetailPanel<Strip: View, Content: View>: View {
         .frame(height: hi, alignment: .top)
         .clipShape(shape)
         .background(alignment: .top) {
-            shape.fill(Theme.ground)
+            shape.fill(Theme.sheet)
                 .shadow(color: .black.opacity(0.16), radius: 14, y: -3)
                 .padding(.bottom, -120)
         }
@@ -145,10 +145,9 @@ struct DetailPanel<Strip: View, Content: View>: View {
     }
 
     private var grabber: some View {
-        Capsule().fill(Theme.muted.opacity(0.5))
+        Capsule().fill(Color.secondary.opacity(0.45))
             .frame(width: 40, height: 5)
-            .frame(maxWidth: .infinity)
-            .frame(height: 28)
+            .frame(maxWidth: .infinity, minHeight: 36)
             .contentShape(Rectangle())
             .onTapGesture { move(to: detent == .full ? .half : detent.stepped(1)) }
             .accessibilityElement(children: .ignore)
@@ -205,15 +204,15 @@ struct DetailPanel<Strip: View, Content: View>: View {
     // MARK: Sidebar
 
     private var sidebarBody: some View {
-        let card = RoundedRectangle(cornerRadius: 26, style: .continuous)
+        let card = RoundedRectangle(cornerRadius: 28, style: .continuous)
         return VStack(spacing: 0) {
-            strip.background(Theme.card)
-            Divider()
+            strip.background(Theme.sheet)
+            Rectangle().fill(Theme.hairline).frame(height: 1)
             ScrollView { content }
         }
         .frame(width: 380)
         .frame(maxHeight: .infinity)
-        .background(Theme.ground)
+        .background(Theme.sheet)
         .clipShape(card)
         .shadow(color: .black.opacity(0.18), radius: 16, y: 4)
     }
@@ -221,7 +220,7 @@ struct DetailPanel<Strip: View, Content: View>: View {
 
 // MARK: - Summary strip
 
-/// What stays visible when the panel is collapsed: state, route with best times, countdown and gate.
+/// What stays visible when the panel is collapsed: airline, route title, times, countdown and gate.
 struct DetailStrip: View {
     var flight: Flight
     var now: Date
@@ -233,21 +232,25 @@ struct DetailStrip: View {
         let ph = FlightClock.phase(f, at: now)
         let delay = ph.hasDeparted ? f.arrival.delayMinutes : f.departure.delayMinutes
         let tint = Theme.color(for: ph, delay: delay)
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(f.statusLine(now: now))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(tint)
-                    .lineLimit(2)
-                    .contrailAnimation(Theme.Motion.snappy, value: f.statusLine(now: now))
+        let dayOffset = Fmt.dayOffset(from: f.departure.best, aTZ: f.departure.airport.timeZone, to: f.arrival.best, bTZ: f.arrival.airport.timeZone)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 10) {
+                AirlineBadge(iata: f.airlineIATA, name: f.airlineName, size: 32)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(f.number).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    if !f.airlineName.isEmpty {
+                        Text(f.airlineName).font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
+                    }
+                }
                 Spacer(minLength: 8)
-                Text(f.number).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                StatusPill(flight: f, now: now)
             }
+            RouteCityTitle(flight: f)
+                .accessibilityAddTraits(.isHeader)
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: 14) { endpoints(f) }
-                VStack(alignment: .leading, spacing: 6) { endpoints(f) }
+                HStack(alignment: .top, spacing: 12) { endpoints(f, dayOffset: dayOffset) }
+                VStack(alignment: .leading, spacing: 8) { endpoints(f, dayOffset: dayOffset) }
             }
-            .accessibilityElement(children: .combine)
             HStack(alignment: .bottom, spacing: 12) {
                 countdown(f, tint: tint)
                 Spacer(minLength: 8)
@@ -260,12 +263,13 @@ struct DetailStrip: View {
     }
 
     @ViewBuilder
-    private func endpoints(_ f: Flight) -> some View {
-        StripEndpoint(endpoint: f.departure, alignment: .leading)
-        Image(systemName: "airplane").foregroundStyle(Theme.route).accessibilityHidden(true)
-        StripEndpoint(endpoint: f.arrival, alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
+    private func endpoints(_ f: Flight, dayOffset: String?) -> some View {
+        StripEndpoint(endpoint: f.departure, alignment: .leading, dayOffset: nil)
+        Image(systemName: "airplane").foregroundStyle(Theme.route).padding(.top, 10).accessibilityHidden(true)
+        StripEndpoint(endpoint: f.arrival, alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing, dayOffset: dayOffset)
     }
 
+    /// One live line: "Departs in 2h 10m" or "Lands in 1h 05m", counting down.
     @ViewBuilder
     private func countdown(_ f: Flight, tint: Color) -> some View {
         if let m = NextUpCard.nextMilestone(f, now: now) {
@@ -285,6 +289,7 @@ struct DetailStrip: View {
                 .monospacedDigit()
                 .foregroundStyle(tint)
                 .lineLimit(1)
+                .minimumScaleFactor(0.7)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(m.spoken(Fmt.spokenDuration(max(0, secs))))
@@ -305,27 +310,49 @@ struct DetailStrip: View {
     }
 }
 
-/// Airport code with its best time; the scheduled time is struck through when it has moved.
+/// Airport code with large rounded time; the scheduled time is struck through when it has moved.
 private struct StripEndpoint: View {
     var endpoint: FlightEndpoint
     var alignment: HorizontalAlignment
+    var dayOffset: String?
 
     var body: some View {
         let e = endpoint, tz = e.airport.timeZone
-        VStack(alignment: alignment, spacing: 0) {
-            Text(e.airport.code).font(.system(.title2, design: .rounded).weight(.bold)).lineLimit(1)
+        VStack(alignment: alignment, spacing: 1) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(Fmt.time(e.best, tz: tz))
+                    .font(.system(.title, design: .rounded).weight(.bold).monospacedDigit())
+                    .foregroundStyle(e.delayMinutes >= 15 ? Theme.warn : Color.primary)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .contrailNumeric(value: Fmt.time(e.best, tz: tz))
+                if let dayOffset { DayOffsetBadge(offset: dayOffset) }
+            }
             HStack(spacing: 5) {
+                Text(e.airport.code).font(.subheadline.weight(.semibold)).kerning(0.5)
                 if e.hasShifted {
                     Text(Fmt.time(e.scheduled, tz: tz)).font(.caption.monospacedDigit()).strikethrough().foregroundStyle(Theme.muted)
                 }
-                Text(Fmt.time(e.best, tz: tz)).font(.subheadline.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(e.delayMinutes >= 15 ? Theme.warn : .primary)
-                    .contrailNumeric(value: Fmt.time(e.best, tz: tz))
+            }
+            if let line = detailLine(e) {
+                Text(line).font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(e.hasShifted
-            ? "\(e.airport.code), \(Fmt.timeWithZone(e.best, tz: tz)), " + String(localized: "originally scheduled \(Fmt.time(e.scheduled, tz: tz))")
-            : "\(e.airport.code), \(Fmt.timeWithZone(e.best, tz: tz))")
+        .accessibilityLabel(label(e, tz: tz))
+    }
+
+    private func detailLine(_ e: FlightEndpoint) -> String? {
+        var parts: [String] = []
+        if let t = e.terminal, !t.isEmpty { parts.append(String(localized: "Terminal \(t)")) }
+        if let g = e.gate, !g.isEmpty { parts.append(String(localized: "Gate \(g)")) }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private func label(_ e: FlightEndpoint, tz: TimeZone) -> String {
+        var s = "\(e.airport.code), \(Fmt.timeWithZone(e.best, tz: tz))"
+        if e.hasShifted { s += ", " + String(localized: "originally scheduled \(Fmt.time(e.scheduled, tz: tz))") }
+        if let dayOffset { s += ", " + Fmt.signedOffset(dayOffset) }
+        if let d = detailLine(e) { s += ", " + d }
+        return s
     }
 }

@@ -69,10 +69,15 @@ struct FlightDetailView: View {
                 .accessibilityAddTraits(.isHeader)
         }
         ToolbarItem(placement: .primaryAction) {
+            ShareLink(item: f.shareText() + "\n\n" + String(localized: "Track it in Contrail: ") + model.shareURL(for: f, from: model.settings.displayName).absoluteString) {
+                Image(systemName: "square.and.arrow.up")
+                    .frame(minWidth: 44, minHeight: 44)
+                    .accessibilityLabel("Share flight")
+                    .modifier(FloatingControl(shape: Circle()))
+            }
+        }
+        ToolbarItem(placement: .primaryAction) {
             Menu {
-                ShareLink(item: f.shareText() + "\n\n" + String(localized: "Track it in Contrail: ") + model.shareURL(for: f, from: model.settings.displayName).absoluteString) {
-                    Label("Share flight", systemImage: "square.and.arrow.up")
-                }
                 if !f.isFriend {
                     Button {
                         muted.toggle()
@@ -98,7 +103,9 @@ struct FlightDetailView: View {
             } label: { Image(systemName: "ellipsis.circle").accessibilityLabel("Flight actions").modifier(FloatingControl(shape: Circle())) }
         }
         if model.selectedFlightID != nil {
-            ToolbarItem(placement: .cancellationAction) { Button("Done") { model.selectedFlightID = nil }.modifier(FloatingControl(shape: Capsule())) }
+            ToolbarItem(placement: .cancellationAction) { Button { model.selectedFlightID = nil } label: {
+                Image(systemName: "xmark").frame(minWidth: 44, minHeight: 44).accessibilityLabel("Done")
+            }.modifier(FloatingControl(shape: Circle())) }
         }
     }
 
@@ -144,7 +151,7 @@ struct FlightDetailView: View {
             .frame(width: geo.size.width, height: geo.size.height, alignment: wide ? .topLeading : .bottom)
         }
         .ignoresSafeArea()
-        .background(Theme.ground)
+        .background(Theme.sheet)
     }
 
     private func cardList(_ f: Flight, now: Date, ph: FlightPhase, bottomInset: CGFloat) -> some View {
@@ -225,7 +232,8 @@ struct HeaderCard: View {
         let ph = FlightClock.phase(f, at: now)
         let stacked = dynamicTypeSize.isAccessibilitySize
         let predicted = f.departure.gate == nil ? GatePredictor.likelyGate(f, history: history)?.gate : nil
-        Card {
+        let delay = ph.hasDeparted ? f.arrival.delayMinutes : f.departure.delayMinutes
+        DetailCard(accent: Theme.color(for: ph, delay: delay)) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
@@ -353,7 +361,7 @@ struct TelemetryCard: View {
         let pos = FlightClock.position(f, at: now)
         let left = GeoMath.distanceKm(pos.coord, f.arrival.airport.coordinate)
         let daylight = SunMath.isDaylight(at: pos.coord, date: now)
-        Card(title: pos.isLive ? String(localized: "Live from ADS-B") : String(localized: "Estimated position"), systemImage: pos.isLive ? "dot.radiowaves.left.and.right" : "location") {
+        DetailCard(title: pos.isLive ? String(localized: "Live from ADS-B") : String(localized: "Estimated position"), systemImage: pos.isLive ? "dot.radiowaves.left.and.right" : "location") {
             if !pos.isLive {
                 Text("No recent signal from the plane. Values below are estimates along the planned route.").font(.footnote).foregroundStyle(Theme.muted)
             }
@@ -455,7 +463,7 @@ struct MilestonesCard: View {
     }
 
     var body: some View {
-        Card(title: String(localized: "Flight day"), systemImage: "list.bullet.clipboard") {
+        DetailCard(title: String(localized: "Flight day"), systemImage: "list.bullet.clipboard") {
             let all = items
             let nextIndex = all.firstIndex { $0.time > now } ?? all.count
             VStack(alignment: .leading, spacing: 0) {
