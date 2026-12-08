@@ -42,7 +42,9 @@ struct MapShell: View {
 
     @State private var mapFlights: [Flight] = []
     @State private var camera: MapCameraPosition = .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: 25, longitude: 15), distance: 28_000_000, heading: 0, pitch: 0))
-    @State private var imagery = true
+    @AppStorage(ContrailMapStyle.storageKey) private var mapStyle: ContrailMapStyle = .satellite3D
+    @AppStorage(ContrailMapStyle.trafficKey) private var roadTraffic = false
+    @State private var mapHeading = 0.0
     @State private var now = Date()
     @State private var showSearch = false
     @State private var showSettings = false
@@ -279,17 +281,7 @@ struct MapShell: View {
         VStack {
             HStack {
                 Spacer()
-                Button {
-                    withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) { imagery.toggle() }
-                } label: {
-                    Image(systemName: imagery ? "map" : "globe.europe.africa")
-                        .font(.title3.weight(.medium))
-                        .frame(width: 48, height: 48)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .contrailGlass(in: Circle(), interactive: true)
-                .accessibilityLabel(imagery ? Text("Switch to standard map") : Text("Switch to satellite map"))
+                MapStyleMenu(size: 48)
             }
             Spacer()
         }
@@ -300,11 +292,10 @@ struct MapShell: View {
     private var backdrop: some View {
         let routes = uniqueRoutes
         let airports = uniqueAirports
-        let airborne = mapFlights.filter { FlightClock.phase($0, at: now) == .enRoute }
+        let airborne = mapFlights.prefix(80).filter { FlightClock.phase($0, at: now) == .enRoute }
         return Map(position: $camera) {
             ForEach(routes, id: \.key) { r in
-                MapPolyline(coordinates: GeoMath.greatCircle(r.from, r.to, segments: 48).map(\.cl))
-                    .stroke(Theme.route, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                GlowRoute(from: r.from, to: r.to, progress: r.progress)
             }
             ForEach(airports, id: \.code) { a in
                 Annotation(a.code, coordinate: a.coord.cl) { ShellAirportDot(code: a.code) }
@@ -313,24 +304,39 @@ struct MapShell: View {
                 let pos = FlightClock.position(f, at: now)
                 let heading = GeoMath.bearing(pos.coord, (f.divertedTo ?? f.arrival.airport).coordinate)
                 Annotation(f.number, coordinate: pos.coord.cl) {
-                    ShellPlaneMarker(heading: heading, isLive: pos.isLive)
+                    AltitudePlaneMarker(heading: heading, mapHeading: mapHeading,
+                                        altitudeFt: FlightClock.estimatedTelemetry(f, at: now).altitudeFt,
+                                        isLive: pos.isLive, estimated: !pos.isLive, reduceMotion: reduceMotion, size: 20)
                 }
             }
         }
         .annotationTitles(.hidden)
-        .mapStyle(imagery ? .hybrid(elevation: .realistic) : .standard(elevation: .realistic))
+        .contrailMapStyle(mapStyle, traffic: roadTraffic)
+        .onMapCameraChange { ctx in mapHeading = ctx.camera.heading }
         .ignoresSafeArea()
     }
 
-    private struct RouteKey { var key: String; var from: Coord; var to: Coord }
+    private struct RouteKey { var key: String; var from: Coord; var to: Coord; var progress: GlowRoute.Progress }
     private struct AirportKey { var code: String; var coord: Coord }
 
+    /// One arc per airport pair, at most 80. Solid once flown, solid up to the plane while airborne, dashed before departure.
     private var uniqueRoutes: [RouteKey] {
-        var seen = Set<String>(), out: [RouteKey] = []
+        var index: [String: Int] = [:], out: [RouteKey] = []
         for f in mapFlights.prefix(80) {
             let a = f.departure.airport, b = f.arrival.airport
             let k = "\(a.code)-\(b.code)"
-            if seen.insert(k).inserted { out.append(RouteKey(key: k, from: a.coordinate, to: b.coordinate)) }
+            let ph = FlightClock.phase(f, at: now)
+            let state: GlowRoute.Progress = ph == .enRoute ? .partial(FlightClock.position(f, at: now).coord)
+                : (ph == .landed || ph == .arrived ? .complete : .planned)
+            if let i = index[k] {
+                // Airborne beats flown beats planned.
+                if case .partial = out[i].progress { continue }
+                if case .partial = state { out[i].progress = state }
+                else if state == .complete { out[i].progress = .complete }
+            } else {
+                index[k] = out.count
+                out.append(RouteKey(key: k, from: a.coordinate, to: b.coordinate, progress: state))
+            }
         }
         return out
     }
@@ -351,28 +357,21 @@ struct MapShell: View {
         if changedSet { fitCamera(flights) }
     }
 
+    /// Fly to a 3D framing of the routes: globe-high for long hauls, tilted for regional ones. The sheet covers the lower
+    /// part of the screen, so the view is slid south to leave the routes in the part that stays visible.
     private func fitCamera(_ flights: [Flight]) {
-        var rect = MKMapRect.null
+        var pts: [Coord] = []
         for f in flights.prefix(80) {
-            for c in GeoMath.greatCircle(f.departure.airport.coordinate, f.arrival.airport.coordinate, segments: 16) {
-                rect = rect.union(MKMapRect(origin: MKMapPoint(c.cl), size: MKMapSize(width: 0, height: 0)))
-            }
+            let a = f.departure.airport.coordinate, b = f.arrival.airport.coordinate
+            pts.append(contentsOf: [a, GeoMath.interpolate(a, b, 0.5), b])
         }
-        let target: MapCameraPosition
-        if rect.isNull {
-            target = .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: 25, longitude: 15), distance: 28_000_000, heading: 0, pitch: 0))
-        } else {
-            let padX = max(rect.size.width * 0.2, 600_000)
-            let padY = max(rect.size.height * 0.3, 500_000)
-            let r = rect.insetBy(dx: -padX, dy: -padY)
-            // Extend to the south so the routes sit in the part of the map left visible above the sheet.
-            target = .rect(MKMapRect(x: r.minX, y: r.minY, width: min(r.width, MKMapRect.world.width), height: r.height * 2.1))
+        var bearing: Double?
+        if flights.count == 1, let f = flights.first {
+            bearing = GeoMath.bearing(f.departure.airport.coordinate, f.arrival.airport.coordinate)
         }
-        if reduceMotion {
-            camera = target
-        } else {
-            withAnimation(.smooth(duration: 1.2)) { camera = target }
-        }
+        let target = GlobeFraming.frame(fitting: pts, routeBearing: bearing, bottomBias: 0.6)?.position
+            ?? .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: 25, longitude: 15), distance: 28_000_000, heading: 0, pitch: 0))
+        MapFly.move(reduceMotion: reduceMotion, slow: true) { camera = target }
     }
 }
 
@@ -388,21 +387,6 @@ private struct ShellAirportDot: View {
                 .shadow(color: .black.opacity(0.7), radius: 2)
         }
         .accessibilityHidden(true)
-    }
-}
-
-private struct ShellPlaneMarker: View {
-    var heading: Double
-    var isLive: Bool
-    var body: some View {
-        Image(systemName: "airplane")
-            .font(.system(size: 16, weight: .bold))
-            .foregroundStyle(.white)
-            .rotationEffect(.degrees(heading - 90))
-            .frame(width: 34, height: 34)
-            .background(isLive ? Theme.route : Theme.muted, in: Circle())
-            .overlay(Circle().strokeBorder(.white.opacity(0.8), lineWidth: 1.5))
-            .accessibilityHidden(true)
     }
 }
 
