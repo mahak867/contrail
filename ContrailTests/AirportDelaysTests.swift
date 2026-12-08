@@ -83,11 +83,26 @@ final class FAAFeedParserTests: XCTestCase {
     func testParsesAllFourProgramKinds() throws {
         let feed = try XCTUnwrap(FAAFeedParser.parse(Data(faaSample.utf8)))
         XCTAssertEqual(feed.items.map(\.airport), ["EWR", "LGA", "HNL", "ORD"])
-        XCTAssertEqual(feed.items.map(\.kind), [.groundDelay, .groundStop, .closure, .departureDelay])
+        XCTAssertEqual(feed.items.map(\.category), [.groundDelay, .groundStop, .closure, .departureDelay])
         XCTAssertEqual(feed.items[0].minutes, 65)
         XCTAssertEqual(feed.items[3].minutes, 30)   // no Avg, so Max
         XCTAssertEqual(feed.items[3].trend, "Increasing")
         XCTAssertEqual(feed.updated, date("2026-06-01T11:58:00Z"))
+    }
+
+    func testLegacyViewModelFields() throws {
+        // The fields AppModel, the Airports screens and DelayPredictor read (formerly a second parser).
+        let p = try XCTUnwrap(FAAFeedParser.parse(Data(faaSample.utf8))).items
+        XCTAssertEqual(p.map(\.kind), ["Ground delay program", "Ground stop", "Airport closure", "Departure delays"])
+        XCTAssertEqual(p[0].averageMinutes, 65)                  // Avg
+        XCTAssertEqual(p[3].averageMinutes, 30)                  // no Avg, so Max
+        XCTAssertEqual(p[3].minMinutes, 16)
+        XCTAssertEqual(p[1].detail, "until 2:30 pm EDT")
+        XCTAssertEqual(p[3].detail, "min 16 minutes, max 30 minutes, Increasing")
+        XCTAssertNil(p[2].detail)
+        XCTAssertEqual(p[1].reason, "WX:Thunderstorms")
+        XCTAssertEqual(p[1].plain.hasPrefix("Ground stop"), true)
+        XCTAssertEqual(Set(p.map(\.id)).count, 4)
     }
 
     func testEmptyFeedIsValidAndMalformedIsNil() {

@@ -2,8 +2,24 @@
 # Build Contrail with xtool and install it on the connected iPhone.
 # Usage: ./dev.sh            build + install + launch
 #        ./dev.sh build      build only (no device needed)
+#        ./dev.sh --paid     sign with Contrail.paid.entitlements (adds Time Sensitive notifications;
+#                            needs a paid Apple Developer account, a free Apple ID can't sign it)
+#        --paid can be combined with build.
 set -euo pipefail
 cd "$(dirname "$0")"
+
+PAID=0
+args=()
+for a in "$@"; do
+  if [ "$a" = "--paid" ]; then PAID=1; else args+=("$a"); fi
+done
+if [ "$PAID" = 1 ]; then
+  # xtool.yml is static, so point its app entitlementsPath at the paid file for this run only.
+  cp xtool.yml xtool.yml.orig
+  trap 'mv -f xtool.yml.orig xtool.yml' EXIT
+  sed -i 's|^entitlementsPath: Contrail.entitlements$|entitlementsPath: Contrail.paid.entitlements|' xtool.yml
+  grep -q '^entitlementsPath: Contrail.paid.entitlements$' xtool.yml || { echo "dev.sh: could not switch xtool.yml to the paid entitlements" >&2; exit 1; }
+fi
 ROOT=..
 
 # SwiftPM can't share one source folder between two targets, so copy the app's
@@ -31,4 +47,5 @@ python3 "$ROOT/tools/xcstrings_to_lproj.py" "$ROOT/Contrail/AppShortcuts.xcstrin
 python3 "$ROOT/tools/xcstrings_to_lproj.py" "$ROOT/ContrailWidgets/Localizable.xcstrings" loc/widgets
 cp "$ROOT/Contrail/Assets.xcassets/AppIcon.appiconset/AppIcon.png" AppIcon.png
 
-exec xtool dev "$@"
+# No exec here: the EXIT trap has to restore xtool.yml afterwards.
+xtool dev ${args[@]+"${args[@]}"}

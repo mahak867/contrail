@@ -95,6 +95,8 @@ Contrail opens with sample flights marked DEMO. Add your AeroDataBox key in Sett
 
 `./dev.sh build` builds without a phone. Always edit the real sources in `Contrail/`, `Shared/` and `ContrailWidgets/`. `xtool-build/Sources/` is a throwaway copy that `dev.sh` makes on each run.
 
+**Time Sensitive notifications (paid Apple Developer account only).** The default build leaves out the Time Sensitive entitlement because a free Apple ID can't sign it, so boarding and gate-change alerts arrive as ordinary notifications (iOS quietly downgrades them, nothing breaks). If you have a paid developer account, run `./dev.sh --paid` (or `./dev.sh --paid build`) to sign with `xtool-build/Contrail.paid.entitlements`, which adds that entitlement. The script swaps it into `xtool.yml` for that run and restores the file afterwards.
+
 ## Differences from the Xcode build
 
 - **Free Apple ID:** the app stops opening after 7 days, so run `./dev.sh` again to refresh it. Apple limits free accounts to 3 sideloaded apps at a time.
