@@ -46,83 +46,6 @@ struct AirportDelayStatus: Identifiable, Hashable {
     }
 }
 
-// MARK: - FAA NAS Status feed
-
-struct FAAItem: Equatable {
-    enum Kind: Equatable { case groundStop, groundDelay, closure, arrivalDelay, departureDelay, delay }
-    var airport: String
-    var kind: Kind
-    var reason: String?
-    var minutes: Int?
-    var trend: String?
-}
-
-struct FAAFeed: Equatable {
-    var items: [FAAItem]
-    var updated: Date?
-}
-
-/// Parses https://nasstatus.faa.gov/api/airport-status-information. The element names follow the app's existing
-/// FAA parser (LiveSources.swift); the parser is tolerant, so unknown elements are ignored.
-final class FAAFeedParser: NSObject, XMLParserDelegate {
-    static func parse(_ data: Data) -> FAAFeed? {
-        let p = FAAFeedParser()
-        let x = XMLParser(data: data)
-        x.delegate = p
-        guard x.parse() else { return nil }
-        return FAAFeed(items: p.items, updated: p.updated)
-    }
-
-    private var items: [FAAItem] = []
-    private var updated: Date?
-    private var typeName = ""
-    private var inName = false
-    private var record: [String: String]?
-    private var text = ""
-    private var adType: String?
-    private let recordElements: Set<String> = ["Program", "Ground_Delay", "Delay", "Airport"]
-
-    static func parseUpdateTime(_ s: String) -> Date? {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = TimeZone(identifier: "GMT")
-        f.dateFormat = "EEE MMM d HH:mm:ss yyyy 'GMT'"
-        return f.date(from: s.split(whereSeparator: \.isWhitespace).joined(separator: " "))
-    }
-
-    func parser(_ parser: XMLParser, didStartElement el: String, namespaceURI: String?, qualifiedName: String?, attributes: [String: String] = [:]) {
-        text = ""
-        if el == "Name" && record == nil { inName = true }
-        if recordElements.contains(el) && record == nil { record = [:]; adType = nil }
-        if el == "Arrival_Departure" { adType = attributes["Type"] }
-    }
-
-    func parser(_ parser: XMLParser, foundCharacters string: String) { text += string }
-
-    func parser(_ parser: XMLParser, didEndElement el: String, namespaceURI: String?, qualifiedName: String?) {
-        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if el == "Update_Time" { updated = Self.parseUpdateTime(t) }
-        if inName && el == "Name" { typeName = t; inName = false }
-        if record != nil && !t.isEmpty && !recordElements.contains(el) { record?[el] = t }
-        if recordElements.contains(el), let r = record {
-            if let arpt = r["ARPT"] {
-                let kind: FAAItem.Kind
-                let n = typeName.lowercased()
-                if n.contains("ground stop") { kind = .groundStop }
-                else if n.contains("ground delay") { kind = .groundDelay }
-                else if n.contains("closure") { kind = .closure }
-                else if adType?.lowercased().hasPrefix("arr") == true { kind = .arrivalDelay }
-                else if adType?.lowercased().hasPrefix("dep") == true { kind = .departureDelay }
-                else { kind = .delay }
-                let minutes = DateParse.minutes(fromPhrase: r["Avg"]) ?? DateParse.minutes(fromPhrase: r["Max"]) ?? DateParse.minutes(fromPhrase: r["Min"])
-                items.append(FAAItem(airport: arpt.uppercased(), kind: kind, reason: r["Reason"], minutes: minutes, trend: r["Trend"]))
-            }
-            record = nil
-        }
-        text = ""
-    }
-}
-
 // MARK: - Pure logic (tested)
 
 enum DelayLogic {
@@ -137,8 +60,8 @@ enum DelayLogic {
         return spaced.prefix(1).uppercased() + spaced.dropFirst()
     }
 
-    static func level(for item: FAAItem) -> DelayLevel {
-        switch item.kind {
+    static func level(for item: FAAProgram) -> DelayLevel {
+        switch item.category {
         case .closure: return .closed
         case .groundStop: return .severe
         case .groundDelay: return max(.moderate, item.minutes.map(DelayLevel.forMinutes) ?? .moderate)
@@ -146,7 +69,7 @@ enum DelayLogic {
         }
     }
 
-    static func kindText(_ k: FAAItem.Kind) -> String {
+    static func kindText(_ k: FAAProgram.Category) -> String {
         switch k {
         case .groundStop: String(localized: "Ground stop")
         case .groundDelay: String(localized: "Ground delay program")
@@ -168,7 +91,7 @@ enum DelayLogic {
         var out: [String: AirportDelayStatus] = [:]
         for item in feed.items {
             let lvl = level(for: item)
-            let reason = [kindText(item.kind), cleanReason(item.reason)].compactMap { $0 }.joined(separator: " · ")
+            let reason = [kindText(item.category), cleanReason(item.reason)].compactMap { $0 }.joined(separator: " · ")
             if let old = out[item.airport], old.level >= lvl { continue }
             out[item.airport] = AirportDelayStatus(code: item.airport, level: lvl, avgDelayMinutes: item.minutes, reason: reason,
                                                   source: faaSource, observedAt: observed)
