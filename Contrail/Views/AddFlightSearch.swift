@@ -17,7 +17,12 @@ private struct AddHistory {
         var name: String
         var count: Int
         var id: String { code }
-        var displayName: String { name.isEmpty ? code : name }
+        var displayName: String { name.isEmpty ? (AirlineDirectory.airline(iata: code)?.name ?? code) : name }
+        /// "G9 · ABY" when the directory knows the ICAO code, else just the IATA code.
+        var codeLine: String {
+            guard let icao = AirlineDirectory.airline(iata: code)?.icao, !icao.isEmpty else { return code }
+            return "\(code) · \(icao)"
+        }
     }
 
     var airlines: [Airline] = []
@@ -49,7 +54,7 @@ private struct AddHistory {
         guard let al = airlines.first, let ap = airports.first else {
             return String(localized: "Airline, airport or flight number")
         }
-        let name = al.name.isEmpty ? al.code : al.name
+        let name = al.displayName
         return String(localized: "\(name), \(ap.code) or \(al.code) 123", comment: "Search placeholder built from the user's own airline, airport and airline code")
     }
 }
@@ -71,7 +76,12 @@ private struct AddResults {
             return r
         }
         let lower = q.lowercased(), upper = q.uppercased()
-        r.airlines = history.airlines.filter { $0.code == upper || $0.code.hasPrefix(upper) || $0.name.lowercased().contains(lower) }
+        var matches = history.airlines.filter { $0.code == upper || $0.code.hasPrefix(upper) || $0.name.lowercased().contains(lower) }
+        var seen = Set(matches.map(\.code))
+        for d in AirlineDirectory.search(q, limit: 8) where seen.insert(d.iata).inserted {
+            matches.append(AddHistory.Airline(code: d.iata, name: d.name, count: 0))
+        }
+        r.airlines = matches
         if q.count >= 2 { r.airports = AirportDatabase.shared.search(q, limit: 8) }
         return r
     }
@@ -327,7 +337,7 @@ struct AddFlightSearchRoot: View {
                 AirlineBadge(iata: a.code, name: a.name, size: 36).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(a.displayName).font(.body.weight(.semibold)).foregroundStyle(.primary).lineLimit(2)
-                    Text(a.code).font(.caption).foregroundStyle(Theme.muted)
+                    Text(a.codeLine).font(.caption).foregroundStyle(Theme.muted)
                 }
                 Spacer(minLength: 8)
                 Image(systemName: "arrow.right")
@@ -341,7 +351,7 @@ struct AddFlightSearchRoot: View {
         }
         .buttonStyle(SearchRowStyle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(a.displayName), \(a.code)")
+        .accessibilityLabel("\(a.displayName), \(a.codeLine)")
         .accessibilityHint("Starts a flight number with this airline")
         .accessibilityAddTraits(.isButton)
     }
@@ -409,7 +419,7 @@ struct AddFlightSearchRoot: View {
 
     private func flightResult(_ f: (airline: String, number: String)) -> some View {
         let display = "\(f.airline) \(f.number)"
-        let name = history.airlines.first { $0.code == f.airline }?.name ?? ""
+        let name = history.airlines.first { $0.code == f.airline }?.name ?? AirlineDirectory.airline(iata: f.airline)?.name ?? ""
         let days = (0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: Calendar.current.startOfDay(for: Date())) }
         return VStack(alignment: .leading, spacing: 8) {
             SectionLabel("Flight number")

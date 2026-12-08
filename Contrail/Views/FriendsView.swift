@@ -68,20 +68,28 @@ struct FriendsView: View {
                     }
                 }
                 Section {
+                    FriendsSectionTitle(title: String(localized: "You"), avatarName: nil)
                     Toggle("Show my flights here", isOn: $model.settings.showMyFlightsWithFriends)
+                        .friendListRow()
                     if model.settings.showMyFlightsWithFriends {
                         let mine = model.active(now: now)
-                        if mine.isEmpty { Text("No upcoming flights of yours.").font(.footnote).foregroundStyle(Theme.muted) }
+                        if mine.isEmpty {
+                            Text("No upcoming flights of yours.").font(.footnote).foregroundStyle(Theme.muted)
+                                .friendListRow()
+                        }
                         ForEach(mine) { f in
                             NavigationLink(value: f.id) { FriendRow(flight: f, now: now, name: String(localized: "You")) }
+                                .friendListRow()
                         }
                     }
-                } header: { Text("You").accessibilityAddTraits(.isHeader) }
+                }
 
                 if !today.isEmpty {
-                    Section("Today") {
+                    Section {
+                        FriendsSectionTitle(title: String(localized: "Today"), avatarName: nil)
                         ForEach(today) { f in
                             NavigationLink(value: f.id) { FriendRow(flight: f, now: now) }
+                                .friendListRow()
                                 .swipeActions { Button("Remove", role: .destructive) { model.delete(f) } }
                         }
                     }
@@ -90,9 +98,11 @@ struct FriendsView: View {
                 ForEach(orderedNames, id: \.self) { name in
                     let theirs = later.filter { $0.friendName == name }
                     if !theirs.isEmpty {
-                        Section(name) {
+                        Section {
+                            FriendsSectionTitle(title: name, avatarName: name, verbatim: true)
                             ForEach(theirs) { f in
                                 NavigationLink(value: f.id) { FriendRow(flight: f, now: now) }
+                                    .friendListRow()
                                     .swipeActions { Button("Remove", role: .destructive) { model.delete(f) } }
                             }
                         }
@@ -100,25 +110,30 @@ struct FriendsView: View {
                 }
 
                 if friends.isEmpty {
-                    Section("Friends' flights") {
+                    Section {
+                        FriendsSectionTitle(title: String(localized: "Friends' flights"), avatarName: nil)
                         EmptyStateView(symbol: "person.2.wave.2", title: String(localized: "No friends' flights yet"),
                                        message: String(localized: "When someone shares a Contrail flight link with you, open it and the flight lands here, with alerts and a pickup plan."))
                             .padding(.vertical, 12)
+                            .friendListRow(separator: false)
                         ShareLink(item: String(localized: "I'm tracking my flights with Contrail. Send me yours and I'll follow along.")) {
                             Label("Invite a friend", systemImage: "person.badge.plus")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
-                        .listRowSeparator(.hidden)
+                        .friendListRow(separator: false)
                     }
                 }
 
                 Section {
+                    FriendsSectionTitle(title: String(localized: "People"), avatarName: nil, showsEdit: shell.isShell)
                     if model.settings.friends.isEmpty {
                         Text("People who share a flight with you appear here automatically.").font(.footnote).foregroundStyle(Theme.muted)
+                            .friendListRow()
                     }
                     ForEach(model.settings.friends) { p in
                         personRow(p)
+                            .friendListRow()
                             .swipeActions(allowsFullSwipe: false) {
                                 Button("Remove", role: .destructive) {
                                     if model.friendFlights.contains(where: { $0.friendName == p.name }) { pendingRemoval = p.name } else { remove(p.name) }
@@ -126,31 +141,35 @@ struct FriendsView: View {
                             }
                     }
                     .onMove { model.settings.friends.move(fromOffsets: $0, toOffset: $1) }
-                } header: {
-                    HStack {
-                        Text("People")
-                        if shell.isShell {
-                            Spacer()
-                            EditButton().textCase(nil)
-                        }
-                    }
-                } footer: {
                     Text("Alert level sets how much you hear about each person's flights. Tap Edit to reorder; the order here is the order of the groups above.")
+                        .font(.footnote).foregroundStyle(Theme.muted)
+                        .friendListRow(separator: false)
                 }
 
                 if !regulars.isEmpty {
                     Section {
-                        RunwayPodium(regulars: regulars)
-                            .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
-                    } header: { Text("Runway regulars") } footer: {
-                        Text("Airports you and the flights shared with you pass through most, and who went there most.")
+                        HeroCard(style: .airports, shareTitle: nil) {
+                            HeroLabel(text: String(localized: "Runway regulars"), style: .airports)
+                                .accessibilityAddTraits(.isHeader)
+                                .padding(.bottom, 14)
+                            RunwayPodium(regulars: regulars, style: .airports)
+                            Text("Airports you and the flights shared with you pass through most, and who went there most.")
+                                .font(.footnote).foregroundStyle(Theme.Hero.airports.secondaryInk)
+                                .padding(.top, 14)
+                        }
+                        .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 8, trailing: 16))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                     }
                 }
 
                 Section {
+                    FriendsSectionTitle(title: String(localized: "Share your flights"), avatarName: nil)
                     TextField("Your name on shared flights", text: $model.settings.displayName)
                         .textContentType(.name)
                         .submitLabel(.done)
+                        .frame(minHeight: 44)
+                        .friendListRow()
                     ForEach(model.active(now: now)) { f in
                         ShareLink(item: f.shareText(now: now) + "\n\n" + String(localized: "Track it in Contrail: ") + model.shareURL(for: f, from: model.settings.displayName).absoluteString) {
                             HStack {
@@ -158,15 +177,20 @@ struct FriendsView: View {
                                 Spacer()
                                 Image(systemName: "square.and.arrow.up").accessibilityHidden(true)
                             }
+                            .frame(minHeight: 44)
                         }
                         .accessibilityLabel("Share flight \(f.number), \(f.departure.airport.code) to \(f.arrival.airport.code)")
+                        .friendListRow()
                     }
-                } header: { Text("Share your flights") } footer: {
                     Text("Links include the flight and times only, never your seat or booking code. People without the app still get a readable status in the message.")
+                        .font(.footnote).foregroundStyle(Theme.muted)
+                        .friendListRow(separator: false)
                 }
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(Theme.sheet)
         }
-        .scrollContentBackground(shell.isShell ? .hidden : .automatic)
         .navigationTitle("Friends")
         .navigationDestination(for: UUID.self) { FlightDetailView(flightID: $0) }
         .navigationDestination(for: FriendRoute.self) { FriendDetailView(name: $0.name) }
@@ -189,14 +213,84 @@ struct FriendsView: View {
         let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout())
         return layout {
             NavigationLink(value: FriendRoute(name: p.name)) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(p.name).font(.headline)
-                    Text(summary).font(.caption).foregroundStyle(Theme.muted)
+                HStack(spacing: 12) {
+                    FriendAvatar(name: p.name, size: 40)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(p.name).font(.headline)
+                        Text(summary).font(.caption).foregroundStyle(Theme.muted)
+                    }
                 }
             }
             .accessibilityLabel("\(p.name), \(summary)")
             AlertLevelMenu(level: levelBinding(p.name))
         }
+    }
+}
+
+// MARK: - Premium pieces
+
+/// Stable hue from a name (djb2, so it never changes between launches).
+private func friendHue(_ name: String) -> Double {
+    var h: UInt64 = 5381
+    for u in name.unicodeScalars { h = (h &* 33) &+ UInt64(u.value) }
+    return Double(h % 360) / 360
+}
+
+/// Round coin with the person's initial on a gradient picked from their name.
+struct FriendAvatar: View {
+    var name: String?
+    var size: CGFloat = 36
+
+    var body: some View {
+        let hue = name.map(friendHue) ?? 0.55
+        let initial = name?.trimmingCharacters(in: .whitespaces).first.map { String($0).uppercased() } ?? "?"
+        ZStack {
+            Circle().fill(LinearGradient(
+                colors: name == nil
+                    ? [Theme.route, Theme.sky]
+                    : [Color(hue: hue, saturation: 0.62, brightness: 0.95), Color(hue: (hue + 0.08).truncatingRemainder(dividingBy: 1), saturation: 0.78, brightness: 0.6)],
+                startPoint: .topLeading, endPoint: .bottomTrailing))
+            if name == nil {
+                Image(systemName: "person.fill").font(.system(size: size * 0.46, weight: .semibold)).foregroundStyle(.white)
+            } else {
+                Text(verbatim: initial).font(.system(size: size * 0.46, weight: .bold, design: .rounded)).foregroundStyle(.white)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Section title row: bold title, optional avatar, optional Edit button.
+private struct FriendsSectionTitle: View {
+    var title: String
+    var avatarName: String?
+    var verbatim = false
+    var showsEdit = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            if let avatarName { FriendAvatar(name: avatarName, size: 28) }
+            Text(verbatim: title).font(.title3.weight(.bold)).lineLimit(2).minimumScaleFactor(0.8)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            if showsEdit { EditButton().frame(minWidth: 44, minHeight: 44) }
+        }
+        .padding(.top, 14)
+        .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 2, trailing: 20))
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+    }
+}
+
+private extension View {
+    /// Transparent row with a hairline separator, like the My Flights list.
+    func friendListRow(separator: Bool = true) -> some View {
+        self
+            .listRowInsets(EdgeInsets(top: 2, leading: 20, bottom: 2, trailing: 20))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(separator ? .automatic : .hidden)
+            .listRowSeparatorTint(Theme.hairline)
     }
 }
 
@@ -245,10 +339,16 @@ struct AlertLevelMenu: View {
 /// Top three airports as a podium: first in the middle and tallest.
 struct RunwayPodium: View {
     var regulars: [RunwayRegular]
+    /// When set, the podium sits on a hero card and takes its colours from it.
+    var style: Theme.Hero?
     @State private var shown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .caption) private var barScale: CGFloat = 1.0
+
+    private var muted: Color { style?.secondaryInk ?? Theme.muted }
+    private var accent: Color { style?.glow ?? Theme.sky }
+    private var barColor: Color { style?.glow ?? Theme.route }
 
     private func spoken(_ rank: Int) -> String {
         let r = regulars[rank]
@@ -262,9 +362,9 @@ struct RunwayPodium: View {
                 ForEach(Array(regulars.prefix(3).enumerated()), id: \.offset) { rank, r in
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(rank + 1). \(r.airport.code)").font(.system(.title3, design: .rounded).weight(.bold))
-                        Text(r.airport.city).font(.caption).foregroundStyle(Theme.muted)
+                        Text(r.airport.city).font(.caption).foregroundStyle(muted)
                         Text("\(r.visits) visits").font(.caption.monospacedDigit())
-                        Text("Most: \(r.topVisitor) (\(r.topVisitorCount))").font(.caption).foregroundStyle(Theme.sky)
+                        Text("Most: \(r.topVisitor) (\(r.topVisitorCount))").font(.caption).foregroundStyle(accent)
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(spoken(rank))
@@ -283,13 +383,13 @@ struct RunwayPodium: View {
                 let r = regulars[rank]
                 VStack(spacing: 4) {
                     Text(r.airport.code).font(.system(.title3, design: .rounded).weight(.bold))
-                    Text(r.airport.city).font(.caption2).foregroundStyle(Theme.muted).lineLimit(1)
+                    Text(r.airport.city).font(.caption2).foregroundStyle(muted).lineLimit(1)
                     Text("\(r.visits) visits").font(.caption.monospacedDigit())
-                    Text("Most: \(r.topVisitor) (\(r.topVisitorCount))").font(.caption2).foregroundStyle(Theme.sky).lineLimit(1).minimumScaleFactor(0.7)
+                    Text("Most: \(r.topVisitor) (\(r.topVisitorCount))").font(.caption2).foregroundStyle(accent).lineLimit(1).minimumScaleFactor(0.7)
                     ZStack(alignment: .top) {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(rank == 0 ? Theme.route : Theme.route.opacity(rank == 1 ? 0.6 : 0.4))
-                        Text("\(rank + 1)").font(.system(.title2, design: .rounded).weight(.heavy)).foregroundStyle(.white).padding(.top, 6)
+                            .fill(rank == 0 ? barColor : barColor.opacity(rank == 1 ? 0.6 : 0.4))
+                        Text("\(rank + 1)").font(.system(.title2, design: .rounded).weight(.heavy)).foregroundStyle(style == nil ? Color.white : Color.black.opacity(0.75)).padding(.top, 6)
                     }
                     .frame(height: shown ? [78, 56, 40][rank] * barScale : 8)
                     .accessibilityHidden(true)
@@ -356,9 +456,13 @@ struct FriendDetailView: View {
     private func sharedAirTime(_ theirs: [Flight], now: Date, miles: Bool) -> some View {
         let t = FriendInsights.totals(theirs, now: now)
         let m = FriendInsights.totals(model.myFlights, now: now)
-        Card(title: String(localized: "Shared air time"), systemImage: "person.2") {
+        let hero = Theme.Hero.logbook
+        HeroCard(style: hero, shareTitle: nil) {
+          VStack(alignment: .leading, spacing: 12) {
+            HeroLabel(text: String(localized: "Shared air time"), style: hero)
+                .accessibilityAddTraits(.isHeader)
             if t.flights == 0 {
-                Text("Once a flight \(name) shared with you has landed, you can compare it with your own here.").font(.footnote).foregroundStyle(Theme.muted)
+                Text("Once a flight \(name) shared with you has landed, you can compare it with your own here.").font(.footnote).foregroundStyle(hero.secondaryInk)
             } else {
                 let rows: [(String, String, String)] = [
                     (String(localized: "Flights"), "\(t.flights)", "\(m.flights)"),
@@ -369,7 +473,7 @@ struct FriendDetailView: View {
                 if typeSize.isAccessibilitySize {
                     ForEach(rows, id: \.0) { row in
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(row.0).font(.subheadline).foregroundStyle(Theme.muted)
+                            Text(row.0).font(.subheadline).foregroundStyle(hero.secondaryInk)
                             Text("\(name): \(row.1)").font(.subheadline.weight(.semibold).monospacedDigit())
                             Text("You: \(row.2)").font(.subheadline.weight(.semibold).monospacedDigit())
                         }
@@ -380,8 +484,8 @@ struct FriendDetailView: View {
                     Grid(alignment: .trailing, horizontalSpacing: 12, verticalSpacing: 8) {
                         GridRow {
                             Color.clear.frame(height: 1).accessibilityHidden(true)
-                            Text(name).font(.caption.weight(.semibold)).foregroundStyle(Theme.sky).lineLimit(1).accessibilityHidden(true)
-                            Text("You").font(.caption.weight(.semibold)).foregroundStyle(Theme.route).accessibilityHidden(true)
+                            Text(name).font(.caption.weight(.semibold)).foregroundStyle(hero.glow).lineLimit(1).accessibilityHidden(true)
+                            Text("You").font(.caption.weight(.semibold)).foregroundStyle(hero.ink).accessibilityHidden(true)
                         }
                         ForEach(rows, id: \.0) { compareRow($0.0, $0.1, $0.2) }
                     }
@@ -392,13 +496,14 @@ struct FriendDetailView: View {
                 }
             }
             Text("This only covers flights \(name) shared with you, so their real totals are probably higher. Yours counts all of your completed flights.")
-                .font(.caption).foregroundStyle(Theme.muted)
+                .font(.caption).foregroundStyle(hero.secondaryInk)
+          }
         }
     }
 
     private func compareRow(_ label: String, _ a: String, _ b: String) -> some View {
         GridRow {
-            Text(label).font(.subheadline).foregroundStyle(Theme.muted).gridColumnAlignment(.leading)
+            Text(label).font(.subheadline).foregroundStyle(Theme.Hero.logbook.secondaryInk).gridColumnAlignment(.leading)
             Text(a).font(.subheadline.weight(.semibold).monospacedDigit()).accessibilityLabel("\(label), \(name): \(a)")
             Text(b).font(.subheadline.weight(.semibold).monospacedDigit()).accessibilityLabel("\(label), you: \(b)")
         }
@@ -466,20 +571,16 @@ struct FriendRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout())
-            layout {
-                Label(name ?? flight.friendName ?? String(localized: "Friend"), systemImage: name == nil ? "person.crop.circle.fill" : "person.crop.circle.badge.checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(name == nil ? Theme.sky : Theme.route)
-                if !typeSize.isAccessibilitySize { Spacer() }
-                StatusPill(flight: flight, now: now)
+        let who = name ?? flight.friendName ?? String(localized: "Friend")
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                FriendAvatar(name: name == nil ? who : nil, size: 24)
+                Text(verbatim: who).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
             }
-            Text("\(flight.number)  \(flight.departure.airport.code) → \(flight.arrival.airport.code)").font(.headline)
-            let ph = FlightClock.phase(flight, at: now)
-            if ph.hasDeparted && !ph.isFinished { RouteProgressBar(flight: flight, now: now, compact: true) }
-            Text("Lands \(Fmt.time(flight.arrival.best, tz: flight.arrival.airport.timeZone)) local · \(Fmt.relative(flight.arrival.best, now: now))")
-                .font(.footnote).foregroundStyle(Theme.muted)
+            .padding(.top, 6)
+            FlightRow(flight: flight, now: now)
         }
-        .padding(.vertical, 4)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(sentence)
     }
