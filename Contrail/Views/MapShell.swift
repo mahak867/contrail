@@ -299,6 +299,7 @@ struct MapShell: View {
             }
             ForEach(airports, id: \.code) { a in
                 Annotation(a.code, coordinate: a.coord.cl) { ShellAirportDot(code: a.code) }
+                    .annotationTitles(.hidden)
             }
             ForEach(airborne) { f in
                 let pos = FlightClock.position(f, at: now)
@@ -308,9 +309,9 @@ struct MapShell: View {
                                         altitudeFt: FlightClock.estimatedTelemetry(f, at: now).altitudeFt,
                                         isLive: pos.isLive, estimated: !pos.isLive, reduceMotion: reduceMotion, size: 20)
                 }
+                .annotationTitles(.hidden)
             }
         }
-        .annotationTitles(.hidden)
         .contrailMapStyle(mapStyle, traffic: roadTraffic)
         .onMapCameraChange { ctx in mapHeading = ctx.camera.heading }
         .ignoresSafeArea()
