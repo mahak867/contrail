@@ -106,7 +106,7 @@ struct BarcodeScanner: UIViewControllerRepresentable {
             handle(updatedItems, in: dataScanner)
         }
 
-        func dataScanner(_ dataScanner: DataScannerViewController, becameUnavailableWithError error: DataScannerViewController.ScanningError) {
+        func dataScanner(_ dataScanner: DataScannerViewController, becameUnavailableWithError error: DataScannerViewController.ScanningUnavailable) {
             parent.onFailure()
         }
     }
@@ -349,6 +349,25 @@ struct BoardingPassConfirm: View {
                 }
             }
             adding = nil
+        }
+    }
+}
+
+// MARK: - Orientation
+
+// Vision needs the EXIF-style orientation; UIKit only gives UIImage.Orientation, and the SDK has no initializer between them.
+extension CGImagePropertyOrientation {
+    init(_ orientation: UIImage.Orientation) {
+        switch orientation {
+        case .up: self = .up
+        case .upMirrored: self = .upMirrored
+        case .down: self = .down
+        case .downMirrored: self = .downMirrored
+        case .left: self = .left
+        case .leftMirrored: self = .leftMirrored
+        case .right: self = .right
+        case .rightMirrored: self = .rightMirrored
+        @unknown default: self = .up
         }
     }
 }
