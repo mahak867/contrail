@@ -17,35 +17,46 @@ struct RootView: View {
     }
 
     var body: some View {
-        Group {
-            if sizeClass == .regular {
-                splitLayout
-            } else {
-                tabLayout
+        withFeedback
+            .sheet(item: selectedFlight) { f in
+                NavigationStack { FlightDetailView(flightID: f.id) }
             }
-        }
-        .sensoryFeedback(trigger: model.myFlights.count) { old, new in
-            new > old ? SensoryFeedback.success : nil
-        }
-        .sensoryFeedback(trigger: alertCount) { old, new in
-            new > old ? SensoryFeedback.warning : nil
-        }
-        .sheet(item: Binding(get: { model.selectedFlightID.flatMap { model.flight($0) } }, set: { model.selectedFlightID = $0?.id })) { f in
-            NavigationStack { FlightDetailView(flightID: f.id) }
-        }
-        .sheet(item: $model.pendingFriendImport) { f in
-            FriendImportSheet(flight: f)
-        }
-        .fullScreenCover(isPresented: showsOnboarding) {
-            OnboardingView(finish: finishOnboarding)
-        }
-        .task {
-            ContrailTipState.onboarded = onboardingDone
-        }
-        .onChange(of: onboardingDone) { _, done in ContrailTipState.onboarded = done }
+            .sheet(item: $model.pendingFriendImport) { f in
+                FriendImportSheet(flight: f)
+            }
+            .fullScreenCover(isPresented: showsOnboarding) {
+                OnboardingView(finish: finishOnboarding)
+            }
+            .task {
+                ContrailTipState.onboarded = onboardingDone
+            }
+            .onChange(of: onboardingDone) { _, done in ContrailTipState.onboarded = done }
     }
 
-    // Split out of `body`: inline, the cover's binding and closure were too much for the type checker.
+    // The body is split into small typed pieces: as one long modifier chain it was too much for the type checker.
+    @ViewBuilder private var layout: some View {
+        if sizeClass == .regular {
+            splitLayout
+        } else {
+            tabLayout
+        }
+    }
+
+    private var withFeedback: some View {
+        layout
+            .sensoryFeedback(trigger: model.myFlights.count, Self.feedback(.success))
+            .sensoryFeedback(trigger: alertCount, Self.feedback(.warning))
+    }
+
+    /// Plays `feedback` only when the watched count goes up.
+    private static func feedback(_ feedback: SensoryFeedback) -> (Int, Int) -> SensoryFeedback? {
+        { old, new in new > old ? feedback : nil }
+    }
+
+    private var selectedFlight: Binding<Flight?> {
+        Binding(get: { model.selectedFlightID.flatMap { model.flight($0) } }, set: { model.selectedFlightID = $0?.id })
+    }
+
     private var showsOnboarding: Binding<Bool> {
         Binding(get: { !onboardingDone }, set: { if !$0 { onboardingDone = true } })
     }
