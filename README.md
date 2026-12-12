@@ -87,7 +87,7 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 
 ## Run it
 
-Requirements: Xcode 16+, iOS 17+.
+Requirements: Xcode 26+ to build (the app uses iOS 26 APIs behind availability checks), iOS 17+ to run. GitHub Actions builds it and runs `ContrailTests` on an iPhone simulator for every push and pull request.
 
 1. Open `Contrail.xcodeproj`.
 2. Edit `Config/Base.xcconfig`: set `BUNDLE_PREFIX` to something unique (e.g. `com.yourname`) and set `DEVELOPMENT_TEAM`, or pick a team in Signing & Capabilities.
