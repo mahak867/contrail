@@ -18,10 +18,11 @@ jobs:
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
       - name: Run ContrailTests
         run: |
-          set -o pipefail
+          status=0
           xcodebuild test \
             -project Contrail.xcodeproj \
             -scheme Contrail \
             -destination "id=${{ steps.sim.outputs.udid }}" \
-            CODE_SIGNING_ALLOWED=NO \
-            | tail -n 200
+            CODE_SIGNING_ALLOWED=NO > xcodebuild.log 2>&1 || status=$?
+          grep -E 'error:|Test Case .* failed|Executed [0-9]+ test|TEST (SUCCEEDED|FAILED)' xcodebuild.log || tail -n 50 xcodebuild.log
+          exit $status
