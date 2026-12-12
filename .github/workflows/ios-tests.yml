@@ -1,0 +1,27 @@
+name: ios-tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  xctest:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for r,v in sorted(d.items(), reverse=True) if "iOS" in r for x in v if x["name"].startswith("iPhone")))')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+      - name: Run ContrailTests
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project Contrail.xcodeproj \
+            -scheme Contrail \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            CODE_SIGNING_ALLOWED=NO \
+            | tail -n 200
