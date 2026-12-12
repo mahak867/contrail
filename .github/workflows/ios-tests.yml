@@ -7,9 +7,12 @@ on:
 
 jobs:
   xctest:
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
       - name: Pick an iPhone simulator
         id: sim
         run: |
