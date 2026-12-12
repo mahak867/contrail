@@ -36,16 +36,23 @@ struct RootView: View {
         .sheet(item: $model.pendingFriendImport) { f in
             FriendImportSheet(flight: f)
         }
-        .fullScreenCover(isPresented: Binding(get: { !onboardingDone }, set: { if !$0 { onboardingDone = true } })) {
-            OnboardingView { outcome in
-                onboardingDone = true
-                if outcome == .sample { openSample() }
-            }
+        .fullScreenCover(isPresented: showsOnboarding) {
+            OnboardingView(finish: finishOnboarding)
         }
         .task {
             ContrailTipState.onboarded = onboardingDone
         }
         .onChange(of: onboardingDone) { _, done in ContrailTipState.onboarded = done }
+    }
+
+    // Split out of `body`: inline, the cover's binding and closure were too much for the type checker.
+    private var showsOnboarding: Binding<Bool> {
+        Binding(get: { !onboardingDone }, set: { if !$0 { onboardingDone = true } })
+    }
+
+    private func finishOnboarding(_ outcome: OnboardingView.Outcome) {
+        onboardingDone = true
+        if outcome == .sample { openSample() }
     }
 
     /// Adds one demo flight and opens it once the onboarding cover has finished dismissing.
