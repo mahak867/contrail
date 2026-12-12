@@ -106,7 +106,7 @@ struct BarcodeScanner: UIViewControllerRepresentable {
             handle(updatedItems, in: dataScanner)
         }
 
-        func dataScanner(_ dataScanner: DataScannerViewController, becameUnavailableWithError error: DataScannerViewController.ScanningError) {
+        func dataScanner(_ dataScanner: DataScannerViewController, becameUnavailableWithError error: DataScannerViewController.ScanningUnavailable) {
             parent.onFailure()
         }
     }
