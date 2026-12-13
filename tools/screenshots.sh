@@ -12,6 +12,8 @@ BUNDLE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist
 xcrun simctl install "$UDID" "$APP"
 xcrun simctl privacy "$UDID" grant location "$BUNDLE" || true
 xcrun simctl status_bar "$UDID" override --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+# The app writes this file once the requested screen is on show (ScreenshotScenario.markReady).
+READY="$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)/Library/Caches/contrail-shot-ready"
 
 # shot <file name> <light|dark> [launch arguments...]
 shot() {
@@ -19,7 +21,14 @@ shot() {
   xcrun simctl ui "$UDID" appearance "$appearance"
   xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
   sleep 1
+  rm -f "$READY"
   xcrun simctl launch "$UDID" "$BUNDLE" -contrail.shot 1 -onboarding.done YES "$@" >/dev/null
+  # A fixed timer is not enough: on a busy CI runner the app can sit on its white launch screen for well over
+  # ten seconds (stalled reading system files). Wait until the app says the screen is ready, then let maps,
+  # weather and other data load.
+  local waited=0
+  while [ ! -f "$READY" ] && [ "$waited" -lt 180 ]; do sleep 1; waited=$((waited + 1)); done
+  [ -f "$READY" ] || echo "warning: $name did not report ready within 180 s"
   sleep "${WAIT:-12}"
   xcrun simctl io "$UDID" screenshot --type=png "$OUT/$name.png" >/dev/null
   echo "captured $name"
