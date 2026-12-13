@@ -11,6 +11,7 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - Altitude, speed and time remaining; aircraft type, registration, age and seats.
 - On-time history for the same flight over the past week.
 - Works offline from the last saved data.
+- Optional, self-hosted: end-to-end encrypted sync between your iPhone and iPad, scheduled server flight checks and a forwarding address for booking emails, all on your own free Cloudflare Workers account ([backend/README.md](backend/README.md)).
 
 **Predictions & alerts**
 - Where's my plane: tracks the inbound aircraft up to 25 hours ahead and warns when it is running late.
@@ -119,7 +120,7 @@ Demo mode works with no key. For live data, get a free AeroDataBox key on RapidA
 
 ## Honest limits
 
-- No server: alerts come from background refresh plus local notifications. iOS decides the timing (usually 15-60 minutes), so they are not instant push.
+- No server needed: alerts come from background refresh plus local notifications. iOS decides the timing (usually 15-60 minutes), so they are not instant push. The optional self-hosted server in [`backend/`](backend/README.md) checks flights on a schedule so every device reads one fresh copy, but it still isn't instant push (that needs Apple's push service and a paid developer account).
 - Delay forecasts are heuristic models built on public signals, not guarantees.
 - CarPlay shows Contrail through its Live Activity (iOS 26); there is no separate CarPlay app.
 - Mac and Vision Pro run the iPad app (Designed for iPad); no Android.
@@ -128,7 +129,7 @@ Demo mode works with no key. For live data, get a free AeroDataBox key on RapidA
 
 ## Privacy
 
-Everything stays on your device. Shared links strip seat and PNR.
+Everything stays on your device. Shared links strip seat and PNR. If you deploy the optional sync server to your own Cloudflare account, flights and settings are encrypted on the device first; the server stores only ciphertext and sees flight numbers and dates only for the flights you ask it to check.
 
 ## Licence and AI use
 

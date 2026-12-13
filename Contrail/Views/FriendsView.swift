@@ -601,6 +601,7 @@ struct SettingsView: View {
     @State private var notificationsDenied = false
     @State private var testSent = false
     @State private var calendarUpdates = CalendarSync.hasFullAccess
+    @ObservedObject private var backend = BackendSync.shared
 
     private var versionText: String {
         let info = Bundle.main.infoDictionary
@@ -751,6 +752,20 @@ struct SettingsView: View {
             }
 
             Section {
+                NavigationLink {
+                    SyncSettingsView()
+                } label: {
+                    LabeledContent {
+                        Text(backend.isConfigured ? String(localized: "On") : String(localized: "Off"))
+                    } label: {
+                        Label("Sync and email import", systemImage: "arrow.triangle.2.circlepath")
+                    }
+                }
+            } header: { Text("Your devices").accessibilityAddTraits(.isHeader) } footer: {
+                Text("Optional: your own free Cloudflare server keeps your iPhone and iPad in step, checks flights on a schedule and reads booking emails you forward to it.")
+            }
+
+            Section {
                 NavigationLink("App icon") { AppIconPicker() }
             } header: { Text("Appearance").accessibilityAddTraits(.isHeader) }
 
@@ -764,7 +779,7 @@ struct SettingsView: View {
                         Button("Replace my flights", role: .destructive) { model.resetToSamples() }
                     } message: { Text("This deletes your flights on this device. Export them from Passport first if you want to keep them.") }
             } header: { Text("Data").accessibilityAddTraits(.isHeader) } footer: {
-                Text("No account. Flights live on this device (and your Apple Watch). Requests go only to the data services above.")
+                Text(backend.isConfigured ? String(localized: "No account. Flights live on this device (and your Apple Watch) and, encrypted, on your own sync server. Requests go only to the data services above and that server.") : String(localized: "No account. Flights live on this device (and your Apple Watch). Requests go only to the data services above."))
             }
 
             Section {

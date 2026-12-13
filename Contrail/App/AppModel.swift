@@ -165,6 +165,9 @@ final class AppModel: ObservableObject {
         isRefreshing = true
         defer { isRefreshing = false }
         lastError = nil
+        // The sync server, when one is set up: pull other devices' changes and the server's fresh statuses first,
+        // so flights it just checked aren't fetched again here.
+        await BackendSync.shared.syncIfConfigured(model: self)
         let now = Date()
         let due = flights.filter { f in
             let start = f.departure.best.addingTimeInterval(-3 * 24 * 3600), end = f.arrival.best.addingTimeInterval(2 * 3600)
@@ -280,6 +283,21 @@ final class AppModel: ObservableObject {
         Notifier.scheduleReminders(for: f, settings: settings, leaveAt: leavePlans[f.id]?.leaveAt, plan: leavePlans[f.id])
         await LiveActivities.update(f)
         persist()
+    }
+
+    /// Applies a status the sync server fetched as if this device had refreshed: merged, diffed and alerted the same way.
+    /// Ignored when this device already holds something newer. The caller persists.
+    func applyFetched(_ fresh: Flight, to id: UUID, observedAt: Date) {
+        guard let old = flight(id), observedAt > (old.lastUpdated ?? .distantPast) else { return }
+        var f = merge(old: old, new: fresh)
+        f.lastUpdated = observedAt
+        let events = diff(old: old, new: f)
+        f.events.append(contentsOf: events)
+        guard let i = flights.firstIndex(where: { $0.id == id }) else { return }
+        flights[i] = f
+        notify(events, for: f, previous: old)
+        Notifier.scheduleReminders(for: f, settings: settings, leaveAt: leavePlans[f.id]?.leaveAt, plan: leavePlans[f.id])
+        Task { await LiveActivities.update(f) }
     }
 
     /// An aircraft sitting on the ground at an airport that is neither end of the trip has diverted.

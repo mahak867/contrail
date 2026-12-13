@@ -1,0 +1,48 @@
+name: backend-tests
+
+# The optional Cloudflare Worker in backend/. Linux runners are cheap, so this runs on every pull request
+# and push that touches backend/, drafts included.
+on:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-tests.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  vitest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Type check
+        run: |
+          npx wrangler types --include-env=false
+          npx tsc --noEmit
+      - name: Unit and integration tests (workerd via @cloudflare/vitest-plugin)
+        run: npx vitest run
+      - name: Worker bundles
+        run: npx wrangler deploy --dry-run --outdir dist
