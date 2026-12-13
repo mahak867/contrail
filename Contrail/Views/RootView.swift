@@ -24,6 +24,9 @@ struct RootView: View {
             .sheet(item: $model.pendingFriendImport) { f in
                 FriendImportSheet(flight: f)
             }
+            .sheet(item: $model.pendingSharedImport) { found in
+                SharedImportSheet(found: found)
+            }
             .fullScreenCover(isPresented: showsOnboarding) {
                 OnboardingView(finish: finishOnboarding)
             }
@@ -162,5 +165,29 @@ struct FriendImportSheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Not now") { dismiss() } } }
         }
         .presentationDetents([.medium])
+    }
+}
+
+/// Flights found in a file you shared to Contrail. Nothing is added until you tap Add on one.
+struct SharedImportSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    var found: SharedImport
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if found.candidates.isEmpty {
+                    Text("No flights found in \(found.fileName).").foregroundStyle(Theme.muted)
+                } else {
+                    Section {
+                        CandidateList(candidates: found.candidates)
+                    } header: {
+                        Text("Found \(found.candidates.count) in \(found.fileName)").accessibilityAddTraits(.isHeader)
+                    }
+                }
+            }
+            .navigationTitle("Add from file")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
     }
 }

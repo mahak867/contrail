@@ -193,6 +193,7 @@ struct FlightDetailView: View {
         case .conditions: ConditionsCard(flight: f)
         case .leave: LeaveCard(flight: f)
         case .pickup: PickupCard(flight: f)
+        case .helpers: TripHelpersCard(flight: f, phase: ph, now: now)
         case .aircraft: AircraftCard(flight: f, now: now)
         case .history: HistoryCard(flight: f)
         case .arrival: ArrivalCard(flight: f)

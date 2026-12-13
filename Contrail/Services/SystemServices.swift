@@ -260,6 +260,41 @@ enum CalendarSync {
         e.calendar = store.defaultCalendarForNewEvents
         e.addAlarm(EKAlarm(relativeOffset: -3 * 3600))
         try store.save(e, span: .thisEvent)
+        if let id = e.eventIdentifier { eventIDs[f.id.uuidString] = id }
+    }
+
+    /// Calendar events Contrail made, by flight, so their times can follow delays.
+    static var eventIDs: [String: String] {
+        get { SharedStore.defaults.dictionary(forKey: "calendarEventIDs") as? [String: String] ?? [:] }
+        set { SharedStore.defaults.set(newValue, forKey: "calendarEventIDs") }
+    }
+
+    /// True when an event's times are more than a minute away from the flight's best-known times.
+    static func needsUpdate(start: Date, end: Date, flight f: Flight) -> Bool {
+        abs(start.timeIntervalSince(f.departure.best)) > 60 || abs(end.timeIntervalSince(f.arrival.best)) > 60
+    }
+
+    /// Moves the events Contrail added when a flight's times change. iOS lets an app read back its events only with full
+    /// calendar access, so this does nothing until you allow that (the calendar scan asks for it). An event you deleted is
+    /// forgotten. With a Google account in iOS Calendar, the change reaches Google Calendar too.
+    static func keepCurrent(_ flights: [Flight]) {
+        guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { return }
+        var ids = eventIDs
+        guard !ids.isEmpty else { return }
+        var changed = false
+        for f in flights {
+            guard let id = ids[f.id.uuidString] else { continue }
+            guard let e = store.event(withIdentifier: id) else { ids[f.id.uuidString] = nil; continue }
+            guard needsUpdate(start: e.startDate, end: e.endDate, flight: f) else { continue }
+            e.startDate = f.departure.best
+            e.endDate = f.arrival.best
+            e.notes = f.shareText()
+            if (try? store.save(e, span: .thisEvent, commit: false)) != nil { changed = true }
+        }
+        let known = Set(flights.map { $0.id.uuidString })
+        ids = ids.filter { known.contains($0.key) }
+        eventIDs = ids
+        if changed { try? store.commit() }
     }
 
     /// Flight numbers found in upcoming calendar events (travel agency invites, airline emails added to Calendar...).
