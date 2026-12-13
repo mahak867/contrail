@@ -54024,6 +54024,1726 @@
           }
         }
       }
+    },
+    "Volcanic ash is reported in the area, which can cause delays or cancellations" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se ha detectado ceniza volcánica en la zona, lo que puede causar retrasos o cancelaciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des cendres volcaniques sont signalées dans la région, ce qui peut entraîner des retards ou des annulations"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Region wird Vulkanasche gemeldet, was zu Verspätungen oder Annullierungen führen kann"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "周辺で火山灰が報告されています。遅延や欠航の可能性があります"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस क्षेत्र में ज्वालामुखी राख की सूचना है, जिससे देरी या रद्दीकरण हो सकता है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该地区报告有火山灰，可能导致延误或取消"
+          }
+        }
+      }
+    },
+    "The airport is closed %@–%@ UTC during this period" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El aeropuerto cierra de %1$@ a %2$@ UTC durante este periodo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'aéroport est fermé de %1$@ à %2$@ UTC pendant cette période"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Flughafen ist in diesem Zeitraum von %1$@ bis %2$@ UTC geschlossen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この期間、空港は%1$@〜%2$@ UTCに閉鎖されます"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस अवधि में हवाई अड्डा %1$@–%2$@ UTC बंद रहता है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此期间机场于 UTC %1$@–%2$@ 关闭"
+          }
+        }
+      }
+    },
+    "The airport is closed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El aeropuerto está cerrado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'aéroport est fermé"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Flughafen ist geschlossen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空港は閉鎖されています"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हवाई अड्डा बंद है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "机场已关闭"
+          }
+        }
+      }
+    },
+    "Runways %@ are closed %@–%@ UTC during this period" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las pistas %1$@ están cerradas de %2$@ a %3$@ UTC durante este periodo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les pistes %1$@ sont fermées de %2$@ à %3$@ UTC pendant cette période"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Pisten %1$@ sind in diesem Zeitraum von %2$@ bis %3$@ UTC gesperrt"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この期間、滑走路%1$@は%2$@〜%3$@ UTCに閉鎖されます"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस अवधि में रनवे %1$@ %2$@–%3$@ UTC बंद रहते हैं"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此期间跑道 %1$@ 于 UTC %2$@–%3$@ 关闭"
+          }
+        }
+      }
+    },
+    "Runway %@ is closed %@–%@ UTC during this period" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pista %1$@ está cerrada de %2$@ a %3$@ UTC durante este periodo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La piste %1$@ est fermée de %2$@ à %3$@ UTC pendant cette période"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Piste %1$@ ist in diesem Zeitraum von %2$@ bis %3$@ UTC gesperrt"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この期間、滑走路%1$@は%2$@〜%3$@ UTCに閉鎖されます"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस अवधि में रनवे %1$@ %2$@–%3$@ UTC बंद रहता है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此期间跑道 %1$@ 于 UTC %2$@–%3$@ 关闭"
+          }
+        }
+      }
+    },
+    "A runway is closed %@–%@ UTC during this period" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una pista está cerrada de %1$@ a %2$@ UTC durante este periodo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une piste est fermée de %1$@ à %2$@ UTC pendant cette période"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Piste ist in diesem Zeitraum von %1$@ bis %2$@ UTC gesperrt"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この期間、滑走路の1本が%1$@〜%2$@ UTCに閉鎖されます"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस अवधि में एक रनवे %1$@–%2$@ UTC बंद रहता है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此期间有一条跑道于 UTC %1$@–%2$@ 关闭"
+          }
+        }
+      }
+    },
+    "Runway %@ is partly closed or restricted, which can slow departures and arrivals" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pista %@ está parcialmente cerrada o restringida, lo que puede ralentizar salidas y llegadas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La piste %@ est partiellement fermée ou restreinte, ce qui peut ralentir les départs et les arrivées"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Piste %@ ist teilweise gesperrt oder eingeschränkt, was Abflüge und Ankünfte verlangsamen kann"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑走路%@は一部閉鎖または制限中のため、出発・到着が遅れることがあります"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रनवे %@ आंशिक रूप से बंद या प्रतिबंधित है, जिससे प्रस्थान और आगमन धीमे हो सकते हैं"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跑道 %@ 部分关闭或受限，可能导致起降变慢"
+          }
+        }
+      }
+    },
+    "A runway is partly closed or restricted, which can slow departures and arrivals" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una pista está parcialmente cerrada o restringida, lo que puede ralentizar salidas y llegadas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une piste est partiellement fermée ou restreinte, ce qui peut ralentir les départs et les arrivées"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Piste ist teilweise gesperrt oder eingeschränkt, was Abflüge und Ankünfte verlangsamen kann"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑走路の1本が一部閉鎖または制限中のため、出発・到着が遅れることがあります"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक रनवे आंशिक रूप से बंद या प्रतिबंधित है, जिससे प्रस्थान और आगमन धीमे हो सकते हैं"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有一条跑道部分关闭或受限，可能导致起降变慢"
+          }
+        }
+      }
+    },
+    "Runways %@ are closed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las pistas %@ están cerradas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les pistes %@ sont fermées"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Pisten %@ sind gesperrt"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑走路%@は閉鎖されています"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रनवे %@ बंद हैं"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跑道 %@ 已关闭"
+          }
+        }
+      }
+    },
+    "Runway %@ is closed for works" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pista %@ está cerrada por obras"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La piste %@ est fermée pour travaux"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Piste %@ ist wegen Bauarbeiten gesperrt"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑走路%@は工事のため閉鎖されています"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रनवे %@ निर्माण कार्य के कारण बंद है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跑道 %@ 因施工关闭"
+          }
+        }
+      }
+    },
+    "Runway %@ is closed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pista %@ está cerrada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La piste %@ est fermée"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Piste %@ ist gesperrt"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑走路%@は閉鎖されています"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रनवे %@ बंद है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跑道 %@ 已关闭"
+          }
+        }
+      }
+    },
+    "A runway is closed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una pista está cerrada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une piste est fermée"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Piste ist gesperrt"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑走路の1本が閉鎖されています"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक रनवे बंद है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有一条跑道已关闭"
+          }
+        }
+      }
+    },
+    "Taxiways %@ are closed, so planes may take longer to reach or leave the runway" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las calles de rodaje %@ están cerradas, así que los aviones pueden tardar más en llegar a la pista o salir de ella"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les voies de circulation %@ sont fermées, les avions peuvent donc mettre plus de temps à rejoindre ou quitter la piste"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Rollwege %@ sind gesperrt, daher brauchen Flugzeuge eventuell länger zur Piste oder von ihr weg"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "誘導路%@が閉鎖されているため、滑走路への出入りに時間がかかることがあります"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टैक्सीवे %@ बंद हैं, इसलिए विमानों को रनवे तक पहुँचने या उससे निकलने में ज़्यादा समय लग सकता है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑行道 %@ 已关闭，飞机进出跑道可能需要更长时间"
+          }
+        }
+      }
+    },
+    "Taxiway %@ is closed, so planes may take longer to reach or leave the runway" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La calle de rodaje %@ está cerrada, así que los aviones pueden tardar más en llegar a la pista o salir de ella"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La voie de circulation %@ est fermée, les avions peuvent donc mettre plus de temps à rejoindre ou quitter la piste"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Rollweg %@ ist gesperrt, daher brauchen Flugzeuge eventuell länger zur Piste oder von ihr weg"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "誘導路%@が閉鎖されているため、滑走路への出入りに時間がかかることがあります"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टैक्सीवे %@ बंद है, इसलिए विमानों को रनवे तक पहुँचने या उससे निकलने में ज़्यादा समय लग सकता है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑行道 %@ 已关闭，飞机进出跑道可能需要更长时间"
+          }
+        }
+      }
+    },
+    "A taxiway is closed, so planes may take longer to reach or leave the runway" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una calle de rodaje está cerrada, así que los aviones pueden tardar más en llegar a la pista o salir de ella"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une voie de circulation est fermée, les avions peuvent donc mettre plus de temps à rejoindre ou quitter la piste"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Rollweg ist gesperrt, daher brauchen Flugzeuge eventuell länger zur Piste oder von ihr weg"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "誘導路が閉鎖されているため、滑走路への出入りに時間がかかることがあります"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक टैक्सीवे बंद है, इसलिए विमानों को रनवे तक पहुँचने या उससे निकलने में ज़्यादा समय लग सकता है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有一条滑行道关闭，飞机进出跑道可能需要更长时间"
+          }
+        }
+      }
+    },
+    "The landing guidance (ILS) for runway %@ is out of service, so arrivals may be slower in bad weather" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El sistema de guiado para el aterrizaje (ILS) de la pista %@ está fuera de servicio, así que las llegadas pueden ser más lentas con mal tiempo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le guidage d'atterrissage (ILS) de la piste %@ est hors service, les arrivées peuvent donc être plus lentes par mauvais temps"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Landehilfe (ILS) für Piste %@ ist außer Betrieb, daher können Landungen bei schlechtem Wetter länger dauern"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑走路%@の着陸誘導装置（ILS）が使用できないため、悪天候時は到着が遅れることがあります"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रनवे %@ का लैंडिंग मार्गदर्शन (ILS) काम नहीं कर रहा है, इसलिए खराब मौसम में आगमन धीमे हो सकते हैं"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跑道 %@ 的着陆引导系统（ILS）停用，恶劣天气下到达可能变慢"
+          }
+        }
+      }
+    },
+    "The landing guidance (ILS) is out of service, so arrivals may be slower in bad weather" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El sistema de guiado para el aterrizaje (ILS) está fuera de servicio, así que las llegadas pueden ser más lentas con mal tiempo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le guidage d'atterrissage (ILS) est hors service, les arrivées peuvent donc être plus lentes par mauvais temps"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Landehilfe (ILS) ist außer Betrieb, daher können Landungen bei schlechtem Wetter länger dauern"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "着陸誘導装置（ILS）が使用できないため、悪天候時は到着が遅れることがあります"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लैंडिंग मार्गदर्शन (ILS) काम नहीं कर रहा है, इसलिए खराब मौसम में आगमन धीमे हो सकते हैं"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "着陆引导系统（ILS）停用，恶劣天气下到达可能变慢"
+          }
+        }
+      }
+    },
+    "Part of the landing guidance (ILS) for runway %@ is out of service, so arrivals may be slower in bad weather" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parte del sistema de guiado para el aterrizaje (ILS) de la pista %@ está fuera de servicio, así que las llegadas pueden ser más lentas con mal tiempo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une partie du guidage d'atterrissage (ILS) de la piste %@ est hors service, les arrivées peuvent donc être plus lentes par mauvais temps"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Teil der Landehilfe (ILS) für Piste %@ ist außer Betrieb, daher können Landungen bei schlechtem Wetter länger dauern"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑走路%@の着陸誘導装置（ILS）の一部が使用できないため、悪天候時は到着が遅れることがあります"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रनवे %@ के लैंडिंग मार्गदर्शन (ILS) का एक हिस्सा काम नहीं कर रहा है, इसलिए खराब मौसम में आगमन धीमे हो सकते हैं"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跑道 %@ 的着陆引导系统（ILS）部分停用，恶劣天气下到达可能变慢"
+          }
+        }
+      }
+    },
+    "Part of the landing guidance (ILS) is out of service, so arrivals may be slower in bad weather" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parte del sistema de guiado para el aterrizaje (ILS) está fuera de servicio, así que las llegadas pueden ser más lentas con mal tiempo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une partie du guidage d'atterrissage (ILS) est hors service, les arrivées peuvent donc être plus lentes par mauvais temps"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Teil der Landehilfe (ILS) ist außer Betrieb, daher können Landungen bei schlechtem Wetter länger dauern"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "着陸誘導装置（ILS）の一部が使用できないため、悪天候時は到着が遅れることがあります"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लैंडिंग मार्गदर्शन (ILS) का एक हिस्सा काम नहीं कर रहा है, इसलिए खराब मौसम में आगमन धीमे हो सकते हैं"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "着陆引导系统（ILS）部分停用，恶劣天气下到达可能变慢"
+          }
+        }
+      }
+    },
+    "Some lights for runway %@ are out of service, which can slow arrivals at night or in poor visibility" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunas luces de la pista %@ están fuera de servicio, lo que puede ralentizar las llegadas de noche o con poca visibilidad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains feux de la piste %@ sont hors service, ce qui peut ralentir les arrivées de nuit ou par faible visibilité"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Lichter der Piste %@ sind außer Betrieb, was Landungen nachts oder bei schlechter Sicht verlangsamen kann"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑走路%@の灯火の一部が使用できないため、夜間や視界不良時は到着が遅れることがあります"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रनवे %@ की कुछ लाइटें काम नहीं कर रही हैं, जिससे रात में या कम दृश्यता में आगमन धीमे हो सकते हैं"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跑道 %@ 的部分灯光停用，夜间或低能见度时到达可能变慢"
+          }
+        }
+      }
+    },
+    "Some runway lights are out of service, which can slow arrivals at night or in poor visibility" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunas luces de pista están fuera de servicio, lo que puede ralentizar las llegadas de noche o con poca visibilidad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains feux de piste sont hors service, ce qui peut ralentir les arrivées de nuit ou par faible visibilité"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Pistenlichter sind außer Betrieb, was Landungen nachts oder bei schlechter Sicht verlangsamen kann"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑走路灯火の一部が使用できないため、夜間や視界不良時は到着が遅れることがあります"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कुछ रनवे लाइटें काम नहीं कर रही हैं, जिससे रात में या कम दृश्यता में आगमन धीमे हो सकते हैं"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分跑道灯光停用，夜间或低能见度时到达可能变慢"
+          }
+        }
+      }
+    },
+    "The %@ navigation beacon is out of service, so some approaches may take longer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La radiobaliza de navegación %@ está fuera de servicio, así que algunas aproximaciones pueden tardar más"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La balise de navigation %@ est hors service, certaines approches peuvent donc prendre plus de temps"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Funkfeuer %@ ist außer Betrieb, daher können manche Anflüge länger dauern"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "航法援助施設%@が使用できないため、一部の進入に時間がかかることがあります"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ नेविगेशन बीकन काम नहीं कर रहा है, इसलिए कुछ अप्रोच में ज़्यादा समय लग सकता है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 导航信标停用，部分进近可能需要更长时间"
+          }
+        }
+      }
+    },
+    "The airport is open only %@–%@ UTC, so very early or late flights may be affected" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El aeropuerto solo abre de %1$@ a %2$@ UTC, así que los vuelos muy tempranos o tardíos pueden verse afectados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'aéroport n'est ouvert que de %1$@ à %2$@ UTC, les vols très tôt ou très tard peuvent donc être touchés"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Flughafen ist nur von %1$@ bis %2$@ UTC geöffnet, sehr frühe oder späte Flüge können betroffen sein"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空港の運用時間は%1$@〜%2$@ UTCのみのため、早朝・深夜の便に影響する可能性があります"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हवाई अड्डा केवल %1$@–%2$@ UTC खुला है, इसलिए बहुत सुबह या देर रात की उड़ानें प्रभावित हो सकती हैं"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "机场仅于 UTC %1$@–%2$@ 开放，过早或过晚的航班可能受影响"
+          }
+        }
+      }
+    },
+    "The airport has reduced opening hours, so very early or late flights may be affected" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El aeropuerto tiene un horario reducido, así que los vuelos muy tempranos o tardíos pueden verse afectados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'aéroport a des horaires d'ouverture réduits, les vols très tôt ou très tard peuvent donc être touchés"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Flughafen hat verkürzte Öffnungszeiten, sehr frühe oder späte Flüge können betroffen sein"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空港の運用時間が短縮されているため、早朝・深夜の便に影響する可能性があります"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हवाई अड्डे के खुलने के घंटे कम किए गए हैं, इसलिए बहुत सुबह या देर रात की उड़ानें प्रभावित हो सकती हैं"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "机场缩短了开放时间，过早或过晚的航班可能受影响"
+          }
+        }
+      }
+    },
+    "A tall crane stands near runway %@, which can limit how that runway is used" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay una grúa alta cerca de la pista %@, lo que puede limitar el uso de esa pista"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une grande grue se trouve près de la piste %@, ce qui peut limiter son utilisation"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Nähe der Piste %@ steht ein hoher Kran, der die Nutzung dieser Piste einschränken kann"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑走路%@の近くに背の高いクレーンがあり、その滑走路の使い方が制限されることがあります"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रनवे %@ के पास एक ऊँची क्रेन खड़ी है, जिससे उस रनवे के उपयोग पर रोक लग सकती है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跑道 %@ 附近有一台高大的起重机，可能限制该跑道的使用"
+          }
+        }
+      }
+    },
+    "A tall crane stands near a runway, which can limit how it is used" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay una grúa alta cerca de una pista, lo que puede limitar su uso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une grande grue se trouve près d'une piste, ce qui peut limiter son utilisation"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Nähe einer Piste steht ein hoher Kran, der ihre Nutzung einschränken kann"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑走路の近くに背の高いクレーンがあり、滑走路の使い方が制限されることがあります"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक रनवे के पास ऊँची क्रेन खड़ी है, जिससे उसके उपयोग पर रोक लग सकती है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "某条跑道附近有一台高大的起重机，可能限制其使用"
+          }
+        }
+      }
+    },
+    "Bird activity is reported around the airport, which can briefly hold up takeoffs and landings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se ha detectado actividad de aves en el aeropuerto, lo que puede retrasar brevemente despegues y aterrizajes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une activité aviaire est signalée autour de l'aéroport, ce qui peut retarder brièvement les décollages et atterrissages"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rund um den Flughafen wird Vogelaktivität gemeldet, was Starts und Landungen kurz aufhalten kann"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空港周辺で鳥の活動が報告されており、離着陸が一時的に遅れることがあります"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हवाई अड्डे के आसपास पक्षियों की गतिविधि की सूचना है, जिससे उड़ान भरने और उतरने में थोड़ी देर हो सकती है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "机场周边报告有鸟类活动，可能短暂耽误起降"
+          }
+        }
+      }
+    },
+    "Drone activity is reported near the airport, which can briefly hold up takeoffs and landings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se ha detectado actividad de drones cerca del aeropuerto, lo que puede retrasar brevemente despegues y aterrizajes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une activité de drones est signalée près de l'aéroport, ce qui peut retarder brièvement les décollages et atterrissages"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Nähe des Flughafens wird Drohnenaktivität gemeldet, was Starts und Landungen kurz aufhalten kann"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空港付近でドローンの活動が報告されており、離着陸が一時的に遅れることがあります"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हवाई अड्डे के पास ड्रोन गतिविधि की सूचना है, जिससे उड़ान भरने और उतरने में थोड़ी देर हो सकती है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "机场附近报告有无人机活动，可能短暂耽误起降"
+          }
+        }
+      }
+    },
+    "From %@ until further notice" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde %@ hasta nuevo aviso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À partir du %@ jusqu'à nouvel ordre"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ab %@ bis auf Weiteres"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@から当面の間"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ से अगली सूचना तक"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自 %@ 起，直至另行通知"
+          }
+        }
+      }
+    },
+    "Until further notice" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta nuevo aviso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jusqu'à nouvel ordre"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis auf Weiteres"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当面の間"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अगली सूचना तक"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直至另行通知"
+          }
+        }
+      }
+    },
+    "From %@ to about %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde %1$@ hasta aproximadamente %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du %1$@ à environ %2$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von %1$@ bis etwa %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@から%2$@ごろまで"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ से लगभग %2$@ तक"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自 %1$@ 至约 %2$@"
+          }
+        }
+      }
+    },
+    "From %@ to %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde %1$@ hasta %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du %1$@ au %2$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von %1$@ bis %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@から%2$@まで"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ से %2$@ तक"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自 %1$@ 至 %2$@"
+          }
+        }
+      }
+    },
+    "From %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À partir du %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ab %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@から"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ से"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自 %@ 起"
+          }
+        }
+      }
+    },
+    "Until about %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta aproximadamente %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jusqu'à environ %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis etwa %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ごろまで"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लगभग %@ तक"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "至约 %@"
+          }
+        }
+      }
+    },
+    "Until %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jusqu'au %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@まで"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ तक"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "至 %@"
+          }
+        }
+      }
+    },
+    "FAA NOTAM client ID" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ID de cliente de NOTAM de la FAA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identifiant client NOTAM de la FAA"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FAA-NOTAM-Client-ID"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FAA NOTAM クライアントID"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FAA NOTAM क्लाइंट ID"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FAA NOTAM 客户端 ID"
+          }
+        }
+      }
+    },
+    "FAA NOTAM client secret" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secreto de cliente de NOTAM de la FAA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secret client NOTAM de la FAA"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FAA-NOTAM-Client-Secret"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FAA NOTAM クライアントシークレット"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FAA NOTAM क्लाइंट सीक्रेट"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FAA NOTAM 客户端密钥"
+          }
+        }
+      }
+    },
+    "Save NOTAM keys" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar claves de NOTAM"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer les clés NOTAM"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOTAM-Schlüssel speichern"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOTAMキーを保存"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOTAM कुंजियाँ सहेजें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存 NOTAM 密钥"
+          }
+        }
+      }
+    },
+    "Get free FAA API keys" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtener claves gratuitas de la API de la FAA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir des clés API FAA gratuites"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kostenlose FAA-API-Schlüssel holen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無料のFAA APIキーを取得"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मुफ़्त FAA API कुंजियाँ पाएँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获取免费的 FAA API 密钥"
+          }
+        }
+      }
+    },
+    "Opens the FAA API portal in your browser" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre el portal de la API de la FAA en el navegador"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre le portail API de la FAA dans votre navigateur"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet das FAA-API-Portal in Ihrem Browser"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブラウザでFAA APIポータルを開きます"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके ब्राउज़र में FAA API पोर्टल खोलता है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在浏览器中打开 FAA API 门户"
+          }
+        }
+      }
+    },
+    "Airport notices (NOTAMs)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisos del aeropuerto (NOTAM)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avis aux aéroports (NOTAM)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flughafenhinweise (NOTAMs)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空港の通知（NOTAM）"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हवाई अड्डा सूचनाएँ (NOTAM)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "机场通告（NOTAM）"
+          }
+        }
+      }
+    },
+    "Your FAA keys are stored in your Keychain. Runway closures, landing-aid outages and other notices that matter appear in plain words under Airport conditions." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus claves de la FAA se guardan en tu Llavero. Los cierres de pista, las averías de las ayudas al aterrizaje y otros avisos importantes aparecen en palabras sencillas en Condiciones del aeropuerto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos clés FAA sont stockées dans votre trousseau. Les fermetures de piste, les pannes d'aides à l'atterrissage et les autres avis importants apparaissent en termes simples dans Conditions de l'aéroport."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihre FAA-Schlüssel sind in Ihrem Schlüsselbund gespeichert. Pistensperrungen, Ausfälle von Landehilfen und andere wichtige Hinweise erscheinen in einfachen Worten unter Flughafenlage."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FAAキーはキーチェーンに保存されています。滑走路閉鎖や着陸援助施設の停止など重要な通知が、「空港の状況」にわかりやすい言葉で表示されます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी FAA कुंजियाँ आपकी Keychain में सहेजी गई हैं। रनवे बंद होना, लैंडिंग सहायता का बंद होना और अन्य ज़रूरी सूचनाएँ हवाई अड्डे की स्थिति में आसान शब्दों में दिखती हैं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 FAA 密钥已存储在钥匙串中。跑道关闭、着陆辅助设备停用等重要通告会以通俗语言显示在“机场状况”中。"
+          }
+        }
+      }
+    },
+    "Optional. With your own free FAA NOTAM API keys, Contrail shows runway closures, landing-aid outages and other notices that matter in plain words under Airport conditions. Without keys, no notices are requested." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional. Con tus propias claves gratuitas de la API de NOTAM de la FAA, Contrail muestra cierres de pista, averías de las ayudas al aterrizaje y otros avisos importantes en palabras sencillas en Condiciones del aeropuerto. Sin claves, no se solicita ningún aviso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facultatif. Avec vos propres clés gratuites de l'API NOTAM de la FAA, Contrail affiche en termes simples les fermetures de piste, les pannes d'aides à l'atterrissage et les autres avis importants dans Conditions de l'aéroport. Sans clés, aucun avis n'est demandé."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional. Mit Ihren eigenen kostenlosen FAA-NOTAM-API-Schlüsseln zeigt Contrail Pistensperrungen, Ausfälle von Landehilfen und andere wichtige Hinweise in einfachen Worten unter Flughafenlage. Ohne Schlüssel werden keine Hinweise abgerufen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任意。無料のFAA NOTAM APIキーを入力すると、滑走路閉鎖や着陸援助施設の停止など重要な通知を「空港の状況」にわかりやすい言葉で表示します。キーがなければ通知は取得しません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वैकल्पिक। अपनी मुफ़्त FAA NOTAM API कुंजियों के साथ, Contrail रनवे बंद होना, लैंडिंग सहायता का बंद होना और अन्य ज़रूरी सूचनाएँ हवाई अड्डे की स्थिति में आसान शब्दों में दिखाता है। कुंजियों के बिना कोई सूचना नहीं माँगी जाती।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可选。填入你自己的免费 FAA NOTAM API 密钥后，Contrail 会在“机场状况”中以通俗语言显示跑道关闭、着陆辅助设备停用等重要通告。没有密钥时不会请求任何通告。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

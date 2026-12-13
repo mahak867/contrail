@@ -28,11 +28,14 @@ final class AppModel: ObservableObject {
     @Published var weather: [String: AirportWeather] = [:]
     @Published var airportStats: [String: AirportDelayStats] = [:]
     @Published var faaPrograms: [FAAProgram] = []
+    /// Plain-word NOTAMs per airport code; only filled when FAA NOTAM API credentials are set.
+    @Published var notams: [String: [PlainNOTAM]] = [:]
     @Published var leavePlans: [UUID: LeavePlan] = [:]
     @Published var histories: [UUID: [Flight]] = [:]
     private var faaFetchedAt: Date?
     private var weatherFetchedAt: [String: Date] = [:]
     private var statsFetchedAt: [String: Date] = [:]
+    private var notamsFetchedAt: [String: Date] = [:]
     /// Registrations already looked up this launch (hit or miss), so a missing record is not requested on every refresh.
     private var aircraftLookedUp: Set<String> = []
     private var inboundFetchedAt: [UUID: Date] = [:]
@@ -40,6 +43,26 @@ final class AppModel: ObservableObject {
     var apiKey: String? {
         get { Keychain.get("aerodatabox.key") }
         set { Keychain.set(newValue, for: "aerodatabox.key"); objectWillChange.send() }
+    }
+
+    /// The user's own free FAA NOTAM API credentials (https://api.faa.gov), kept in the Keychain like the AeroDataBox key.
+    var notamClientID: String? {
+        get { Keychain.get("faa.notam.clientID") }
+        set { Keychain.set(newValue, for: "faa.notam.clientID"); resetNOTAMs() }
+    }
+
+    var notamClientSecret: String? {
+        get { Keychain.get("faa.notam.clientSecret") }
+        set { Keychain.set(newValue, for: "faa.notam.clientSecret"); resetNOTAMs() }
+    }
+
+    var hasNOTAMCredentials: Bool { notamClientID?.isEmpty == false && notamClientSecret?.isEmpty == false }
+
+    /// New or removed credentials: drop what was fetched so the next load asks again (or shows nothing).
+    private func resetNOTAMs() {
+        notams = [:]
+        notamsFetchedAt = [:]
+        objectWillChange.send()
     }
 
     var provider: FlightDataProvider {
@@ -277,6 +300,14 @@ final class AppModel: ObservableObject {
         if statsFetchedAt[a.code].map({ now.timeIntervalSince($0) > 900 }) ?? true {
             if let s = try? await provider.airportDelays(a) { airportStats[a.code] = s }
             statsFetchedAt[a.code] = now
+        }
+        // NOTAMs only with the user's own FAA credentials, at most every 30 minutes per airport.
+        if let id = notamClientID, let secret = notamClientSecret, !id.isEmpty, !secret.isEmpty,
+           notamsFetchedAt[a.code].map({ now.timeIntervalSince($0) > 1800 }) ?? true {
+            notamsFetchedAt[a.code] = now
+            if let raws = await FAANOTAMs.texts(for: a, clientID: id, clientSecret: secret) {
+                notams[a.code] = raws.compactMap { NOTAMDecoder.decode($0, airport: a) }
+            }
         }
     }
 
