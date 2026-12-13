@@ -61,6 +61,26 @@ jobs:
             grep -E 'failed|XCTAssert|recorded an issue|✘' xcodebuild.log | grep -v 'warning:' | tail -n 60 || true
           fi
           exit $status
+      # The watch app and its complications are not part of the Contrail scheme, so build them here too: they
+      # compile Shared/ as well, and a change there can break them without any test noticing. Runs even when a test
+      # failed, so one run reports both. The project is regenerated with the watch targets in the runner's checkout
+      # only; the committed project stays watch-free so the iOS app builds without the watchOS platform.
+      - name: Build the Apple Watch app and complications
+        if: ${{ !cancelled() }}
+        run: |
+          python3 tools/gen_xcodeproj.py --with-watch
+          if ! xcodebuild -showsdks | grep -q watchsimulator; then
+            echo "watchOS simulator SDK missing, downloading the platform"
+            xcodebuild -downloadPlatform watchOS
+          fi
+          status=0
+          xcodebuild build \
+            -project Contrail.xcodeproj \
+            -scheme ContrailWatch \
+            -destination 'generic/platform=watchOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO > watch.log 2>&1 || status=$?
+          grep -E 'error:|BUILD (SUCCEEDED|FAILED)' watch.log || tail -n 50 watch.log
+          exit $status
 
   screenshots:
     # Only on a manual run (Actions > ios-tests > Run workflow), when a screen changed.
