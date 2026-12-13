@@ -145,13 +145,19 @@ struct DemoProvider: FlightDataProvider {
         let others = ["LHR", "JFK", "DXB", "SIN", "FRA", "CDG", "ORD", "HND", "SYD", "BOM", "DEL", "AMS", "LAX"]
             .compactMap { Self.db.airport($0) }.filter { $0.code != airport.code }
         var deps: [BoardRow] = [], arrs: [BoardRow] = []
-        for i in 0..<14 {
+        // A few airlines, some flights running late and the odd cancellation, so "Board at a glance" has a story.
+        let carriers = [("DM", "Demo Air"), ("DM", "Demo Air"), ("SK", "Skyline"), ("MN", "Monsoon Air")]
+        let count = max(14, hours * 6)
+        for i in 0..<count {
             let h = Self.hash(airport.code + "\(i)")
-            let t = from.addingTimeInterval(Double(i) * Double(hours) * 3600 / 14)
-            let late = h % 5 == 0 ? Double(15 + h % 50) * 60 : 0
-            let row = BoardRow(number: "DM \(100 + Int(h % 900))", airline: "Demo Air", other: others[Int(h % UInt64(others.count))],
-                               scheduled: t, revised: late > 0 ? t.addingTimeInterval(late) : nil,
-                               status: late > 0 ? "Delayed" : "Expected", terminal: "\(1 + Int(h % 3))", gate: "\(["A", "B", "C"][Int(h % 3)])\(Int(h % 40))", aircraft: nil)
+            let t = from.addingTimeInterval(Double(i) * Double(hours) * 3600 / Double(count))
+            let late = h % 3 == 0 ? Double(15 + h % 50) * 60 : Double(h % 9) * 60
+            let cancelled = h % 23 == 0
+            let carrier = carriers[Int((h >> 5) % UInt64(carriers.count))]
+            let row = BoardRow(number: "\(carrier.0) \(100 + Int(h % 900))", airline: carrier.1, other: others[Int(h % UInt64(others.count))],
+                               scheduled: t, revised: late > 0 && !cancelled ? t.addingTimeInterval(late) : nil,
+                               status: cancelled ? "Canceled" : (late >= 15 * 60 ? "Delayed" : "Expected"),
+                               terminal: "\(1 + Int(h % 3))", gate: "\(["A", "B", "C"][Int(h % 3)])\(Int(h % 40))", aircraft: nil)
             if i % 2 == 0 { deps.append(row) } else { arrs.append(row) }
         }
         // Departures to where the sample trips go, so "Other nonstop flights" has something to show in demo mode.

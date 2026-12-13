@@ -259,3 +259,21 @@ final class ProParityLayoutTests: XCTestCase {
         XCTAssertTrue(DetailLayout.cards(for: .scheduled, flight: friend).contains(.outlook))
     }
 }
+
+// MARK: - Demo data behind the screenshots
+
+final class DemoPlaneDayTests: XCTestCase {
+    func testDemoInboundCarriesEarlierLegsThroughSaving() async throws {
+        let sample = try XCTUnwrap(DemoProvider.sampleFlights().first { $0.number == "HY 431" })
+        let found = try await DemoProvider().inbound(for: sample)
+        let inb = try XCTUnwrap(found)
+        XCTAssertEqual(inb.earlier?.count, 2)
+        XCTAssertEqual(inb.earlier?.last?.to.code, inb.from.code, "the earlier legs end where the inbound leg starts")
+        var f = sample
+        f.inbound = inb
+        let data = try JSONEncoder().encode(f)
+        let back = try JSONDecoder().decode(Flight.self, from: data)
+        XCTAssertEqual(back.inbound?.earlier?.count, 2)
+        XCTAssertEqual(PlaneDay.legs(inb, to: sample.departure.airport).count, 3)
+    }
+}
