@@ -594,6 +594,9 @@ struct SettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var key = ""
     @State private var keySaved = false
+    @State private var notamID = ""
+    @State private var notamSecret = ""
+    @State private var notamSaved = false
     @State private var confirmReset = false
     @State private var notificationsDenied = false
     @State private var testSent = false
@@ -657,6 +660,27 @@ struct SettingsView: View {
                 Toggle("Airport weather (METAR/TAF)", isOn: $model.settings.useWeather)
             } header: { Text("Flight data").accessibilityAddTraits(.isHeader) } footer: {
                 Text((model.apiKey?.isEmpty == false ? String(localized: "A key is stored in your Keychain. Data now comes from \(model.provider.displayName).") : String(localized: "Without a key, Contrail runs on simulated flights so you can try everything. The free AeroDataBox tier covers a few hundred lookups a month.")) + " " + String(localized: "OpenSky shows the live plane position when ADS-B is available. FAA programs flag ground stops and delays at US airports. Weather adds the airport forecast to each flight."))
+            }
+
+            Section {
+                TextField("FAA NOTAM client ID", text: $notamID)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .submitLabel(.done)
+                SecureField("FAA NOTAM client secret", text: $notamSecret)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .submitLabel(.done)
+                Button(notamSaved ? String(localized: "Saved") : String(localized: "Save NOTAM keys")) {
+                    model.notamClientID = notamID.trimmingCharacters(in: .whitespacesAndNewlines)
+                    model.notamClientSecret = notamSecret.trimmingCharacters(in: .whitespacesAndNewlines)
+                    notamSaved = true
+                    Task { await model.refreshAll(force: true) }
+                }
+                .disabled(notamID.isEmpty != notamSecret.isEmpty)
+                .sensoryFeedback(.success, trigger: notamSaved)
+                Link("Get free FAA API keys", destination: URL(string: "https://api.faa.gov")!)
+                    .accessibilityHint("Opens the FAA API portal in your browser")
+            } header: { Text("Airport notices (NOTAMs)").accessibilityAddTraits(.isHeader) } footer: {
+                Text(model.hasNOTAMCredentials ? String(localized: "Your FAA keys are stored in your Keychain. Runway closures, landing-aid outages and other notices that matter appear in plain words under Airport conditions.") : String(localized: "Optional. With your own free FAA NOTAM API keys, Contrail shows runway closures, landing-aid outages and other notices that matter in plain words under Airport conditions. Without keys, no notices are requested."))
             }
 
             Section {
@@ -742,7 +766,11 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("Settings")
-        .onAppear { key = model.apiKey ?? "" }
+        .onAppear {
+            key = model.apiKey ?? ""
+            notamID = model.notamClientID ?? ""
+            notamSecret = model.notamClientSecret ?? ""
+        }
         .task { await refreshAuthorization() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await refreshAuthorization() } }
