@@ -132,8 +132,11 @@ struct DetailPanel<Strip: View, Content: View>: View {
                 }
                 .task(id: scrollTarget) {
                     guard let target = scrollTarget else { return }
-                    try? await Task.sleep(nanoseconds: 800_000_000)
-                    proxy.scrollTo(target, anchor: .top)
+                    // Cards lower down can still be growing (maps, loaded data), so scroll again once things settle.
+                    for delay: UInt64 in [800_000_000, 1_500_000_000] {
+                        try? await Task.sleep(nanoseconds: delay)
+                        proxy.scrollTo(target, anchor: .top)
+                    }
                 }
             }
             .coordinateSpace(.named(Self.scrollSpace))

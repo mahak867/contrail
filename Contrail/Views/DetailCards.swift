@@ -223,6 +223,8 @@ struct ConnectionCard: View {
     var plan: ConnectionPlan
     var now: Date
     var incoming: Bool
+    /// Gate positions from OpenStreetMap, once both are found.
+    @State private var gates: (from: Coord, to: Coord)?
 
     static func gatesSentence(_ c: ConnectionPlan) -> String {
         let a = c.first.arrival, d = c.next.departure
@@ -233,8 +235,20 @@ struct ConnectionCard: View {
         return "\(arrives)\(at). \(leaves)\(dt)."
     }
 
+    private var walk: GateWalk.Estimate? {
+        gates.map { GateWalk.estimate(from: $0.from, to: $0.to, terminalChange: GateWalk.terminalChange(plan)) }
+    }
+
+    private func loadGates() async {
+        guard GateWalk.applies(to: plan), let g1 = plan.first.arrival.gate, let g2 = plan.next.departure.gate else { gates = nil; return }
+        let hub = plan.first.arrival.airport
+        async let a = GateLocator.shared.coordinate(forGate: g1, terminal: plan.first.arrival.terminal, airportCode: hub.code, near: hub.coordinate)
+        async let b = GateLocator.shared.coordinate(forGate: g2, terminal: plan.next.departure.terminal, airportCode: hub.code, near: hub.coordinate)
+        if let a = await a, let b = await b { gates = (a, b) } else { gates = nil }
+    }
+
     var body: some View {
-        let c = plan
+        let c = walk.map(plan.withGateWalk) ?? plan
         let hub = c.first.arrival.airport
         DetailCard(title: incoming ? String(localized: "Arriving from \(c.first.number)") : String(localized: "Connection at \(hub.code)"), systemImage: "arrow.triangle.branch", accent: Theme.rating(c.rating), glow: Theme.Hero.routes.glow) {
             HStack(alignment: .firstTextBaseline) {
@@ -256,6 +270,12 @@ struct ConnectionCard: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
+            }
+            if let g = gates, let w = c.gateWalk {
+                GateToGateMap(from: g.from, to: g.to, fromGate: c.first.arrival.gate ?? "", toGate: c.next.departure.gate ?? "")
+                Text(GateToGateMap.summary(w))
+                    .font(.footnote).foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Divider()
             HStack {
@@ -280,6 +300,54 @@ struct ConnectionCard: View {
                 .font(.footnote.weight(.semibold))
                 .frame(minHeight: 44)
         }
+        .task(id: "\(plan.id)-\(plan.first.arrival.gate ?? "")-\(plan.next.departure.gate ?? "")") { await loadGates() }
+    }
+}
+
+/// The two gates of a connection on a small map, joined by a straight dashed line.
+struct GateToGateMap: View {
+    var from: Coord
+    var to: Coord
+    var fromGate: String
+    var toGate: String
+
+    /// "About 1.5 km on foot (1.1 km in a straight line). That's far enough that there is likely a train or walkway."
+    static func summary(_ w: GateWalk.Estimate) -> String {
+        let walk = Fmt.walkDistance(meters: Double(w.walkMeters), miles: SharedStore.usesMiles)
+        let straight = Fmt.walkDistance(meters: Double(w.straightMeters), miles: SharedStore.usesMiles)
+        var out = String(localized: "About \(walk) on foot between the gates (\(straight) in a straight line).")
+        if w.likelyTrain {
+            out += " " + String(localized: "That's far enough that the airport likely has a train or moving walkway for it, so follow the signs.")
+        }
+        out += " " + String(localized: "Gate positions from OpenStreetMap.")
+        return out
+    }
+
+    var body: some View {
+        let mid = Coord(lat: (from.lat + to.lat) / 2, lon: (from.lon + to.lon) / 2)
+        let span = max(GeoMath.distanceKm(from, to) * 1000 * 1.8, 600)
+        Map(initialPosition: .region(MKCoordinateRegion(center: mid.cl, latitudinalMeters: span, longitudinalMeters: span)), interactionModes: []) {
+            MapPolyline(coordinates: [from.cl, to.cl])
+                .stroke(Theme.sky, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [6, 6]))
+            Annotation(fromGate, coordinate: from.cl) { GateDot(icon: "airplane.arrival") }
+            Annotation(toGate, coordinate: to.cl) { GateDot(icon: "airplane.departure") }
+        }
+        .mapStyle(.standard(pointsOfInterest: .excludingAll))
+        .frame(height: 150)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement()
+        .accessibilityLabel(Text("Map of gate \(fromGate) and gate \(toGate)"))
+    }
+}
+
+private struct GateDot: View {
+    var icon: String
+    var body: some View {
+        Image(systemName: icon)
+            .font(.caption.weight(.bold))
+            .foregroundStyle(.white)
+            .padding(6)
+            .background(Circle().fill(Theme.sky))
     }
 }
 
