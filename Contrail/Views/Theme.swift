@@ -547,7 +547,8 @@ struct GateBadge: View {
                     Text(terminal).font(.system(size: numberSize * 0.6, weight: .heavy, design: .rounded))
                 }
                 .padding(.trailing, pad)
-                Rectangle().fill(Theme.gateInk.opacity(0.35)).frame(width: 1)
+                // A fixed height: a bare Rectangle is flexible and would stretch the tile to fill whatever height it is offered.
+                Rectangle().fill(Theme.gateInk.opacity(0.35)).frame(width: 1, height: numberSize * 1.3)
                     .padding(.trailing, pad)
             }
             VStack(spacing: 0) {

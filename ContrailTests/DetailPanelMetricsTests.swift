@@ -22,3 +22,18 @@ final class DetailPanelMetricsTests: XCTestCase {
         XCTAssertEqual(m.nearest(to: m.height(.half) + 10), .half)
     }
 }
+
+@MainActor
+final class DetailStripGateTests: XCTestCase {
+    func testCancelledFlightShowsNoGate() {
+        XCTAssertFalse(DetailStrip.showsGate(phase: .cancelled, gate: "A13"))
+        XCTAssertFalse(DetailStrip.showsGate(phase: .cancelled, gate: nil))
+    }
+
+    func testUnassignedGateShowsBeforeDepartureOnly() {
+        XCTAssertTrue(DetailStrip.showsGate(phase: .scheduled, gate: nil))
+        XCTAssertTrue(DetailStrip.showsGate(phase: .boarding, gate: "D33"))
+        XCTAssertFalse(DetailStrip.showsGate(phase: .enRoute, gate: nil))
+        XCTAssertTrue(DetailStrip.showsGate(phase: .enRoute, gate: "M21"))
+    }
+}

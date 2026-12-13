@@ -310,6 +310,13 @@ struct DetailStrip: View {
         }
     }
 
+    /// A cancelled flight shows no gate: it would send people to a gate with no plane. Before departure an
+    /// unassigned gate still shows as a dash, so people know one is coming.
+    static func showsGate(phase: FlightPhase, gate: String?) -> Bool {
+        guard phase != .cancelled else { return false }
+        return gate != nil || !phase.hasDeparted
+    }
+
     @ViewBuilder
     private func gateBadge(_ f: Flight, _ ph: FlightPhase) -> some View {
         let gate = ph.hasDeparted ? f.arrival.gate : f.departure.gate
@@ -317,7 +324,7 @@ struct DetailStrip: View {
         let changedAt = ph.hasDeparted ? nil : f.lastGateChange
         let changed = changedAt.map { now >= $0 && now.timeIntervalSince($0) < 600 } ?? false
         let tap: (() -> Void)? = gate.map { g in { onGateTap(g) } }
-        if gate != nil || (!ph.hasDeparted && ph != .cancelled) {
+        if Self.showsGate(phase: ph, gate: gate) {
             GateBadge(gate: gate, terminal: terminal, size: .regular, changed: changed, action: tap)
                 .popoverTip(GateBadgeTip())
         }

@@ -130,7 +130,8 @@ struct FlightDetailView: View {
             ZStack(alignment: wide ? .topLeading : .bottom) {
                 // The route stays clear of the panel: the map's safe area shrinks by what the panel covers.
                 FlightMapView(flight: f, now: now, focusGate: $focusGate)
-                    .safeAreaPadding(.top, top)
+                    // Keep the map's own buttons and badges below the floating close, share and more buttons.
+                    .safeAreaPadding(.top, top + DetailPanelMetrics.toolbarReserve)
                     .safeAreaPadding(wide ? Edge.Set.leading : Edge.Set.bottom, wide ? 392 : metrics.height(current))
                     .frame(width: geo.size.width, height: geo.size.height)
                 DetailPanel(detent: current, metrics: metrics, sidebar: wide,
