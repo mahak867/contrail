@@ -5,7 +5,8 @@ enum OpenSky {
     static func position(icao24: String) async -> LivePosition? {
         let hex = icao24.lowercased().urlCode
         guard hex.count == 6, let url = URL(string: "https://opensky-network.org/api/states/all?icao24=\(hex)"),
-              let j = try? await HTTP.json(url) as? JSONDict,
+              // The inbound leg and the live position can ask for the same aircraft within one refresh.
+              let j = try? await HTTP.json(url, ttl: 10) as? JSONDict,
               let states = j["states"] as? [[Any]], let s = states.first, s.count > 10 else { return nil }
         func d(_ i: Int) -> Double? { (s[i] as? NSNumber)?.doubleValue }
         guard let lon = d(5), let lat = d(6) else { return nil }
@@ -104,7 +105,7 @@ enum AviationWeather {
         let icao = a.icao.urlCode
         guard !icao.isEmpty,
               let url = URL(string: "https://aviationweather.gov/api/data/metar?ids=\(icao)&format=json&taf=true"),
-              let arr = try? await HTTP.json(url) as? [JSONDict], let m = arr.first else { return nil }
+              let arr = try? await HTTP.json(url, ttl: 300) as? [JSONDict], let m = arr.first else { return nil }
         var w = AirportWeather(raw: m.str("rawOb") ?? "")
         w.category = m.str("fltCat")
         w.tempC = m.num("temp")
@@ -117,7 +118,7 @@ enum AviationWeather {
         w.observed = m.num("obsTime").map { Date(timeIntervalSince1970: $0) }
         w.taf = m.str("rawTaf")
         if w.taf == nil, let tu = URL(string: "https://aviationweather.gov/api/data/taf?ids=\(icao)&format=json"),
-           let t = try? await HTTP.json(tu) as? [JSONDict] {
+           let t = try? await HTTP.json(tu, ttl: 1800) as? [JSONDict] {
             w.taf = t.first?.str("rawTAF")
         }
         return w

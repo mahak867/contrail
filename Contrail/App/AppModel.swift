@@ -34,6 +34,8 @@ final class AppModel: ObservableObject {
     @Published var notams: [String: [PlainNOTAM]] = [:]
     @Published var leavePlans: [UUID: LeavePlan] = [:]
     @Published var histories: [UUID: [Flight]] = [:]
+    /// Set by the Contrail Focus filter (hide friends' flights, silence their alerts).
+    @Published var focusFilter = FocusFilterState.load()
     private var faaFetchedAt: Date?
     private var weatherFetchedAt: [String: Date] = [:]
     private var statsFetchedAt: [String: Date] = [:]
@@ -145,11 +147,50 @@ final class AppModel: ObservableObject {
         persist()
     }
 
+    // MARK: Saving
+
+    /// Nested refreshes (refresh-all calls refresh per flight) save once at the end instead of once per flight.
+    private var persistBatchDepth = 0
+    private var persistPending = false
+    private var persistGeneration = 0
+    private var lastWidgetDigest: Int?
+    /// The latest disk write and the widget reload that follows it, so a background task can wait for both.
+    private var pendingWrite: Task<Void, Never>?
+
+    /// Saves the flights and tells widgets, controls, Spotlight and the watch, doing only the parts that changed.
+    /// Encoding and writing happen off the main actor; a newer save always wins over an older one still queued.
     func persist() {
-        SharedStore.saveFlights(flights)
-        Widgets.reload()
-        Spotlight.index(flights)
-        WatchBridge.shared.send(flights)
+        if persistBatchDepth > 0 { persistPending = true; return }
+        persistPending = false
+        persistGeneration += 1
+        let generation = persistGeneration, snapshot = flights, now = Date()
+        let digest = EfficiencyPolicy.widgetDigest(snapshot, now: now)
+        let reloadWidgets = digest != lastWidgetDigest
+        lastWidgetDigest = digest
+        let write = Task.detached(priority: .utility) { await FlightWriter.shared.write(snapshot, generation: generation) }
+        let previous = pendingWrite
+        pendingWrite = Task {
+            await previous?.value
+            await write.value
+            // Widgets read the file, so they reload only after it is on disk.
+            if reloadWidgets { Widgets.reload() }
+        }
+        Spotlight.sync(snapshot, now: now)
+        WatchBridge.shared.send(snapshot)
+    }
+
+    /// Runs `work` with saving deferred to one save at the end (if anything asked to save).
+    func batchingSaves(_ work: () async -> Void) async {
+        persistBatchDepth += 1
+        await work()
+        persistBatchDepth -= 1
+        if persistBatchDepth == 0 && persistPending { persist() }
+    }
+
+    /// Waits until the last save is on disk and the widgets have been told. Background work calls this before it
+    /// reports completion, since iOS may suspend the app right after.
+    func flushSaves() async {
+        await pendingWrite?.value
     }
 
     func resetToSamples() {
@@ -158,6 +199,12 @@ final class AppModel: ObservableObject {
     }
 
     // MARK: Refresh
+
+    /// How long iOS should wait before waking us for the next background refresh.
+    var backgroundRefreshDelay: TimeInterval {
+        EfficiencyPolicy.backgroundRefreshDelay(flights, now: .now,
+                                                watchesAirports: settings.alertAirportDisruptions && !settings.favoriteAirports.isEmpty)
+    }
 
     /// Refresh everything that's live or coming up. Past flights are left alone.
     func refreshAll(force: Bool = false) async {
@@ -177,20 +224,23 @@ final class AppModel: ObservableObject {
             let near = abs(f.departure.best.timeIntervalSince(now)) < 3 * 3600 || FlightClock.phase(f, at: now) == .enRoute
             return now.timeIntervalSince(u) > (near ? 120 : 15 * 60)
         }
-        if settings.useFAA, faaFetchedAt.map({ now.timeIntervalSince($0) > 600 }) ?? true {
-            faaPrograms = await FAAStatus.current()
-            faaFetchedAt = now
-        }
-        for f in due { await refresh(id: f.id, force: true) }
-        if settings.alertAirportDisruptions {
-            for code in settings.favoriteAirports.prefix(8) {
-                if let a = AirportDatabase.shared.airport(code) { await loadConditions(a) }
+        await batchingSaves {
+            if settings.useFAA, faaFetchedAt.map({ now.timeIntervalSince($0) > 600 }) ?? true {
+                faaPrograms = await FAAStatus.current()
+                faaFetchedAt = now
             }
-            checkAirportDisruptions()
+            for f in due { await refresh(id: f.id, force: true) }
+            if settings.alertAirportDisruptions {
+                for code in settings.favoriteAirports.prefix(8) {
+                    if let a = AirportDatabase.shared.airport(code) { await loadConditions(a) }
+                }
+                checkAirportDisruptions()
+            }
+            await LiveActivities.autoManage(flights, enabled: settings.autoLiveActivities)
+            CalendarSync.keepCurrent(flights)
+            persist()
         }
-        await LiveActivities.autoManage(flights, enabled: settings.autoLiveActivities)
-        CalendarSync.keepCurrent(flights)
-        persist()
+        await flushSaves()
         recordCheck(success: lastError == nil, at: now)
     }
 
@@ -368,7 +418,7 @@ final class AppModel: ObservableObject {
 
     private func notify(_ events: [FlightEvent], for f: Flight, previous: Flight) {
         let s = settings
-        if f.isFriend && !s.alertFriends { return }
+        if f.isFriend && (!s.alertFriends || !focusFilter.allowsFriendAlert()) { return }
         // Crew (global or per flight) don't need passenger-only alerts such as baggage.
         let crew = s.crewMode || f.travelReason == .crew
         let hasTail = events.contains { $0.kind == .tailAssigned }
@@ -515,5 +565,17 @@ final class AppModel: ObservableObject {
             }
         }
         return flight(from: c)
+    }
+}
+
+/// Writes the flight list off the main actor. Saves can reach it out of order; an older one is dropped.
+actor FlightWriter {
+    static let shared = FlightWriter()
+    private var written = 0
+
+    func write(_ flights: [Flight], generation: Int) {
+        guard generation > written else { return }
+        written = generation
+        SharedStore.saveFlights(flights)
     }
 }

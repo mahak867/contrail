@@ -51,7 +51,7 @@ enum FAAStatus {
 
     /// Fetches and parses the feed; empty on any failure.
     static func current() async -> [FAAProgram] {
-        guard let data = try? await HTTP.get(url, headers: ["Accept": "application/xml"]) else { return [] }
+        guard let data = try? await HTTP.get(url, headers: ["Accept": "application/xml"], ttl: 60) else { return [] }
         return FAAFeedParser.parse(data)?.items ?? []
     }
 }

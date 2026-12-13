@@ -41,7 +41,7 @@ struct FriendsView: View {
     private func pushToMap() {
         guard shell.isShell else { return }
         let cutoff = Date().addingTimeInterval(-6 * 3600)
-        shell.showOnMap(model.friendFlights.filter { $0.arrival.best > cutoff }.sorted { $0.departure.best < $1.departure.best })
+        shell.showOnMap(model.focusFilter.visibleFriendFlights(model.friendFlights).filter { $0.arrival.best > cutoff }.sorted { $0.departure.best < $1.departure.best })
     }
 
     private func remove(_ name: String) {
@@ -52,7 +52,7 @@ struct FriendsView: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { ctx in
             let now = ctx.date
-            let friends = model.friendFlights.filter { $0.arrival.best > now.addingTimeInterval(-6 * 3600) }.sorted { $0.departure.best < $1.departure.best }
+            let friends = model.focusFilter.visibleFriendFlights(model.friendFlights).filter { $0.arrival.best > now.addingTimeInterval(-6 * 3600) }.sorted { $0.departure.best < $1.departure.best }
             let today = friends.filter { Calendar.current.isDateInToday($0.departure.best) || Calendar.current.isDateInToday($0.arrival.best) || (FlightClock.phase($0, at: now).hasDeparted && !FlightClock.phase($0, at: now).isFinished) }
             let todayIDs = Set(today.map(\.id))
             let later = friends.filter { !todayIDs.contains($0.id) }
@@ -81,6 +81,14 @@ struct FriendsView: View {
                             NavigationLink(value: f.id) { FriendRow(flight: f, now: now, name: String(localized: "You")) }
                                 .friendListRow()
                         }
+                    }
+                }
+
+                if model.focusFilter.hideFriends {
+                    Section {
+                        Label("Friends' flights are hidden while your Focus is on.", systemImage: "moon.fill")
+                            .font(.footnote).foregroundStyle(Theme.muted)
+                            .friendListRow()
                     }
                 }
 
@@ -198,6 +206,7 @@ struct FriendsView: View {
         .onAppear { syncPeople(); pushToMap() }
         .onChange(of: model.friendFlights.count) { _, _ in syncPeople() }
         .onChange(of: model.friendFlights.map(\.id)) { _, _ in pushToMap() }
+        .onChange(of: model.focusFilter) { _, _ in pushToMap() }
         .confirmationDialog("Remove \(pendingRemoval ?? "this person")?", isPresented: Binding(get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } }), titleVisibility: .visible) {
             Button("Remove and delete their flights", role: .destructive) {
                 if let n = pendingRemoval { remove(n) }

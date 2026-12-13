@@ -90,3 +90,32 @@ struct PlaneTimelineSchedule: TimelineSchedule {
         }
     }
 }
+
+/// Cadence for the "Next up" countdown. It only shows seconds when the milestone is under 24 hours away ("2d 05h"
+/// otherwise), so beyond that it redraws once a minute instead of every second, switching to seconds exactly when
+/// the 24-hour mark passes. In the low-frequency mode (Always-On display, dimmed Lock Screen) it is once a minute.
+struct CountdownSchedule: TimelineSchedule {
+    var target: Date?
+
+    func entries(from startDate: Date, mode: TimelineScheduleMode) -> AnyIterator<Date> {
+        var next = startDate
+        let low = mode == .lowFrequency
+        let target = target
+        return AnyIterator {
+            defer { next = next.addingTimeInterval(Self.interval(at: next, target: target, lowFrequency: low)) }
+            return next
+        }
+    }
+
+    /// Seconds until the next redraw after `date`.
+    static func interval(at date: Date, target: Date?, lowFrequency: Bool) -> TimeInterval {
+        if lowFrequency { return 60 }
+        // No milestone (arrived, cancelled): only the status line moves, by the minute.
+        guard let target else { return 30 }
+        let left = target.timeIntervalSince(date)
+        let day: TimeInterval = 24 * 3600
+        // Past the milestone, the card moves on to the next one, which is minutes away: keep the second hand.
+        guard left > day else { return 1 }
+        return min(60, max(1, left - day))
+    }
+}
