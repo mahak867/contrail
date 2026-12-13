@@ -13,6 +13,7 @@ struct ContrailApp: App {
 
     init() {
         // TipKit must be configured exactly once per launch, before any tip view appears.
+        ScreenshotScenario.prepareTips()
         try? Tips.configure([.displayFrequency(.daily)])
     }
 
@@ -27,7 +28,7 @@ struct ContrailApp: App {
                 }
                 .task {
                     WatchBridge.shared.activate()
-                    _ = await Notifier.requestAuthorization()
+                    if !ScreenshotScenario.isActive { _ = await Notifier.requestAuthorization() }
                     await model.refreshAll()
                 }
         }

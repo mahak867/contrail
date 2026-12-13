@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      print_screens:
+        description: Also print the screenshots into the log as base64 JPEG (for tools that can read logs but not artifacts)
+        type: boolean
+        default: false
 
 jobs:
   xctest:
@@ -29,3 +35,46 @@ jobs:
             CODE_SIGNING_ALLOWED=NO > xcodebuild.log 2>&1 || status=$?
           grep -E 'error:|Test Case .* failed|Executed [0-9]+ test|TEST (SUCCEEDED|FAILED)' xcodebuild.log || tail -n 50 xcodebuild.log
           exit $status
+
+  screenshots:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; c=[x for r,v in sorted(d.items(), reverse=True) if "iOS" in r for x in v if x["name"].startswith("iPhone")]; pro=[x for x in c if x["name"].endswith("Pro")]; print((pro or c)[0]["udid"])')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+      - name: Build for the simulator
+        run: |
+          status=0
+          xcodebuild build \
+            -project Contrail.xcodeproj \
+            -scheme Contrail \
+            -configuration Debug \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || status=$?
+          grep -E 'error:|BUILD (SUCCEEDED|FAILED)' build.log || tail -n 50 build.log
+          exit $status
+      - name: Capture screens
+        run: tools/screenshots.sh "${{ steps.sim.outputs.udid }}" build/Build/Products/Debug-iphonesimulator/Contrail.app screens
+      - uses: actions/upload-artifact@v4
+        with:
+          name: contrail-screens
+          path: screens
+          retention-days: 14
+      - name: Print screens into the log
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.print_screens }}
+        run: |
+          for f in screens/*.png; do
+            n=$(basename "$f" .png)
+            sips -s format jpeg -s formatOptions 82 "$f" --out "/tmp/$n.jpg" >/dev/null
+            echo "=====BEGIN $n.jpg====="
+            base64 -b 76 -i "/tmp/$n.jpg"
+            echo "=====END $n.jpg====="
+          done

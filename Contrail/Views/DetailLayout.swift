@@ -22,7 +22,7 @@ enum DetailDetent: Int, CaseIterable, Comparable {
 
 /// Every block the detail panel can show, declared in the order the old single-column screen used.
 enum DetailCardKind: String, CaseIterable, Hashable {
-    case header, telemetry, incomingConnection, forecast, arrivalForecast, inbound, outgoingConnection
+    case header, rights, telemetry, incomingConnection, forecast, arrivalForecast, inbound, outgoingConnection
     case milestones, gate, conditions, leave, pickup, aircraft, history, arrival, footprint, events, personal
 }
 
@@ -47,6 +47,7 @@ enum DetailLayout {
         if ph.hasDeparted || ph.isFinished || f.isFriend { s.remove(.leave) }
         if !f.isFriend || ph.isFinished { s.remove(.pickup) }
         if f.isFriend { s.remove(.personal) }
+        if !PassengerRights.assess(f).isEmpty { s.insert(.rights) }
         return s
     }
 
@@ -54,17 +55,17 @@ enum DetailLayout {
     static func priority(for ph: FlightPhase) -> [DetailCardKind] {
         switch ph {
         case .scheduled, .checkIn, .unknown:
-            return [.leave, .forecast, .inbound, .gate, .header, .incomingConnection]
+            return [.leave, .rights, .forecast, .inbound, .gate, .header, .incomingConnection]
         case .boarding, .gateClosed:
-            return [.gate, .milestones, .header, .incomingConnection]
+            return [.gate, .milestones, .rights, .header, .incomingConnection]
         case .taxiOut, .enRoute:
-            return [.telemetry, .arrivalForecast, .outgoingConnection, .header]
+            return [.telemetry, .arrivalForecast, .outgoingConnection, .rights, .header]
         case .landed:
-            return [.arrival, .gate, .outgoingConnection, .pickup, .header, .milestones]
+            return [.arrival, .gate, .outgoingConnection, .rights, .pickup, .header, .milestones]
         case .arrived:
-            return [.history, .footprint, .header]
+            return [.rights, .history, .footprint, .header]
         case .cancelled, .diverted:
-            return [.header, .events, .outgoingConnection, .history]
+            return [.header, .rights, .events, .outgoingConnection, .history]
         }
     }
 

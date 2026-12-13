@@ -74,6 +74,7 @@ struct DemoProvider: FlightDataProvider {
         // Keep demo flights as created; only move actual times forward with the clock.
         var f = flight
         let now = Date()
+        guard f.phase != .cancelled else { f.lastUpdated = now; return f }
         if now > f.departure.best, f.departure.actual == nil { f.departure.actual = f.departure.best; f.departure.runway = f.departure.best.addingTimeInterval(14 * 60) }
         if now > f.arrival.best, f.arrival.actual == nil { f.arrival.actual = f.arrival.best; f.arrival.runway = f.arrival.best.addingTimeInterval(-7 * 60) }
         f.lastUpdated = now
@@ -149,6 +150,20 @@ struct DemoProvider: FlightDataProvider {
                 out[out.count - 1] = leg1
                 out.append(leg2)
             }
+        }
+        // Cancelled at short notice on a domestic Indian route (shows the Your rights card).
+        if var f = add("CB 515", "Cobalt Air", "BLR", "DEL", base.addingTimeInterval(5 * H), seat: "12C") {
+            f.phase = .cancelled
+            f.phaseIsReported = true
+            f.departure.revised = nil
+            f.arrival.revised = nil
+            f.events = [FlightEvent(date: base.addingTimeInterval(-20 * M), kind: .cancelled, message: "Flight cancelled by the airline")]
+            out.append(f)
+        }
+        // Long delay inside Europe.
+        if var f = add("HY 702", "Halcyon", "AMS", "BCN", base.addingTimeInterval(2 * H), delay: 205, seat: "8F") {
+            f.events = [FlightEvent(date: base.addingTimeInterval(-30 * M), kind: .delay, message: "Departure moved 3 h 25 min later")]
+            out.append(f)
         }
         // Landed a couple of hours ago.
         if let f = add("CB 907", "Cobalt Air", "SIN", "SYD", base.addingTimeInterval(-10 * H), seat: "41D") { out.append(f) }

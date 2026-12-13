@@ -125,15 +125,18 @@ struct FlightDetailView: View {
         let wide = sizeClass == .regular
         GeometryReader { geo in
             let top = geo.safeAreaInsets.top, bottom = geo.safeAreaInsets.bottom
-            let metrics = DetailPanelMetrics(available: max(0, geo.size.height - top - bottom), bottomInset: bottom, strip: stripHeight)
+            let metrics = DetailPanelMetrics(available: max(0, geo.size.height - top - bottom), bottomInset: bottom,
+                                             strip: stripHeight, topReserve: wide ? 0 : DetailPanelMetrics.toolbarReserve)
             ZStack(alignment: wide ? .topLeading : .bottom) {
                 // The route stays clear of the panel: the map's safe area shrinks by what the panel covers.
                 FlightMapView(flight: f, now: now, focusGate: $focusGate)
-                    .safeAreaPadding(.top, top)
+                    // Keep the map's own buttons and badges below the floating close, share and more buttons.
+                    .safeAreaPadding(.top, top + DetailPanelMetrics.toolbarReserve)
                     .safeAreaPadding(wide ? Edge.Set.leading : Edge.Set.bottom, wide ? 392 : metrics.height(current))
                     .frame(width: geo.size.width, height: geo.size.height)
                 DetailPanel(detent: current, metrics: metrics, sidebar: wide,
-                            onDetent: choose, onStripHeight: { stripHeight = $0 }) {
+                            onDetent: choose, onStripHeight: { stripHeight = $0 },
+                            scrollTarget: ScreenshotScenario.card.map(AnyHashable.init)) {
                     DetailStrip(flight: f, now: now) { gate in
                         focusGate = gate
                         // Lower the panel so the gate on the map is not hidden behind it.
@@ -163,6 +166,7 @@ struct FlightDetailView: View {
             }
             ForEach(kinds, id: \.self) { kind in
                 card(kind, f, now: now, ph: ph, before: before, after: after)
+                    .id(kind)
             }
             AlertsArmedLine().padding(.top, 4)
             Text(sourceLine(f)).font(.caption2).foregroundStyle(Theme.muted).multilineTextAlignment(.center).padding(.top, 4)
@@ -176,6 +180,7 @@ struct FlightDetailView: View {
     private func card(_ kind: DetailCardKind, _ f: Flight, now: Date, ph: FlightPhase, before: ConnectionPlan?, after: ConnectionPlan?) -> some View {
         switch kind {
         case .header: HeaderCard(flight: f, now: now, history: model.histories[f.id] ?? [])
+        case .rights: RightsCard(flight: f)
         case .telemetry: TelemetryCard(flight: f, now: now, miles: model.settings.usesMiles)
         case .incomingConnection: if let c = before { ConnectionCard(plan: c, now: now, incoming: true) }
         case .forecast: if let fo = f.forecast { ForecastCard(flight: f, forecast: fo) }
