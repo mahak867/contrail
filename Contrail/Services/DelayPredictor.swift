@@ -107,7 +107,11 @@ enum DelayPredictor {
 // MARK: - Connections
 
 struct ConnectionPlan: Identifiable {
-    struct Step: Identifiable { var id = UUID(); var title: String; var minutes: Int; var icon: String }
+    struct Step: Identifiable {
+        var id = UUID(); var title: String; var minutes: Int; var icon: String
+        /// The step that gets from the arrival gate to the departure gate, which `GateWalk` can time more exactly.
+        var isGateWalk = false
+    }
     enum Rating: String {
         case relaxed = "Relaxed", normal = "Normal", tight = "Tight", risky = "Risky"
 
@@ -141,6 +145,8 @@ struct ConnectionPlan: Identifiable {
     var marginMinutes: Int
     var rating: Rating
     var differentAirport: Bool
+    /// Set when the walking step was timed from the gates' map positions.
+    var gateWalk: GateWalk.Estimate? = nil
 }
 
 enum ConnectionAnalyzer {
@@ -155,6 +161,10 @@ enum ConnectionAnalyzer {
             out.append(plan(a, b, citizenship: citizenship))
         }
         return out
+    }
+
+    static func rate(layover: Int, minimum: Int, margin: Int) -> ConnectionPlan.Rating {
+        layover < minimum || margin < 0 ? .risky : (margin < 15 ? .tight : (margin < 45 ? .normal : .relaxed))
     }
 
     static func plan(_ a: Flight, _ b: Flight, citizenship: String) -> ConnectionPlan {
@@ -181,9 +191,9 @@ enum ConnectionAnalyzer {
             let km = GeoMath.distanceKm(a.arrival.airport.coordinate, b.departure.airport.coordinate)
             steps.append(.init(title: String(localized: "Travel to \(b.departure.airport.code) (\(Fmt.distance(km, miles: SharedStore.usesMiles))) and check in again"), minutes: Int(km * 2.2) + 60, icon: "car"))
         } else if let t1 = a.arrival.terminal, let t2 = b.departure.terminal, t1 != t2 {
-            steps.append(.init(title: String(localized: "Change from Terminal \(t1) to Terminal \(t2)"), minutes: 20, icon: "tram"))
+            steps.append(.init(title: String(localized: "Change from Terminal \(t1) to Terminal \(t2)"), minutes: 20, icon: "tram", isGateWalk: true))
         } else {
-            steps.append(.init(title: String(localized: "Walk to gate \(b.departure.gate ?? "")"), minutes: 10, icon: "figure.walk"))
+            steps.append(.init(title: String(localized: "Walk to gate \(b.departure.gate ?? "")"), minutes: 10, icon: "figure.walk", isGateWalk: true))
         }
         steps.append(.init(title: String(localized: "Boarding closes"), minutes: 15, icon: "door.left.hand.closed"))
 
@@ -191,7 +201,7 @@ enum ConnectionAnalyzer {
         let needed = steps.reduce(0) { $0 + $1.minutes }
         let mct = AirportDatabase.shared.minimumConnection(at: hub, international: arrivingIntl || leavingIntl)
         let margin = layover - needed
-        let rating: ConnectionPlan.Rating = layover < mct || margin < 0 ? .risky : (margin < 15 ? .tight : (margin < 45 ? .normal : .relaxed))
+        let rating = rate(layover: layover, minimum: mct, margin: margin)
         return ConnectionPlan(first: a, next: b, layoverMinutes: layover, minimumConnection: mct, steps: steps, neededMinutes: needed,
                               marginMinutes: margin, rating: rating, differentAirport: differentAirport)
     }

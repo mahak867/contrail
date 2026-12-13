@@ -53,6 +53,12 @@ enum ScreenshotScenario {
     @MainActor static func apply(to model: AppModel) async {
         guard isActive else { return }
         if let d = detent { DetailPanelMemory.lastDetent = d }
+        // Approximate positions of two Chicago O'Hare gates used by the demo connection, so the gate-to-gate
+        // estimate shows without a network request.
+        await GateLocator.shared.seed(airportCode: "ORD", gates: [
+            GateRecord(ref: "C18", terminal: "1", lat: 41.9790, lon: -87.9047),
+            GateRecord(ref: "M11", terminal: "5", lat: 41.9741, lon: -87.8926),
+        ])
         guard let number = flightNumber else { return }
         try? await Task.sleep(nanoseconds: 1_000_000_000)
         model.selectedFlightID = model.flights.first { $0.number == number && !$0.isFriend }?.id

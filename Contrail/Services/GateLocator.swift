@@ -93,6 +93,11 @@ actor GateLocator {
         return GateMatcher.match(gate: gate, terminal: terminal, in: known)?.coordinate
     }
 
+    /// Puts known gates in the memory cache, so a lookup needs no network. Used for the screenshot scenario.
+    func seed(airportCode: String, gates: [GateRecord]) {
+        memory[airportCode.uppercased()] = gates
+    }
+
     private func gates(airportCode: String, near center: Coord) async -> [GateRecord] {
         let key = airportCode.uppercased()
         if let hit = memory[key] { return hit }

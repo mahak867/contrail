@@ -68,6 +68,32 @@ enum Fmt {
         return f.string(from: miles ? m.converted(to: .miles) : m)
     }
 
+    /// A walking distance: "450 m" or "1.2 km", "1,480 ft" or "0.8 mi".
+    static func walkDistance(meters: Double, miles: Bool) -> String {
+        let n = NumberFormatter()
+        n.numberStyle = .decimal
+        let f = MeasurementFormatter()
+        f.unitOptions = .providedUnit
+        f.unitStyle = .short
+        f.numberFormatter = n
+        let m = Measurement(value: meters, unit: UnitLength.meters)
+        if miles {
+            let feet = m.converted(to: .feet)
+            if feet.value < 2_000 {
+                n.maximumFractionDigits = 0
+                return f.string(from: Measurement(value: (feet.value / 10).rounded() * 10, unit: UnitLength.feet))
+            }
+            n.maximumFractionDigits = 1
+            return f.string(from: m.converted(to: .miles))
+        }
+        if meters < 1_000 {
+            n.maximumFractionDigits = 0
+            return f.string(from: Measurement(value: (meters / 10).rounded() * 10, unit: UnitLength.meters))
+        }
+        n.maximumFractionDigits = 1
+        return f.string(from: m.converted(to: .kilometers))
+    }
+
     /// "3 flights", with the right plural form for the language.
     static func flights(_ n: Int) -> String {
         String(localized: "\(n) flights", comment: "Count of flights; plural")

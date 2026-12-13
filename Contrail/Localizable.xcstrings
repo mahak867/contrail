@@ -53784,6 +53784,246 @@
           }
         }
       }
+    },
+    "Train or walkway to gate %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tren o pasillo rodante a la puerta %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navette ou tapis roulant jusqu'à la porte %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bahn oder Laufband zu Gate %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@番ゲートまで電車または動く歩道"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "गेट %@ तक ट्रेन या चलता रास्ता"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "乘捷运或自动步道前往%@号登机口"
+          }
+        }
+      }
+    },
+    "Walk to Terminal %@, gate %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camina a la Terminal %1$@, puerta %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marchez jusqu'au terminal %1$@, porte %2$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu Fuß zu Terminal %1$@, Gate %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ターミナル%1$@の%2$@番ゲートまで歩く"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टर्मिनल %1$@, गेट %2$@ तक पैदल जाएँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "步行至%1$@号航站楼%2$@号登机口"
+          }
+        }
+      }
+    },
+    "About %@ on foot between the gates (%@ in a straight line)." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unos %1$@ a pie entre las puertas (%2$@ en línea recta)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Environ %1$@ à pied entre les portes (%2$@ à vol d'oiseau)."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwa %1$@ zu Fuß zwischen den Gates (%2$@ Luftlinie)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゲート間は徒歩で約%1$@（直線距離%2$@）。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "गेटों के बीच पैदल लगभग %1$@ (सीधी रेखा में %2$@)।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "两个登机口之间步行约%1$@（直线距离%2$@）。"
+          }
+        }
+      }
+    },
+    "That's far enough that the airport likely has a train or moving walkway for it, so follow the signs." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es tan lejos que el aeropuerto probablemente tenga un tren o pasillo rodante, así que sigue las señales."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C'est assez loin pour que l'aéroport ait sans doute une navette ou un tapis roulant : suivez les panneaux."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ist so weit, dass der Flughafen wahrscheinlich eine Bahn oder ein Laufband dafür hat. Folgen Sie den Schildern."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この距離なら空港に電車か動く歩道がある可能性が高いので、案内表示に従ってください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह इतनी दूर है कि हवाई अड्डे पर शायद ट्रेन या चलता रास्ता होगा, इसलिए संकेतों का पालन करें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "距离较远，机场很可能有捷运或自动步道，请按指示牌前往。"
+          }
+        }
+      }
+    },
+    "Gate positions from OpenStreetMap." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posiciones de las puertas de OpenStreetMap."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Positions des portes issues d'OpenStreetMap."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gate-Positionen von OpenStreetMap."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゲートの位置はOpenStreetMapより。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "गेट की जगहें OpenStreetMap से।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登机口位置来自 OpenStreetMap。"
+          }
+        }
+      }
+    },
+    "Map of gate %@ and gate %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapa de la puerta %1$@ y la puerta %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carte de la porte %1$@ et de la porte %2$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karte von Gate %1$@ und Gate %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@番ゲートと%2$@番ゲートの地図"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "गेट %1$@ और गेट %2$@ का नक्शा"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@号和%2$@号登机口地图"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
