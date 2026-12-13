@@ -18,17 +18,22 @@ struct DetailPanelMetrics {
     var bottomInset: CGFloat
     /// Height of the grabber plus the summary strip.
     var strip: CGFloat
+    /// Space kept clear at the top for the floating toolbar, so the open panel never slides under its buttons.
+    var topReserve: CGFloat = 0
 
     func height(_ d: DetailDetent) -> CGFloat {
         let lo = strip + bottomInset
         let mid = max(available * 0.5 + bottomInset, lo + 120)
-        let hi = max(available + bottomInset, mid + 120)
+        let hi = max(available - topReserve + bottomInset, mid + 120)
         switch d {
         case .collapsed: return lo
         case .half: return mid
         case .full: return hi
         }
     }
+
+    /// Room for the navigation bar's floating buttons above the open panel on iPhone.
+    static let toolbarReserve: CGFloat = 60
 
     func nearest(to h: CGFloat) -> DetailDetent {
         DetailDetent.allCases.min { abs(height($0) - h) < abs(height($1) - h) } ?? .half
@@ -55,6 +60,8 @@ struct DetailPanel<Strip: View, Content: View>: View {
     var sidebar = false
     var onDetent: (DetailDetent) -> Void
     var onStripHeight: (CGFloat) -> Void
+    /// When set, the content scrolls to the view with this id once the panel is open (used for screenshots).
+    var scrollTarget: AnyHashable? = nil
     @ViewBuilder var strip: Strip
     @ViewBuilder var content: Content
 
@@ -113,13 +120,20 @@ struct DetailPanel<Strip: View, Content: View>: View {
             }
 
             Rectangle().fill(Theme.hairline).frame(height: 1)
-            ScrollView {
-                VStack(spacing: 0) {
-                    GeometryReader { g in
-                        Color.clear.preference(key: ScrollTopKey.self, value: g.frame(in: .named(Self.scrollSpace)).minY)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        GeometryReader { g in
+                            Color.clear.preference(key: ScrollTopKey.self, value: g.frame(in: .named(Self.scrollSpace)).minY)
+                        }
+                        .frame(height: 0)
+                        content
                     }
-                    .frame(height: 0)
-                    content
+                }
+                .task(id: scrollTarget) {
+                    guard let target = scrollTarget else { return }
+                    try? await Task.sleep(nanoseconds: 800_000_000)
+                    proxy.scrollTo(target, anchor: .top)
                 }
             }
             .coordinateSpace(.named(Self.scrollSpace))

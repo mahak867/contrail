@@ -5,7 +5,7 @@ import TipKit
 /// without a person tapping through it. Release builds ignore them.
 ///
 ///     -contrail.shot 1 -onboarding.done YES -contrail.shot.tab passport
-///     -contrail.shot 1 -onboarding.done YES -contrail.shot.flight "CB 515" -contrail.shot.detent full
+///     -contrail.shot 1 -onboarding.done YES -contrail.shot.flight "CB 515" -contrail.shot.detent full -contrail.shot.card rights
 enum ScreenshotScenario {
     static var isActive: Bool {
         #if DEBUG
@@ -35,6 +35,12 @@ enum ScreenshotScenario {
         case "full": return .full
         default: return nil
         }
+    }
+
+    /// Card of the flight details to scroll to, e.g. "rights".
+    static var card: DetailCardKind? {
+        guard isActive else { return nil }
+        return UserDefaults.standard.string(forKey: "contrail.shot.card").flatMap(DetailCardKind.init(rawValue:))
     }
 
     /// Call before `Tips.configure`: tips would cover the screens being captured.
