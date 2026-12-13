@@ -4,11 +4,20 @@
     python3 tools/gen_xcodeproj.py               # iOS app + widgets (+ standalone watch target)
     python3 tools/gen_xcodeproj.py --with-watch  # also embed the watch app in the iOS app, and add the
                                                  # ContrailWatchWidgets complication extension to the watch app
+    python3 tools/gen_xcodeproj.py --free-apple-id
+                                                 # sign with a free Apple ID (Personal Team): the app uses
+                                                 # Config/Contrail.free.entitlements, which has no Time Sensitive key
+    python3 tools/gen_xcodeproj.py --free-apple-id --no-app-group
+                                                 # also drop App Group entitlements, for when a Personal Team
+                                                 # refuses App Groups (widgets then show no data)
 """
 import hashlib, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WITH_WATCH = "--with-watch" in sys.argv
+FREE_ID = "--free-apple-id" in sys.argv
+NO_GROUP = "--no-app-group" in sys.argv
+APP_ENTITLEMENTS = "Config/Contrail.free.entitlements" if FREE_ID else "Config/Contrail.entitlements"
 
 
 def oid(name):
@@ -165,7 +174,7 @@ app_s = dict(VERS, **{
     "INFOPLIST_FILE": "Config/Contrail-Info.plist", "INFOPLIST_KEY_CFBundleDisplayName": "Contrail",
     "INFOPLIST_KEY_UISupportedInterfaceOrientations":
         "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight",
-    "CODE_SIGN_ENTITLEMENTS": "Config/Contrail.entitlements",
+    "CODE_SIGN_ENTITLEMENTS": APP_ENTITLEMENTS,
     "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
     "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
     "ENABLE_PREVIEWS": "YES",
@@ -204,6 +213,9 @@ watchwidgets_s = dict(VERS, **{
     "SKIP_INSTALL": "YES", "APPLICATION_EXTENSION_API_ONLY": "YES",
     "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks",
 })
+if NO_GROUP:
+    for _s in (app_s, ext_s, watch_s, watchwidgets_s):
+        _s.pop("CODE_SIGN_ENTITLEMENTS", None)
 
 tests_s = dict(VERS, **{
     "SDKROOT": "iphoneos", "IPHONEOS_DEPLOYMENT_TARGET": "17.0", "TARGETED_DEVICE_FAMILY": "1,2",
@@ -454,3 +466,5 @@ sd = os.path.join(xp, "xcshareddata", "xcschemes")
 open(os.path.join(sd, "Contrail.xcscheme"), "w").write(scheme("Contrail", app_t, "Contrail.app", tests=tests_t))
 open(os.path.join(sd, "ContrailWatch.xcscheme"), "w").write(scheme("ContrailWatch", watch_t, "ContrailWatch.app"))
 print("wrote", xp, "(with watch)" if WITH_WATCH else "(default, watch not embedded)")
+if FREE_ID:
+    print("free Apple ID signing:", "no entitlements (no App Group)" if NO_GROUP else APP_ENTITLEMENTS)
