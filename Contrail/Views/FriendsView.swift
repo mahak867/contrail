@@ -600,6 +600,7 @@ struct SettingsView: View {
     @State private var confirmReset = false
     @State private var notificationsDenied = false
     @State private var testSent = false
+    @State private var calendarUpdates = CalendarSync.hasFullAccess
 
     private var versionText: String {
         let info = Bundle.main.infoDictionary
@@ -735,6 +736,18 @@ struct SettingsView: View {
                     .submitLabel(.done)
             } header: { Text("Trip planning").accessibilityAddTraits(.isHeader) } footer: {
                 Text("Buffers are the extra minutes you want at the airport before boarding closes. Citizenship helps estimate passport control on connections.")
+            }
+
+            Section {
+                if calendarUpdates {
+                    Label("Calendar events follow delays", systemImage: "checkmark.circle").foregroundStyle(Theme.ok)
+                } else {
+                    Button("Keep calendar events up to date") {
+                        Task { calendarUpdates = await CalendarSync.requestFullAccess() }
+                    }
+                }
+            } header: { Text("Calendar").accessibilityAddTraits(.isHeader) } footer: {
+                Text("When a flight you added to your calendar is delayed, Contrail moves the event. iOS only allows this with full calendar access. If your Google account is in iOS Calendar, Google Calendar updates too.")
             }
 
             Section {

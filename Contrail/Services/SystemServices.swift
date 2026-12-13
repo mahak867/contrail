@@ -263,6 +263,13 @@ enum CalendarSync {
         if let id = e.eventIdentifier { eventIDs[f.id.uuidString] = id }
     }
 
+    static var hasFullAccess: Bool { EKEventStore.authorizationStatus(for: .event) == .fullAccess }
+
+    /// Asks iOS for full calendar access, which Contrail needs to move the events it added.
+    static func requestFullAccess() async -> Bool {
+        (try? await store.requestFullAccessToEvents()) ?? false
+    }
+
     /// Calendar events Contrail made, by flight, so their times can follow delays.
     static var eventIDs: [String: String] {
         get { SharedStore.defaults.dictionary(forKey: "calendarEventIDs") as? [String: String] ?? [:] }

@@ -56464,6 +56464,126 @@
           }
         }
       }
+    },
+    "Calendar events follow delays" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los eventos del calendario siguen los retrasos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les événements du calendrier suivent les retards"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalendereinträge folgen Verspätungen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カレンダーの予定は遅延に合わせて更新されます"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कैलेंडर इवेंट देरी के साथ अपडेट होते हैं"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日历事件会随延误更新"
+          }
+        }
+      }
+    },
+    "Keep calendar events up to date" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener actualizados los eventos del calendario"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garder les événements du calendrier à jour"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalendereinträge aktuell halten"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カレンダーの予定を最新に保つ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कैलेंडर इवेंट अपडेट रखें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持日历事件最新"
+          }
+        }
+      }
+    },
+    "When a flight you added to your calendar is delayed, Contrail moves the event. iOS only allows this with full calendar access. If your Google account is in iOS Calendar, Google Calendar updates too." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si un vuelo que añadiste al calendario se retrasa, Contrail mueve el evento. iOS solo lo permite con acceso completo al calendario. Si tu cuenta de Google está en Calendario de iOS, Google Calendar también se actualiza."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si un vol ajouté à votre calendrier est retardé, Contrail déplace l’événement. iOS ne le permet qu’avec un accès complet au calendrier. Si votre compte Google est dans Calendrier iOS, Google Agenda est aussi mis à jour."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn sich ein Flug in deinem Kalender verspätet, verschiebt Contrail den Termin. iOS erlaubt das nur mit vollem Kalenderzugriff. Ist dein Google-Konto im iOS-Kalender, wird auch Google Kalender aktualisiert."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カレンダーに追加したフライトが遅れると、Contrailが予定を移動します。iOSではカレンダーへのフルアクセスが必要です。GoogleアカウントがiOSカレンダーにあれば、Googleカレンダーも更新されます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब आपके कैलेंडर में जोड़ी गई फ़्लाइट लेट होती है, Contrail इवेंट को खिसका देता है। iOS इसके लिए पूरी कैलेंडर अनुमति मांगता है। अगर आपका Google खाता iOS कैलेंडर में है, तो Google Calendar भी अपडेट होता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当你添加到日历的航班延误时，Contrail 会移动该事件。iOS 只在获得完整日历访问权限时允许这样做。如果你的 Google 账户在 iOS 日历中，Google 日历也会更新。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
