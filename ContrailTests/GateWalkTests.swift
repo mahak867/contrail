@@ -83,9 +83,15 @@ final class GateWalkTests: XCTestCase {
         XCTAssertEqual(p.withGateWalk(near).marginMinutes, p.marginMinutes + 7)
     }
 
-    func testWalkDistanceFormatting() {
-        XCTAssertTrue(Fmt.walkDistance(meters: 446, miles: false).contains("450"))
-        XCTAssertTrue(Fmt.walkDistance(meters: 1_480, miles: false).contains("1.5"))
-        XCTAssertTrue(Fmt.walkDistance(meters: 300, miles: true).contains("980"))
+    func testWalkDistanceUnits() {
+        let short = Fmt.walkDistanceParts(meters: 446, miles: false)
+        XCTAssertEqual(short.value, 450); XCTAssertEqual(short.unit, .meters); XCTAssertEqual(short.fractionDigits, 0)
+        let long = Fmt.walkDistanceParts(meters: 1_480, miles: false)
+        XCTAssertEqual(long.value, 1.48, accuracy: 0.001); XCTAssertEqual(long.unit, .kilometers); XCTAssertEqual(long.fractionDigits, 1)
+        let feet = Fmt.walkDistanceParts(meters: 300, miles: true)
+        XCTAssertEqual(feet.value, 980); XCTAssertEqual(feet.unit, .feet)
+        let mi = Fmt.walkDistanceParts(meters: 3_000, miles: true)
+        XCTAssertEqual(mi.value, 1.864, accuracy: 0.001); XCTAssertEqual(mi.unit, .miles)
+        XCTAssertFalse(Fmt.walkDistance(meters: 446, miles: false).isEmpty)
     }
 }
