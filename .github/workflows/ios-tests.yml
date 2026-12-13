@@ -1,18 +1,40 @@
 name: ios-tests
 
+# macOS runners on a private repo cost 10 free minutes per minute, so CI runs only where it is needed:
+# pull requests that are ready for review and touch app code, plus manual runs. Pushes to main are not
+# re-tested (the pull request already was), and a new push cancels the run it replaces.
 on:
-  push:
-    branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'Contrail/**'
+      - 'ContrailTests/**'
+      - 'ContrailWidgets/**'
+      - 'ContrailWatch/**'
+      - 'ContrailWatchWidgets/**'
+      - 'Shared/**'
+      - 'Config/**'
+      - 'Contrail.xcodeproj/**'
+      - '.github/workflows/ios-tests.yml'
   workflow_dispatch:
     inputs:
       print_screens:
         description: Also print the screenshots into the log as base64 JPEG (for tools that can read logs but not artifacts)
         type: boolean
         default: false
+      screens_only:
+        description: Take screenshots without running the tests again
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   xctest:
+    # Draft pull requests are skipped; marking one ready for review runs it.
+    if: (github.event_name == 'workflow_dispatch' && !inputs.screens_only) || (github.event_name == 'pull_request' && github.event.pull_request.draft == false)
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +63,8 @@ jobs:
           exit $status
 
   screenshots:
+    # Only on a manual run (Actions > ios-tests > Run workflow), when a screen changed.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
