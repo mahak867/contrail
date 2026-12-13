@@ -53424,6 +53424,366 @@
           }
         }
       }
+    },
+    "Other nonstop flights" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otros vuelos directos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autres vols directs"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Direktflüge"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかの直行便"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दूसरी नॉनस्टॉप फ़्लाइट"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他直飞航班"
+          }
+        }
+      }
+    },
+    "No other nonstop flights from %@ to %@ in the next %lld hours." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay otros vuelos directos de %1$@ a %2$@ en las próximas %3$lld horas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun autre vol direct de %1$@ à %2$@ dans les %3$lld prochaines heures."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine anderen Direktflüge von %1$@ nach %2$@ in den nächsten %3$lld Stunden."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今後%3$lld時間、%1$@発%2$@行きのほかの直行便はありません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अगले %3$lld घंटों में %1$@ से %2$@ की कोई दूसरी नॉनस्टॉप फ़्लाइट नहीं है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未来%3$lld小时内没有从%1$@到%2$@的其他直飞航班。"
+          }
+        }
+      }
+    },
+    "No nonstop flight from %@ to %@ leaves before yours now does." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún vuelo directo de %1$@ a %2$@ sale antes que el tuyo ahora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun vol direct de %1$@ à %2$@ ne part avant le vôtre désormais."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Direktflug von %1$@ nach %2$@ startet früher als deiner jetzt."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@発%2$@行きで、今のあなたの便より早く出る直行便はありません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ से %2$@ की कोई नॉनस्टॉप फ़्लाइट अब आपकी फ़्लाइट से पहले नहीं जाती।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从%1$@到%2$@没有比你的航班现在更早出发的直飞航班。"
+          }
+        }
+      }
+    },
+    "Show one of these to the airline when you ask to be moved. Seats aren't shown, so check with them." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra uno de estos a la aerolínea cuando pidas un cambio. No se muestran los asientos libres, así que confírmalo con ellos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Montrez l'un de ces vols à la compagnie quand vous demandez un changement. Les places disponibles ne sont pas affichées, vérifiez auprès d'elle."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeig der Airline einen davon, wenn du um eine Umbuchung bittest. Freie Plätze werden nicht angezeigt, frag also nach."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "振替を頼むときに、このいずれかを航空会社に見せてください。空席は表示されないので確認してください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दूसरी फ़्लाइट माँगते समय इनमें से एक एयरलाइन को दिखाएँ। खाली सीटें यहाँ नहीं दिखतीं, इसलिए उनसे पूछ लें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求改签时，可以把其中一班给航空公司看。这里不显示余座，请向他们确认。"
+          }
+        }
+      }
+    },
+    "Check %@'s departures for the next %lld hours. This uses 1 data request." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consulta las salidas de %1$@ de las próximas %2$lld horas. Usa 1 solicitud de datos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consultez les départs de %1$@ pour les %2$lld prochaines heures. Cela utilise 1 requête de données."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfe die Abflüge in %1$@ für die nächsten %2$lld Stunden. Das kostet 1 Datenabfrage."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@の今後%2$lld時間の出発便を確認します。データリクエストを1回使います。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ से अगले %2$lld घंटों की उड़ानें देखें। इसमें 1 डेटा अनुरोध लगता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看%1$@未来%2$lld小时的出发航班。这会使用1次数据请求。"
+          }
+        }
+      }
+    },
+    "Find other flights" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar otros vuelos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouver d'autres vols"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Flüge finden"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかの便を探す"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दूसरी फ़्लाइट खोजें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查找其他航班"
+          }
+        }
+      }
+    },
+    "Couldn't load the departures board. Try again in a minute." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo cargar el panel de salidas. Inténtalo de nuevo en un minuto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de charger le tableau des départs. Réessayez dans une minute."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Abflugtafel konnte nicht geladen werden. Versuch es in einer Minute noch einmal."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出発案内を読み込めませんでした。1分後にもう一度お試しください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डिपार्चर बोर्ड लोड नहीं हो सका। एक मिनट बाद फिर कोशिश करें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法加载出发航班信息。请一分钟后再试。"
+          }
+        }
+      }
+    },
+    "Same airline" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Misma aerolínea"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Même compagnie"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gleiche Airline"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じ航空会社"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वही एयरलाइन"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同一航空公司"
+          }
+        }
+      }
+    },
+    "%@ before yours" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ antes que el tuyo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ avant le vôtre"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ vor deinem"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたの便より%@早い"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी फ़्लाइट से %@ पहले"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比你的航班早%@"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

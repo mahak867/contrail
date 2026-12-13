@@ -30,6 +30,7 @@ WAIT=20 shot 01-my-flights dark -contrail.shot.tab flights
 shot 02-in-the-air dark -contrail.shot.tab flights -contrail.shot.flight "VL 12"
 shot 03-long-delay-your-rights dark -contrail.shot.tab flights -contrail.shot.flight "HY 702" -contrail.shot.detent full
 shot 04-cancelled-your-rights dark -contrail.shot.tab flights -contrail.shot.flight "CB 515" -contrail.shot.detent full -contrail.shot.card rights
+shot 09-other-nonstop-flights dark -contrail.shot.tab flights -contrail.shot.flight "CB 515" -contrail.shot.detent full -contrail.shot.card alternates
 shot 05-tight-connection light -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full
 shot 06-passport dark -contrail.shot.tab passport
 shot 07-friends light -contrail.shot.tab friends
