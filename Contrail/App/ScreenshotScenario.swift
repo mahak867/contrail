@@ -6,6 +6,7 @@ import TipKit
 ///
 ///     -contrail.shot 1 -onboarding.done YES -contrail.shot.tab passport
 ///     -contrail.shot 1 -onboarding.done YES -contrail.shot.flight "CB 515" -contrail.shot.detent full -contrail.shot.card rights
+///     -contrail.shot 1 -onboarding.done YES -contrail.shot.weather YES -contrail.shot.airport DEL -contrail.shot.section outlook
 enum ScreenshotScenario {
     static var isActive: Bool {
         #if DEBUG
@@ -43,6 +44,24 @@ enum ScreenshotScenario {
         return UserDefaults.standard.string(forKey: "contrail.shot.card").flatMap(DetailCardKind.init(rawValue:))
     }
 
+    /// IATA code of an airport screen to open, e.g. "DEL".
+    static var airportCode: String? {
+        guard isActive else { return nil }
+        return UserDefaults.standard.string(forKey: "contrail.shot.airport")
+    }
+
+    /// Part of the airport screen to scroll to: "outlook" or "insights".
+    static var airportSection: String? {
+        guard isActive, airportCode != nil else { return nil }
+        return UserDefaults.standard.string(forKey: "contrail.shot.section") ?? "outlook"
+    }
+
+    /// Use made-up fog and storm forecasts (`DemoWeather`) instead of the live weather, so the outlook has something to show.
+    static var demoWeather: Bool {
+        guard isActive else { return false }
+        return UserDefaults.standard.bool(forKey: "contrail.shot.weather")
+    }
+
     /// File the app writes once the requested screen is on show, so tools/screenshots.sh captures it then and not on a
     /// fixed timer: on a busy simulator the first frame can take far longer than usual (a white launch screen otherwise).
     static var readyFile: URL {
@@ -61,6 +80,15 @@ enum ScreenshotScenario {
         Tips.hideAllTipsForTesting()
     }
 
+    /// With `-contrail.shot.weather`, puts made-up forecasts on every airport the demo trips use (and the airport shot).
+    @MainActor private static func seedWeather(_ model: AppModel) {
+        guard demoWeather else { return }
+        let codes = Set(model.flights.flatMap { [$0.departure.airport.code, $0.arrival.airport.code] } + [airportCode].compactMap { $0 })
+        for code in codes {
+            if let a = AirportDatabase.shared.airport(code), let w = DemoWeather.weather(for: a, now: .now) { model.seedWeather(w, for: code) }
+        }
+    }
+
     /// Opens the requested flight once the shell is on screen.
     @MainActor static func apply(to model: AppModel) async {
         guard isActive else { return }
@@ -71,12 +99,20 @@ enum ScreenshotScenario {
             GateRecord(ref: "C18", terminal: "1", lat: 41.9790, lon: -87.9047),
             GateRecord(ref: "M11", terminal: "5", lat: 41.9741, lon: -87.8926),
         ])
+        seedWeather(model)
+        // An airport screen says it's ready itself, once it has scrolled (AirportDetailView).
+        guard airportCode == nil else {
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            seedWeather(model)   // again, in case a live fetch that started at launch finished in between
+            return
+        }
         guard let number = flightNumber else {
             try? await Task.sleep(nanoseconds: 1_000_000_000)
             markReady()
             return
         }
         try? await Task.sleep(nanoseconds: 1_000_000_000)
+        seedWeather(model)
         model.selectedFlightID = model.flights.first { $0.number == number && !$0.isFriend }?.id
         // With a card to scroll to, the detail panel marks the screen ready once it has scrolled there.
         guard card == nil else { return }

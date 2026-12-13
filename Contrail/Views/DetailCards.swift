@@ -197,6 +197,19 @@ struct InboundCard: View {
                     Label("Your plane can't be ready before \(Fmt.timeWithZone(ready, tz: tz)). Expect a later departure.", systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote).foregroundStyle(Theme.warn)
                 }
+                let legs = PlaneDay.legs(inb, to: flight.departure.airport)
+                if legs.count > 1 {
+                    Divider()
+                    Text("Your plane's day").font(.subheadline.weight(.semibold))
+                    ForEach(Array(legs.enumerated()), id: \.offset) { _, leg in
+                        PlaneLegRow(leg: leg, now: now)
+                    }
+                    let trend = PlaneDay.trend(legs)
+                    if let sentence = PlaneDay.sentence(trend, legs: legs.count) {
+                        Text(sentence).font(.footnote)
+                            .foregroundStyle(trend == .slipping || trend == .steadyLate ? Theme.warn : Theme.muted)
+                    }
+                }
             } else if flight.departure.scheduled.timeIntervalSince(now) > 25 * 3600 {
                 Text("Tracking starts 25 hours before departure, once the airline assigns an aircraft.").font(.footnote).foregroundStyle(Theme.muted)
             } else {
@@ -214,6 +227,29 @@ struct InboundCard: View {
         }
         let s = String(localized: "Departs \(inb.from.code) \(Fmt.relative(inb.departure, now: now))")
         return late.map { "\(s), \($0)" } ?? s
+    }
+}
+
+/// One earlier flight of your aircraft: route, number, when it lands and how late.
+struct PlaneLegRow: View {
+    var leg: PlaneLeg
+    var now: Date
+
+    var body: some View {
+        let d = leg.arrivalDelayMinutes
+        let landed = now >= leg.arrival
+        let when = Fmt.time(leg.arrival, tz: leg.to.timeZone)
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text("\(leg.from.code) → \(leg.to.code)").font(.subheadline.monospaced().weight(.semibold))
+                Text("\(leg.number) · \(landed ? String(localized: "landed \(when)") : String(localized: "lands \(when)"))")
+                    .font(.caption).foregroundStyle(Theme.muted)
+            }
+            Spacer(minLength: 0)
+            Text(Fmt.delay(d)).font(.subheadline.monospacedDigit().weight(.semibold))
+                .foregroundStyle(d >= 15 ? Theme.warn : Theme.ok)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -737,6 +773,12 @@ struct HistoryCard: View {
     var flight: Flight
     @State private var loading = false
 
+    /// "Your own trips on BLR–DEL: 3 flights, 2 on time, 1 cancelled."
+    static func yoursText(_ y: OnTimeSummary, route: String) -> String {
+        let base = String(localized: "Your own trips on \(route): \(y.total) flights, \(y.onTime) on time")
+        return y.cancelled > 0 ? base + ", " + String(localized: "\(y.cancelled) cancelled") + "." : base + "."
+    }
+
     static func spokenDay(_ x: Flight) -> String {
         let day = Fmt.day(x.departure.scheduled, tz: x.departure.airport.timeZone)
         let d = max(0, x.arrival.delayMinutes)
@@ -749,7 +791,12 @@ struct HistoryCard: View {
 
     var body: some View {
         let h = (model.histories[flight.id] ?? []).sorted { $0.departure.scheduled < $1.departure.scheduled }
+        let yours = OnTimeSummary.yours(model.flights, like: flight)
         DetailCard(title: String(localized: "On-time record"), systemImage: "chart.bar") {
+            if let yours {
+                Label(Self.yoursText(yours, route: "\(flight.departure.airport.code)–\(flight.arrival.airport.code)"), systemImage: "person.crop.circle")
+                    .font(.footnote)
+            }
             if h.isEmpty {
                 Text("See how \(flight.number) did on each of the last 7 days. This uses 7 data requests.").font(.footnote).foregroundStyle(Theme.muted)
                 Button {
@@ -758,8 +805,13 @@ struct HistoryCard: View {
                 } label: { if loading { ProgressView() } else { Label("Load last 7 days", systemImage: "arrow.down.circle") } }
                     .buttonStyle(.bordered)
             } else {
-                let onTime = h.filter { $0.arrival.delayMinutes < 15 }.count
-                Text("On time \(onTime) of \(h.count) days").font(.headline)
+                let summary = OnTimeSummary(h)
+                Text("On time \(summary.onTime) of \(h.count) days").font(.headline)
+                AdaptiveRow {
+                    KeyValue(key: String(localized: "Average delay"), value: Fmt.duration(Double(summary.averageDelay) * 60), mono: true)
+                    KeyValue(key: String(localized: "Worst"), value: Fmt.duration(Double(summary.worstDelay) * 60), mono: true)
+                    KeyValue(key: String(localized: "Cancelled"), value: "\(summary.cancelled)", mono: true)
+                }
                 HStack(alignment: .bottom, spacing: 6) {
                     ForEach(h) { x in
                         let d = max(0, x.arrival.delayMinutes)
@@ -782,6 +834,12 @@ struct HistoryCard: View {
                 }
                 .frame(height: 130)
                 Text("Bar height is minutes late on arrival. Check: on time. Clock with dashes: 15 min or more late. Cross: cancelled.").font(.caption2).foregroundStyle(Theme.muted)
+            }
+        }
+        .task {
+            // Screenshot runs show the loaded record (demo data costs no requests).
+            if ScreenshotScenario.isActive && ScreenshotScenario.card == .history && (model.histories[flight.id] ?? []).isEmpty {
+                await model.loadHistory(for: flight)
             }
         }
     }

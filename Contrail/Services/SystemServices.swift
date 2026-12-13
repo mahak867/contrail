@@ -47,6 +47,21 @@ enum Notifier {
         if muted { cancelAll(id: id) }
     }
 
+    private static let urgentOnlyKey = "notify.urgentOnlyFlights"
+
+    /// Muted wins; otherwise urgent-only when chosen; everything by default.
+    static func alertLevel(_ id: UUID) -> NotificationPolicy.FlightLevel {
+        if isMuted(id) { return .muted }
+        return (SharedStore.defaults.stringArray(forKey: urgentOnlyKey) ?? []).contains(id.uuidString) ? .important : .everything
+    }
+
+    static func setAlertLevel(_ level: NotificationPolicy.FlightLevel, id: UUID) {
+        var ids = Set(SharedStore.defaults.stringArray(forKey: urgentOnlyKey) ?? [])
+        if level == .important { ids.insert(id.uuidString) } else { ids.remove(id.uuidString) }
+        SharedStore.defaults.set(Array(ids), forKey: urgentOnlyKey)
+        setMuted(level == .muted, id: id)
+    }
+
     static func lastSent() -> [String: String] { SharedStore.defaults.dictionary(forKey: lastSentKey) as? [String: String] ?? [:] }
     static func saveLastSent(_ d: [String: String]) { SharedStore.defaults.set(d, forKey: lastSentKey) }
 
@@ -80,7 +95,7 @@ enum Notifier {
 
     /// Fires now. Used for changes we detect on refresh (gate change, delay, landing, belt...). One per flight per refresh.
     static func post(_ m: NotificationPolicy.Message, flight: Flight) {
-        if isMuted(flight.id) && !m.critical { return }
+        guard NotificationPolicy.allows(m, level: alertLevel(flight.id)) else { return }
         let c = content(m.title, m.body, thread: flight.id.uuidString, level: m.level, relevance: m.relevance, category: m.category, flightID: flight.id)
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "\(flight.id.uuidString)-\(UUID().uuidString)", content: c, trigger: nil))
     }
@@ -91,7 +106,7 @@ enum Notifier {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "\(thread)-\(UUID().uuidString)", content: c, trigger: nil))
     }
 
-    private static let reminderKeys = ["checkin", "leave", "boarding", "bags", "brief"]
+    private static let reminderKeys = ["checkin", "leavesoon", "leave", "boarding", "bags", "brief"]
 
     /// Reminders that depend only on the schedule. Re-run after every change.
     /// Crew (the global switch or this flight's travel reason) skips the passenger-only ones: check-in and boarding.
@@ -99,10 +114,11 @@ enum Notifier {
         let center = UNUserNotificationCenter.current()
         let prefix = "sched-\(f.id.uuidString)-"
         center.removePendingNotificationRequests(withIdentifiers: reminderKeys.map { prefix + $0 })
-        guard !f.isFriend, f.phase != .cancelled, !isMuted(f.id) else { return }
+        let flightLevel = alertLevel(f.id)
+        guard !f.isFriend, f.phase != .cancelled, flightLevel != .muted else { return }
         // Only boarding is time-sensitive; check-in, time to leave and the morning brief are quieter.
         func add(_ key: String, _ date: Date, _ title: String, _ body: String) {
-            guard date > .now else { return }
+            guard date > .now, NotificationPolicy.allowsReminder(key, level: flightLevel) else { return }
             let level: NotificationPolicy.Level = key == "boarding" ? .timeSensitive : (key == "brief" ? .passive : .active)
             let c = content(title, body, thread: f.id.uuidString, level: level, relevance: NotificationPolicy.relevance(level: level, flight: f, now: date),
                             category: key == "boarding" ? .boarding : .general, flightID: f.id)
@@ -117,6 +133,10 @@ enum Notifier {
             add("checkin", FlightClock.checkInOpens(f), String(localized: "Check-in is open for \(f.number)"), String(localized: "\(route), departs \(depTime)."))
         }
         let leave = leaveAt ?? plan?.leaveAt
+        if settings.alertWhenToLeave, let leave, let soon = NotificationPolicy.leaveSoonTime(leaveAt: leave) {
+            add("leavesoon", soon, String(localized: "Leave in 20 min for \(f.departure.airport.code)"),
+                String(localized: "Get ready to set off at \(Fmt.time(leave, tz: .current)) for \(f.number)."))
+        }
         if settings.alertWhenToLeave, let leave {
             add("leave", leave, String(localized: "Time to leave for \(f.departure.airport.code)"), String(localized: "Leave now to make \(f.number) with your usual buffer."))
         }
