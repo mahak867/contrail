@@ -67,6 +67,18 @@ enum DelayPredictor {
             reasons.append(String(localized: "\(code) weather: \(w.concerns.joined(separator: ", ").lowercased())."))
         }
 
+        // 3b. The airports' official forecasts (TAF) around your departure and landing, when those are more than
+        // 90 minutes away (closer in, the current weather above already says it).
+        let ends: [(AirportWeather?, AirportRef, Date)] = [(x.departureWeather, f.departure.airport, f.departure.best),
+                                                           (x.arrivalWeather, f.arrival.airport, FlightClock.landing(f))]
+        for (w, airport, moment) in ends where moment.timeIntervalSince(now) > 90 * 60 {
+            guard let raw = w?.taf, let fc = WeatherOutlook.parse(raw, reference: now),
+                  let a = WeatherOutlook.around(fc, moment), a.impact >= .moderate else { continue }
+            wxAdd = max(wxAdd, WeatherOutlook.expectedDelayMinutes(a))
+            if a.impact == .severe && a.likelihood == .expected { cancelRisk += 0.03 }
+            reasons.append(String(localized: "\(airport.code) forecast around \(Fmt.time(moment, tz: airport.timeZone)): \(a.phrase.lowercased())."))
+        }
+
         // 4. How the airport is running right now.
         var airportAdd = 0.0
         if let s = x.departureStats, let med = s.departureMedianMin, med >= 10 {

@@ -290,8 +290,26 @@ struct AirportDetailView: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            content
+                .task {
+                    // Screenshot runs: load what the requested section needs, scroll to it, then say the screen is ready.
+                    guard let section = ScreenshotScenario.airportSection else { return }
+                    if section == "insights", board == nil {
+                        board = try? await model.provider.board(airport, from: .now.addingTimeInterval(-1800), hours: 6)
+                    }
+                    for delay: UInt64 in [1_000_000_000, 1_000_000_000] {
+                        try? await Task.sleep(nanoseconds: delay)
+                        proxy.scrollTo(section, anchor: .top)
+                    }
+                    ScreenshotScenario.markReady()
+                }
+        }
+    }
+
+    private var content: some View {
         let a = airport
-        ScrollView {
+        return ScrollView {
             VStack(spacing: 14) {
                 Map(initialPosition: .region(MKCoordinateRegion(center: a.coordinate.cl, latitudinalMeters: 9000, longitudinalMeters: 9000))) {
                     Marker(a.code, systemImage: "airplane", coordinate: a.coordinate.cl).tint(Theme.route)
@@ -334,6 +352,12 @@ struct AirportDetailView: View {
                         }
                     }
                 }
+
+                Card(title: String(localized: "Weather outlook, next 30 hours"), systemImage: "cloud.sun.rain") {
+                    OutlookSection(airport: a, weather: model.weather[a.code], weatherOn: model.settings.useWeather, moment: nil, momentTitle: nil, now: .now)
+                    Text("From the airport's official forecast (TAF).").font(.caption2).foregroundStyle(Theme.muted)
+                }
+                .id("outlook")
 
                 Card(title: String(localized: "Weather (METAR / TAF)"), systemImage: "cloud.sun.rain") {
                     if let w = model.weather[a.code] {
@@ -397,6 +421,16 @@ struct AirportDetailView: View {
                             }
                         } label: { if loadingBoard { ProgressView().accessibilityLabel("Loading the board") } else { Label("Load the next 6 hours", systemImage: "arrow.down.circle") } }
                         .buttonStyle(.bordered)
+                    }
+                }
+
+                if let board {
+                    let rows = showArrivals ? board.arrivals : board.departures
+                    if !rows.isEmpty {
+                        Card(title: String(localized: "Board at a glance"), systemImage: "chart.bar.xaxis") {
+                            BoardInsightsView(rows: rows, tz: a.timeZone, arrivals: showArrivals)
+                        }
+                        .id("insights")
                     }
                 }
 

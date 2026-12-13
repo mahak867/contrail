@@ -9,16 +9,18 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - Every milestone: check-in, boarding, gate closed, gate departure, takeoff, landing, gate arrival, bags on belt, with scheduled vs. actual times in each airport's local time.
 - Live map: geodesic route, flown part in magenta, live ADS-B position (OpenSky), day/night terminator, satellite view.
 - Altitude, speed and time remaining; aircraft type, registration, age and seats.
-- On-time history for the same flight over the past week.
+- On-time history for the same flight over the past week, plus your own record on the route (flights, on time, average and worst delay).
+- Window side: which side of the cabin gets the sun, when you'll see sunrise or sunset, and whether your seat is on the sunny side.
 - Works offline from the last saved data.
 - Optional, self-hosted: end-to-end encrypted sync between your iPhone and iPad, scheduled server flight checks and a forwarding address for booking emails, all on your own free Cloudflare Workers account ([backend/README.md](backend/README.md)).
 
 **Predictions & alerts**
-- Where's my plane: tracks the inbound aircraft up to 25 hours ahead and warns when it is running late.
+- Where's my plane: tracks the inbound aircraft up to 25 hours ahead and warns when it is running late. Your plane's day lists its earlier flights and says whether it is losing or making up time.
+- Weather outlook: the airport's official forecast (TAF) read into plain language and a timeline for the next 30 hours, around your departure and landing. Fog, thunderstorms, snow, low cloud and strong wind feed the delay forecast.
 - Delay forecast with a probability breakdown (on time / 15–29 / 30–59 / 60+ / cancelled) and plain-language reasons: late inbound, FAA programs, weather, airport-wide delays, route history.
 - Likely gate before it's announced, from recent history.
-- Alerts for delays, gate and terminal changes, check-in, boarding, departure, takeoff, landing, arrival, baggage belt, aircraft swaps, connection risk, when to leave and friends' flights, each switchable. Crew mode for pilots and cabin crew.
-- When to leave: live drive or transit time plus your own airport buffer.
+- Alerts for delays, gate and terminal changes, check-in, boarding, departure, takeoff, landing, arrival, baggage belt, aircraft swaps, connection risk, when to leave and friends' flights, each switchable. Each flight can be set to all alerts, urgent only or muted. Crew mode for pilots and cabin crew.
+- When to leave: live drive or transit time plus your own airport buffer, with a heads-up 20 minutes before it's time to go.
 - Every change is kept in the flight's alert history.
 - Gate changes, delays and boarding are Time Sensitive, so they get through Focus; routine updates stay quiet. Repeats are merged instead of stacked.
 - Alerts have actions: "Show gate" opens the flight with the map zoomed to the new gate, and "Mute" silences one flight without touching the rest.
@@ -30,7 +32,7 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - Connection assistant: minimum connection time, passport control, customs and bag recheck (US/Canada), transfer security, terminal and airport changes, with a relaxed / normal / tight / risky rating.
 
 **Airports**
-- 5,500+ airports: local time, day or night, FAA ground stops and delay programs, METAR/TAF weather with plain-language concerns, median delays and a disruption index, live departures and arrivals board, favorites.
+- 5,500+ airports: local time, day or night, FAA ground stops and delay programs, METAR/TAF weather with plain-language concerns, median delays and a disruption index, live departures and arrivals board with an at-a-glance summary (late flights by hour, busiest airlines, most delayed routes), a 30-hour weather outlook, favorites.
 
 **Passport & social**
 - Lifetime and per-year stats: flights, distance, hours, airports, countries, airlines, aircraft, routes, records, on-time rate, CO₂, night flights.

@@ -63,8 +63,21 @@ struct DemoProvider: FlightDataProvider {
     func flights(number: String, day: DateComponents) async throws -> [Flight] {
         guard let p = FlightNumber.parse(number) else { throw NetError.notFound }
         let h = Self.hash(p.airline + p.number)
+        // The delay changes from day to day, so the on-time record has something to show.
+        let dh = Self.hash(p.airline + p.number + "\(day.year ?? 0)-\(day.month ?? 0)-\(day.day ?? 0)")
+        let delay = dh % 3 == 0 ? Int(15 + dh % 50) : Int(dh % 9)
+        // A sample trip's number keeps its route and clock time on other days.
+        if let sample = Self.sampleFlights().first(where: { FlightNumber.compact($0.number) == p.airline + p.number }) {
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = sample.departure.airport.timeZone
+            let hm = cal.dateComponents([.hour, .minute], from: sample.departure.scheduled)
+            guard var f = Self.make(number: sample.number, airlineName: sample.airlineName, from: sample.departure.airport.code,
+                                    to: sample.arrival.airport.code, departLocal: day, hour: hm.hour ?? 9, minute: hm.minute ?? 0,
+                                    delay: delay, seed: h) else { throw NetError.notFound }
+            if dh % 13 == 0 { f.phase = .cancelled; f.phaseIsReported = true }
+            return [f]
+        }
         let r = Self.routes[Int(h % UInt64(Self.routes.count))]
-        let delay = h % 4 == 0 ? Int(15 + h % 40) : 0
         guard let f = Self.make(number: "\(p.airline) \(p.number)", airlineName: "Demo Air", from: r.0, to: r.1, departLocal: day,
                                 hour: 6 + Int(h % 16), minute: [0, 10, 25, 40, 55][Int(h % 5)], delay: delay, seed: h) else { throw NetError.notFound }
         return [f]
@@ -91,9 +104,31 @@ struct DemoProvider: FlightDataProvider {
         let lateBy = Double(flight.departure.delayMinutes > 0 ? flight.departure.delayMinutes + 25 : Int(h % 20)) * 60
         let km = GeoMath.distanceKm(from.coordinate, flight.departure.airport.coordinate)
         let depSched = arrSched.addingTimeInterval(-Double(GeoMath.typicalBlockMinutes(distanceKm: km)) * 60)
-        let leg = InboundLeg(number: "\(flight.airlineIATA) \(1000 + Int(h % 8000))", from: from,
+        var leg = InboundLeg(number: "\(flight.airlineIATA) \(1000 + Int(h % 8000))", from: from,
                              departure: depSched.addingTimeInterval(lateBy), departureScheduled: depSched,
                              arrival: arrSched.addingTimeInterval(lateBy), arrivalScheduled: arrSched, phase: .scheduled, position: nil)
+        // Two earlier flights that ran a little less late each time, so "the plane's day" has a story to tell.
+        var earlier: [PlaneLeg] = []
+        var to = from
+        var nextDeparture = depSched
+        var used: Set<String> = [from.code, flight.departure.airport.code]
+        for k in 0..<2 {
+            let first = Int((h >> UInt64(8 + k * 4)) % UInt64(candidates.count))
+            guard let origin = (0..<candidates.count).map({ candidates[(first + $0) % candidates.count] })
+                .filter({ !used.contains($0) }).lazy.compactMap({ Self.db.airport($0) }).first else { break }
+            used.insert(origin.code)
+            let legKm = GeoMath.distanceKm(origin.coordinate, to.coordinate)
+            let arr = nextDeparture.addingTimeInterval(-turn * 60)
+            let dep = arr.addingTimeInterval(-Double(GeoMath.typicalBlockMinutes(distanceKm: legKm)) * 60)
+            let late = max(0, lateBy - Double(k + 1) * 12 * 60)
+            earlier.insert(PlaneLeg(number: "\(flight.airlineIATA) \(1000 + Int((h >> UInt64(4 + k)) % 8000))", from: origin, to: to,
+                                    departureScheduled: dep, departure: dep.addingTimeInterval(late),
+                                    arrivalScheduled: arr, arrival: arr.addingTimeInterval(late),
+                                    phase: arr.addingTimeInterval(late) < Date() ? .arrived : (dep.addingTimeInterval(late) < Date() ? .enRoute : .scheduled)), at: 0)
+            to = origin
+            nextDeparture = dep
+        }
+        leg.earlier = earlier
         return leg
     }
 
@@ -110,13 +145,19 @@ struct DemoProvider: FlightDataProvider {
         let others = ["LHR", "JFK", "DXB", "SIN", "FRA", "CDG", "ORD", "HND", "SYD", "BOM", "DEL", "AMS", "LAX"]
             .compactMap { Self.db.airport($0) }.filter { $0.code != airport.code }
         var deps: [BoardRow] = [], arrs: [BoardRow] = []
-        for i in 0..<14 {
+        // A few airlines, some flights running late and the odd cancellation, so "Board at a glance" has a story.
+        let carriers = [("DM", "Demo Air"), ("DM", "Demo Air"), ("SK", "Skyline"), ("MN", "Monsoon Air")]
+        let count = max(14, hours * 6)
+        for i in 0..<count {
             let h = Self.hash(airport.code + "\(i)")
-            let t = from.addingTimeInterval(Double(i) * Double(hours) * 3600 / 14)
-            let late = h % 5 == 0 ? Double(15 + h % 50) * 60 : 0
-            let row = BoardRow(number: "DM \(100 + Int(h % 900))", airline: "Demo Air", other: others[Int(h % UInt64(others.count))],
-                               scheduled: t, revised: late > 0 ? t.addingTimeInterval(late) : nil,
-                               status: late > 0 ? "Delayed" : "Expected", terminal: "\(1 + Int(h % 3))", gate: "\(["A", "B", "C"][Int(h % 3)])\(Int(h % 40))", aircraft: nil)
+            let t = from.addingTimeInterval(Double(i) * Double(hours) * 3600 / Double(count))
+            let late = h % 3 == 0 ? Double(15 + h % 50) * 60 : Double(h % 9) * 60
+            let cancelled = h % 23 == 0
+            let carrier = carriers[Int((h >> 5) % UInt64(carriers.count))]
+            let row = BoardRow(number: "\(carrier.0) \(100 + Int(h % 900))", airline: carrier.1, other: others[Int(h % UInt64(others.count))],
+                               scheduled: t, revised: late > 0 && !cancelled ? t.addingTimeInterval(late) : nil,
+                               status: cancelled ? "Canceled" : (late >= 15 * 60 ? "Delayed" : "Expected"),
+                               terminal: "\(1 + Int(h % 3))", gate: "\(["A", "B", "C"][Int(h % 3)])\(Int(h % 40))", aircraft: nil)
             if i % 2 == 0 { deps.append(row) } else { arrs.append(row) }
         }
         // Departures to where the sample trips go, so "Other nonstop flights" has something to show in demo mode.

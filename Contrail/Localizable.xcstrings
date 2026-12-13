@@ -1001,6 +1001,46 @@
         }
       }
     },
+    "%@ doesn't publish a forecast." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no publica pronóstico."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne publie pas de prévision."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ veröffentlicht keine Vorhersage."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@は予報を発表していません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ कोई पूर्वानुमान प्रकाशित नहीं करता।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 不发布预报。"
+          }
+        }
+      }
+    },
     "%@ early" : {
       "localizations" : {
         "es" : {
@@ -1077,6 +1117,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@航班：%2$@至%3$@，%4$@"
+          }
+        }
+      }
+    },
+    "%@ forecast around %@: %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pronóstico de %1$@ hacia las %2$@: %3$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prévisions à %1$@ vers %2$@ : %3$@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorhersage für %1$@ gegen %2$@: %3$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@の%2$@頃の予報：%3$@。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ का %2$@ के आसपास का पूर्वानुमान: %3$@।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 在 %2$@ 前后的预报：%3$@。"
           }
         }
       }
@@ -3879,6 +3959,86 @@
         }
       }
     },
+    "%@, %lld%% chance" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, probabilidad del %2$lld%%"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$lld %% de risque"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$lld %% Wahrscheinlichkeit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@（確率%2$lld%%）"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$lld%% संभावना"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@，概率 %2$lld%%"
+          }
+        }
+      }
+    },
+    "%@, at times" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, a ratos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, par moments"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, zeitweise"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（ときどき）"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, बीच-बीच में"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，间歇性"
+          }
+        }
+      }
+    },
     "%@, departs %@." : {
       "localizations" : {
         "es" : {
@@ -3955,6 +4115,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@，航班%@，%@至%@。%@。当地时间%@降落，%@。"
+          }
+        }
+      }
+    },
+    "%@, possible" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, posible"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, possible"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, möglich"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（可能性あり）"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, संभव"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，可能出现"
           }
         }
       }
@@ -4275,6 +4475,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@：%@，%@小时"
+          }
+        }
+      }
+    },
+    "%@: %lld flights, %lld late, median %lld min" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$lld vuelos, %3$lld con retraso, mediana %4$lld min"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ : %2$lld vols, %3$lld en retard, médiane %4$lld min"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$lld Flüge, %3$lld verspätet, Median %4$lld Min."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@：%2$lld便、遅れ%3$lld便、中央値%4$lld分"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$lld उड़ानें, %3$lld लेट, औसत (माध्यिका) %4$lld मिनट"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@：%2$lld 个航班，%3$lld 个晚点，中位数 %4$lld 分钟"
           }
         }
       }
@@ -6497,6 +6737,46 @@
         }
       }
     },
+    "%lld of %lld arrivals running 15+ min late" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld llegadas con 15+ min de retraso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld arrivées sur %2$lld ont 15 min de retard ou plus"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Ankünften 15+ Min. verspätet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到着%2$lld便中%1$lld便が15分以上遅れ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld में से %1$lld आगमन 15+ मिनट लेट"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld 个到达航班中 %1$lld 个晚点 15 分钟以上"
+          }
+        }
+      }
+    },
     "%lld of %lld arrived within 15 minutes of schedule" : {
       "localizations" : {
         "es" : {
@@ -6533,6 +6813,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 次航班（共 %lld 次）在计划时间 15 分钟内到达"
+          }
+        }
+      }
+    },
+    "%lld of %lld departures running 15+ min late" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld salidas con 15+ min de retraso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld départs sur %2$lld ont 15 min de retard ou plus"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Abflügen 15+ Min. verspätet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出発%2$lld便中%1$lld便が15分以上遅れ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld में से %1$lld प्रस्थान 15+ मिनट लेट"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld 个出发航班中 %1$lld 个晚点 15 分钟以上"
           }
         }
       }
@@ -10923,6 +11243,46 @@
         }
       }
     },
+    "Airport weather is off in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El tiempo del aeropuerto está desactivado en Ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La météo des aéroports est désactivée dans les Réglages."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flughafenwetter ist in den Einstellungen aus."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空港の天気は設定でオフになっています。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हवाई अड्डे का मौसम सेटिंग्स में बंद है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "机场天气已在设置中关闭。"
+          }
+        }
+      }
+    },
     "Airports" : {
       "localizations" : {
         "es" : {
@@ -11283,6 +11643,46 @@
         }
       }
     },
+    "Alerts for this flight" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alertas de este vuelo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alertes pour ce vol"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinweise für diesen Flug"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この便の通知"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस उड़ान के अलर्ट"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此航班的提醒"
+          }
+        }
+      }
+    },
     "Alerts off · you can turn them on in Settings" : {
       "localizations" : {
         "es" : {
@@ -11519,6 +11919,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全部机型统计"
+          }
+        }
+      }
+    },
+    "All alerts" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas las alertas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les alertes"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Hinweise"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての通知"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सभी अलर्ट"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部提醒"
           }
         }
       }
@@ -13803,6 +14243,46 @@
         }
       }
     },
+    "Board at a glance" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El panel de un vistazo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tableau en un coup d'œil"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Tafel auf einen Blick"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "発着案内の概要"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बोर्ड एक नज़र में"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "航班板概览"
+          }
+        }
+      }
+    },
     "Boarding" : {
       "localizations" : {
         "es" : {
@@ -14239,6 +14719,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "缓冲时间是你希望在登机截止前留在机场的额外分钟数。国籍有助于估算转机时的护照查验时间。"
+          }
+        }
+      }
+    },
+    "Busiest airlines" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aerolíneas con más vuelos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compagnies les plus actives"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meistvertretene Airlines"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "便数の多い航空会社"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सबसे व्यस्त एयरलाइंस"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "航班最多的航空公司"
           }
         }
       }
@@ -18363,6 +18883,46 @@
         }
       }
     },
+    "Couldn't read the forecast for %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer el pronóstico de %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lire la prévision pour %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Vorhersage für %@ konnte nicht gelesen werden."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@の予報を読み取れませんでした。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ का पूर्वानुमान पढ़ा नहीं जा सका।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取 %@ 的预报。"
+          }
+        }
+      }
+    },
     "Countries" : {
       "localizations" : {
         "es" : {
@@ -20123,6 +20683,46 @@
         }
       }
     },
+    "Dense fog" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niebla densa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brouillard dense"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dichter Nebel"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "濃霧"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घना कोहरा"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "浓雾"
+          }
+        }
+      }
+    },
     "Departed" : {
       "localizations" : {
         "es" : {
@@ -20519,6 +21119,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "出发"
+          }
+        }
+      }
+    },
+    "Departure %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salida %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Départ %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abflug %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出発 %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रस्थान %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起飞 %@"
           }
         }
       }
@@ -22043,6 +22683,46 @@
         }
       }
     },
+    "Dust or sand" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Polvo o arena"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poussière ou sable"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Staub oder Sand"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "砂塵"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "धूल या रेत"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沙尘"
+          }
+        }
+      }
+    },
     "EU rules (EU261)" : {
       "localizations" : {
         "es" : {
@@ -22079,6 +22759,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "欧盟规则（EU261）"
+          }
+        }
+      }
+    },
+    "Each bar is one hour's flights; the amber part is running 15+ min late. The number above is the median delay in minutes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada barra son los vuelos de una hora; la parte ámbar va con 15+ min de retraso. El número de arriba es el retraso mediano en minutos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque barre représente les vols d'une heure ; la partie ambre a 15 min de retard ou plus. Le nombre au-dessus est le retard médian en minutes."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder Balken zeigt die Flüge einer Stunde; der bernsteinfarbene Teil ist 15+ Min. verspätet. Die Zahl darüber ist die mittlere Verspätung in Minuten."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各バーは1時間の便数で、琥珀色の部分は15分以上の遅れです。上の数字は遅延の中央値（分）です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हर बार एक घंटे की उड़ानें है; एम्बर हिस्सा 15+ मिनट लेट है। ऊपर की संख्या मिनटों में माध्यिका देरी है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每根柱代表一小时的航班；琥珀色部分晚点 15 分钟以上。上方数字为延误中位数（分钟）。"
           }
         }
       }
@@ -23119,6 +23839,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今年去过的机场，你以前都去过"
+          }
+        }
+      }
+    },
+    "Every change and reminder you've switched on in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada cambio y recordatorio que activaste en Ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque changement et rappel activé dans les Réglages."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jede Änderung und Erinnerung, die du in den Einstellungen aktiviert hast."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定でオンにしたすべての変更とリマインダー。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सेटिंग्स में चालू किया हर बदलाव और रिमाइंडर।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在设置中开启的所有变更和提醒。"
           }
         }
       }
@@ -26759,6 +27519,86 @@
         }
       }
     },
+    "From each airport's official forecast (TAF). The magenta mark is your time. A forecast can change, so check again closer to the day." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Según el pronóstico oficial de cada aeropuerto (TAF). La marca magenta es tu hora. Un pronóstico puede cambiar, así que vuelve a mirarlo cerca del día."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D'après la prévision officielle de chaque aéroport (TAF). Le repère magenta est votre heure. Une prévision peut changer : vérifiez à nouveau à l'approche du jour."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus der offiziellen Vorhersage jedes Flughafens (TAF). Die Magenta-Markierung ist deine Zeit. Vorhersagen können sich ändern, also kurz vorher noch einmal prüfen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各空港の公式予報（TAF）より。マゼンタの印があなたの時刻です。予報は変わることがあるので、近くなったら再確認してください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हर हवाई अड्डे के आधिकारिक पूर्वानुमान (TAF) से। मैजेंटा निशान आपका समय है। पूर्वानुमान बदल सकता है, इसलिए दिन के पास फिर देखें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自各机场官方预报（TAF）。洋红色标记是你的时间。预报可能变化，临近当天请再查看。"
+          }
+        }
+      }
+    },
+    "From the airport's official forecast (TAF)." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Según el pronóstico oficial del aeropuerto (TAF)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D'après la prévision officielle de l'aéroport (TAF)."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus der offiziellen Flughafenvorhersage (TAF)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空港の公式予報（TAF）より。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हवाई अड्डे के आधिकारिक पूर्वानुमान (TAF) से।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自机场官方预报（TAF）。"
+          }
+        }
+      }
+    },
     "Fully open" : {
       "localizations" : {
         "es" : {
@@ -27195,6 +28035,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "登机口由%@改为%@"
+          }
+        }
+      }
+    },
+    "Gate changes near departure, boarding, big delays, cancellations, diversions and when to leave." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambios de puerta cerca de la salida, embarque, grandes retrasos, cancelaciones, desvíos y hora de salir."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changements de porte avant le départ, embarquement, gros retards, annulations, déroutements et heure de départ."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gate-Wechsel kurz vor Abflug, Boarding, große Verspätungen, Annullierungen, Umleitungen und Zeit zum Losfahren."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出発間際のゲート変更、搭乗、大幅な遅延、欠航、ダイバート、出発すべき時刻。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उड़ान से पहले गेट बदलाव, बोर्डिंग, बड़ी देरी, रद्द, डायवर्ज़न और निकलने का समय।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "临近起飞的登机口变更、登机、较长延误、取消、备降以及出发时间。"
           }
         }
       }
@@ -27715,6 +28595,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "获取免费的 FAA API 密钥"
+          }
+        }
+      }
+    },
+    "Get ready to set off at %@ for %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepárate para salir a las %1$@ para el %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparez-vous à partir à %1$@ pour le %2$@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mach dich bereit, um %1$@ für %2$@ loszufahren."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@に向けて%1$@に出発する準備を。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ के लिए %1$@ बजे निकलने की तैयारी करें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "准备在 %1$@ 出发，搭乘 %2$@。"
           }
         }
       }
@@ -28279,6 +29199,46 @@
         }
       }
     },
+    "Haze or mist" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calima o neblina"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brume ou brouillard léger"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dunst oder feuchter Dunst"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もや・かすみ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "धुंध या कुहासा"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "霾或轻雾"
+          }
+        }
+      }
+    },
     "Heading to %@, not %@" : {
       "localizations" : {
         "es" : {
@@ -28395,6 +29355,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@严重受扰"
+          }
+        }
+      }
+    },
+    "Heavy rain" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lluvia intensa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortes pluies"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starkregen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大雨"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "भारी बारिश"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大雨"
           }
         }
       }
@@ -30279,6 +31279,46 @@
         }
       }
     },
+    "Landing %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aterrizaje %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atterrissage %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Landung %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "着陸 %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लैंडिंग %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降落 %@"
+          }
+        }
+      }
+    },
     "Lands %@" : {
       "localizations" : {
         "es" : {
@@ -30875,6 +31915,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请在%@前出发。"
+          }
+        }
+      }
+    },
+    "Leave in 20 min for %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sal en 20 min hacia %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partez dans 20 min pour %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In 20 Min. Richtung %@ losfahren"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "20分後に%@へ出発"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "20 मिनट में %@ के लिए निकलें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "20 分钟后出发前往 %@"
           }
         }
       }
@@ -31839,6 +32919,46 @@
         }
       }
     },
+    "Loading the forecast…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cargando el pronóstico…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chargement de la prévision…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorhersage wird geladen …"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予報を読み込み中…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पूर्वानुमान लोड हो रहा है…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加载预报…"
+          }
+        }
+      }
+    },
     "Loading weather…" : {
       "localizations" : {
         "es" : {
@@ -32279,6 +33399,46 @@
         }
       }
     },
+    "Low cloud" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nubes bajas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuages bas"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiefe Wolken"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低い雲"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नीचे बादल"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低云"
+          }
+        }
+      }
+    },
     "Low clouds or visibility (%@)" : {
       "localizations" : {
         "es" : {
@@ -32359,6 +33519,46 @@
         }
       }
     },
+    "Low visibility" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baja visibilidad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faible visibilité"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlechte Sicht"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "視程不良"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कम दृश्यता"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "能见度低"
+          }
+        }
+      }
+    },
     "MIN" : {
       "localizations" : {
         "es" : {
@@ -32435,6 +33635,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "我的 %@ 空中之旅"
+          }
+        }
+      }
+    },
+    "Major weather delays likely" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probables retrasos importantes por el tiempo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gros retards météo probables"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Große wetterbedingte Verspätungen wahrscheinlich"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天候による大幅な遅延の可能性が高い"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मौसम से बड़ी देरी की संभावना"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能出现严重天气延误"
           }
         }
       }
@@ -33159,6 +34399,46 @@
         }
       }
     },
+    "Minor weather impact" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impacto leve del tiempo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faible impact météo"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geringe Wetterauswirkung"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天候の影響は軽微"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मौसम का हल्का असर"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天气影响较小"
+          }
+        }
+      }
+    },
     "Minutes lost" : {
       "localizations" : {
         "es" : {
@@ -33395,6 +34675,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当日摘要"
+          }
+        }
+      }
+    },
+    "Most delayed arrivals from" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llegadas más retrasadas desde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrivées les plus en retard depuis"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am stärksten verspätete Ankünfte aus"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "遅れが大きい到着便の出発地"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सबसे ज़्यादा देरी वाले आगमन यहाँ से"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "延误最多的到达航班来自"
+          }
+        }
+      }
+    },
+    "Most delayed departures to" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salidas más retrasadas hacia"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Départs les plus en retard vers"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am stärksten verspätete Abflüge nach"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "遅れが大きい出発便の行き先"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सबसे ज़्यादा देरी वाले प्रस्थान यहाँ के लिए"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "延误最多的出发航班前往"
           }
         }
       }
@@ -33755,6 +35115,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "静音此航班"
+          }
+        }
+      }
+    },
+    "Muted" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En sourdine"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stumm"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ミュート"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "म्यूट"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已静音"
           }
         }
       }
@@ -36119,6 +37519,86 @@
         }
       }
     },
+    "No weather concerns around then" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin problemas de tiempo a esa hora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de souci météo à ce moment-là"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um diese Zeit keine Wetterprobleme"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その時間帯は天候の心配はありません"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उस समय मौसम की कोई चिंता नहीं"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "届时无天气问题"
+          }
+        }
+      }
+    },
+    "No weather delays expected" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se esperan retrasos por el tiempo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun retard météo prévu"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine wetterbedingten Verspätungen erwartet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天候による遅延は見込まれません"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मौसम से देरी की उम्मीद नहीं"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预计无天气延误"
+          }
+        }
+      }
+    },
     "No weather station code for this airport." : {
       "localizations" : {
         "es" : {
@@ -36755,6 +38235,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "备注"
+          }
+        }
+      }
+    },
+    "Nothing in the forecast that usually slows flights." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada en el pronóstico que suela retrasar vuelos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien dans la prévision qui ralentit habituellement les vols."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts in der Vorhersage, was Flüge normalerweise bremst."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予報に通常フライトを遅らせる要素はありません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पूर्वानुमान में ऐसा कुछ नहीं जो आमतौर पर उड़ानें धीमी करे।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预报中没有通常会拖慢航班的情况。"
           }
         }
       }
@@ -37475,6 +38995,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "您追踪的航班离开登机口后，这里会将我们的延误预测与实际情况进行对比。"
+          }
+        }
+      }
+    },
+    "Only cancellations and diversions." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo cancelaciones y desvíos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seulement les annulations et déroutements."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Annullierungen und Umleitungen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "欠航とダイバートのみ。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सिर्फ़ रद्द और डायवर्ज़न।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅取消和备降。"
           }
         }
       }
@@ -43679,6 +45239,246 @@
         }
       }
     },
+    "Seat %@ is a window on the left, the shady side." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El asiento %@ es ventanilla a la izquierda, el lado de la sombra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le siège %@ est un hublot à gauche, côté ombre."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitz %@ ist ein Fensterplatz links, auf der Schattenseite."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "座席%@は左側の窓側で、日陰側です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सीट %@ बाईं ओर खिड़की वाली है, छाया वाली ओर।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "座位 %@ 是左侧靠窗，背阴一侧。"
+          }
+        }
+      }
+    },
+    "Seat %@ is a window on the left, the sunny side. Keep the blind handy." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El asiento %@ es ventanilla a la izquierda, el lado del sol. Ten la persiana a mano."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le siège %@ est un hublot à gauche, côté soleil. Gardez le volet à portée de main."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitz %@ ist ein Fensterplatz links, auf der Sonnenseite. Halte die Blende bereit."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "座席%@は左側の窓側で、日の当たる側です。日よけを使えるように。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सीट %@ बाईं ओर खिड़की वाली है, धूप वाली ओर। शेड पास रखें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "座位 %@ 是左侧靠窗，向阳一侧。遮光板随时备用。"
+          }
+        }
+      }
+    },
+    "Seat %@ is a window on the left." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El asiento %@ es ventanilla a la izquierda."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le siège %@ est un hublot à gauche."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitz %@ ist ein Fensterplatz links."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "座席%@は左側の窓側です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सीट %@ बाईं ओर खिड़की वाली है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "座位 %@ 是左侧靠窗。"
+          }
+        }
+      }
+    },
+    "Seat %@ is a window on the right, the shady side." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El asiento %@ es ventanilla a la derecha, el lado de la sombra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le siège %@ est un hublot à droite, côté ombre."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitz %@ ist ein Fensterplatz rechts, auf der Schattenseite."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "座席%@は右側の窓側で、日陰側です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सीट %@ दाईं ओर खिड़की वाली है, छाया वाली ओर।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "座位 %@ 是右侧靠窗，背阴一侧。"
+          }
+        }
+      }
+    },
+    "Seat %@ is a window on the right, the sunny side. Keep the blind handy." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El asiento %@ es ventanilla a la derecha, el lado del sol. Ten la persiana a mano."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le siège %@ est un hublot à droite, côté soleil. Gardez le volet à portée de main."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitz %@ ist ein Fensterplatz rechts, auf der Sonnenseite. Halte die Blende bereit."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "座席%@は右側の窓側で、日の当たる側です。日よけを使えるように。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सीट %@ दाईं ओर खिड़की वाली है, धूप वाली ओर। शेड पास रखें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "座位 %@ 是右侧靠窗，向阳一侧。遮光板随时备用。"
+          }
+        }
+      }
+    },
+    "Seat %@ is a window on the right." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El asiento %@ es ventanilla a la derecha."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le siège %@ est un hublot à droite."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitz %@ ist ein Fensterplatz rechts."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "座席%@は右側の窓側です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सीट %@ दाईं ओर खिड़की वाली है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "座位 %@ 是右侧靠窗。"
+          }
+        }
+      }
+    },
     "Seat (optional)" : {
       "localizations" : {
         "es" : {
@@ -45719,6 +47519,46 @@
         }
       }
     },
+    "Snow or ice (de-icing)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieve o hielo (deshielo)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neige ou glace (dégivrage)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnee oder Eis (Enteisung)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雪や氷（除氷）"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बर्फ़ या पाला (डी-आइसिंग)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降雪或结冰（除冰）"
+          }
+        }
+      }
+    },
     "Some lights for runway %@ are out of service, which can slow arrivals at night or in poor visibility" : {
       "localizations" : {
         "es" : {
@@ -46599,6 +48439,46 @@
         }
       }
     },
+    "Strong wind" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viento fuerte"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vent fort"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starker Wind"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "強風"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "तेज़ हवा"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大风"
+          }
+        }
+      }
+    },
     "Strong wind %lld kt" : {
       "localizations" : {
         "es" : {
@@ -46679,6 +48559,206 @@
         }
       }
     },
+    "Sun mostly on the left side" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sol sobre todo en el lado izquierdo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soleil surtout du côté gauche"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonne meist auf der linken Seite"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日差しは主に左側"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "धूप ज़्यादातर बाईं ओर"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阳光主要在左侧"
+          }
+        }
+      }
+    },
+    "Sun mostly on the right side" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sol sobre todo en el lado derecho"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soleil surtout du côté droit"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonne meist auf der rechten Seite"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日差しは主に右側"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "धूप ज़्यादातर दाईं ओर"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阳光主要在右侧"
+          }
+        }
+      }
+    },
+    "Sun on both sides" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sol en ambos lados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soleil des deux côtés"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonne auf beiden Seiten"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日差しは両側に"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दोनों ओर धूप"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "两侧都有阳光"
+          }
+        }
+      }
+    },
+    "Sun on the left (A seats)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sol a la izquierda (asientos A)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soleil à gauche (sièges A)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonne links (A-Sitze)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左側の日差し（A席）"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बाईं ओर धूप (A सीटें)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左侧阳光（A 座）"
+          }
+        }
+      }
+    },
+    "Sun on the right" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sol a la derecha"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soleil à droite"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonne rechts"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "右側の日差し"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दाईं ओर धूप"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "右侧阳光"
+          }
+        }
+      }
+    },
     "Sunrise" : {
       "localizations" : {
         "es" : {
@@ -46719,6 +48799,126 @@
         }
       }
     },
+    "Sunrise about %@ after takeoff" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amanecer unos %@ después del despegue"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lever du soleil environ %@ après le décollage"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonnenaufgang etwa %@ nach dem Start"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "離陸の約%@後に日の出"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टेकऑफ़ के लगभग %@ बाद सूर्योदय"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起飞约 %@ 后日出"
+          }
+        }
+      }
+    },
+    "Sunrise about %@ after takeoff, on the left" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amanecer unos %@ después del despegue, a la izquierda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lever du soleil environ %@ après le décollage, à gauche"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonnenaufgang etwa %@ nach dem Start, links"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "離陸の約%@後に左側で日の出"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टेकऑफ़ के लगभग %@ बाद बाईं ओर सूर्योदय"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起飞约 %@ 后左侧日出"
+          }
+        }
+      }
+    },
+    "Sunrise about %@ after takeoff, on the right" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amanecer unos %@ después del despegue, a la derecha"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lever du soleil environ %@ après le décollage, à droite"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonnenaufgang etwa %@ nach dem Start, rechts"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "離陸の約%@後に右側で日の出"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टेकऑफ़ के लगभग %@ बाद दाईं ओर सूर्योदय"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起飞约 %@ 后右侧日出"
+          }
+        }
+      }
+    },
     "Sunrise at %@: %@" : {
       "localizations" : {
         "es" : {
@@ -46755,6 +48955,126 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@日出：%@"
+          }
+        }
+      }
+    },
+    "Sunset about %@ after takeoff" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atardecer unos %@ después del despegue"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coucher du soleil environ %@ après le décollage"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonnenuntergang etwa %@ nach dem Start"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "離陸の約%@後に日の入り"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टेकऑफ़ के लगभग %@ बाद सूर्यास्त"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起飞约 %@ 后日落"
+          }
+        }
+      }
+    },
+    "Sunset about %@ after takeoff, on the left" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atardecer unos %@ después del despegue, a la izquierda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coucher du soleil environ %@ après le décollage, à gauche"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonnenuntergang etwa %@ nach dem Start, links"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "離陸の約%@後に左側で日の入り"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टेकऑफ़ के लगभग %@ बाद बाईं ओर सूर्यास्त"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起飞约 %@ 后左侧日落"
+          }
+        }
+      }
+    },
+    "Sunset about %@ after takeoff, on the right" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atardecer unos %@ después del despegue, a la derecha"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coucher du soleil environ %@ après le décollage, à droite"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonnenuntergang etwa %@ nach dem Start, rechts"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "離陸の約%@後に右側で日の入り"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टेकऑफ़ के लगभग %@ बाद दाईं ओर सूर्यास्त"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起飞约 %@ 后右侧日落"
           }
         }
       }
@@ -49279,6 +51599,46 @@
         }
       }
     },
+    "The forecast for %@ runs until %@ and doesn't reach your time yet. It's updated every few hours." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El pronóstico de %1$@ llega hasta las %2$@ y aún no cubre tu hora. Se actualiza cada pocas horas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La prévision pour %1$@ va jusqu'à %2$@ et n'atteint pas encore votre heure. Elle est mise à jour toutes les quelques heures."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Vorhersage für %1$@ reicht bis %2$@ und noch nicht bis zu deiner Zeit. Sie wird alle paar Stunden aktualisiert."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@の予報は%2$@までで、まだあなたの時刻に届いていません。数時間ごとに更新されます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ का पूर्वानुमान %2$@ तक है और अभी आपके समय तक नहीं पहुँचता। यह हर कुछ घंटों में अपडेट होता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 的预报截至 %2$@，尚未覆盖你的时间。预报每隔几小时更新一次。"
+          }
+        }
+      }
+    },
     "The gate for %@ at %@ hasn't been announced yet." : {
       "localizations" : {
         "es" : {
@@ -49715,6 +52075,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "数据源现在将出发地列为%@，而此前为%@。已保留原计划，并将新时间视为变更。"
+          }
+        }
+      }
+    },
+    "The sun is down for the whole flight" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El sol no sale en todo el vuelo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le soleil est couché pendant tout le vol"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Sonne ist den ganzen Flug unter dem Horizont"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "飛行中ずっと日が沈んでいます"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पूरी उड़ान में सूरज नहीं दिखेगा"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整个航程太阳都在地平线下"
+          }
+        }
+      }
+    },
+    "The sun stays mostly ahead of or behind the plane" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El sol queda sobre todo delante o detrás del avión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le soleil reste surtout devant ou derrière l'avion"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Sonne bleibt meist vor oder hinter dem Flugzeug"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "太陽はほぼ機体の前方か後方です"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सूरज ज़्यादातर विमान के आगे या पीछे रहता है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "太阳大多在飞机前方或后方"
           }
         }
       }
@@ -52439,6 +54879,46 @@
         }
       }
     },
+    "Urgent only" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo urgentes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Urgentes uniquement"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur dringende"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "緊急のみ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सिर्फ़ ज़रूरी"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅紧急提醒"
+          }
+        }
+      }
+    },
     "Use demo data" : {
       "localizations" : {
         "es" : {
@@ -53159,6 +55639,126 @@
         }
       }
     },
+    "Weather delays likely" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retrasos probables por el tiempo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retards météo probables"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wetterbedingte Verspätungen wahrscheinlich"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天候による遅延の可能性が高い"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मौसम से देरी की संभावना"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能出现天气延误"
+          }
+        }
+      }
+    },
+    "Weather outlook" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previsión del tiempo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prévisions météo"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wetteraussicht"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天気の見通し"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मौसम का अनुमान"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天气展望"
+          }
+        }
+      }
+    },
+    "Weather outlook, next 30 hours" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previsión del tiempo, próximas 30 horas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prévisions météo, 30 prochaines heures"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wetteraussicht, nächste 30 Stunden"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天気の見通し（今後30時間）"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मौसम का अनुमान, अगले 30 घंटे"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天气展望，未来 30 小时"
+          }
+        }
+      }
+    },
     "West" : {
       "localizations" : {
         "es" : {
@@ -53839,6 +56439,46 @@
         }
       }
     },
+    "Window side" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lado de la ventanilla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Côté hublot"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fensterseite"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窓側の日差し"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खिड़की की ओर"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "靠窗一侧"
+          }
+        }
+      }
+    },
     "Within 15 minutes on %lld of %lld forecasts." : {
       "localizations" : {
         "es" : {
@@ -53955,6 +56595,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "计算我的出发时间"
+          }
+        }
+      }
+    },
+    "Worked out from the great-circle route and the sun's position. The real route can differ a little." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calculado con la ruta ortodrómica y la posición del sol. La ruta real puede variar un poco."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calculé à partir de la route orthodromique et de la position du soleil. La route réelle peut différer un peu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berechnet aus der Großkreisroute und dem Sonnenstand. Die echte Route kann etwas abweichen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大圏ルートと太陽の位置から計算しています。実際のルートは多少異なる場合があります。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ग्रेट-सर्कल रूट और सूरज की स्थिति से निकाला गया। असली रूट थोड़ा अलग हो सकता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "根据大圆航线和太阳位置推算，实际航线可能略有不同。"
+          }
+        }
+      }
+    },
+    "Worst" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pire"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlimmste"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सबसे खराब"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最长"
           }
         }
       }
@@ -55395,6 +58115,46 @@
         }
       }
     },
+    "Your own trips on %@: %lld flights, %lld on time" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus propios viajes en %1$@: %2$lld vuelos, %3$lld puntuales"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos propres trajets sur %1$@ : %2$lld vols, %3$lld à l'heure"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine eigenen Reisen auf %1$@: %2$lld Flüge, %3$lld pünktlich"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@でのあなたの搭乗：%2$lld便、定刻%3$lld便"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ पर आपकी अपनी यात्राएँ: %2$lld उड़ानें, %3$lld समय पर"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在 %1$@ 的出行：%2$lld 个航班，%3$lld 个准点"
+          }
+        }
+      }
+    },
     "Your plane" : {
       "localizations" : {
         "es" : {
@@ -55475,6 +58235,86 @@
         }
       }
     },
+    "Your plane has been on time on its %lld flights so far." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu avión ha sido puntual en sus %lld vuelos hasta ahora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre avion a été à l'heure sur ses %lld vols jusqu'ici."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Flugzeug war auf seinen bisherigen %lld Flügen pünktlich."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたの機体はこれまでの%lld便すべて定刻です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपका विमान अब तक की अपनी %lld उड़ानों में समय पर रहा है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的飞机目前为止的 %lld 个航班都准点。"
+          }
+        }
+      }
+    },
+    "Your plane has been running late all day." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu avión lleva retraso todo el día."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre avion est en retard toute la journée."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Flugzeug ist den ganzen Tag verspätet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたの機体は一日中遅れています。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपका विमान पूरे दिन लेट चल रहा है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的飞机今天一直晚点。"
+          }
+        }
+      }
+    },
     "Your plane is coming from %@ %lld min late" : {
       "localizations" : {
         "es" : {
@@ -55511,6 +58351,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的飞机从%@飞来，晚点 %lld 分钟"
+          }
+        }
+      }
+    },
+    "Your plane is getting later with each flight. Delays like this often carry on to yours." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu avión se retrasa más en cada vuelo. Estos retrasos suelen pasar al tuyo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre avion prend du retard à chaque vol. Ce genre de retard se répercute souvent sur le vôtre."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Flugzeug wird mit jedem Flug später. Solche Verspätungen übertragen sich oft auf deinen Flug."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたの機体は便ごとに遅れが増えています。こうした遅れはあなたの便にも及びがちです。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपका विमान हर उड़ान में और लेट हो रहा है। ऐसी देरी अक्सर आपकी उड़ान तक पहुँचती है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的飞机每一班都更晚。这类延误常会传到你的航班。"
+          }
+        }
+      }
+    },
+    "Your plane is making up time on each flight." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu avión recupera tiempo en cada vuelo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre avion rattrape du temps à chaque vol."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Flugzeug holt mit jedem Flug Zeit auf."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたの機体は便ごとに遅れを取り戻しています。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपका विमान हर उड़ान में समय की भरपाई कर रहा है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的飞机每一班都在追回时间。"
           }
         }
       }
@@ -55591,6 +58511,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的飞机从%@飞来，%@降落，需要约 %lld 分钟完成过站。"
+          }
+        }
+      }
+    },
+    "Your plane's day" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El día de tu avión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La journée de votre avion"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Tag deines Flugzeugs"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたの機体の一日"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके विमान का दिन"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的飞机今天的行程"
           }
         }
       }
@@ -55831,6 +58791,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "一位好友"
+          }
+        }
+      }
+    },
+    "about %lld min late" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unos %lld min de retraso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "environ %lld min de retard"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "etwa %lld Min. verspätet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "約%lld分遅れ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लगभग %lld मिनट लेट"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "约晚点 %lld 分钟"
           }
         }
       }
@@ -57909,6 +60909,46 @@
         }
       }
     },
+    "landed %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aterrizó a las %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "atterri à %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gelandet um %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に着陸"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ पर उतरा"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已降落"
+          }
+        }
+      }
+    },
     "landed, at the gate at %@" : {
       "localizations" : {
         "es" : {
@@ -57945,6 +60985,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已降落，%@到达登机口"
+          }
+        }
+      }
+    },
+    "lands %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aterriza a las %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "atterrit à %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "landet um %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に着陸予定"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ पर उतरेगा"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 降落"
           }
         }
       }

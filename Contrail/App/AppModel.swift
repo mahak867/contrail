@@ -141,7 +141,7 @@ final class AppModel: ObservableObject {
     func delete(_ f: Flight) {
         flights.removeAll { $0.id == f.id }
         Notifier.cancelAll(for: f)
-        Notifier.setMuted(false, id: f.id)
+        Notifier.setAlertLevel(.everything, id: f.id)
         Spotlight.remove(f.id)
         Task { await LiveActivities.stop(f) }
         persist()
@@ -380,6 +380,18 @@ final class AppModel: ObservableObject {
                 notams[a.code] = raws.compactMap { NOTAMDecoder.decode($0, airport: a) }
             }
         }
+    }
+
+    /// After a flight's alert level changes: puts back, or takes away, its scheduled reminders.
+    func rescheduleReminders(for id: UUID) {
+        guard let f = flights.first(where: { $0.id == id }) else { return }
+        Notifier.scheduleReminders(for: f, settings: settings, leaveAt: leavePlans[f.id]?.leaveAt, plan: leavePlans[f.id])
+    }
+
+    /// Screenshot runs: fixed weather, so the outlook shows the same kind of thing on every run.
+    func seedWeather(_ w: AirportWeather, for code: String) {
+        weather[code] = w
+        weatherFetchedAt[code] = Date()
     }
 
     func loadHistory(for f: Flight, days: Int = 7) async {

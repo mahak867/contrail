@@ -102,9 +102,12 @@ struct AeroDataBoxProvider: FlightDataProvider {
             if legs.contains(where: { isInbound($0, to: flight) }) { break }
         }
         guard let prev = legs.filter({ isInbound($0, to: flight) }).max(by: { $0.arrival.scheduled < $1.arrival.scheduled }) else { return nil }
-        return InboundLeg(number: prev.number, from: prev.departure.airport, departure: prev.departure.best,
-                          departureScheduled: prev.departure.scheduled, arrival: prev.arrival.best,
-                          arrivalScheduled: prev.arrival.scheduled, phase: prev.phase, position: prev.position)
+        var leg = InboundLeg(number: prev.number, from: prev.departure.airport, departure: prev.departure.best,
+                             departureScheduled: prev.departure.scheduled, arrival: prev.arrival.best,
+                             arrivalScheduled: prev.arrival.scheduled, phase: prev.phase, position: prev.position)
+        // The plane's earlier flights come with the same lookup, so they cost nothing extra.
+        leg.earlier = PlaneDay.earlierLegs(legs, before: prev)
+        return leg
     }
 
     private func isInbound(_ leg: Flight, to f: Flight) -> Bool {

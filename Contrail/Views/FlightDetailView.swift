@@ -11,7 +11,7 @@ struct FlightDetailView: View {
     @State private var calendarMessage: String?
     @State private var liveOn = false
     @State private var refreshTick = 0
-    @State private var muted = false
+    @State private var alertLevel: NotificationPolicy.FlightLevel = .everything
     /// Gate the map should centre on; set by tapping the gate badge.
     @State private var focusGate: String?
     /// The detent the person picked; nil until they do, so the phase decides (and may change it as the flight progresses).
@@ -48,7 +48,7 @@ struct FlightDetailView: View {
             .sensoryFeedback(trigger: editing) { _, opened in
                 opened ? SensoryFeedback.impact(weight: .light) : nil
             }
-            .onAppear { liveOn = LiveActivities.isRunning(f); muted = Notifier.isMuted(f.id) }
+            .onAppear { liveOn = LiveActivities.isRunning(f); alertLevel = Notifier.alertLevel(f.id) }
             .confirmationDialog("Delete \(f.number)?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete flight", role: .destructive) { model.delete(f); dismiss() }
             } message: { Text("It will also leave your Passport stats.") }
@@ -79,12 +79,18 @@ struct FlightDetailView: View {
         ToolbarItem(placement: .primaryAction) {
             Menu {
                 if !f.isFriend {
-                    Button {
-                        muted.toggle()
-                        Notifier.setMuted(muted, id: f.id)
+                    Picker(selection: Binding(get: { alertLevel }, set: { level in
+                        alertLevel = level
+                        Notifier.setAlertLevel(level, id: f.id)
+                        model.rescheduleReminders(for: f.id)
+                    })) {
+                        ForEach(NotificationPolicy.FlightLevel.allCases) { level in
+                            Label(level.label, systemImage: level.systemImage).tag(level)
+                        }
                     } label: {
-                        Label(muted ? String(localized: "Unmute alerts") : String(localized: "Mute alerts"), systemImage: muted ? "bell" : "bell.slash")
+                        Label("Alerts for this flight", systemImage: alertLevel.systemImage)
                     }
+                    .pickerStyle(.menu)
                 }
                 Button {
                     if liveOn { Task { await LiveActivities.stop(f) } } else { LiveActivities.start(f) }
@@ -191,10 +197,12 @@ struct FlightDetailView: View {
         case .milestones: MilestonesCard(flight: f, now: now, pulse: !(ph == .enRoute || ph == .taxiOut || ph == .boarding || ph == .gateClosed))
         case .gate: GateCard(flight: f, history: model.histories[f.id] ?? [], now: now)
         case .conditions: ConditionsCard(flight: f)
+        case .outlook: OutlookCard(flight: f, now: now)
         case .leave: LeaveCard(flight: f)
         case .pickup: PickupCard(flight: f)
         case .helpers: TripHelpersCard(flight: f, phase: ph, now: now)
         case .aircraft: AircraftCard(flight: f, now: now)
+        case .windowSide: WindowSideCard(flight: f)
         case .history: HistoryCard(flight: f)
         case .arrival: ArrivalCard(flight: f)
         case .footprint: FootprintCard(flight: f, miles: model.settings.usesMiles)
