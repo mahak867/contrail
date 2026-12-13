@@ -12403,6 +12403,46 @@
         }
       }
     },
+    "Another device saved at the same time. Try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otro dispositivo guardó a la vez. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un autre appareil a enregistré au même moment. Réessayez."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein anderes Gerät hat gleichzeitig gespeichert. Versuche es erneut."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別のデバイスが同時に保存しました。もう一度お試しください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दूसरे डिवाइस ने उसी समय सेव किया। फिर से कोशिश करें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另一台设备同时进行了保存。请重试。"
+          }
+        }
+      }
+    },
     "App icon" : {
       "localizations" : {
         "es" : {
@@ -15483,6 +15523,46 @@
         }
       }
     },
+    "Camera not available" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cámara no disponible"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appareil photo indisponible"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera nicht verfügbar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カメラを使用できません"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कैमरा उपलब्ध नहीं है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相机不可用"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "es" : {
@@ -17443,6 +17523,126 @@
         }
       }
     },
+    "Connect" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecter"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinden"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कनेक्ट करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接"
+          }
+        }
+      }
+    },
+    "Connected" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecté"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbunden"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続済み"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कनेक्ट है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已连接"
+          }
+        }
+      }
+    },
+    "Connecting…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectando…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinden …"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続中…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कनेक्ट हो रहा है…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在连接…"
+          }
+        }
+      }
+    },
     "Connection at %@" : {
       "localizations" : {
         "es" : {
@@ -18123,6 +18323,86 @@
         }
       }
     },
+    "Copied" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copié"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiert"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピーしました"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कॉपी हो गया"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已拷贝"
+          }
+        }
+      }
+    },
+    "Copy address" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar dirección"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier l’adresse"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse kopieren"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アドレスをコピー"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पता कॉपी करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝地址"
+          }
+        }
+      }
+    },
     "Copy flight number" : {
       "localizations" : {
         "es" : {
@@ -18163,6 +18443,46 @@
         }
       }
     },
+    "Copy key" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar clave"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier la clé"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel kopieren"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーをコピー"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कुंजी कॉपी करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝密钥"
+          }
+        }
+      }
+    },
     "Couldn't change the icon. Try again in a moment." : {
       "localizations" : {
         "es" : {
@@ -18199,6 +18519,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法更改图标。请稍后再试。"
+          }
+        }
+      }
+    },
+    "Couldn't decrypt the synced data. Check that every device uses the same sync key." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron descifrar los datos sincronizados. Comprueba que todos los dispositivos usan la misma clave."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de déchiffrer les données synchronisées. Vérifiez que tous les appareils utilisent la même clé."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die synchronisierten Daten konnten nicht entschlüsselt werden. Prüfe, ob alle Geräte denselben Sync-Schlüssel verwenden."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同期データを復号できませんでした。すべてのデバイスが同じ同期キーを使っているか確認してください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सिंक किया गया डेटा डिक्रिप्ट नहीं हो सका। जाँचें कि सभी डिवाइस एक ही सिंक कुंजी इस्तेमाल करते हैं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法解密已同步的数据。请确认所有设备使用同一个同步密钥。"
           }
         }
       }
@@ -18403,6 +18763,46 @@
         }
       }
     },
+    "Couldn't reach the server." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo contactar con el servidor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de joindre le serveur."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server war nicht erreichbar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーに接続できませんでした。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सर्वर तक नहीं पहुँच सके।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接到服务器。"
+          }
+        }
+      }
+    },
     "Couldn't read that file." : {
       "localizations" : {
         "es" : {
@@ -18559,6 +18959,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "国家"
+          }
+        }
+      }
+    },
+    "Create a sync key" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear una clave de sincronización"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer une clé de synchronisation"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync-Schlüssel erstellen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同期キーを作成"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सिंक कुंजी बनाएँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建同步密钥"
           }
         }
       }
@@ -19963,6 +20403,46 @@
         }
       }
     },
+    "Delete everything on the server?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar todo lo del servidor?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout supprimer du serveur ?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles auf dem Server löschen?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバー上のすべてを削除しますか?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सर्वर पर सब कुछ हटाएँ?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要删除服务器上的所有内容吗?"
+          }
+        }
+      }
+    },
     "Delete flight" : {
       "localizations" : {
         "es" : {
@@ -19999,6 +20479,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "删除航班"
+          }
+        }
+      }
+    },
+    "Delete from server" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar del servidor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer du serveur"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vom Server löschen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーから削除"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सर्वर से हटाएँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从服务器删除"
+          }
+        }
+      }
+    },
+    "Delete my data from the server" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar mis datos del servidor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer mes données du serveur"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine Daten vom Server löschen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーからデータを削除"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सर्वर से मेरा डेटा हटाएँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从服务器删除我的数据"
           }
         }
       }
@@ -21283,6 +21843,86 @@
         }
       }
     },
+    "Device sync" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronización entre dispositivos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronisation des appareils"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerätesync"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デバイス間の同期"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डिवाइस सिंक"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备同步"
+          }
+        }
+      }
+    },
+    "Devices with the same key share your flights and settings. Anyone with the key can read and change them, so share it only between your own devices. Everything is encrypted on the device first: the server stores only ciphertext and never sees the key." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los dispositivos con la misma clave comparten tus vuelos y ajustes. Quien tenga la clave puede leerlos y cambiarlos, así que compártela solo entre tus propios dispositivos. Todo se cifra antes en el dispositivo: el servidor solo guarda texto cifrado y nunca ve la clave."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les appareils qui ont la même clé partagent vos vols et réglages. Toute personne qui a la clé peut les lire et les modifier : partagez-la uniquement entre vos propres appareils. Tout est d’abord chiffré sur l’appareil : le serveur ne stocke que des données chiffrées et ne voit jamais la clé."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräte mit demselben Schlüssel teilen deine Flüge und Einstellungen. Wer den Schlüssel hat, kann sie lesen und ändern, teile ihn also nur zwischen deinen eigenen Geräten. Alles wird zuerst auf dem Gerät verschlüsselt: Der Server speichert nur Chiffretext und sieht den Schlüssel nie."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じキーを持つデバイス同士でフライトと設定を共有します。キーを持つ人は誰でも内容を読み書きできるため、ご自身のデバイス間でのみ共有してください。すべてデバイス上で先に暗号化され、サーバーには暗号文だけが保存され、キーが渡ることはありません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक ही कुंजी वाले डिवाइस आपकी उड़ानें और सेटिंग्स साझा करते हैं। जिसके पास कुंजी है वह उन्हें पढ़ और बदल सकता है, इसलिए इसे केवल अपने डिवाइसों के बीच साझा करें। सब कुछ पहले डिवाइस पर एन्क्रिप्ट होता है: सर्वर केवल एन्क्रिप्टेड डेटा रखता है और कुंजी कभी नहीं देखता।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用相同密钥的设备会共享你的航班和设置。任何拥有密钥的人都能读取和更改它们,因此只在你自己的设备之间共享。所有内容都先在设备上加密:服务器只存储密文,从不接触密钥。"
+          }
+        }
+      }
+    },
     "DigiYatra for faster entry" : {
       "localizations" : {
         "es" : {
@@ -21319,6 +21959,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用 DigiYatra 更快入场"
+          }
+        }
+      }
+    },
+    "Disconnect this device" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desconectar este dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déconnecter cet appareil"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät trennen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスの接続を解除"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस डिवाइस को डिस्कनेक्ट करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断开此设备"
           }
         }
       }
@@ -22403,6 +23083,86 @@
         }
       }
     },
+    "Email import" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importación por correo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import par e-mail"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-Mail-Import"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メール取り込み"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ईमेल इम्पोर्ट"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "邮件导入"
+          }
+        }
+      }
+    },
+    "Email import isn't set up on this server." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La importación por correo no está configurada en este servidor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’import par e-mail n’est pas configuré sur ce serveur."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der E-Mail-Import ist auf diesem Server nicht eingerichtet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサーバーではメール取り込みが設定されていません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस सर्वर पर ईमेल इम्पोर्ट सेट नहीं है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此服务器未设置邮件导入。"
+          }
+        }
+      }
+    },
     "En route" : {
       "localizations" : {
         "es" : {
@@ -22679,6 +23439,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "手动输入"
+          }
+        }
+      }
+    },
+    "Enter the https address of your Contrail server." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduce la dirección https de tu servidor de Contrail."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez l’adresse https de votre serveur Contrail."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib die https-Adresse deines Contrail-Servers ein."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail サーバーの https アドレスを入力してください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपने Contrail सर्वर का https पता डालें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入你的 Contrail 服务器的 https 地址。"
           }
         }
       }
@@ -23837,6 +24637,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "FAA 对%@实施地面延误计划：航班平均被延误约 %lld 分钟。"
+          }
+        }
+      }
+    },
+    "Faster flight checks" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprobaciones de vuelo más rápidas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifications de vol plus rapides"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnellere Flugprüfungen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "より速いフライト確認"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "तेज़ उड़ान जाँच"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更快的航班检查"
           }
         }
       }
@@ -25717,6 +26557,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "预测：延误约 %lld 分钟"
+          }
+        }
+      }
+    },
+    "Forward a booking confirmation to this address. Your server reads the flights, encrypts them for your devices and discards the email. They appear in Add from file the next time Contrail refreshes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reenvía una confirmación de reserva a esta dirección. Tu servidor lee los vuelos, los cifra para tus dispositivos y descarta el correo. Aparecerán en Añadir desde archivo la próxima vez que Contrail se actualice."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transférez une confirmation de réservation à cette adresse. Votre serveur lit les vols, les chiffre pour vos appareils et supprime l’e-mail. Ils apparaissent dans Ajouter depuis un fichier à la prochaine actualisation de Contrail."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leite eine Buchungsbestätigung an diese Adresse weiter. Dein Server liest die Flüge, verschlüsselt sie für deine Geräte und verwirft die E-Mail. Sie erscheinen beim nächsten Aktualisieren von Contrail unter „Aus Datei hinzufügen“."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予約確認メールをこのアドレスに転送してください。サーバーがフライトを読み取り、デバイス向けに暗号化してメールを破棄します。次に Contrail が更新されたときに「ファイルから追加」に表示されます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बुकिंग की पुष्टि वाला ईमेल इस पते पर फ़ॉरवर्ड करें। आपका सर्वर उड़ानें पढ़ता है, उन्हें आपके डिवाइसों के लिए एन्क्रिप्ट करता है और ईमेल हटा देता है। अगली बार Contrail रिफ़्रेश होने पर वे ‘फ़ाइल से जोड़ें’ में दिखेंगी।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将预订确认邮件转发到此地址。你的服务器会读取航班、为你的设备加密并丢弃邮件。下次 Contrail 刷新时,它们会出现在“从文件添加”中。"
           }
         }
       }
@@ -29919,6 +30799,86 @@
         }
       }
     },
+    "Join" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unirse"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rejoindre"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beitreten"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "参加"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जुड़ें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入"
+          }
+        }
+      }
+    },
+    "Join with a key from another device" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unirse con la clave de otro dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rejoindre avec la clé d’un autre appareil"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit dem Schlüssel eines anderen Geräts beitreten"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別のデバイスのキーで参加"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दूसरे डिवाइस की कुंजी से जुड़ें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用另一台设备的密钥加入"
+          }
+        }
+      }
+    },
     "Just landed" : {
       "localizations" : {
         "es" : {
@@ -30679,6 +31639,46 @@
         }
       }
     },
+    "Last synced %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Última sincronización: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernière synchronisation : %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt synchronisiert: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最終同期: %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आख़िरी सिंक: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次同步:%@"
+          }
+        }
+      }
+    },
     "Last updated %@ ago" : {
       "localizations" : {
         "es" : {
@@ -31195,6 +32195,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "图例：已关闭、严重、中度、轻微、正常、无数据。已关闭为方形，无数据为虚线轮廓，每个级别都有各自的符号。"
+          }
+        }
+      }
+    },
+    "Let my server check my flights" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que mi servidor compruebe mis vuelos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laisser mon serveur vérifier mes vols"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meinen Server meine Flüge prüfen lassen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーにフライトを確認させる"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मेरे सर्वर को मेरी उड़ानें जाँचने दें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让我的服务器检查我的航班"
           }
         }
       }
@@ -34679,6 +35719,46 @@
         }
       }
     },
+    "No account. Flights live on this device (and your Apple Watch) and, encrypted, on your own sync server. Requests go only to the data services above and that server." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin cuenta. Los vuelos están en este dispositivo (y en tu Apple Watch) y, cifrados, en tu propio servidor de sincronización. Las solicitudes solo van a los servicios de datos de arriba y a ese servidor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun compte. Les vols sont sur cet appareil (et votre Apple Watch) et, chiffrés, sur votre propre serveur de synchronisation. Les requêtes ne vont qu’aux services de données ci-dessus et à ce serveur."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Konto. Flüge liegen auf diesem Gerät (und deiner Apple Watch) und verschlüsselt auf deinem eigenen Sync-Server. Anfragen gehen nur an die Datendienste oben und an diesen Server."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウント不要。フライトはこのデバイス(と Apple Watch)、そして暗号化されてご自身の同期サーバーに保存されます。通信先は上記のデータサービスとそのサーバーだけです。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई खाता नहीं। उड़ानें इस डिवाइस (और आपकी Apple Watch) पर और एन्क्रिप्ट होकर आपके अपने सिंक सर्वर पर रहती हैं। अनुरोध केवल ऊपर दी गई डेटा सेवाओं और उस सर्वर को जाते हैं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无需账户。航班保存在此设备(和你的 Apple Watch)上,并以加密形式保存在你自己的同步服务器上。请求只发送到上述数据服务和该服务器。"
+          }
+        }
+      }
+    },
     "No account. Flights live on this device (and your Apple Watch). Requests go only to the data services above." : {
       "localizations" : {
         "es" : {
@@ -37039,6 +38119,46 @@
         }
       }
     },
+    "Not set up" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin configurar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non configuré"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht eingerichtet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未設定"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सेट नहीं है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未设置"
+          }
+        }
+      }
+    },
     "Not updated yet" : {
       "localizations" : {
         "es" : {
@@ -37515,6 +38635,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "前往月球的路程"
+          }
+        }
+      }
+    },
+    "Off" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बंद"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
           }
         }
       }
@@ -38799,6 +39959,46 @@
         }
       }
     },
+    "Optional. Deploy the free Contrail server to your own Cloudflare account (the steps are in backend/README.md), then paste its address. Without a server, Contrail works exactly as before and nothing leaves your phone except flight-data requests." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional. Despliega el servidor gratuito de Contrail en tu propia cuenta de Cloudflare (los pasos están en backend/README.md) y pega su dirección. Sin servidor, Contrail funciona igual que siempre y solo salen de tu teléfono las consultas de datos de vuelo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facultatif. Déployez le serveur Contrail gratuit sur votre propre compte Cloudflare (les étapes sont dans backend/README.md), puis collez son adresse. Sans serveur, Contrail fonctionne comme avant et seules les requêtes de données de vol quittent votre téléphone."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional. Stelle den kostenlosen Contrail-Server in deinem eigenen Cloudflare-Konto bereit (die Schritte stehen in backend/README.md) und füge seine Adresse ein. Ohne Server funktioniert Contrail wie bisher, und nur Flugdatenabfragen verlassen dein Telefon."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任意。無料の Contrail サーバーをご自身の Cloudflare アカウントにデプロイし(手順は backend/README.md)、そのアドレスを貼り付けてください。サーバーがなくても Contrail はこれまでどおり動作し、端末から出るのはフライトデータの問い合わせだけです。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वैकल्पिक। मुफ़्त Contrail सर्वर को अपने Cloudflare खाते में डिप्लॉय करें (चरण backend/README.md में हैं), फिर उसका पता पेस्ट करें। सर्वर के बिना Contrail पहले जैसा ही काम करता है और फ़ोन से केवल उड़ान-डेटा अनुरोध बाहर जाते हैं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可选。将免费的 Contrail 服务器部署到你自己的 Cloudflare 账户(步骤见 backend/README.md),然后粘贴其地址。没有服务器时,Contrail 照常运行,除航班数据请求外不会有任何内容离开你的手机。"
+          }
+        }
+      }
+    },
     "Optional. With your own free FAA NOTAM API keys, Contrail shows runway closures, landing-aid outages and other notices that matter in plain words under Airport conditions. Without keys, no notices are requested." : {
       "localizations" : {
         "es" : {
@@ -38835,6 +40035,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可选。填入你自己的免费 FAA NOTAM API 密钥后，Contrail 会在“机场状况”中以通俗语言显示跑道关闭、着陆辅助设备停用等重要通告。没有密钥时不会请求任何通告。"
+          }
+        }
+      }
+    },
+    "Optional: your own free Cloudflare server keeps your iPhone and iPad in step, checks flights on a schedule and reads booking emails you forward to it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional: tu propio servidor gratuito de Cloudflare mantiene sincronizados tu iPhone y tu iPad, comprueba vuelos periódicamente y lee los correos de reserva que le reenvíes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facultatif : votre propre serveur Cloudflare gratuit synchronise votre iPhone et votre iPad, vérifie les vols régulièrement et lit les e-mails de réservation que vous lui transférez."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional: Dein eigener kostenloser Cloudflare-Server hält iPhone und iPad im Gleichschritt, prüft Flüge nach Zeitplan und liest Buchungs-E-Mails, die du ihm weiterleitest."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任意: ご自身の無料 Cloudflare サーバーが iPhone と iPad を同期し、定期的にフライトを確認し、転送された予約メールを読み取ります。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वैकल्पिक: आपका अपना मुफ़्त Cloudflare सर्वर आपके iPhone और iPad को एक जैसा रखता है, तय समय पर उड़ानें जाँचता है और उसे फ़ॉरवर्ड किए गए बुकिंग ईमेल पढ़ता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可选:你自己的免费 Cloudflare 服务器让 iPhone 和 iPad 保持同步、按计划检查航班,并读取你转发给它的预订邮件。"
           }
         }
       }
@@ -39675,6 +40915,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "粘贴来自 TripIt 或航空公司日历的 iCal 链接。打开此屏幕或点按“立即同步”时，会添加从上周起的新航班。订阅源地址仅保存在此设备上。"
+          }
+        }
+      }
+    },
+    "Paste the key instead. On the other device, tap Copy key." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pega la clave. En el otro dispositivo, toca Copiar clave."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collez plutôt la clé. Sur l’autre appareil, touchez Copier la clé."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge den Schlüssel stattdessen ein. Tippe auf dem anderen Gerät auf „Schlüssel kopieren“."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代わりにキーを貼り付けてください。もう一方のデバイスで「キーをコピー」をタップします。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इसके बजाय कुंजी पेस्ट करें। दूसरे डिवाइस पर ‘कुंजी कॉपी करें’ टैप करें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请改为粘贴密钥。在另一台设备上轻点“拷贝密钥”。"
           }
         }
       }
@@ -40555,6 +41835,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "准点率"
+          }
+        }
+      }
+    },
+    "QR code of your sync key" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código QR de tu clave de sincronización"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code QR de votre clé de synchronisation"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR-Code deines Sync-Schlüssels"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同期キーの QR コード"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी सिंक कुंजी का QR कोड"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的同步密钥二维码"
           }
         }
       }
@@ -42919,6 +44239,46 @@
         }
       }
     },
+    "Scan QR code" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escanear código QR"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scanner le code QR"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR-Code scannen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR コードをスキャン"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR कोड स्कैन करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "扫描二维码"
+          }
+        }
+      }
+    },
     "Scan a boarding pass" : {
       "localizations" : {
         "es" : {
@@ -43035,6 +44395,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "扫描登机牌"
+          }
+        }
+      }
+    },
+    "Scan it from Contrail on your other device" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escanéalo con Contrail en tu otro dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scannez-le avec Contrail sur votre autre appareil"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scanne ihn mit Contrail auf deinem anderen Gerät"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一方のデバイスの Contrail でスキャンしてください"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इसे अपने दूसरे डिवाइस पर Contrail से स्कैन करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在另一台设备上用 Contrail 扫描"
+          }
+        }
+      }
+    },
+    "Scan sync key" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escanear clave de sincronización"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scanner la clé de synchronisation"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync-Schlüssel scannen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同期キーをスキャン"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सिंक कुंजी स्कैन करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "扫描同步密钥"
           }
         }
       }
@@ -44399,6 +45839,46 @@
         }
       }
     },
+    "Server flight checks" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprobación de vuelos en el servidor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification des vols par le serveur"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flugprüfung auf dem Server"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーでのフライト確認"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सर्वर पर उड़ान जाँच"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器航班检查"
+          }
+        }
+      }
+    },
     "Set Contrail filter" : {
       "localizations" : {
         "es" : {
@@ -44915,6 +46395,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可分享、拷贝航班号、在“地图”中打开机场，或添加到日历。"
+          }
+        }
+      }
+    },
+    "Share my AeroDataBox key with my server" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir mi clave de AeroDataBox con mi servidor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager ma clé AeroDataBox avec mon serveur"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meinen AeroDataBox-Schlüssel mit meinem Server teilen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AeroDataBox のキーをサーバーと共有"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मेरी AeroDataBox कुंजी मेरे सर्वर के साथ साझा करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与我的服务器共享 AeroDataBox 密钥"
           }
         }
       }
@@ -46799,6 +48319,126 @@
         }
       }
     },
+    "Stop syncing" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejar de sincronizar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter la synchronisation"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync beenden"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同期を停止"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सिंक बंद करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止同步"
+          }
+        }
+      }
+    },
+    "Stop syncing on this device" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejar de sincronizar en este dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter la synchronisation sur cet appareil"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync auf diesem Gerät beenden"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスで同期を停止"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस डिवाइस पर सिंक बंद करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在此设备上停止同步"
+          }
+        }
+      }
+    },
+    "Stop syncing on this device?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Dejar de sincronizar en este dispositivo?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter la synchronisation sur cet appareil ?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync auf diesem Gerät beenden?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスで同期を停止しますか?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस डिवाइस पर सिंक बंद करें?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要在此设备上停止同步吗?"
+          }
+        }
+      }
+    },
     "Strong wind" : {
       "localizations" : {
         "es" : {
@@ -47719,6 +49359,86 @@
         }
       }
     },
+    "Sync and email import" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronización e importación por correo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronisation et import par e-mail"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync und E-Mail-Import"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同期とメール取り込み"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सिंक और ईमेल इम्पोर्ट"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同步和邮件导入"
+          }
+        }
+      }
+    },
+    "Sync key" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de sincronización"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé de synchronisation"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync-Schlüssel"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同期キー"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सिंक कुंजी"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同步密钥"
+          }
+        }
+      }
+    },
     "Sync now" : {
       "localizations" : {
         "es" : {
@@ -47795,6 +49515,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在同步"
+          }
+        }
+      }
+    },
+    "Syncing…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizando…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronisation…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronisiere …"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同期中…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सिंक हो रहा है…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在同步…"
           }
         }
       }
@@ -48959,6 +50719,46 @@
         }
       }
     },
+    "That isn't a Contrail sync key. Copy it again from the other device." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eso no es una clave de sincronización de Contrail. Cópiala de nuevo desde el otro dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce n’est pas une clé de synchronisation Contrail. Copiez-la à nouveau depuis l’autre appareil."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ist kein Contrail-Sync-Schlüssel. Kopiere ihn erneut auf dem anderen Gerät."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail の同期キーではありません。もう一方のデバイスからもう一度コピーしてください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह Contrail सिंक कुंजी नहीं है। दूसरे डिवाइस से इसे फिर से कॉपी करें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这不是 Contrail 同步密钥。请从另一台设备重新拷贝。"
+          }
+        }
+      }
+    },
     "That's %@ times around the Earth" : {
       "localizations" : {
         "es" : {
@@ -50079,6 +51879,126 @@
         }
       }
     },
+    "The server answered %lld (%@)." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor respondió %1$lld (%2$@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur a répondu %1$lld (%2$@)."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server antwortete %1$lld (%2$@)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーの応答: %1$lld(%2$@)。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सर्वर ने %1$lld (%2$@) जवाब दिया।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器返回 %1$lld(%2$@)。"
+          }
+        }
+      }
+    },
+    "The server is busy. Try again in a minute." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor está ocupado. Inténtalo dentro de un minuto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur est occupé. Réessayez dans une minute."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server ist ausgelastet. Versuche es in einer Minute erneut."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーが混み合っています。1 分後にもう一度お試しください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सर्वर व्यस्त है। एक मिनट बाद फिर कोशिश करें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器繁忙。请一分钟后重试。"
+          }
+        }
+      }
+    },
+    "The server's answer couldn't be read. Is this a Contrail server?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer la respuesta del servidor. ¿Es un servidor de Contrail?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réponse du serveur est illisible. Est-ce bien un serveur Contrail ?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Antwort des Servers konnte nicht gelesen werden. Ist das ein Contrail-Server?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーの応答を読み取れませんでした。Contrail のサーバーですか?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सर्वर का जवाब पढ़ा नहीं जा सका। क्या यह Contrail सर्वर है?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取服务器的响应。这是 Contrail 服务器吗?"
+          }
+        }
+      }
+    },
     "The source now lists the arrival at %@ instead of the %@ we had. Kept the original schedule and treated the new time as a revision." : {
       "localizations" : {
         "es" : {
@@ -50515,6 +52435,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这仅涵盖%@与你共享的航班，因此其实际总数可能更高。你的数据统计了你所有已完成的航班。"
+          }
+        }
+      }
+    },
+    "This removes the synced flights, checked flights and waiting emails for this key. Flights on your devices stay." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se eliminan los vuelos sincronizados, los vuelos vigilados y los correos pendientes de esta clave. Los vuelos de tus dispositivos se conservan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cela supprime les vols synchronisés, les vols surveillés et les e-mails en attente pour cette clé. Les vols sur vos appareils sont conservés."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dadurch werden die synchronisierten Flüge, die geprüften Flüge und wartende E-Mails für diesen Schlüssel entfernt. Die Flüge auf deinen Geräten bleiben."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このキーの同期済みフライト、確認中のフライト、未処理のメールが削除されます。デバイス上のフライトは残ります。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इससे इस कुंजी की सिंक की गई उड़ानें, जाँची जा रही उड़ानें और प्रतीक्षारत ईमेल हट जाएँगे। आपके डिवाइस की उड़ानें बनी रहेंगी।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这会删除此密钥的已同步航班、正在检查的航班和待处理邮件。你设备上的航班会保留。"
           }
         }
       }
@@ -55755,6 +57715,46 @@
         }
       }
     },
+    "Your address appears after the next sync." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu dirección aparecerá tras la próxima sincronización."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre adresse apparaîtra après la prochaine synchronisation."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Adresse erscheint nach dem nächsten Sync."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アドレスは次回の同期後に表示されます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपका पता अगले सिंक के बाद दिखेगा।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的地址会在下次同步后显示。"
+          }
+        }
+      }
+    },
     "Your airports" : {
       "localizations" : {
         "es" : {
@@ -55915,6 +57915,46 @@
         }
       }
     },
+    "Your devices" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus dispositivos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos appareils"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Geräte"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたのデバイス"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके डिवाइस"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的设备"
+          }
+        }
+      }
+    },
     "Your flight, followed gate to gate" : {
       "localizations" : {
         "es" : {
@@ -55991,6 +58031,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的航班信息已是最新。"
+          }
+        }
+      }
+    },
+    "Your flights stay on this device and your other devices keep syncing. To join again, scan or paste the key." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus vuelos se quedan en este dispositivo y los demás siguen sincronizando. Para volver a unirte, escanea o pega la clave."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos vols restent sur cet appareil et vos autres appareils continuent la synchronisation. Pour rejoindre à nouveau, scannez ou collez la clé."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Flüge bleiben auf diesem Gerät, und deine anderen Geräte synchronisieren weiter. Um wieder beizutreten, scanne den Schlüssel oder füge ihn ein."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フライトはこのデバイスに残り、ほかのデバイスは同期を続けます。再び参加するには、キーをスキャンするか貼り付けてください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी उड़ानें इस डिवाइस पर रहेंगी और आपके दूसरे डिवाइस सिंक करते रहेंगे। फिर से जुड़ने के लिए कुंजी स्कैन या पेस्ट करें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的航班会保留在此设备上,其他设备会继续同步。要重新加入,请扫描或粘贴密钥。"
           }
         }
       }
@@ -56551,6 +58631,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的航线将绘制在这里"
+          }
+        }
+      }
+    },
+    "Your server" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu servidor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre serveur"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Server"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたのサーバー"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपका सर्वर"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的服务器"
+          }
+        }
+      }
+    },
+    "Your server checks each flight on a schedule (every 15 minutes around departure) and all your devices read the same fresh copy, so updates don't wait for iOS to wake each phone. It isn't instant push: that needs Apple's push service and a paid developer account. The server sees flight numbers and dates, never your seat or booking code." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu servidor comprueba cada vuelo según un horario (cada 15 minutos cerca de la salida) y todos tus dispositivos leen la misma copia actualizada, así las novedades no esperan a que iOS despierte cada teléfono. No es una notificación instantánea: eso requiere el servicio push de Apple y una cuenta de desarrollador de pago. El servidor ve números de vuelo y fechas, nunca tu asiento ni tu código de reserva."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre serveur vérifie chaque vol selon un calendrier (toutes les 15 minutes autour du départ) et tous vos appareils lisent la même copie à jour : les nouvelles n’attendent pas qu’iOS réveille chaque téléphone. Ce n’est pas une notification instantanée : il faudrait le service push d’Apple et un compte développeur payant. Le serveur voit les numéros de vol et les dates, jamais votre siège ni votre code de réservation."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Server prüft jeden Flug nach Zeitplan (rund um den Abflug alle 15 Minuten), und alle deine Geräte lesen dieselbe aktuelle Kopie, sodass Neuigkeiten nicht darauf warten, dass iOS jedes Telefon weckt. Das ist kein sofortiger Push: Dafür bräuchte es Apples Push-Dienst und ein kostenpflichtiges Entwicklerkonto. Der Server sieht Flugnummern und Daten, nie deinen Sitzplatz oder Buchungscode."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーが各フライトを定期的に確認し(出発前後は 15 分ごと)、すべてのデバイスが同じ最新のコピーを読み込むため、iOS が各端末を起こすのを待つ必要がありません。即時プッシュではありません。それには Apple のプッシュサービスと有料の開発者アカウントが必要です。サーバーが見るのは便名と日付だけで、座席や予約番号は見えません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपका सर्वर हर उड़ान को तय समय पर जाँचता है (प्रस्थान के आसपास हर 15 मिनट) और आपके सभी डिवाइस एक ही ताज़ा कॉपी पढ़ते हैं, ताकि अपडेट iOS के हर फ़ोन को जगाने का इंतज़ार न करें। यह तुरंत पुश नहीं है: उसके लिए Apple की पुश सेवा और भुगतान वाला डेवलपर खाता चाहिए। सर्वर केवल फ़्लाइट नंबर और तारीख़ें देखता है, आपकी सीट या बुकिंग कोड कभी नहीं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的服务器按计划检查每个航班(起飞前后每 15 分钟一次),你的所有设备读取同一份最新副本,无需等待 iOS 逐个唤醒手机。这不是即时推送:那需要 Apple 推送服务和付费开发者账户。服务器只能看到航班号和日期,看不到你的座位或预订代码。"
           }
         }
       }
@@ -60141,6 +62301,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "即将"
+          }
+        }
+      }
+    },
+    "your forwarded email" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tu correo reenviado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "votre e-mail transféré"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "deiner weitergeleiteten E-Mail"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "転送したメール"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके फ़ॉरवर्ड किए गए ईमेल"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你转发的邮件"
           }
         }
       }

@@ -1,0 +1,23 @@
+{
+  "name": "contrail-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Optional free Cloudflare Worker for Contrail: encrypted device sync, shared flight-status cache and email import.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "wrangler types --include-env=false && tsc --noEmit",
+    "airports": "node scripts/gen-airports.mjs"
+  },
+  "dependencies": {
+    "postal-mime": "4.2.1"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.11.3",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2",
+    "wrangler": "4.173.1"
+  }
+}

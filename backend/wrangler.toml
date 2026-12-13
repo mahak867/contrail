@@ -1,0 +1,36 @@
+# Contrail backend: Cloudflare Workers free plan. See README.md for the deploy steps.
+name = "contrail-backend"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Request logs stay off: the Worker never logs payloads, and Workers Logs would record request metadata.
+[observability]
+enabled = false
+
+# Every 10 minutes: check due flights and clean up. The free plan allows 5 Cron Triggers per account.
+[triggers]
+crons = ["*/10 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "contrail"
+# Replace with the id printed by `npx wrangler d1 create contrail`.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[vars]
+# The domain whose Email Routing sends trips@<domain> to this Worker. Leave empty to turn email import off.
+EMAIL_DOMAIN = ""
+EMAIL_LOCAL = "trips"
+# How to read 03/04/2025 in booking emails: "DMY" (3 April) or "MDY" (March 4).
+DATE_ORDER = "DMY"
+# Minutes between checks from 2 hours before departure to 2 hours after arrival.
+NEAR_POLL_MINUTES = "15"
+# AeroDataBox calls per key per UTC day. The free RapidAPI tier is small, so keep this low.
+DAILY_POLL_BUDGET = "25"
+# Optional: only accept email from these senders (comma separated). Empty = anyone who knows the address.
+ALLOWED_SENDERS = ""
+
+# Secrets (set with `npx wrangler secret put NAME`, never in this file):
+#   AERODATABOX_KEY   your own AeroDataBox key, used to check every watched flight
+#   KEY_WRAP_SECRET   a long random string; lets devices share their own key instead

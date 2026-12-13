@@ -1,0 +1,21 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`AES-GCM > matches a fixed sync-document vector the app can open 1`] = `"BwcHBwcHBwcHBwcHsZ8Yt4J/qE/vVchDI8zgCOvYhOVHpl0="`;
+
+exports[`derivation vectors shared with the Swift tests > derives the same token, id, mail code and inbox key as the app 1`] = `
+{
+  "enc": "53a68597670a9b5f489339e6bc3627973cd9e828f069cf05f1f9542c95cc8414",
+  "id": "abf785882a873185115300f4fa8b44630d2d4a41c01bcf9990d034f8ca0430a2",
+  "inboxPub": "Xgtw4rhABN251GCSrSVX+Bxf46X7CFEe6zV4Nsg4UlU=",
+  "mail": "26snnhmcfzxz",
+  "token": "3f2d4bbd06cca589d53519ed1042cdb974d9e7dbd6f1761bfe7eb5a647e510d3",
+}
+`;
+
+exports[`sealing to a device (email inbox) > matches a fixed vector the app can open 1`] = `
+{
+  "ct": "CQkJCQkJCQkJCQkJB33rs/JdkJlQe+4/KDdS86NRIAqO2ortCM85CwBWgofJHTIEedTh",
+  "epk": "Pry2khSTRNxU5YFgz5C+2e6h3RToHI6R3lV699ev2RU=",
+  "v": 1,
+}
+`;
