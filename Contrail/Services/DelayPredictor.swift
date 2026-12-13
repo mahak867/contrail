@@ -153,11 +153,18 @@ enum ConnectionAnalyzer {
     static func plans(for flights: [Flight], citizenship: String) -> [ConnectionPlan] {
         let mine = flights.filter { !$0.isFriend && $0.phase != .cancelled }.sorted { $0.departure.scheduled < $1.departure.scheduled }
         var out: [ConnectionPlan] = []
-        for (i, a) in mine.enumerated() where i + 1 < mine.count {
-            let b = mine[i + 1]
-            let gap = b.departure.best.timeIntervalSince(a.arrival.best)
-            let sameCity = a.arrival.airport.city == b.departure.airport.city && !a.arrival.airport.city.isEmpty
-            guard gap > -3600, gap < 24 * 3600, a.arrival.airport.code == b.departure.airport.code || sameCity else { continue }
+        var used = Set<UUID>()
+        // The next flight out of the airport (or city) you land in, within a day. Other trips can sit in between
+        // in the list, so this looks past the neighbouring flight instead of only pairing neighbours.
+        for (i, a) in mine.enumerated() {
+            let b = mine[(i + 1)...].first { b in
+                guard !used.contains(b.id) else { return false }
+                let gap = b.departure.best.timeIntervalSince(a.arrival.best)
+                let sameCity = a.arrival.airport.city == b.departure.airport.city && !a.arrival.airport.city.isEmpty
+                return gap > -3600 && gap < 24 * 3600 && (a.arrival.airport.code == b.departure.airport.code || sameCity)
+            }
+            guard let b else { continue }
+            used.insert(b.id)
             out.append(plan(a, b, citizenship: citizenship))
         }
         return out
