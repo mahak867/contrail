@@ -29,6 +29,7 @@ struct RootView: View {
             }
             .task {
                 ContrailTipState.onboarded = onboardingDone
+                await ScreenshotScenario.apply(to: model)
             }
             .onChange(of: onboardingDone) { _, done in ContrailTipState.onboarded = done }
     }

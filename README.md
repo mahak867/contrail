@@ -22,6 +22,9 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - Gate changes, delays and boarding are Time Sensitive, so they get through Focus; routine updates stay quiet. Repeats are merged instead of stacked.
 - Alerts have actions: "Show gate" opens the flight with the map zoomed to the new gate, and "Mute" silences one flight without touching the rest.
 
+**Your rights**
+- When a flight is cancelled or 2 hours or more late, a "Your rights" card shows what the airline may owe you under each set of rules that covers the trip: India's DGCA rules for domestic flights, EU261, UK261 and the US DOT refund rule. Amounts are "up to", notice periods and flight length are taken into account, and the card can share a claim summary without your seat or booking code.
+
 **Connections**
 - Connection assistant: minimum connection time, passport control, customs and bag recheck (US/Canada), transfer security, terminal and airport changes, with a relaxed / normal / tight / risky rating.
 
@@ -83,7 +86,11 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 
 ## Tests
 
-`ContrailTests` covers geodesy, gate normalisation, sanity checks, merge rules, codeshares, diversions, DST, dead-reckoning, boarding-pass parsing, notification policy, gate lookup, panel layout, airport delays, passport story and the forecast ledger. Run with ⌘U in Xcode.
+`ContrailTests` covers geodesy, gate normalisation, sanity checks, merge rules, codeshares, diversions, DST, dead-reckoning, boarding-pass parsing, notification policy, gate lookup, panel layout, airport delays, passport story, the forecast ledger and passenger rights. Run with ⌘U in Xcode.
+
+## Screenshots
+
+GitHub Actions also builds the app for an iPhone simulator, opens the main screens with demo data and saves them as the `contrail-screens` artifact on each run (`tools/screenshots.sh`). The launch arguments it uses (`ScreenshotScenario`) only work in Debug builds.
 
 ## Run it
 
