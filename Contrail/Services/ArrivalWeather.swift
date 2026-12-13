@@ -54,7 +54,7 @@ enum ArrivalWeather {
     static func fetch(for a: AirportRef, at: Date) async -> Forecast? {
         guard a.lat != 0 || a.lon != 0, let u = url(lat: a.lat, lon: a.lon),
               at.timeIntervalSinceNow < 15 * 86400, at.timeIntervalSinceNow > -3 * 3600 else { return nil }
-        guard let data = try? await HTTP.get(u) else { return nil }
+        guard let data = try? await HTTP.get(u, ttl: 1800) else { return nil }
         return parse(data, at: at)
     }
 

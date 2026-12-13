@@ -45,9 +45,11 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 
 **Platforms**
 - Live Activities and Dynamic Island (countdown to departure or landing, gate, belt).
-- Home Screen, Lock Screen and StandBy widgets.
+- Home Screen, Lock Screen and StandBy widgets, with a refresh button on the medium widget and Smart Stack ranking around boarding and in the air.
+- A "Next flight" control for Control Center, the Lock Screen and the Action button (iOS 18) that shows the gate or time and opens the flight.
+- A Focus filter that hides friends' flights or silences their alerts while a Focus is on.
 - Apple Watch app with a gate tile, countdown and double-tap to open the next flight (watchOS 11).
-- Siri and Shortcuts ("What's my next flight", "Flight status", "When should I leave"), plus Spotlight search.
+- Siri and Shortcuts ("What's my next flight", "Flight status", "When should I leave", "Refresh my flights"), plus Spotlight search.
 
 **Accuracy you can check**
 - Every gate, time, terminal, belt and position shows where it came from and when it was last confirmed ("as of 9:42 · AeroDataBox"). Tap it to see every field's source.
@@ -58,6 +60,10 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - Diversions are detected and shown on the map.
 - A forecast track record shows how close Contrail's delay forecasts were on your own flights.
 - "Gate not published yet" instead of blanks; predicted values are always labelled.
+
+**Light on battery and data**
+- Repeated requests are answered from a small in-memory cache, identical requests in flight share one round trip, public feeds are revalidated with ETag / Last-Modified, and a source that answers "too many requests" or a server error is left alone for a while (30 s, doubling to 15 minutes).
+- A refresh saves once, writes off the main thread, and only reloads widgets, Spotlight and the watch when what they show changed. Background refresh asks to wake every 10 minutes on travel day and up to every 6 hours when nothing is coming up.
 
 **More**
 - Tail-number alerts that note planes you've flown before; per-flight travel reason (Crew mode mutes passenger-only alerts); morning-of summary; favorite-airport disruption alerts.

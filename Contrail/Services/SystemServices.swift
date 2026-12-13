@@ -205,9 +205,13 @@ enum LiveActivities {
         let attrs = FlightActivityAttributes(flightID: f.id, number: f.number, fromCode: f.departure.airport.code, toCode: f.arrival.airport.code,
                                              fromCity: f.departure.airport.city, toCity: f.arrival.airport.city,
                                              fromTZ: f.departure.airport.tz, toTZ: f.arrival.airport.tz, seat: f.seat)
-        let content = ActivityContent(state: FlightActivityAttributes.ContentState(flight: f), staleDate: staleDate(f))
-        _ = try? Activity.request(attributes: attrs, content: content, pushType: nil)
+        let content = ActivityContent(state: FlightActivityAttributes.ContentState(flight: f), staleDate: staleDate(f),
+                                      relevanceScore: EfficiencyPolicy.activityRelevance(f, now: .now))
+        if (try? Activity.request(attributes: attrs, content: content, pushType: nil)) != nil { lastUpdate.set(f.id, Date()) }
     }
+
+    /// When each activity last got new content from us, so an unchanged status line isn't pushed every refresh.
+    private static let lastUpdate = LockedDates()
 
     /// Once the flight is over (arrived, cancelled, or diverted and on the ground) the activity ends with a final state
     /// that the system removes 15 minutes after landing (immediately if that time has passed). It never waits for
@@ -222,8 +226,12 @@ enum LiveActivities {
             // Cancelled and diverted flights have no meaningful landing time, so they use now.
             let base = ph == .arrived ? FlightClock.landing(f) : Date()
             await a.end(ActivityContent(state: state, staleDate: nil), dismissalPolicy: .after(base.addingTimeInterval(15 * 60)))
+            lastUpdate.set(f.id, nil)
         } else {
-            await a.update(ActivityContent(state: state, staleDate: staleDate(f)))
+            let now = Date()
+            guard EfficiencyPolicy.activityNeedsUpdate(old: a.content.state, new: state, lastUpdate: lastUpdate.get(f.id), now: now) else { return }
+            await a.update(ActivityContent(state: state, staleDate: staleDate(f), relevanceScore: EfficiencyPolicy.activityRelevance(f, now: now)))
+            lastUpdate.set(f.id, now)
         }
     }
 
@@ -255,10 +263,19 @@ enum LiveActivities {
     #endif
 }
 
+/// A small lock-guarded map of dates, safe to use from any task.
+final class LockedDates: @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [UUID: Date] = [:]
+    func get(_ id: UUID) -> Date? { lock.lock(); defer { lock.unlock() }; return values[id] }
+    func set(_ id: UUID, _ d: Date?) { lock.lock(); defer { lock.unlock() }; values[id] = d }
+}
+
 enum Widgets {
     static func reload() {
         #if canImport(WidgetKit)
         WidgetCenter.shared.reloadAllTimelines()
+        if #available(iOS 18.0, *) { ControlCenter.shared.reloadAllControls() }
         #endif
     }
 }
@@ -417,12 +434,28 @@ enum WhenToLeave {
 // MARK: - Spotlight
 
 enum Spotlight {
-    static func index(_ flights: [Flight]) {
+    /// What was last handed to the index, per flight, so a save only re-indexes flights whose card would change.
+    /// Starts empty each launch, so the first save after launch indexes everything once.
+    @MainActor private static var indexed: [UUID: Int] = [:]
+
+    /// Indexes new and changed flights and removes deleted ones. Every save used to re-index every flight, which for
+    /// a long Passport meant hundreds of items handed to Spotlight on each refresh.
+    @MainActor static func sync(_ flights: [Flight], now: Date = .now) {
+        let change = EfficiencyPolicy.spotlightChanges(flights, indexed: indexed, now: now)
+        indexed = change.digests
+        if !change.index.isEmpty { index(change.index, now: now) }
+        if !change.remove.isEmpty {
+            CSSearchableIndex.default().deleteSearchableItems(withIdentifiers: change.remove.map(\.uuidString)) { _ in }
+        }
+    }
+
+    static func index(_ flights: [Flight], now: Date = .now) {
         let items = flights.map { f -> CSSearchableItem in
             let a = CSSearchableItemAttributeSet(contentType: .content)
             a.title = "\(f.number) \(f.departure.airport.code) → \(f.arrival.airport.code)"
             let day = Fmt.day(f.departure.scheduled, tz: f.departure.airport.timeZone)
-            a.contentDescription = String(localized: "\(f.departure.airport.city) to \(f.arrival.airport.city), \(day). \(f.statusLine())")
+            let status = EfficiencyPolicy.spotlightStatus(f, now: now)
+            a.contentDescription = String(localized: "\(f.departure.airport.city) to \(f.arrival.airport.city), \(day). \(status)")
             a.keywords = [f.number, f.flightNumberDigits, f.airlineName, f.departure.airport.city, f.arrival.airport.city, f.departure.airport.code, f.arrival.airport.code]
             a.startDate = f.departure.best
             a.endDate = f.arrival.best

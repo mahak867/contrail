@@ -2,11 +2,7 @@ import Foundation
 
 enum Fmt {
     static func time(_ d: Date, tz: TimeZone) -> String {
-        let f = DateFormatter()
-        f.timeZone = tz
-        f.locale = .current
-        f.setLocalizedDateFormatFromTemplate("jmm")
-        return f.string(from: d)
+        FormatterCache.shared.date(template: "jmm", tz: tz).string(from: d)
     }
 
     static func tzAbbrev(_ d: Date, tz: TimeZone) -> String {
@@ -14,17 +10,11 @@ enum Fmt {
     }
 
     static func day(_ d: Date, tz: TimeZone) -> String {
-        let f = DateFormatter()
-        f.timeZone = tz
-        f.setLocalizedDateFormatFromTemplate("EEE d MMM")
-        return f.string(from: d)
+        FormatterCache.shared.date(template: "EEE d MMM", tz: tz).string(from: d)
     }
 
     static func dayYear(_ d: Date, tz: TimeZone = .current) -> String {
-        let f = DateFormatter()
-        f.timeZone = tz
-        f.setLocalizedDateFormatFromTemplate("d MMM yyyy")
-        return f.string(from: d)
+        FormatterCache.shared.date(template: "d MMM yyyy", tz: tz).string(from: d)
     }
 
     /// "2h 05m"
@@ -104,11 +94,7 @@ enum Fmt {
     }
 
     static func number(_ v: Double, digits: Int = 0) -> String {
-        let n = NumberFormatter()
-        n.numberStyle = .decimal
-        n.maximumFractionDigits = digits
-        n.minimumFractionDigits = digits
-        return n.string(from: NSNumber(value: v)) ?? "\(v)"
+        FormatterCache.shared.decimal(minFraction: digits, maxFraction: digits).string(from: NSNumber(value: v)) ?? "\(v)"
     }
 
     /// Day-offset marker like "+1" when arrival lands on a later local date than departure.
