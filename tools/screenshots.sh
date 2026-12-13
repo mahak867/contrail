@@ -42,6 +42,12 @@ shot 04-cancelled-your-rights dark -contrail.shot.tab flights -contrail.shot.fli
 shot 09-other-nonstop-flights dark -contrail.shot.tab flights -contrail.shot.flight "CB 515" -contrail.shot.detent full -contrail.shot.card alternates
 shot 10-gate-to-gate light -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card outgoingConnection
 shot 11-trip-helpers light -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card helpers
+shot 12-weather-outlook dark -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card outlook -contrail.shot.weather YES
+shot 13-plane-day light -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card inbound
+shot 14-window-side dark -contrail.shot.tab flights -contrail.shot.flight "VL 3" -contrail.shot.detent full -contrail.shot.card windowSide
+shot 15-on-time-record light -contrail.shot.tab flights -contrail.shot.flight "VL 3" -contrail.shot.detent full -contrail.shot.card history
+shot 16-airport-outlook dark -contrail.shot.weather YES -contrail.shot.airport DEL -contrail.shot.section outlook
+shot 17-board-at-a-glance light -contrail.shot.airport DEL -contrail.shot.section insights
 shot 05-tight-connection light -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full
 shot 06-passport dark -contrail.shot.tab passport
 shot 07-friends light -contrail.shot.tab friends

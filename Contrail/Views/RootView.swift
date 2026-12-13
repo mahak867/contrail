@@ -6,6 +6,8 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var section: AppSection? = .flights
     @AppStorage("onboarding.done") private var onboardingDone = false
+    /// Screenshot runs only: an airport screen to show.
+    @State private var shotAirport: AirportRef?
 
     /// Grows whenever a gate change or delay lands in any flight's change log.
     private var alertCount: Int {
@@ -27,12 +29,19 @@ struct RootView: View {
             .sheet(item: $model.pendingSharedImport) { found in
                 SharedImportSheet(found: found)
             }
+            .sheet(item: $shotAirport) { a in
+                NavigationStack { AirportDetailView(airport: a) }
+            }
             .fullScreenCover(isPresented: showsOnboarding) {
                 OnboardingView(finish: finishOnboarding)
             }
             .task {
                 ContrailTipState.onboarded = onboardingDone
                 await ScreenshotScenario.apply(to: model)
+                if let code = ScreenshotScenario.airportCode {
+                    try? await Task.sleep(nanoseconds: 1_000_000_000)
+                    shotAirport = AirportDatabase.shared.airport(code)
+                }
             }
             .onChange(of: onboardingDone) { _, done in ContrailTipState.onboarded = done }
     }
