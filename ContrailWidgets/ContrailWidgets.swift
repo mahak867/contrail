@@ -27,6 +27,7 @@ struct ContrailWidgetBundle18: WidgetBundle {
     var body: some Widget {
         NextFlightWidget()
         FlightLiveActivitySmartStack()
+        NextFlightControl()
     }
 }
 
@@ -55,6 +56,8 @@ enum WTheme {
 struct FlightEntry: TimelineEntry {
     let date: Date
     let flight: Flight?
+    /// Smart Stack ranking, so the widget rotates to the top around boarding and while in the air.
+    var relevance: TimelineEntryRelevance? = nil
 }
 
 struct FlightTimeline: TimelineProvider {
@@ -65,15 +68,21 @@ struct FlightTimeline: TimelineProvider {
         completion(FlightEntry(date: now, flight: SharedStore.featuredFlight(in: SharedStore.loadFlights(), now: now)))
     }
 
-    /// One entry every 5 minutes for the next 2 hours, so progress and countdowns move without the app running.
+    /// Around a flight, one entry every 5 minutes for the next 2 hours, so progress and countdowns move without the
+    /// app running. With nothing close, hourly entries and a later rebuild (see `WidgetSchedule`).
     func getTimeline(in context: Context, completion: @escaping (Timeline<FlightEntry>) -> Void) {
         let flights = SharedStore.loadFlights()
         let now = Date()
-        let entries = (0..<24).map { i -> FlightEntry in
-            let d = now.addingTimeInterval(Double(i) * 300)
-            return FlightEntry(date: d, flight: SharedStore.featuredFlight(in: flights, now: d))
+        let plan = WidgetSchedule.plan(flights, now: now)
+        let entries = plan.dates.indices.map { i -> FlightEntry in
+            let d = plan.dates[i]
+            let f = SharedStore.featuredFlight(in: flights, now: d)
+            let until = i + 1 < plan.dates.count ? plan.dates[i + 1] : plan.reloadAfter
+            let score = WidgetSchedule.relevance(f, at: d)
+            return FlightEntry(date: d, flight: f,
+                               relevance: TimelineEntryRelevance(score: score, duration: max(60, until.timeIntervalSince(d))))
         }
-        completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(2 * 3600))))
+        completion(Timeline(entries: entries, policy: .after(plan.reloadAfter)))
     }
 }
 
@@ -111,6 +120,10 @@ struct NextFlightView: View {
             // One spoken sentence per widget, with a live countdown, instead of the pieces one by one.
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spoken(f))
+            // The refresh button sits outside that sentence so VoiceOver can still reach it.
+            .overlay(alignment: .bottomTrailing) {
+                if family == .systemMedium { WidgetRefreshButton() }
+            }
         } else {
             VStack(alignment: .leading, spacing: 4) {
                 Image(systemName: "airplane").foregroundStyle(WTheme.route)
@@ -212,6 +225,8 @@ struct NextFlightView: View {
                 if k.date > now { Text(k.date, style: .relative).monospacedDigit() }
                 Spacer()
                 Text(Fmt.duration(f.bestDuration)).foregroundStyle(.secondary)
+                // Room for the refresh button drawn over this corner.
+                Color.clear.frame(width: 24, height: 1)
             }.font(.caption)
         }
         .foregroundStyle(.white)

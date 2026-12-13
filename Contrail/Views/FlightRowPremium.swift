@@ -231,16 +231,11 @@ struct PastFlightRow: View {
     }
 
     private static func dayNumber(_ d: Date, tz: TimeZone) -> String {
-        let f = DateFormatter()
-        f.timeZone = tz
-        f.setLocalizedDateFormatFromTemplate("d")
-        return f.string(from: d)
+        // Past-flight rows in Passport call this once per row; reuse the formatter.
+        FormatterCache.shared.date(template: "d", tz: tz).string(from: d)
     }
 
     private static func monthShort(_ d: Date, tz: TimeZone) -> String {
-        let f = DateFormatter()
-        f.timeZone = tz
-        f.setLocalizedDateFormatFromTemplate("MMM")
-        return f.string(from: d).uppercased()
+        FormatterCache.shared.date(template: "MMM", tz: tz).string(from: d).uppercased()
     }
 }

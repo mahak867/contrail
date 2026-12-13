@@ -11,6 +11,8 @@ final class AirportDatabase {
     private(set) var all: [AirportRef] = []
     private var byIATA: [String: AirportRef] = [:]
     private var byICAO: [String: AirportRef] = [:]
+    /// Lower-cased city and name per airport, built once, so typing in search doesn't lower-case 11,000 strings a keystroke.
+    private var searchKeys: [(city: String, name: String, iata: String)] = []
 
     private init() {
         guard let url = Bundle.main.url(forResource: "airports", withExtension: "json"),
@@ -22,6 +24,7 @@ final class AirportDatabase {
             if !a.iata.isEmpty { byIATA[a.iata] = a }
             if !a.icao.isEmpty { byICAO[a.icao] = a }
         }
+        searchKeys = all.map { ($0.city.lowercased(), $0.name.lowercased(), $0.iata.lowercased()) }
     }
 
     func airport(_ code: String) -> AirportRef? {
@@ -34,11 +37,13 @@ final class AirportDatabase {
         let s = q.trimmingCharacters(in: .whitespaces).lowercased()
         guard !s.isEmpty else { return [] }
         if s.count <= 4, let exact = airport(s) {
-            return [exact] + all.filter { $0.id != exact.id && $0.city.lowercased().hasPrefix(s) }.prefix(limit - 1)
+            return [exact] + all.indices.lazy.filter { self.all[$0].id != exact.id && self.searchKeys[$0].city.hasPrefix(s) }
+                .prefix(limit - 1).map { self.all[$0] }
         }
-        return Array(all.lazy.filter {
-            $0.city.lowercased().contains(s) || $0.name.lowercased().contains(s) || $0.iata.lowercased() == s
-        }.prefix(limit))
+        return Array(all.indices.lazy.filter {
+            let k = self.searchKeys[$0]
+            return k.city.contains(s) || k.name.contains(s) || k.iata == s
+        }.prefix(limit).map { self.all[$0] })
     }
 
     /// Fill in an airport from an API response, preferring our offline record.

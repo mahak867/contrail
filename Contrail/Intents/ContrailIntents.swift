@@ -235,6 +235,10 @@ struct ContrailShortcuts: AppShortcutsProvider {
         AppShortcut(intent: ImportFlightsFromTextIntent(), phrases: [
             "Import flights into \(.applicationName)"
         ], shortTitle: "Import flights", systemImageName: "square.and.arrow.down")
+        AppShortcut(intent: RefreshFlightsIntent(), phrases: [
+            "Refresh my flights in \(.applicationName)",
+            "Check for flight updates in \(.applicationName)"
+        ], shortTitle: "Refresh flights", systemImageName: "arrow.clockwise")
         AppShortcut(intent: OpenContrailIntent(), phrases: [
             "Open my flights in \(.applicationName)"
         ], shortTitle: "My flights", systemImageName: "list.bullet")

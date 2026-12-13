@@ -34,7 +34,11 @@ struct ContrailApp: App {
         }
         .onChange(of: phase) { _, p in
             if p == .active { Task { await model.refreshAll() } }
-            if p == .background { BackgroundRefresh.schedule(); AppModel.shared.refreshNextCheck() }
+            if p == .background {
+                BackgroundRefresh.schedule()
+                AppModel.shared.refreshNextCheck()
+                Task { await AppModel.shared.flushSaves() }
+            }
         }
     }
 }
@@ -71,18 +75,20 @@ enum BackgroundRefresh {
 
     static func register() {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: id, using: nil) { task in
-            schedule()
             let work = Task { @MainActor in
+                schedule()
                 await AppModel.shared.refreshAll()
-                task.setTaskCompleted(success: true)
+                task.setTaskCompleted(success: !Task.isCancelled)
             }
             task.expirationHandler = { work.cancel() }
         }
     }
 
-    static func schedule() {
+    /// Asks for the next wake-up. The gap follows the nearest flight (10 minutes on travel day, up to 6 hours with
+    /// nothing coming up) instead of a flat 10 minutes, so a quiet week doesn't cost a wake-up every 10 minutes.
+    @MainActor static func schedule() {
         let r = BGAppRefreshTaskRequest(identifier: id)
-        r.earliestBeginDate = Date().addingTimeInterval(10 * 60)
+        r.earliestBeginDate = Date().addingTimeInterval(AppModel.shared.backgroundRefreshDelay)
         try? BGTaskScheduler.shared.submit(r)
     }
 }
@@ -102,8 +108,17 @@ final class WatchBridge: NSObject, WCSessionDelegate {
         let now = Date()
         let relevant = flights.filter { $0.arrival.best > now.addingTimeInterval(-12 * 3600) && $0.departure.best < now.addingTimeInterval(14 * 86400) }
         guard let data = try? SharedStore.encoder.encode(relevant) else { return }
-        try? WCSession.default.updateApplicationContext(["flights": data, "miles": SharedStore.usesMiles])
+        let miles = SharedStore.usesMiles
+        // Every save called this; the watch only needs a new context when what it shows changed.
+        guard data != lastPayload || miles != lastMiles else { return }
+        if (try? WCSession.default.updateApplicationContext(["flights": data, "miles": miles])) != nil {
+            lastPayload = data
+            lastMiles = miles
+        }
     }
+
+    private var lastPayload: Data?
+    private var lastMiles: Bool?
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         Task { @MainActor in self.send(AppModel.shared.flights) }
