@@ -52144,6 +52144,1286 @@
           }
         }
       }
+    },
+    "Your rights" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus derechos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos droits"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Rechte"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたの権利"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके अधिकार"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的权利"
+          }
+        }
+      }
+    },
+    "Share a claim summary" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir resumen de reclamación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager un résumé de réclamation"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anspruchsübersicht teilen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請求の要約を共有"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दावे का सारांश शेयर करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享索赔摘要"
+          }
+        }
+      }
+    },
+    "Airlines don't owe compensation when the cause was outside their control, such as severe weather or an air traffic control restriction. This is a guide to the published rules, not legal advice." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las aerolíneas no deben compensación cuando la causa estaba fuera de su control, como mal tiempo grave o una restricción del control aéreo. Es una guía de las normas publicadas, no asesoramiento legal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les compagnies ne doivent pas d'indemnisation quand la cause échappe à leur contrôle, comme une météo extrême ou une restriction du contrôle aérien. Ceci est un guide des règles publiées, pas un conseil juridique."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Airlines schulden keine Entschädigung, wenn die Ursache außerhalb ihrer Kontrolle lag, etwa bei Unwetter oder einer Einschränkung der Flugsicherung. Dies ist ein Leitfaden zu den veröffentlichten Regeln, keine Rechtsberatung."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "悪天候や航空管制による制限など、航空会社の管理外の原因による場合、補償義務はありません。これは公表された規則の案内であり、法的助言ではありません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अगर वजह एयरलाइन के नियंत्रण से बाहर थी, जैसे खराब मौसम या एयर ट्रैफ़िक कंट्रोल की रोक, तो एयरलाइन मुआवज़ा देने के लिए बाध्य नहीं है। यह प्रकाशित नियमों की जानकारी है, कानूनी सलाह नहीं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果原因不在航空公司控制范围内，例如恶劣天气或空中交通管制限制，航空公司无需赔偿。本内容是已公布规则的指南，不构成法律建议。"
+          }
+        }
+      }
+    },
+    "India (DGCA)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "India (DGCA)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inde (DGCA)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indien (DGCA)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インド（DGCA）"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "भारत (DGCA)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "印度（DGCA）"
+          }
+        }
+      }
+    },
+    "EU rules (EU261)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normas de la UE (EU261)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Règles de l'UE (EU261)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EU-Regeln (EU261)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EU規則（EU261）"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EU नियम (EU261)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "欧盟规则（EU261）"
+          }
+        }
+      }
+    },
+    "UK rules (UK261)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normas del Reino Unido (UK261)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Règles du Royaume-Uni (UK261)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UK-Regeln (UK261)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "英国規則（UK261）"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UK नियम (UK261)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "英国规则（UK261）"
+          }
+        }
+      }
+    },
+    "US refund rules (DOT)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normas de reembolso de EE. UU. (DOT)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Règles de remboursement des États-Unis (DOT)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "US-Erstattungsregeln (DOT)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "米国の払い戻し規則（DOT）"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अमेरिकी रिफ़ंड नियम (DOT)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "美国退款规则（DOT）"
+          }
+        }
+      }
+    },
+    "An alternate flight or a full refund, your choice." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un vuelo alternativo o el reembolso completo, a tu elección."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un vol de remplacement ou un remboursement intégral, au choix."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Ersatzflug oder die volle Erstattung, nach deiner Wahl."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代替便か全額払い戻しのどちらかを選べます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दूसरी फ़्लाइट या पूरा रिफ़ंड, आपकी पसंद।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改签其他航班或全额退款，由你选择。"
+          }
+        }
+      }
+    },
+    "No cash compensation, because the cancellation was announced at least 24 hours ahead." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin compensación económica, porque la cancelación se anunció con al menos 24 horas de antelación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas d'indemnisation financière, car l'annulation a été annoncée au moins 24 heures à l'avance."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Geldentschädigung, weil die Annullierung mindestens 24 Stunden vorher angekündigt wurde."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "欠航が24時間以上前に通知されたため、金銭補償はありません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई नकद मुआवज़ा नहीं, क्योंकि रद्द होने की सूचना कम से कम 24 घंटे पहले दी गई थी।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由于取消至少提前24小时通知，因此没有现金赔偿。"
+          }
+        }
+      }
+    },
+    "Compensation of up to ₹%@, or your one-way basic fare plus fuel charge if that is lower, because you were told %lld hours ahead." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compensación de hasta ₹%1$@, o tu tarifa básica de ida más el recargo de combustible si es menor, porque te avisaron con %2$lld horas de antelación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indemnisation jusqu'à ₹%1$@, ou votre tarif de base aller simple plus la surcharge carburant si c'est moins, car vous avez été prévenu %2$lld heures avant."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entschädigung bis zu ₹%1$@ oder dein einfacher Grundtarif plus Treibstoffzuschlag, falls das weniger ist, weil du %2$lld Stunden vorher informiert wurdest."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld時間前に通知されたため、最大₹%1$@（片道の基本運賃と燃油サーチャージの合計がそれより低い場合はその額）の補償。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "₹%1$@ तक का मुआवज़ा, या अगर कम हो तो आपका एकतरफ़ा बेसिक किराया और फ़्यूल चार्ज, क्योंकि आपको %2$lld घंटे पहले बताया गया था।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由于你提前%2$lld小时收到通知，可获得最高₹%1$@的赔偿（如单程基本票价加燃油费更低，则以其为准）。"
+          }
+        }
+      }
+    },
+    "Compensation of up to ₹%@ if you were told less than 24 hours ahead (capped at your one-way basic fare plus fuel charge)." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compensación de hasta ₹%@ si te avisaron con menos de 24 horas de antelación (con un tope de tu tarifa básica de ida más el recargo de combustible)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indemnisation jusqu'à ₹%@ si vous avez été prévenu moins de 24 heures avant (plafonnée à votre tarif de base aller simple plus la surcharge carburant)."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entschädigung bis zu ₹%@, wenn du weniger als 24 Stunden vorher informiert wurdest (höchstens dein einfacher Grundtarif plus Treibstoffzuschlag)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知が24時間前未満の場合、最大₹%@の補償（片道の基本運賃と燃油サーチャージの合計が上限）。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अगर आपको 24 घंटे से कम पहले बताया गया, तो ₹%@ तक का मुआवज़ा (आपके एकतरफ़ा बेसिक किराए और फ़्यूल चार्ज तक सीमित)।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果提前不到24小时通知，可获得最高₹%@的赔偿（以单程基本票价加燃油费为上限）。"
+          }
+        }
+      }
+    },
+    "Meals and refreshments while you wait at the airport for the replacement flight." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comidas y refrigerios mientras esperas el vuelo alternativo en el aeropuerto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repas et rafraîchissements pendant l'attente du vol de remplacement à l'aéroport."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mahlzeiten und Erfrischungen, während du am Flughafen auf den Ersatzflug wartest."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空港で代替便を待つ間の食事と飲み物。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दूसरी फ़्लाइट के लिए एयरपोर्ट पर इंतज़ार के दौरान भोजन और जलपान।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在机场等待替代航班期间提供餐食和饮料。"
+          }
+        }
+      }
+    },
+    "Free meals and refreshments, owed from %lld hours of delay on a flight of this length." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comidas y refrigerios gratis, a partir de %lld horas de retraso en un vuelo de esta duración."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repas et rafraîchissements gratuits, dus à partir de %lld heures de retard pour un vol de cette durée."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kostenlose Mahlzeiten und Erfrischungen ab %lld Stunden Verspätung bei einem Flug dieser Länge."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この長さの便では、%lld時間以上の遅延で無料の食事と飲み物が提供されます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इतनी लंबी फ़्लाइट पर %lld घंटे की देरी से मुफ़्त भोजन और जलपान मिलना चाहिए।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此航程的航班延误%lld小时起，应免费提供餐食和饮料。"
+          }
+        }
+      }
+    },
+    "An alternate flight within 6 hours or a full refund, unless the new time was announced more than 24 hours before departure." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un vuelo alternativo en 6 horas o el reembolso completo, salvo que el nuevo horario se anunciara más de 24 horas antes de la salida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un vol de remplacement dans les 6 heures ou un remboursement intégral, sauf si le nouvel horaire a été annoncé plus de 24 heures avant le départ."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Ersatzflug innerhalb von 6 Stunden oder die volle Erstattung, außer die neue Zeit wurde mehr als 24 Stunden vor Abflug angekündigt."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出発の24時間以上前に新しい時刻が通知された場合を除き、6時間以内の代替便か全額払い戻し。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 घंटे के अंदर दूसरी फ़्लाइट या पूरा रिफ़ंड, जब तक नया समय उड़ान से 24 घंटे से ज़्यादा पहले न बताया गया हो।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6小时内的替代航班或全额退款，除非新时间在起飞前24小时以上已通知。"
+          }
+        }
+      }
+    },
+    "A hotel with transfers if you need one." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un hotel con traslados si lo necesitas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un hôtel avec transferts si nécessaire."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Hotel mit Transfer, falls du eines brauchst."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "必要な場合は送迎付きのホテル。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ज़रूरत हो तो आने-जाने के साथ होटल।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如有需要，提供含接送的酒店。"
+          }
+        }
+      }
+    },
+    "Delays alone carry no cash compensation in India." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En India, los retrasos por sí solos no dan derecho a compensación económica."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Inde, un simple retard ne donne pas droit à une indemnisation financière."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Indien gibt es für Verspätungen allein keine Geldentschädigung."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インドでは遅延だけでは金銭補償はありません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "भारत में सिर्फ़ देरी पर नकद मुआवज़ा नहीं मिलता।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在印度，仅航班延误不提供现金赔偿。"
+          }
+        }
+      }
+    },
+    "Up to ₹%@ compensation" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta ₹%@ de compensación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jusqu'à ₹%@ d'indemnisation"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis zu ₹%@ Entschädigung"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大₹%@の補償"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "₹%@ तक मुआवज़ा"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高₹%@赔偿"
+          }
+        }
+      }
+    },
+    "Refund or a new flight" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reembolso o un vuelo nuevo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remboursement ou nouveau vol"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstattung oder neuer Flug"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "払い戻しまたは振替便"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रिफ़ंड या नई फ़्लाइट"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退款或改签"
+          }
+        }
+      }
+    },
+    "Care while you wait" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atención mientras esperas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prise en charge pendant l'attente"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Betreuung während der Wartezeit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待機中のケア"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इंतज़ार के दौरान देखभाल"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待期间的照顾"
+          }
+        }
+      }
+    },
+    "A refund or a new flight, your choice." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un reembolso o un vuelo nuevo, a tu elección."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un remboursement ou un nouveau vol, au choix."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Erstattung oder ein neuer Flug, nach deiner Wahl."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "払い戻しか振替便のどちらかを選べます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रिफ़ंड या नई फ़्लाइट, आपकी पसंद।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退款或改签，由你选择。"
+          }
+        }
+      }
+    },
+    "No compensation, because the cancellation was announced at least 14 days ahead." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin compensación, porque la cancelación se anunció con al menos 14 días de antelación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas d'indemnisation, car l'annulation a été annoncée au moins 14 jours à l'avance."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Entschädigung, weil die Annullierung mindestens 14 Tage vorher angekündigt wurde."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "欠航が14日以上前に通知されたため、補償はありません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई मुआवज़ा नहीं, क्योंकि रद्द होने की सूचना कम से कम 14 दिन पहले दी गई थी।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由于取消至少提前14天通知，因此没有赔偿。"
+          }
+        }
+      }
+    },
+    "Compensation of up to %@%lld unless you were told 14 or more days ahead. It can be lower if the new flight gets you there close to the original time." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compensación de hasta %1$@%2$lld, salvo que te avisaran con 14 días o más de antelación. Puede ser menor si el vuelo nuevo llega cerca de la hora original."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indemnisation jusqu'à %1$@%2$lld, sauf si vous avez été prévenu 14 jours ou plus à l'avance. Elle peut être réduite si le nouveau vol arrive près de l'heure prévue."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entschädigung bis zu %1$@%2$lld, außer du wurdest 14 oder mehr Tage vorher informiert. Sie kann geringer sein, wenn der neue Flug nah an der ursprünglichen Zeit ankommt."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "14日以上前に通知された場合を除き、最大%1$@%2$lldの補償。新しい便が元の時刻に近く到着する場合は減額されることがあります。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@%2$lld तक का मुआवज़ा, जब तक आपको 14 या ज़्यादा दिन पहले न बताया गया हो। अगर नई फ़्लाइट मूल समय के करीब पहुँचाए, तो यह कम हो सकता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高%1$@%2$lld赔偿，除非提前14天或更早通知。如果新航班到达时间接近原定时间，赔偿可能减少。"
+          }
+        }
+      }
+    },
+    "Compensation of up to %@%lld for arriving %lld hours or more late." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compensación de hasta %1$@%2$lld por llegar con %3$lld horas o más de retraso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indemnisation jusqu'à %1$@%2$lld pour une arrivée avec %3$lld heures de retard ou plus."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entschädigung bis zu %1$@%2$lld für eine Ankunft mit %3$lld oder mehr Stunden Verspätung."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$lld時間以上の遅れで到着した場合、最大%1$@%2$lldの補償。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$lld घंटे या ज़्यादा देर से पहुँचने पर %1$@%2$lld तक का मुआवज़ा।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到达延误%3$lld小时或以上，可获得最高%1$@%2$lld赔偿。"
+          }
+        }
+      }
+    },
+    "A full refund if you choose not to fly, after 5 hours of delay." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reembolso completo si decides no volar, tras 5 horas de retraso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remboursement intégral si vous renoncez à voler, après 5 heures de retard."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volle Erstattung, wenn du nach 5 Stunden Verspätung nicht fliegen willst."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5時間以上遅れた場合、搭乗しないことを選べば全額払い戻し。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 घंटे की देरी के बाद अगर आप न उड़ना चुनें, तो पूरा रिफ़ंड।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "延误5小时后，如果你选择不乘机，可获全额退款。"
+          }
+        }
+      }
+    },
+    "Meals, refreshments and a way to contact people while you wait, and a hotel if you have to stay overnight." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comidas, refrigerios y una forma de comunicarte mientras esperas, y un hotel si tienes que pasar la noche."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repas, rafraîchissements et un moyen de communiquer pendant l'attente, et un hôtel si vous devez rester la nuit."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mahlzeiten, Erfrischungen und eine Möglichkeit, jemanden zu kontaktieren, während du wartest, und ein Hotel, falls du übernachten musst."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待機中の食事と飲み物、連絡手段、宿泊が必要な場合はホテル。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इंतज़ार के दौरान भोजन, जलपान और लोगों से संपर्क का साधन, और रात रुकना पड़े तो होटल।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待期间的餐食、饮料和联系方式，如需过夜则提供酒店。"
+          }
+        }
+      }
+    },
+    "Up to %@%lld compensation" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta %1$@%2$lld de compensación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jusqu'à %1$@%2$lld d'indemnisation"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis zu %1$@%2$lld Entschädigung"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大%1$@%2$lldの補償"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@%2$lld तक मुआवज़ा"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高%1$@%2$lld赔偿"
+          }
+        }
+      }
+    },
+    "Cash refund if you don't fly" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reembolso en efectivo si no vuelas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remboursement si vous ne volez pas"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geld zurück, wenn du nicht fliegst"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搭乗しない場合は現金で払い戻し"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "न उड़ने पर नकद रिफ़ंड"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不乘机可获现金退款"
+          }
+        }
+      }
+    },
+    "A full refund to your original payment if you turn down the rebooking or travel credit, whatever the reason for the cancellation." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reembolso completo a tu forma de pago original si rechazas el cambio de vuelo o el crédito de viaje, sea cual sea el motivo de la cancelación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remboursement intégral sur votre moyen de paiement d'origine si vous refusez le réacheminement ou l'avoir, quelle que soit la raison de l'annulation."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volle Erstattung auf dein ursprüngliches Zahlungsmittel, wenn du die Umbuchung oder das Reiseguthaben ablehnst, egal aus welchem Grund annulliert wurde."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "欠航の理由にかかわらず、振替や旅行クレジットを断れば元の支払い方法に全額払い戻し。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रद्द होने की वजह जो भी हो, अगर आप दोबारा बुकिंग या ट्रैवल क्रेडिट नहीं लेते, तो आपके मूल भुगतान तरीके पर पूरा रिफ़ंड।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无论取消原因为何，如果你拒绝改签或旅行抵用金，可按原支付方式获得全额退款。"
+          }
+        }
+      }
+    },
+    "Card refunds are due within 7 business days." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los reembolsos con tarjeta deben hacerse en 7 días hábiles."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les remboursements par carte sont dus sous 7 jours ouvrés."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kartenerstattungen sind innerhalb von 7 Werktagen fällig."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カードへの払い戻しは7営業日以内に行われる必要があります。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कार्ड रिफ़ंड 7 कामकाजी दिनों के अंदर होना चाहिए।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "银行卡退款应在7个工作日内完成。"
+          }
+        }
+      }
+    },
+    "A full refund if you decide not to travel, because the delay is 3 hours or more on a domestic flight." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reembolso completo si decides no viajar, porque el retraso es de 3 horas o más en un vuelo nacional."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remboursement intégral si vous décidez de ne pas voyager, car le retard atteint 3 heures ou plus sur un vol intérieur."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volle Erstattung, wenn du nicht reisen willst, weil die Verspätung bei einem Inlandsflug 3 Stunden oder mehr beträgt."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "国内線で3時間以上の遅延のため、旅行をやめる場合は全額払い戻し。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घरेलू फ़्लाइट में 3 घंटे या ज़्यादा देरी है, इसलिए यात्रा न करने का फ़ैसला करें तो पूरा रिफ़ंड।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "国内航班延误3小时或以上，如果你决定不出行，可获全额退款。"
+          }
+        }
+      }
+    },
+    "A full refund if you decide not to travel, because the delay is 6 hours or more on an international flight." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reembolso completo si decides no viajar, porque el retraso es de 6 horas o más en un vuelo internacional."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remboursement intégral si vous décidez de ne pas voyager, car le retard atteint 6 heures ou plus sur un vol international."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volle Erstattung, wenn du nicht reisen willst, weil die Verspätung bei einem internationalen Flug 6 Stunden oder mehr beträgt."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "国際線で6時間以上の遅延のため、旅行をやめる場合は全額払い戻し。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अंतरराष्ट्रीय फ़्लाइट में 6 घंटे या ज़्यादा देरी है, इसलिए यात्रा न करने का फ़ैसला करें तो पूरा रिफ़ंड।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "国际航班延误6小时或以上，如果你决定不出行，可获全额退款。"
+          }
+        }
+      }
+    },
+    "US rules don't require cash compensation for delays." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las normas de EE. UU. no exigen compensación económica por retrasos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les règles américaines n'imposent pas d'indemnisation financière pour les retards."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "US-Regeln verlangen keine Geldentschädigung für Verspätungen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "米国の規則では遅延に対する金銭補償は義務付けられていません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अमेरिकी नियमों में देरी के लिए नकद मुआवज़ा ज़रूरी नहीं है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "美国规则不要求对延误进行现金赔偿。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
