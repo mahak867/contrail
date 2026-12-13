@@ -132,6 +132,22 @@ struct InboundLeg: Codable, Hashable {
     var arrivalScheduled: Date
     var phase: FlightPhase
     var position: LivePosition?
+    /// The legs the same aircraft flew before this one (oldest first), from the same lookup. Optional so older saved flights still decode.
+    var earlier: [PlaneLeg]? = nil
+
+    var arrivalDelayMinutes: Int { Int((arrival.timeIntervalSince(arrivalScheduled) / 60).rounded()) }
+}
+
+/// One earlier flight of the aircraft that will fly yours.
+struct PlaneLeg: Codable, Hashable {
+    var number: String
+    var from: AirportRef
+    var to: AirportRef
+    var departureScheduled: Date
+    var departure: Date
+    var arrivalScheduled: Date
+    var arrival: Date
+    var phase: FlightPhase
 
     var arrivalDelayMinutes: Int { Int((arrival.timeIntervalSince(arrivalScheduled) / 60).rounded()) }
 }

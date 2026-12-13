@@ -33,6 +33,63 @@ enum NotificationPolicy {
         var critical: Bool
     }
 
+    // MARK: Per-flight alert level
+
+    /// How much one of your flights may say: every alert, only the urgent ones, or nothing but cancellations and diversions.
+    enum FlightLevel: String, CaseIterable, Identifiable {
+        case everything, important, muted
+        var id: String { rawValue }
+
+        var label: String {
+            switch self {
+            case .everything: return String(localized: "All alerts")
+            case .important: return String(localized: "Urgent only")
+            case .muted: return String(localized: "Muted")
+            }
+        }
+
+        var detail: String {
+            switch self {
+            case .everything: return String(localized: "Every change and reminder you've switched on in Settings.")
+            case .important: return String(localized: "Gate changes near departure, boarding, big delays, cancellations, diversions and when to leave.")
+            case .muted: return String(localized: "Only cancellations and diversions.")
+            }
+        }
+
+        var systemImage: String {
+            switch self {
+            case .everything: return "bell"
+            case .important: return "bell.badge"
+            case .muted: return "bell.slash"
+            }
+        }
+    }
+
+    /// Whether a flight's alert level lets this message through. Cancellations and diversions always do.
+    static func allows(_ m: Message, level: FlightLevel) -> Bool {
+        switch level {
+        case .everything: return true
+        case .important: return m.critical || m.level == .timeSensitive
+        case .muted: return m.critical
+        }
+    }
+
+    /// Scheduled reminders by key: "checkin", "leavesoon", "leave", "boarding", "bags", "brief".
+    static func allowsReminder(_ key: String, level: FlightLevel) -> Bool {
+        switch level {
+        case .everything: return true
+        case .important: return ["boarding", "leave", "leavesoon"].contains(key)
+        case .muted: return false
+        }
+    }
+
+    /// The heads-up before "Time to leave": 20 minutes earlier, and only when that is still ahead and at least
+    /// 10 minutes after the plan was made (no point warning twice within a few minutes).
+    static func leaveSoonTime(leaveAt: Date, now: Date = .now) -> Date? {
+        let t = leaveAt.addingTimeInterval(-20 * 60)
+        return t > now.addingTimeInterval(10 * 60) ? t : nil
+    }
+
     // MARK: Priority
 
     /// Gate and terminal changes within 2 h of departure, cancellations, diversions, boarding, and delays of 30 min or more
