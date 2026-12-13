@@ -269,7 +269,7 @@ struct NextUpCard: View {
     var flight: Flight
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+        TimelineView(CountdownSchedule(target: Self.nextMilestone(flight, now: .now)?.date)) { ctx in
             CardBody(flight: flight, now: ctx.date)
         }
     }

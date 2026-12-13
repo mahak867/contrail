@@ -189,7 +189,7 @@ final class AirportDelayStore {
 
         if model.settings.useFAA, feedFetchedAt.map({ now.timeIntervalSince($0) > minAge }) ?? true {
             do {
-                let data = try await HTTP.get(URL(string: "https://nasstatus.faa.gov/api/airport-status-information")!, headers: ["Accept": "application/xml"])
+                let data = try await HTTP.get(URL(string: "https://nasstatus.faa.gov/api/airport-status-information")!, headers: ["Accept": "application/xml"], ttl: 60)
                 guard let parsed = FAAFeedParser.parse(data) else { throw NetError.notFound }
                 feed = parsed; feedFetchedAt = now; faaReachable = true
             } catch {

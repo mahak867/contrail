@@ -20,23 +20,68 @@ enum HTTP {
         let c = URLSessionConfiguration.default
         c.timeoutIntervalForRequest = 20
         c.requestCachePolicy = .reloadIgnoringLocalCacheData
+        // Responses were written to the shared URLCache (memory and disk) and never read back, because every request
+        // ignores it. Our own small cache below replaces it, so skip that disk I/O.
+        c.urlCache = nil
+        c.waitsForConnectivity = false
         return URLSession(configuration: c)
     }()
 
-    static func get(_ url: URL, headers: [String: String] = [:]) async throws -> Data {
+    static let gate = HTTPGate()
+    private static let coalescer = RequestCoalescer<String, Data>()
+
+    /// Memory-only key: the URL plus the request headers (which include a user's key, so it is never written to disk).
+    static func cacheKey(_ url: URL, headers: [String: String]) -> String {
+        ([url.absoluteString] + headers.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }).joined(separator: "\n")
+    }
+
+    /// GET with three savings: a `ttl` (seconds) answers repeats from memory, identical requests already in flight
+    /// share one round trip, and a host that answered 429 or 5xx is left alone for a while (answering from the last
+    /// good copy when there is one). Expired copies are revalidated with If-None-Match / If-Modified-Since.
+    static func get(_ url: URL, headers: [String: String] = [:], ttl: TimeInterval = 0) async throws -> Data {
+        let key = cacheKey(url, headers: headers)
+        let host = url.host ?? ""
+        if ttl > 0, let hit = await gate.fresh(key) { return hit }
+        if let blocked = await gate.blockedError(host) {
+            if ttl > 0, let old = await gate.stale(key) { return old }
+            throw blocked
+        }
+        return try await coalescer.run(key) { try await fetch(url, headers: headers, key: key, host: host, ttl: ttl) }
+    }
+
+    private static func fetch(_ url: URL, headers: [String: String], key: String, host: String, ttl: TimeInterval) async throws -> Data {
         var r = URLRequest(url: url)
         r.setValue("Contrail-iOS/1.0", forHTTPHeaderField: "User-Agent")
         for (k, v) in headers { r.setValue(v, forHTTPHeaderField: k) }
+        if ttl > 0, let v = await gate.validators(key) {
+            if let e = v.etag { r.setValue(e, forHTTPHeaderField: "If-None-Match") }
+            if let m = v.lastModified { r.setValue(m, forHTTPHeaderField: "If-Modified-Since") }
+        }
         let (data, resp) = try await session.data(for: r)
-        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        let http = resp as? HTTPURLResponse
+        let code = http?.statusCode ?? 0
+        if code == 304, let kept = await gate.revalidated(key, ttl: ttl) {
+            await gate.success(host)
+            return kept
+        }
+        if HostBackoff.backsOff(status: code) {
+            await gate.failure(host, status: code, retryAfter: HostBackoff.retryAfter(http?.value(forHTTPHeaderField: "Retry-After"), now: .now))
+            if code == 429 { throw NetError.rateLimited }
+            throw NetError.http(code, String(data: data, encoding: .utf8) ?? "")
+        }
+        await gate.success(host)
         if code == 204 || code == 404 { throw NetError.notFound }
-        if code == 429 { throw NetError.rateLimited }
         guard (200..<300).contains(code) else { throw NetError.http(code, String(data: data, encoding: .utf8) ?? "") }
+        if ttl > 0 {
+            await gate.store(key, data: data, ttl: ttl, etag: http?.value(forHTTPHeaderField: "ETag"),
+                             lastModified: http?.value(forHTTPHeaderField: "Last-Modified"))
+        }
         return data
     }
 
-    static func json(_ url: URL, headers: [String: String] = [:]) async throws -> Any {
-        let data = try await get(url, headers: headers)
+    /// Decodes off the main actor: this is a nonisolated async function, so it runs on the global executor.
+    static func json(_ url: URL, headers: [String: String] = [:], ttl: TimeInterval = 0) async throws -> Any {
+        let data = try await get(url, headers: headers, ttl: ttl)
         guard !data.isEmpty else { throw NetError.notFound }
         return try JSONSerialization.jsonObject(with: data)
     }
@@ -100,27 +145,21 @@ enum DateParse {
         return f
     }
 
+    private static let iso = ISO8601DateFormatter()
+
     static func parse(_ s: String?) -> Date? {
         guard let s = s?.trimmingCharacters(in: .whitespaces), !s.isEmpty else { return nil }
         for f in formatters { if let d = f.date(from: s) { return d } }
-        return ISO8601DateFormatter().date(from: s)
+        return iso.date(from: s)
     }
 
     /// "yyyy-MM-dd" in a given time zone.
     static func localDay(_ d: Date, tz: TimeZone) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = tz
-        f.dateFormat = "yyyy-MM-dd"
-        return f.string(from: d)
+        FormatterCache.shared.date(fixed: "yyyy-MM-dd", tz: tz).string(from: d)
     }
 
     static func localMinute(_ d: Date, tz: TimeZone) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = tz
-        f.dateFormat = "yyyy-MM-dd'T'HH:mm"
-        return f.string(from: d)
+        FormatterCache.shared.date(fixed: "yyyy-MM-dd'T'HH:mm", tz: tz).string(from: d)
     }
 
     /// "1 hour and 3 minutes" / "45 minutes" → minutes
