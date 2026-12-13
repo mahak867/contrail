@@ -47,7 +47,14 @@ enum GateWalk {
 
     static func terminalChange(_ plan: ConnectionPlan) -> Bool {
         guard let t1 = plan.first.arrival.terminal, let t2 = plan.next.departure.terminal else { return false }
-        return GateNormalizer.normalizeTerminal(t1) != GateNormalizer.normalizeTerminal(t2)
+        return terminalKey(t1) != terminalKey(t2)
+    }
+
+    /// "Terminal 1", "T1" and "1" all mean the same terminal.
+    static func terminalKey(_ t: String) -> String {
+        let n = GateNormalizer.normalizeTerminal(t)
+        if n.count > 1, n.first == "T", n.dropFirst().first?.isNumber == true { return String(n.dropFirst()) }
+        return n
     }
 }
 

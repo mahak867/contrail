@@ -53784,6 +53784,7 @@
           }
         }
       }
+<<<<<<< HEAD
     },
     "Train or walkway to gate %@" : {
       "localizations" : {
@@ -54024,6 +54025,8 @@
           }
         }
       }
+=======
+>>>>>>> origin/main
     }
   },
   "version" : "1.0"
