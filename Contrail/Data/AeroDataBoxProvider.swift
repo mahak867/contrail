@@ -8,6 +8,9 @@ struct AeroDataBoxProvider: FlightDataProvider {
     var isDemo: Bool { false }
 
     private let host = "aerodatabox.p.rapidapi.com"
+    /// A flight looked up again within this many seconds (the detail view and a refresh-all, or a codeshare and its
+    /// operating leg) is answered from memory instead of spending another request from the user's monthly quota.
+    static let flightTTL: TimeInterval = 45
     private var headers: [String: String] { ["X-RapidAPI-Key": apiKey, "X-RapidAPI-Host": host] }
 
     private func url(_ path: String, _ query: [String: String] = [:]) -> URL {
@@ -27,7 +30,7 @@ struct AeroDataBoxProvider: FlightDataProvider {
 
     func flights(number: String, day: DateComponents) async throws -> [Flight] {
         let path = "/flights/number/\(FlightNumber.compact(number).urlCode)/\(Self.dayString(day))"
-        let json = try await HTTP.json(url(path, ["withAircraftImage": "true", "withLocation": "true", "dateLocalRole": "Departure"]), headers: headers)
+        let json = try await HTTP.json(url(path, ["withAircraftImage": "true", "withLocation": "true", "dateLocalRole": "Departure"]), headers: headers, ttl: Self.flightTTL)
         let items = (json as? [JSONDict]) ?? ((json as? JSONDict).map { [$0] } ?? [])
         let flights = items.compactMap(Self.parseFlight)
         if flights.isEmpty { throw NetError.notFound }
@@ -93,7 +96,7 @@ struct AeroDataBoxProvider: FlightDataProvider {
             guard let d = cal.date(byAdding: .day, value: offset, to: flight.departure.scheduled) else { continue }
             let day = cal.dateComponents([.year, .month, .day], from: d)
             let path = "/flights/reg/\(reg.urlCode)/\(Self.dayString(day))"
-            if let json = try? await HTTP.json(url(path, ["withAircraftImage": "false", "withLocation": "true"]), headers: headers) {
+            if let json = try? await HTTP.json(url(path, ["withAircraftImage": "false", "withLocation": "true"]), headers: headers, ttl: 300) {
                 legs += ((json as? [JSONDict]) ?? []).compactMap(Self.parseFlight)
             }
             if legs.contains(where: { isInbound($0, to: flight) }) { break }
@@ -115,7 +118,7 @@ struct AeroDataBoxProvider: FlightDataProvider {
 
     func aircraft(registration: String) async throws -> AircraftInfo? {
         let path = "/aircrafts/reg/\(registration.urlCode)"
-        guard let j = try await HTTP.json(url(path, ["withImage": "true"]), headers: headers) as? JSONDict else { return nil }
+        guard let j = try await HTTP.json(url(path, ["withImage": "true"]), headers: headers, ttl: 24 * 3600) as? JSONDict else { return nil }
         var a = AircraftInfo()
         a.registration = j.str("reg")
         a.icao24 = j.str("hexIcao")?.lowercased()
@@ -139,7 +142,7 @@ struct AeroDataBoxProvider: FlightDataProvider {
     func airportDelays(_ airport: AirportRef) async throws -> AirportDelayStats? {
         let icao = airport.icao.urlCode
         guard !icao.isEmpty else { return nil }
-        let json = try await HTTP.json(url("/airports/icao/\(icao)/delays"), headers: headers)
+        let json = try await HTTP.json(url("/airports/icao/\(icao)/delays"), headers: headers, ttl: 600)
         let j: JSONDict? = (json as? JSONDict) ?? (json as? [JSONDict])?.last
         guard let j else { return nil }
         let dep = j.dict("departuresDelayInformation"), arr = j.dict("arrivalsDelayInformation")
@@ -156,7 +159,7 @@ struct AeroDataBoxProvider: FlightDataProvider {
         let path = "/flights/airports/iata/\(airport.iata.urlCode)/\(DateParse.localMinute(from, tz: tz))/\(DateParse.localMinute(to, tz: tz))"
         let q = ["withLeg": "false", "direction": "Both", "withCancelled": "true", "withCodeshared": "false",
                  "withCargo": "false", "withPrivate": "false", "withLocation": "false"]
-        guard let j = try await HTTP.json(url(path, q), headers: headers) as? JSONDict else { return AirportBoard(departures: [], arrivals: []) }
+        guard let j = try await HTTP.json(url(path, q), headers: headers, ttl: 60) as? JSONDict else { return AirportBoard(departures: [], arrivals: []) }
         return AirportBoard(departures: j.arr("departures").compactMap(Self.parseBoardRow),
                             arrivals: j.arr("arrivals").compactMap(Self.parseBoardRow))
     }
