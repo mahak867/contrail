@@ -1,6 +1,8 @@
 import Foundation
 
 /// A static table of major airlines: codes, name and home country. Facts only, no logos.
+/// Checked December 2026: Riyadh Air, Alliance Air, Star Air and Fly91 added; Air Malta became KM Malta Airlines;
+/// Czech Airlines (Oct 2024) and Jetstar Asia (Jul 2025) stopped flying. An empty ICAO code means none is known.
 struct Airline: Identifiable, Hashable {
     var iata: String
     var icao: String
@@ -24,6 +26,7 @@ enum AirlineDirectory {
         Airline(iata: "SV", icao: "SVA", name: "Saudia", country: "SA"),
         Airline(iata: "F3", icao: "FAD", name: "flyadeal", country: "SA"),
         Airline(iata: "XY", icao: "KNE", name: "flynas", country: "SA"),
+        Airline(iata: "RX", icao: "RXI", name: "Riyadh Air", country: "SA"),
         Airline(iata: "KU", icao: "KAC", name: "Kuwait Airways", country: "KW"),
         Airline(iata: "J9", icao: "JZR", name: "Jazeera Airways", country: "KW"),
         Airline(iata: "6E", icao: "IGO", name: "IndiGo", country: "IN"),
@@ -31,6 +34,9 @@ enum AirlineDirectory {
         Airline(iata: "IX", icao: "AXB", name: "Air India Express", country: "IN"),
         Airline(iata: "QP", icao: "AKJ", name: "Akasa Air", country: "IN"),
         Airline(iata: "SG", icao: "SEJ", name: "SpiceJet", country: "IN"),
+        Airline(iata: "9I", icao: "LLR", name: "Alliance Air", country: "IN"),
+        Airline(iata: "S5", icao: "SDG", name: "Star Air", country: "IN"),
+        Airline(iata: "IC", icao: "", name: "Fly91", country: "IN"),
         Airline(iata: "RJ", icao: "RJA", name: "Royal Jordanian", country: "JO"),
         Airline(iata: "MS", icao: "MSR", name: "EgyptAir", country: "EG"),
         Airline(iata: "SM", icao: "SMC", name: "Air Cairo", country: "EG"),
@@ -78,14 +84,13 @@ enum AirlineDirectory {
         Airline(iata: "U2", icao: "EZY", name: "easyJet", country: "GB"),
         Airline(iata: "W6", icao: "WZZ", name: "Wizz Air", country: "HU"),
         Airline(iata: "LO", icao: "LOT", name: "LOT Polish Airlines", country: "PL"),
-        Airline(iata: "OK", icao: "CSA", name: "Czech Airlines", country: "CZ"),
         Airline(iata: "QS", icao: "TVS", name: "Smartwings", country: "CZ"),
         Airline(iata: "A3", icao: "AEE", name: "Aegean Airlines", country: "GR"),
         Airline(iata: "BT", icao: "BTI", name: "airBaltic", country: "LV"),
         Airline(iata: "JU", icao: "ASL", name: "Air Serbia", country: "RS"),
         Airline(iata: "RO", icao: "ROT", name: "Tarom", country: "RO"),
         Airline(iata: "OU", icao: "CTN", name: "Croatia Airlines", country: "HR"),
-        Airline(iata: "KM", icao: "AMC", name: "Air Malta", country: "MT"),
+        Airline(iata: "KM", icao: "KMM", name: "KM Malta Airlines", country: "MT"),
         Airline(iata: "LG", icao: "LGL", name: "Luxair", country: "LU"),
         Airline(iata: "BY", icao: "TOM", name: "TUI Airways", country: "GB"),
         Airline(iata: "SU", icao: "AFL", name: "Aeroflot", country: "RU"),
@@ -96,7 +101,6 @@ enum AirlineDirectory {
         Airline(iata: "B2", icao: "BRU", name: "Belavia", country: "BY"),
         Airline(iata: "SQ", icao: "SIA", name: "Singapore Airlines", country: "SG"),
         Airline(iata: "TR", icao: "TGW", name: "Scoot", country: "SG"),
-        Airline(iata: "3K", icao: "JSA", name: "Jetstar Asia", country: "SG"),
         Airline(iata: "CX", icao: "CPA", name: "Cathay Pacific", country: "HK"),
         Airline(iata: "UO", icao: "HKE", name: "HK Express", country: "HK"),
         Airline(iata: "JL", icao: "JAL", name: "Japan Airlines", country: "JP"),
