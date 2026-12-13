@@ -112,6 +112,9 @@ struct MapShell: View {
         .sheet(isPresented: $showSettings) {
             NavigationStack { ShellSettingsSheet() }
         }
+        .onAppear {
+            if let t = ScreenshotScenario.tab { tab = t }
+        }
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 30_000_000_000)

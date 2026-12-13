@@ -176,6 +176,7 @@ struct FlightDetailView: View {
     private func card(_ kind: DetailCardKind, _ f: Flight, now: Date, ph: FlightPhase, before: ConnectionPlan?, after: ConnectionPlan?) -> some View {
         switch kind {
         case .header: HeaderCard(flight: f, now: now, history: model.histories[f.id] ?? [])
+        case .rights: RightsCard(flight: f)
         case .telemetry: TelemetryCard(flight: f, now: now, miles: model.settings.usesMiles)
         case .incomingConnection: if let c = before { ConnectionCard(plan: c, now: now, incoming: true) }
         case .forecast: if let fo = f.forecast { ForecastCard(flight: f, forecast: fo) }
