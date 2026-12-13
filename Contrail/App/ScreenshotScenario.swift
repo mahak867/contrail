@@ -43,6 +43,18 @@ enum ScreenshotScenario {
         return UserDefaults.standard.string(forKey: "contrail.shot.card").flatMap(DetailCardKind.init(rawValue:))
     }
 
+    /// File the app writes once the requested screen is on show, so tools/screenshots.sh captures it then and not on a
+    /// fixed timer: on a busy simulator the first frame can take far longer than usual (a white launch screen otherwise).
+    static var readyFile: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("contrail-shot-ready")
+    }
+
+    /// Tells tools/screenshots.sh that the screen is ready. Does nothing outside screenshot runs.
+    @MainActor static func markReady() {
+        guard isActive else { return }
+        try? Data().write(to: readyFile)
+    }
+
     /// Call before `Tips.configure`: tips would cover the screens being captured.
     static func prepareTips() {
         guard isActive else { return }
@@ -59,8 +71,16 @@ enum ScreenshotScenario {
             GateRecord(ref: "C18", terminal: "1", lat: 41.9790, lon: -87.9047),
             GateRecord(ref: "M11", terminal: "5", lat: 41.9741, lon: -87.8926),
         ])
-        guard let number = flightNumber else { return }
+        guard let number = flightNumber else {
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            markReady()
+            return
+        }
         try? await Task.sleep(nanoseconds: 1_000_000_000)
         model.selectedFlightID = model.flights.first { $0.number == number && !$0.isFriend }?.id
+        // With a card to scroll to, the detail panel marks the screen ready once it has scrolled there.
+        guard card == nil else { return }
+        try? await Task.sleep(nanoseconds: 1_500_000_000)
+        markReady()
     }
 }

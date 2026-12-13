@@ -137,6 +137,7 @@ struct DetailPanel<Strip: View, Content: View>: View {
                         try? await Task.sleep(nanoseconds: delay)
                         proxy.scrollTo(target, anchor: .top)
                     }
+                    ScreenshotScenario.markReady()
                 }
             }
             .coordinateSpace(.named(Self.scrollSpace))
