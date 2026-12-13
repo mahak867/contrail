@@ -381,16 +381,20 @@ struct TelemetryCard: View {
                 Text("No recent signal from the plane. Values below are estimates along the planned route.").font(.footnote).foregroundStyle(Theme.muted)
             }
             AdaptiveRow {
-                KeyValue(key: String(localized: "Altitude"), value: t.altitudeFt > 0 ? "\(Fmt.number((t.altitudeFt / 100).rounded() * 100)) ft" : String(localized: "Not reported"), mono: true)
-                KeyValue(key: String(localized: "Ground speed"), value: t.speedKt > 0 ? "\(Int(t.speedKt)) kt · \(Int(t.speedKt * 1.852)) km/h" : String(localized: "Not reported"), mono: true)
+                KeyValue(key: String(localized: "Altitude"), value: t.altitudeFt > 0 ? "\(Fmt.number((t.altitudeFt / 100).rounded() * 100)) ft" : String(localized: "Not reported"), mono: true,
+                         spoken: t.altitudeFt > 0 ? Fmt.spokenMeasurement((t.altitudeFt / 100).rounded() * 100, UnitLength.feet) : nil)
+                KeyValue(key: String(localized: "Ground speed"), value: t.speedKt > 0 ? "\(Int(t.speedKt)) kt · \(Int(t.speedKt * 1.852)) km/h" : String(localized: "Not reported"), mono: true,
+                         spoken: t.speedKt > 0 ? Fmt.spokenMeasurement(t.speedKt.rounded(), UnitSpeed.knots) : nil)
             }
             AdaptiveRow {
                 KeyValue(key: String(localized: "Distance left"), value: Fmt.distance(left, miles: miles), mono: true)
-                KeyValue(key: String(localized: "Landing"), value: Fmt.relative(FlightClock.landing(f), now: now), mono: true)
+                KeyValue(key: String(localized: "Landing"), value: Fmt.relative(FlightClock.landing(f), now: now), mono: true,
+                         spoken: Fmt.spokenRelative(FlightClock.landing(f), now: now))
             }
             AdaptiveRow {
                 KeyValue(key: String(localized: "Outside"), value: daylight ? String(localized: "Daylight") : String(localized: "Dark"))
-                KeyValue(key: String(localized: "Time at destination"), value: Fmt.timeWithZone(now, tz: f.arrival.airport.timeZone), mono: true)
+                KeyValue(key: String(localized: "Time at destination"), value: Fmt.timeWithZone(now, tz: f.arrival.airport.timeZone), mono: true,
+                         spoken: Fmt.spokenTime(now, tz: f.arrival.airport.timeZone))
             }
             if let v = f.position?.verticalRateFpm, abs(v) > 300 {
                 Label(v > 0 ? String(localized: "Climbing \(Int(v)) ft/min") : String(localized: "Descending \(Int(-v)) ft/min"), systemImage: v > 0 ? "arrow.up.right" : "arrow.down.right")
@@ -450,8 +454,15 @@ struct MilestonesCard: View {
         return abs(it.time.timeIntervalSince(s)) >= 60
     }
 
-    private func spoken(_ it: Item) -> String {
-        var s = "\(it.title), \(tag(it) ?? "") \(Fmt.timeWithZone(it.time, tz: it.tz))".replacingOccurrences(of: ",  ", with: ", ")
+    /// "Boarding, up next, estimated 10:40 AM London time, Gate B32". The check mark and the halo are visual only, so
+    /// whether a step is done or next is said in words, and the zone is named instead of abbreviated.
+    private func spoken(_ it: Item, passed: Bool, current: Bool) -> String {
+        let place = it.tz.identifier == flight.arrival.airport.timeZone.identifier && it.tz.identifier != flight.departure.airport.timeZone.identifier
+            ? flight.arrival.airport.city : flight.departure.airport.city
+        let state = passed ? String(localized: "done", comment: "VoiceOver: a flight-day step that has happened")
+            : (current ? String(localized: "up next", comment: "VoiceOver: the next flight-day step") : "")
+        var s = [it.title, state, tag(it) ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
+        s += " " + Fmt.spokenTime(it.time, tz: it.tz, place: place.isEmpty ? nil : place)
         if isStruck(it), let sc = it.scheduled { s += ", " + String(localized: "originally scheduled \(Fmt.time(sc, tz: it.tz))") }
         if let d = it.detail { s += ", \(d)" }
         return s
@@ -496,7 +507,7 @@ struct MilestonesCard: View {
                         }
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel(spoken(it))
+                    .accessibilityLabel(spoken(it, passed: i < nextIndex, current: i == nextIndex))
                 }
             }
             .onAppear { lineIn = true }

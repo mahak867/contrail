@@ -52,4 +52,13 @@ shot 05-tight-connection light -contrail.shot.tab flights -contrail.shot.flight 
 shot 06-passport dark -contrail.shot.tab passport
 shot 07-friends light -contrail.shot.tab friends
 shot 08-my-flights-light light -contrail.shot.tab flights
+
+# Accessibility: two key screens at a large accessibility text size (Dynamic Type), then back to the default size.
+if xcrun simctl ui "$UDID" content_size accessibility-extra-large; then
+  WAIT=15 shot a11y-my-flights dark -contrail.shot.tab flights -contrail.shot.detent full
+  shot a11y-flight-detail light -contrail.shot.tab flights -contrail.shot.flight "VL 12" -contrail.shot.detent full
+  xcrun simctl ui "$UDID" content_size large || true
+else
+  echo "warning: could not set the text size; skipping the accessibility screenshots"
+fi
 ls -l "$OUT"

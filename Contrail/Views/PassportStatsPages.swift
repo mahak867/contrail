@@ -133,7 +133,8 @@ struct AllFlightStatsView: View {
             LazyVGrid(columns: tileColumns, spacing: 12) {
                 StatTile(animates: animates, value: "\(stats.flights.count)", label: String(localized: "Flights"), target: Double(stats.flights.count)) { "\(Int($0.rounded()))" }
                 StatTile(animates: animates, value: Fmt.distance(stats.totalKm, miles: miles), label: String(localized: "Distance"), target: stats.totalKm) { Fmt.distance($0, miles: miles) }
-                StatTile(animates: animates, value: Fmt.hours(stats.airborneHours), label: String(localized: "In the air"), target: stats.airborneHours) { Fmt.hours($0) }
+                StatTile(animates: animates, value: Fmt.hours(stats.airborneHours), label: String(localized: "In the air"),
+                         spoken: Fmt.spokenMeasurement(stats.airborneHours.rounded(), UnitDuration.hours), target: stats.airborneHours) { Fmt.hours($0) }
                 StatTile(animates: animates, value: "\(stats.airports.count)", label: String(localized: "Airports"), target: Double(stats.airports.count)) { "\(Int($0.rounded()))" }
                 StatTile(animates: animates, value: "\(stats.countries.count)", label: String(localized: "Countries"), target: Double(stats.countries.count)) { "\(Int($0.rounded()))" }
                 StatTile(animates: animates, value: "\(stats.airlines.count)", label: String(localized: "Airlines"), target: Double(stats.airlines.count)) { "\(Int($0.rounded()))" }
@@ -216,7 +217,8 @@ struct DelayStatsView: View {
         PassportDetailScaffold(title: String(localized: "All delay stats")) {
             LazyVGrid(columns: columns, spacing: 12) {
                 StatTile(value: Fmt.number(Double(d.totalLostMinutes)), label: String(localized: "Minutes lost"))
-                StatTile(value: d.delayed.isEmpty ? "0" : Fmt.delay(d.averageLateMinutes), label: String(localized: "Average delay"))
+                StatTile(value: d.delayed.isEmpty ? "0" : Fmt.delay(d.averageLateMinutes), label: String(localized: "Average delay"),
+                         spoken: d.delayed.isEmpty ? nil : Fmt.spokenDelay(d.averageLateMinutes))
                 StatTile(value: stats.onTimeRate.map { "\(Int(($0 * 100).rounded()))%" } ?? "–", label: String(localized: "On time"))
                 StatTile(value: "\(d.delayed.count)", label: String(localized: "Delayed flights"))
                 StatTile(value: "\(cancelled)", label: String(localized: "Cancelled"))
@@ -278,7 +280,7 @@ private struct DelayBarCard: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(g.detail.isEmpty || g.detail == g.name ? g.name : "\(g.name), \(g.detail)")
-                .accessibilityValue("\(Fmt.duration(Double(g.minutes) * 60)), \(Fmt.flights(g.flights))")
+                .accessibilityValue("\(Fmt.spokenDuration(Double(g.minutes) * 60)), \(Fmt.flights(g.flights))")
             }
             if groups.count > 5 {
                 Button(expanded ? String(localized: "Show less") : String(localized: "Show all \(groups.count)")) { expanded.toggle() }

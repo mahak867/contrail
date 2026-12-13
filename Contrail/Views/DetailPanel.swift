@@ -340,6 +340,7 @@ private struct StripEndpoint: View {
     var endpoint: FlightEndpoint
     var alignment: HorizontalAlignment
     var dayOffset: String?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let e = endpoint, tz = e.airport.timeZone
@@ -359,7 +360,8 @@ private struct StripEndpoint: View {
                 }
             }
             if let line = detailLine(e) {
-                Text(line).font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
+                // Wraps at accessibility sizes instead of cutting off the gate.
+                Text(line).font(.caption).foregroundStyle(Theme.muted).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -374,9 +376,11 @@ private struct StripEndpoint: View {
     }
 
     private func label(_ e: FlightEndpoint, tz: TimeZone) -> String {
-        var s = "\(e.airport.code), \(Fmt.timeWithZone(e.best, tz: tz))"
+        // "London, LHR, 11:20 AM London time": the zone in words, not "GMT+1".
+        let place = e.airport.city.isEmpty ? nil : e.airport.city
+        var s = [place, e.airport.code].compactMap { $0 }.joined(separator: ", ") + ", " + Fmt.spokenTime(e.best, tz: tz, place: place)
         if e.hasShifted { s += ", " + String(localized: "originally scheduled \(Fmt.time(e.scheduled, tz: tz))") }
-        if let dayOffset { s += ", " + Fmt.signedOffset(dayOffset) }
+        if let dayOffset { s += ", " + Fmt.spokenOffset(dayOffset) }
         if let d = detailLine(e) { s += ", " + d }
         return s
     }

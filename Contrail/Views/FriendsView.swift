@@ -551,7 +551,7 @@ struct FriendDetailView: View {
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Connection at \(plan.first.arrival.airport.code), flight \(plan.first.number) to \(plan.next.number), \(Fmt.dayYear(plan.first.arrival.best, tz: plan.first.arrival.airport.timeZone))")
-                    .accessibilityValue(String(localized: "\(Fmt.duration(Double(plan.layoverMinutes) * 60)) layover, rated \(plan.rating.label)"))
+                    .accessibilityValue(String(localized: "\(Fmt.spokenDuration(Double(plan.layoverMinutes) * 60)) layover, rated \(plan.rating.label)"))
                 }
             }
         }
@@ -568,9 +568,9 @@ struct FriendRow: View {
     private var sentence: String {
         let ph = FlightClock.phase(flight, at: now)
         let d = ph.hasDeparted ? flight.arrival.delayMinutes : flight.departure.delayMinutes
-        let status = d >= 5 ? "\(ph.label), \(Fmt.delay(d))" : ph.label
+        let status = d >= 5 ? "\(ph.label), \(Fmt.spokenDelay(d))" : ph.label
         let who = name ?? flight.friendName ?? String(localized: "Friend")
-        return String(localized: "\(who), flight \(flight.number) from \(flight.departure.airport.code) to \(flight.arrival.airport.code). \(status). Lands \(Fmt.time(flight.arrival.best, tz: flight.arrival.airport.timeZone)) local, \(Fmt.relative(flight.arrival.best, now: now)).", comment: "VoiceOver sentence about a friend's flight")
+        return String(localized: "\(who), flight \(flight.number) from \(flight.departure.airport.code) to \(flight.arrival.airport.code). \(status). Lands \(Fmt.time(flight.arrival.best, tz: flight.arrival.airport.timeZone)) local, \(Fmt.spokenRelative(flight.arrival.best, now: now)).", comment: "VoiceOver sentence about a friend's flight")
     }
 
     init(flight: Flight, now: Date, name: String? = nil) {

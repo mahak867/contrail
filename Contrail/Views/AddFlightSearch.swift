@@ -206,7 +206,7 @@ struct AddFlightSearchRoot: View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Add Flight")
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .scaledRoundedFont(34, weight: .bold)
                     .minimumScaleFactor(0.7).lineLimit(2)
                     .accessibilityAddTraits(.isHeader)
                 Text("Search an airline, airport or flight number")
