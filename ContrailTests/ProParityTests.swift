@@ -277,3 +277,12 @@ final class DemoPlaneDayTests: XCTestCase {
         XCTAssertEqual(PlaneDay.legs(inb, to: sample.departure.airport).count, 3)
     }
 }
+
+final class ModernAirportsTests: XCTestCase {
+    func testNewerAirportsAreInTheDatabase() {
+        for (iata, icao) in [("DOH", "OTHH"), ("HYD", "VOHS"), ("GOX", "VOGA"), ("IST", "LTFM"), ("BER", "EDDB"), ("PKX", "ZBAD"), ("TFU", "ZUTF")] {
+            XCTAssertEqual(AirportDatabase.shared.airport(iata)?.icao, icao, iata)
+            XCTAssertEqual(AirportDatabase.shared.airport(icao)?.iata, iata, icao)
+        }
+    }
+}

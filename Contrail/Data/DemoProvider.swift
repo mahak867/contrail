@@ -114,9 +114,9 @@ struct DemoProvider: FlightDataProvider {
         var used: Set<String> = [from.code, flight.departure.airport.code]
         for k in 0..<2 {
             let first = Int((h >> UInt64(8 + k * 4)) % UInt64(candidates.count))
-            guard let code = (0..<candidates.count).map({ candidates[(first + $0) % candidates.count] }).first(where: { !used.contains($0) }),
-                  let origin = Self.db.airport(code) else { break }
-            used.insert(code)
+            guard let origin = (0..<candidates.count).map({ candidates[(first + $0) % candidates.count] })
+                .filter({ !used.contains($0) }).lazy.compactMap({ Self.db.airport($0) }).first else { break }
+            used.insert(origin.code)
             let legKm = GeoMath.distanceKm(origin.coordinate, to.coordinate)
             let arr = nextDeparture.addingTimeInterval(-turn * 60)
             let dep = arr.addingTimeInterval(-Double(GeoMath.typicalBlockMinutes(distanceKm: legKm)) * 60)
