@@ -106,7 +106,7 @@ Demo mode works with no key. For live data, get a free AeroDataBox key on RapidA
 
 **Apple Watch:** install the watchOS platform in Xcode > Settings > Components, run `python3 tools/gen_xcodeproj.py --with-watch`, then reopen the project. (The watch app is not embedded by default so the iOS app builds without the watchOS platform.) `project.yml` is an XcodeGen alternative.
 
-**Free Apple ID:** if signing fails on the App Groups capability, delete the entitlements line (`CODE_SIGN_ENTITLEMENTS`) for the Contrail and ContrailWidgets targets. Widgets will then show no data. A free Apple ID also cannot use the Time Sensitive notifications entitlement; removing the entitlements file removes it too, and alerts then arrive as normal notifications.
+**No paid developer account?** See [INSTALL.md](INSTALL.md) for installing on your iPhone with a free Apple ID, from Windows or from a friend's Mac, and what a free account can't do. In short: run `python3 tools/gen_xcodeproj.py --free-apple-id` before opening the project.
 
 ## Data sources & credits
 
