@@ -14,7 +14,7 @@ private enum CTheme {
 }
 
 /// Smart Stack window: relevant from this long before departure until landing.
-private let relevanceLead: TimeInterval = 3 * 3600
+private let relevanceLead: TimeInterval = WatchRelevance.lead
 
 /// Same rule as the watch app's WatchGate (the iOS-only FlightActivityAttributes is not compiled for watchOS):
 /// a departure gate that moved from one gate to another within the last 30 minutes.
@@ -37,13 +37,14 @@ struct ComplicationTimeline: TimelineProvider {
     func placeholder(in context: Context) -> ComplicationEntry { ComplicationEntry(date: .now, flight: nil, relevance: nil) }
 
     func getSnapshot(in context: Context, completion: @escaping (ComplicationEntry) -> Void) {
-        completion(Self.entry(SharedStore.loadFlights(), at: Date()))
+        completion(Self.entry(SharedStore.loadFlights(), info: SharedStore.loadWatchInfo(), at: Date()))
     }
 
     /// Every 5 minutes for 3 hours, then every 30 minutes to 12 hours, plus the milestones and the moment the
     /// Smart Stack window opens, so the widget rises on time. The app reloads timelines whenever the phone sends data.
     func getTimeline(in context: Context, completion: @escaping (Timeline<ComplicationEntry>) -> Void) {
         let flights = SharedStore.loadFlights()
+        let info = SharedStore.loadWatchInfo()
         let now = Date()
         var dates = (0..<36).map { now.addingTimeInterval(Double($0) * 300) }
         dates += (1...18).map { now.addingTimeInterval(3 * 3600 + Double($0) * 1800) }
@@ -53,20 +54,20 @@ struct ComplicationTimeline: TimelineProvider {
                          f.departure.best, FlightClock.takeoff(f), FlightClock.landing(f), f.arrival.best]
             dates += marks.filter { $0 > now && $0 < horizon }
         }
-        let entries = Array(Set(dates)).sorted().map { Self.entry(flights, at: $0) }
+        let entries = Array(Set(dates)).sorted().map { Self.entry(flights, info: info, at: $0) }
         completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(3 * 3600))))
     }
 
-    static func entry(_ flights: [Flight], at d: Date) -> ComplicationEntry {
+    static func entry(_ flights: [Flight], info: [String: WatchFlightInfo], at d: Date) -> ComplicationEntry {
         let f = SharedStore.featuredFlight(in: flights, now: d)
-        return ComplicationEntry(date: d, flight: f, relevance: f.flatMap { relevance(for: $0, at: d) })
+        return ComplicationEntry(date: d, flight: f, relevance: f.map { relevance(for: $0, info: info[$0.id.uuidString], at: d) })
     }
 
-    /// High from 3 h before departure until landing, nothing otherwise.
-    static func relevance(for f: Flight, at d: Date) -> TimelineEntryRelevance {
-        let start = f.departure.best.addingTimeInterval(-relevanceLead), end = FlightClock.landing(f)
-        guard FlightClock.phase(f, at: d) != .cancelled, d >= start, d < end else { return TimelineEntryRelevance(score: 0) }
-        return TimelineEntryRelevance(score: gateRecentlyChanged(f, now: d) ? 100 : 90, duration: end.timeIntervalSince(d))
+    /// Smart Stack: high from 3 h before departure until landing, highest when a gate moved, the connection is
+    /// tight or the delay gives you passenger rights (WatchRelevance in Shared, unit tested), nothing otherwise.
+    static func relevance(for f: Flight, info: WatchFlightInfo?, at d: Date) -> TimelineEntryRelevance {
+        let r = WatchRelevance.score(f, info: info, at: d)
+        return r.score > 0 ? TimelineEntryRelevance(score: r.score, duration: r.duration) : TimelineEntryRelevance(score: 0)
     }
 }
 

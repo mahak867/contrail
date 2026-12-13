@@ -109,6 +109,7 @@ struct WatchEndpointColumn: View {
 
 struct WatchFlightPage: View {
     var flight: Flight
+    var info: WatchFlightInfo? = nil
     var now: Date
     var localGateChange: Date?
     var openDetails: () -> Void
@@ -161,6 +162,9 @@ struct WatchFlightPage: View {
             .foregroundStyle(dimmed ? Color.white : style.color)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(f.statusLine(now: now))
+            if let info, !info.isEmpty, !f.isFriend {
+                WatchExtrasView(info: info)
+            }
             Button(action: openDetails) { Text("Details").frame(maxWidth: .infinity) }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
@@ -222,6 +226,79 @@ struct WatchFlightPage: View {
     }
 }
 
+// MARK: - Connection and passenger rights (worked out on the iPhone)
+
+extension WatchStyle {
+    static let sky = Color(red: 0.31, green: 0.82, blue: 1.0)
+
+    /// The iPhone's connection colours: green relaxed, cyan normal, amber tight, red risky.
+    static func color(_ r: WatchConnection.Risk) -> Color {
+        switch r {
+        case .relaxed: return .green
+        case .normal: return sky
+        case .tight: return .orange
+        case .risky: return .red
+        }
+    }
+}
+
+/// The connection's risk with the time to spare and the gate-to-gate walk, then the passenger-rights headline.
+/// One line each on the flight page; the detail adds the next flight and the rules the headline comes from.
+struct WatchExtrasView: View {
+    var info: WatchFlightInfo
+    var detailed = false
+    @Environment(\.isLuminanceReduced) private var dimmed
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let c = info.connection { connection(c) }
+            if let h = info.rightsHeadline { rights(h) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func connection(_ c: WatchConnection) -> some View {
+        let facts = ([c.marginText, c.walkText] as [String?]).compactMap { $0 }
+        let spoken = (facts + (detailed ? [c.nextText] : [])).joined(separator: ", ")
+        return VStack(alignment: .leading, spacing: 1) {
+            Label(c.risk.label, systemImage: c.risk.symbol)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(dimmed ? Color.white : WatchStyle.color(c.risk))
+                .fixedSize(horizontal: false, vertical: true)
+            if detailed {
+                Text(c.marginText).font(.caption2).monospacedDigit().foregroundStyle(.secondary)
+                if let w = c.walkText {
+                    Label(w, systemImage: c.walkSymbol).font(.caption2).monospacedDigit().foregroundStyle(.secondary)
+                }
+                Text(c.nextText).font(.caption2).foregroundStyle(.secondary)
+            } else {
+                Text(facts.joined(separator: " · ")).font(.caption2).monospacedDigit().foregroundStyle(.secondary)
+                    .lineLimit(2).minimumScaleFactor(0.8)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(c.risk.label)
+        .accessibilityValue(spoken)
+    }
+
+    private func rights(_ headline: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Label(headline, systemImage: "checkmark.seal.fill")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(dimmed ? Color.white : WatchStyle.sky)
+                .fixedSize(horizontal: false, vertical: true)
+            if detailed {
+                if let r = info.rightsRegime { Text(r).font(.caption2).foregroundStyle(.secondary) }
+                Text("Claim details are in Contrail on your iPhone.").font(.caption2).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "Your rights"))
+        .accessibilityValue(([headline, detailed ? info.rightsRegime : nil] as [String?]).compactMap { $0 }.joined(separator: ", "))
+    }
+}
+
 // MARK: - Detail
 
 struct WatchFlightDetail: View {
@@ -256,6 +333,10 @@ struct WatchFlightDetail: View {
                             }
                             .font(.caption.weight(.semibold))
                             .accessibilityElement(children: .combine)
+                        }
+
+                        if let info = store.extras(for: f), !info.isEmpty, !f.isFriend {
+                            WatchExtrasView(info: info, detailed: true)
                         }
 
                         endpoint(f.departure, label: String(localized: "Departure"), gate: f.departure.gate, gateTitle: String(localized: "GATE"),
