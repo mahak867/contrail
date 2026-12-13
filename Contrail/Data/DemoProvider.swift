@@ -119,6 +119,22 @@ struct DemoProvider: FlightDataProvider {
                                status: late > 0 ? "Delayed" : "Expected", terminal: "\(1 + Int(h % 3))", gate: "\(["A", "B", "C"][Int(h % 3)])\(Int(h % 40))", aircraft: nil)
             if i % 2 == 0 { deps.append(row) } else { arrs.append(row) }
         }
+        // Departures to where the sample trips go, so "Other nonstop flights" has something to show in demo mode.
+        // The middle one is on the trip's own airline.
+        var routes: [String: Flight] = [:]
+        for f in Self.sampleFlights(now: from) where f.departure.airport.code == airport.code { routes[f.arrival.airport.code] = f }
+        for code in routes.keys.sorted() {
+            guard let trip = routes[code], let dest = Self.db.airport(code) else { continue }
+            for (i, mins) in [95.0, 190, 330].enumerated() {
+                let h = Self.hash(airport.code + code + "\(i)")
+                let own = i == 1
+                deps.append(BoardRow(number: own ? "\(AlternateFlights.airline(of: trip.number)) \(600 + Int(h % 300))" : "DM \(100 + Int(h % 900))",
+                                     airline: own ? trip.airlineName : "Demo Air", other: dest,
+                                     scheduled: from.addingTimeInterval(mins * 60), revised: nil, status: "Expected",
+                                     terminal: "\(1 + Int(h % 3))", gate: "\(["A", "B", "C"][Int(h % 3)])\(Int(h % 40))", aircraft: nil))
+            }
+        }
+        deps.sort { $0.scheduled < $1.scheduled }
         return AirportBoard(departures: deps, arrivals: arrs)
     }
 
