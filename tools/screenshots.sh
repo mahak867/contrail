@@ -32,6 +32,7 @@ shot 03-long-delay-your-rights dark -contrail.shot.tab flights -contrail.shot.fl
 shot 04-cancelled-your-rights dark -contrail.shot.tab flights -contrail.shot.flight "CB 515" -contrail.shot.detent full -contrail.shot.card rights
 shot 09-other-nonstop-flights dark -contrail.shot.tab flights -contrail.shot.flight "CB 515" -contrail.shot.detent full -contrail.shot.card alternates
 shot 10-gate-to-gate light -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card outgoingConnection
+shot 11-trip-helpers light -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card helpers
 shot 05-tight-connection light -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full
 shot 06-passport dark -contrail.shot.tab passport
 shot 07-friends light -contrail.shot.tab friends

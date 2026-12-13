@@ -23,7 +23,7 @@ enum DetailDetent: Int, CaseIterable, Comparable {
 /// Every block the detail panel can show, declared in the order the old single-column screen used.
 enum DetailCardKind: String, CaseIterable, Hashable {
     case header, rights, alternates, telemetry, incomingConnection, forecast, arrivalForecast, inbound, outgoingConnection
-    case milestones, gate, conditions, leave, pickup, aircraft, history, arrival, footprint, events, personal
+    case milestones, gate, conditions, leave, pickup, helpers, aircraft, history, arrival, footprint, events, personal
 }
 
 /// Which cards appear, and in what order, for a flight right now. Pure, so it is easy to test.
@@ -36,7 +36,7 @@ enum DetailLayout {
     /// The same conditions the screen always used; only the ordering below changes with the phase.
     static func eligible(phase ph: FlightPhase, flight f: Flight, hasIncomingConnection: Bool, hasOutgoingConnection: Bool) -> Set<DetailCardKind> {
         var s: Set<DetailCardKind> = [.header, .arrivalForecast, .milestones, .gate, .aircraft, .history, .arrival, .footprint, .events, .inbound, .conditions,
-                                      .telemetry, .incomingConnection, .forecast, .outgoingConnection, .leave, .pickup, .personal]
+                                      .telemetry, .incomingConnection, .forecast, .outgoingConnection, .leave, .pickup, .helpers, .personal]
         if !(ph == .enRoute || ph == .taxiOut) { s.remove(.telemetry) }
         if !hasIncomingConnection { s.remove(.incomingConnection) }
         if ph.hasDeparted || ph.isFinished || f.forecast == nil { s.remove(.forecast) }
@@ -47,6 +47,7 @@ enum DetailLayout {
         if ph.hasDeparted || ph.isFinished || f.isFriend { s.remove(.leave) }
         if !f.isFriend || ph.isFinished { s.remove(.pickup) }
         if f.isFriend { s.remove(.personal) }
+        if ph.isFinished { s.remove(.helpers) }
         if !PassengerRights.assess(f).isEmpty { s.insert(.rights) }
         if AlternateFlights.applies(to: f, phase: ph) { s.insert(.alternates) }
         return s
@@ -62,7 +63,7 @@ enum DetailLayout {
         case .taxiOut, .enRoute:
             return [.telemetry, .arrivalForecast, .outgoingConnection, .rights, .header]
         case .landed:
-            return [.arrival, .gate, .outgoingConnection, .rights, .pickup, .header, .milestones]
+            return [.arrival, .gate, .outgoingConnection, .rights, .pickup, .helpers, .header, .milestones]
         case .arrived:
             return [.rights, .history, .footprint, .header]
         case .cancelled, .diverted:

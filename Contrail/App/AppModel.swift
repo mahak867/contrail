@@ -17,6 +17,8 @@ final class AppModel: ObservableObject {
     /// Set by a "Show gate on map" notification action; the detail view consumes it and zooms to the gate.
     @Published var pendingGateFocus: UUID?
     @Published var pendingFriendImport: Flight?
+    /// Flights found in a file shared to Contrail, waiting for you to pick which to add.
+    @Published var pendingSharedImport: SharedImport?
     /// When the last refresh finished without an error, foreground or background.
     @Published var lastCheck: Date?
     /// When iOS may next run our background refresh (earliest, not a promise).
@@ -161,6 +163,7 @@ final class AppModel: ObservableObject {
             checkAirportDisruptions()
         }
         await LiveActivities.autoManage(flights, enabled: settings.autoLiveActivities)
+        CalendarSync.keepCurrent(flights)
         persist()
         recordCheck(success: lastError == nil, at: now)
     }
@@ -402,6 +405,10 @@ final class AppModel: ObservableObject {
     }
 
     func handle(url: URL) {
+        if url.isFileURL {
+            pendingSharedImport = SharedFileImport.read(url) ?? SharedImport(fileName: url.lastPathComponent, candidates: [])
+            return
+        }
         guard url.scheme == "contrail", let c = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return }
         let q = Dictionary((c.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { a, _ in a })
         if c.host == "open" {
