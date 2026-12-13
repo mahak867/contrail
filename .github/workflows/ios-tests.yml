@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      print_screens:
+        description: Also print the screenshots into the log as base64 JPEG (for tools that can read logs but not artifacts)
+        type: boolean
+        default: false
 
 jobs:
   xctest:
@@ -63,3 +68,13 @@ jobs:
           name: contrail-screens
           path: screens
           retention-days: 14
+      - name: Print screens into the log
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.print_screens }}
+        run: |
+          for f in screens/*.png; do
+            n=$(basename "$f" .png)
+            sips -s format jpeg -s formatOptions 82 "$f" --out "/tmp/$n.jpg" >/dev/null
+            echo "=====BEGIN $n.jpg====="
+            base64 -b 76 -i "/tmp/$n.jpg"
+            echo "=====END $n.jpg====="
+          done
