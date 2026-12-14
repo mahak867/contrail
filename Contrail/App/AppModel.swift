@@ -14,6 +14,8 @@ final class AppModel: ObservableObject {
     @Published var isRefreshing = false
     @Published var lastError: String?
     @Published var selectedFlightID: UUID?
+    /// A keyboard command (Command-N, -F or -R) waiting for the screen on show to carry it out.
+    @Published var pendingCommand: AppCommand?
     /// Set by a "Show gate on map" notification action; the detail view consumes it and zooms to the gate.
     @Published var pendingGateFocus: UUID?
     @Published var pendingFriendImport: Flight?

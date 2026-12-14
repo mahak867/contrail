@@ -116,6 +116,13 @@ struct MapShell: View {
         .onAppear {
             if let t = ScreenshotScenario.tab { tab = t }
         }
+        // Command-N and Command-F from a hardware keyboard both open search, where flights are added
+        // (Command-R is handled in RootView for every layout).
+        .onChange(of: model.pendingCommand) { _, command in
+            guard command == .addFlight || command == .find else { return }
+            model.pendingCommand = nil
+            showSearch = true
+        }
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 30_000_000_000)

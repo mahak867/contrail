@@ -65,4 +65,44 @@ if xcrun simctl ui "$UDID" content_size accessibility-extra-large; then
 else
   echo "warning: could not set the text size; skipping the accessibility screenshots"
 fi
+
+# iPad: the split view, with the flights list and the open flight side by side, in portrait and landscape.
+echo "iPad simulators on this runner:"
+xcrun simctl list devices available | grep -i "ipad" || true
+IPAD=$(xcrun simctl list devices available -j | python3 -c '
+import json, sys
+d = json.load(sys.stdin)["devices"]
+c = [x for r, v in sorted(d.items(), reverse=True) if "iOS" in r for x in v if x["name"].startswith("iPad")]
+pick = [x for x in c if "Pro 11" in x["name"]] or [x for x in c if "Air 11" in x["name"]] or [x for x in c if "11" in x["name"]] or c
+print(pick[0]["udid"] if pick else "")
+')
+if [ -n "$IPAD" ]; then
+  xcrun simctl shutdown "$UDID" 2>/dev/null || true
+  UDID="$IPAD"
+  xcrun simctl boot "$UDID" 2>/dev/null || true
+  xcrun simctl bootstatus "$UDID" -b
+  xcrun simctl install "$UDID" "$APP"
+  xcrun simctl privacy "$UDID" grant location "$BUNDLE" || true
+  xcrun simctl status_bar "$UDID" override --batteryState charged --batteryLevel 100 --wifiBars 3 || true
+  READY="$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)/Library/Caches/contrail-shot-ready"
+
+  WAIT=20 shot ipad-01-flights-portrait-dark dark -contrail.shot.tab flights -contrail.shot.flight "VL 12"
+  shot ipad-02-passport-portrait-light light -contrail.shot.tab passport
+  shot ipad-03-rights-portrait-light light -contrail.shot.tab flights -contrail.shot.flight "CB 515" -contrail.shot.detent full -contrail.shot.card rights
+
+  # simctl cannot rotate a device, so turn it with the Simulator app's Device menu; the app also asks for
+  # landscape itself (-contrail.shot.orientation), in case the menu is out of reach on the runner.
+  open -a Simulator --args -CurrentDeviceUDID "$UDID" || true
+  sleep 10
+  osascript -e 'tell application "Simulator" to activate' -e 'delay 1' \
+    -e 'tell application "System Events" to tell process "Simulator" to click menu item "Rotate Left" of menu "Device" of menu bar 1' \
+    || echo "warning: could not rotate the iPad from the Simulator menu"
+  sleep 3
+  shot ipad-04-flights-landscape-light light -contrail.shot.orientation landscape -contrail.shot.tab flights -contrail.shot.flight "VL 12"
+  shot ipad-05-connection-landscape-dark dark -contrail.shot.orientation landscape -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card outgoingConnection
+  shot ipad-06-friends-landscape-dark dark -contrail.shot.orientation landscape -contrail.shot.tab friends
+  for f in "$OUT"/ipad-*.png; do echo "$(basename "$f"): $(sips -g pixelWidth -g pixelHeight "$f" | awk '/pixel/ {printf "%s ", $2}')"; done
+else
+  echo "warning: no iPad simulator on this runner; skipping the iPad screenshots"
+fi
 ls -l "$OUT"
