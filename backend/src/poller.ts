@@ -27,6 +27,8 @@ export async function cleanup(env: Env, now: number): Promise<void> {
     // Sync documents nobody has touched for over a year.
     env.DB.prepare("DELETE FROM sync_docs WHERE updated_at < ?1").bind(nowMs - 400 * 86400_000),
     env.DB.prepare("DELETE FROM rate WHERE win < ?1").bind(now - 2 * 86400),
+    // Live pages past landing + 6 hours.
+    env.DB.prepare("DELETE FROM shares WHERE expires_at <= ?1").bind(now),
     env.DB.prepare("DELETE FROM budgets WHERE day < ?1").bind(utcDay(now - 3 * 86400)),
   ]);
 }

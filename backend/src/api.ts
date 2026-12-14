@@ -6,6 +6,7 @@ import type { Env } from "./env";
 import { HttpError, authId, checkCors, clientIP, errorResponse, json, readJSON } from "./http";
 import { LIMITS, allow } from "./ratelimit";
 import { validateWatches } from "./schedule";
+import { deleteShare, handleShareRead, putShare } from "./share";
 
 /** Largest sync document (base64 of the sealed JSON). */
 export const MAX_BLOB = 1_000_000;
@@ -21,13 +22,16 @@ export function features(env: Env) {
     // The server has no key of its own: a device must share its AeroDataBox key for checks to run.
     watchNeedsKey: !env.AERODATABOX_KEY && Boolean(env.KEY_WRAP_SECRET),
     email: Boolean(domain),
+    // Live pages (/s/<id>): always on, no setup.
+    share: true,
   };
 }
 
 export async function handleFetch(req: Request, env: Env): Promise<Response> {
   try {
-    checkCors(req);
     const url = new URL(req.url);
+    const isPage = url.pathname.startsWith("/s/");
+    checkCors(req, isPage);
     const now = Math.floor(Date.now() / 1000);
     if (!(await allow(env.DB, `ip:${clientIP(req)}`, LIMITS.ipPerMinute, 60, now))) throw new HttpError(429, "rate_limited");
 
@@ -35,10 +39,17 @@ export async function handleFetch(req: Request, env: Env): Promise<Response> {
       const domain = env.EMAIL_DOMAIN?.trim().toLowerCase() || null;
       return json({ api: API_VERSION, features: features(env), email: domain ? { local: env.EMAIL_LOCAL?.trim() || "trips", domain } : null });
     }
+    if (isPage) return await handleShareRead(req, env, url, now);
     if (!url.pathname.startsWith("/v1/")) throw new HttpError(404, "not_found");
 
     const id = await authId(req);
     if (!(await allow(env.DB, `id:${id}`, LIMITS.keyPerMinute, 60, now))) throw new HttpError(429, "rate_limited");
+    const share = /^\/v1\/share\/([^/]+)$/.exec(url.pathname);
+    if (share) {
+      if (req.method === "PUT") return await putShare(env, share[1], id, await readJSON(req, SMALL_BODY), clientIP(req), now);
+      if (req.method === "DELETE") return await deleteShare(env, share[1], id);
+      throw new HttpError(405, "method_not_allowed");
+    }
     const route = `${req.method} ${url.pathname}`;
     switch (route) {
       case "GET /v1/sync": return await getSync(env, id);

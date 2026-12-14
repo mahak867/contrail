@@ -1,10 +1,11 @@
 # Contrail server (optional)
 
-A small Cloudflare Worker you can run on your own free Cloudflare account. The app works without it. When you paste its address into **Settings > Sync and email import**, it adds three things:
+A small Cloudflare Worker you can run on your own free Cloudflare account. The app works without it. When you paste its address into **Settings > Sync and email import**, it adds four things:
 
 1. **Device sync without an account.** Your devices share a random 256-bit sync key (QR code or copy and paste). Flights and settings are encrypted on the device with AES-GCM before they leave it. The server stores only ciphertext, filed under a hash of a value derived from the key. It never sees the key, your flights or your settings.
 2. **Server flight checks.** Devices tell the server which flights to check (flight number and date only, no seat or booking code). A Cron Trigger calls AeroDataBox for due flights and keeps one fresh copy that every device reads, so an update doesn't wait for iOS to wake each phone.
 3. **Email import.** Forward a booking confirmation to `trips+<code>@your-domain`. The Worker reads the flights out of it, encrypts them to your devices' public key, throws the email away and keeps only the sealed result until a device picks it up. The flights then show up in the app's existing import sheet.
+4. **Live pages.** Share one flight as a web page anyone can open in a browser, without the app: open a flight, then **⋯ > Share live page**. The page lives at `https://<your-worker>/s/<id>#<key>` (see [Live pages](#live-pages) below). Only the server address is needed, not a sync key.
 
 ## What it is not
 
@@ -25,15 +26,27 @@ Checked against developers.cloudflare.com in December 2026:
 
 Durable Objects, Queues and paid add-ons aren't used.
 
+## Live pages
+
+- **End-to-end encrypted.** The app makes a random share id, a random 256-bit page key and a random write token for each page. It seals a small summary of the flight with AES-256-GCM (additional data `contrail-share-v1:<id>`) and uploads only the ciphertext. The key travels in the link's `#fragment`, which browsers never send to a server, so the Worker can't read the page it serves.
+- **What the page shows.** Flight number, airline, route, scheduled, expected and actual times, terminals and gates, status, delay, and the position while airborne. Never the seat, cabin, booking code, notes, travel reason or anyone's name.
+- **Kept up to date.** While a page is live the app uploads the flight again after each refresh in which it changed. The page reloads its data every minute and says how long ago the flight was last confirmed.
+- **Ends by itself.** A page expires 6 hours after the flight lands (the app sends the landing time with each upload; the server refuses landing times more than 30 days ahead). After that `/s/<id>/data` answers 404 and the cron job deletes the row. **Stop sharing** in the app deletes it at once.
+- **Only its maker can change it.** The write token never leaves the device that made the page; the server stores only `SHA-256(token)`. The token isn't the sync key, so a page isn't linked to your synced data.
+- **The page itself** is one static HTML document with inline CSS and JS, allowed by hash in a strict `Content-Security-Policy` (`default-src 'none'`, `connect-src 'self'`). No external scripts, fonts or images, no cookies, no storage, no analytics, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex`, and it can't be framed. It follows the reader's light or dark setting.
+- **Limits.** 8 KB per sealed summary, 20 new pages an hour per IP, at most 500 live pages on one server, and the usual 120 requests a minute per IP (the page's once-a-minute reload stays far below that).
+
+Live pages need no new setup: after `git pull`, apply the migration and redeploy (steps 5 and 8 below).
+
 ## Privacy and abuse protection
 
-- Every request except `GET /v1/info` needs `Authorization: Bearer <token>`. The token is derived from the sync key with HKDF. The server stores only `SHA-256(token)`.
+- Every request except `GET /v1/info` and the live pages under `/s/` needs `Authorization: Bearer <token>`. The token is derived from the sync key with HKDF. The server stores only `SHA-256(token)`.
 - Synced data is AES-256-GCM ciphertext made on the device. Email results are sealed to an X25519 public key derived from the sync key, so only your devices can open them.
 - Request and email bodies are never logged, and Workers Logs is off in `wrangler.toml`.
-- Browsers are refused: any request with an `Origin` header gets 403 and there are no CORS headers, so a web page can't call the API.
+- Browsers are refused: any request with an `Origin` header gets 403 and there are no CORS headers, so a web page can't call the API. The only exception is a live page reading its own data from `/s/<id>/data` on the same origin.
 - Size caps: 1 MB for the sync document, 16 KB for other requests, 2 MB per email. Only `application/json` bodies are accepted.
 - Rate limits (fixed windows in D1): 120 requests a minute per IP, 60 a minute per sync key, 25 emails a day per import address, 10 new import addresses an hour per IP. AeroDataBox calls are capped per key per day (`DAILY_POLL_BUDGET`).
-- Clean-up: finished flights after 6 hours, email results after 30 days, sync data untouched for 400 days.
+- Clean-up: finished flights after 6 hours, live pages 6 hours after landing, email results after 30 days, sync data untouched for 400 days.
 
 ### Your AeroDataBox key
 
@@ -53,6 +66,9 @@ Pick one of these, or neither (then server flight checks stay off and the app wo
 | `PUT /v1/provider-key`, `DELETE /v1/provider-key` | Share or remove your AeroDataBox key (needs `KEY_WRAP_SECRET`). |
 | `GET /v1/feed?since=<ms>` | Flight statuses that changed since a time. |
 | `PUT /v1/inbox`, `GET /v1/inbox`, `POST /v1/inbox/ack` | Register the email code and public key, fetch sealed email results, and delete them once imported. |
+| `PUT /v1/share/<id>`, `DELETE /v1/share/<id>` | Create or update a live page (`blob`, `arrival` in Unix seconds), or stop it. The bearer token is the page's own write token; the first upload claims the id. |
+| `GET /s/<id>` | The live page. No auth. |
+| `GET /s/<id>/data` | The page's ciphertext, `updatedAt` and `expiresAt`, until 6 hours after landing. No auth. |
 
 ## Run the tests
 
@@ -150,6 +166,7 @@ Only if you want a button in GitHub instead of running step 8 yourself. You crea
 - `src/api.ts`, `src/http.ts`, `src/ratelimit.ts`: the HTTP API, caps and limits.
 - `src/crypto.ts`: HKDF, AES-GCM, X25519 sealing and key wrapping. The fixed test vectors match `ContrailTests/BackendClientTests.swift`.
 - `src/poller.ts`, `src/schedule.ts`: when to check each flight, and the AeroDataBox calls.
+- `src/share.ts`, `src/sharePage.ts`: live pages, and the page itself. The fixed test vector matches `ContrailTests/LiveShareTests.swift`.
 - `src/email.ts`, `src/importParser.ts`: email decoding (postal-mime) and a TypeScript port of the app's `ImportParser.swift`.
 - `src/airports.ts`: IATA codes from OpenFlights (ODbL), generated by `npm run airports`.
 - `migrations/`: the D1 schema.

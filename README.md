@@ -12,7 +12,7 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - On-time history for the same flight over the past week, plus your own record on the route (flights, on time, average and worst delay).
 - Window side: which side of the cabin gets the sun, when you'll see sunrise or sunset, and whether your seat is on the sunny side.
 - Works offline from the last saved data.
-- Optional, self-hosted: end-to-end encrypted sync between your iPhone and iPad, scheduled server flight checks and a forwarding address for booking emails, all on your own free Cloudflare Workers account ([backend/README.md](backend/README.md)).
+- Optional, self-hosted: end-to-end encrypted sync between your iPhone and iPad, scheduled server flight checks, a forwarding address for booking emails and live web pages that let anyone follow one of your flights in a browser (encrypted end to end, the key stays in the link), all on your own free Cloudflare Workers account ([backend/README.md](backend/README.md)).
 
 **Predictions & alerts**
 - Where's my plane: tracks the inbound aircraft up to 25 hours ahead and warns when it is running late. Your plane's day lists its earlier flights and says whether it is losing or making up time.
@@ -148,7 +148,7 @@ The script downloads `airports.csv` and `countries.csv`, keeps airports with an 
 
 ## Privacy
 
-Everything stays on your device. Shared links strip seat and PNR. If you deploy the optional sync server to your own Cloudflare account, flights and settings are encrypted on the device first; the server stores only ciphertext and sees flight numbers and dates only for the flights you ask it to check.
+Everything stays on your device. Shared links strip seat and PNR. If you deploy the optional sync server to your own Cloudflare account, flights and settings are encrypted on the device first; the server stores only ciphertext and sees flight numbers and dates only for the flights you ask it to check. A live page is encrypted the same way, with the key in the link's #fragment, which never reaches the server.
 
 ## Licence and AI use
 

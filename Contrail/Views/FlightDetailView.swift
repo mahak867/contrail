@@ -17,6 +17,8 @@ struct FlightDetailView: View {
     /// The detent the person picked; nil until they do, so the phase decides (and may change it as the flight progresses).
     @State private var chosenDetent: DetailDetent? = DetailPanelMemory.lastDetent
     @State private var stripHeight: CGFloat = 150
+    @State private var livePageOpen = false
+    @ObservedObject private var liveShares = LiveShareManager.shared
 
     var body: some View {
         if let f = model.flight(flightID) {
@@ -29,6 +31,7 @@ struct FlightDetailView: View {
             .toolbar { toolbar(f) }
             .refreshable {
                 await model.refresh(id: f.id, force: true)
+                await liveShares.syncAll(model.flights)
                 refreshTick += 1
             }
             .task(id: model.pendingGateFocus) {
@@ -45,6 +48,7 @@ struct FlightDetailView: View {
                 model.lastError == nil ? SensoryFeedback.success : SensoryFeedback.warning
             }
             .sheet(isPresented: $editing) { EditFlightSheet(flight: f) }
+            .sheet(isPresented: $livePageOpen) { LivePageSheet(flightID: f.id) }
             .sensoryFeedback(trigger: editing) { _, opened in
                 opened ? SensoryFeedback.impact(weight: .light) : nil
             }
@@ -102,8 +106,20 @@ struct FlightDetailView: View {
                         catch { calendarMessage = error.localizedDescription }
                     }
                 } label: { Label("Add to Calendar", systemImage: "calendar.badge.plus") }
+                // Live web page: only with a Contrail server set (or a page still running from before).
+                if liveShares.isAvailable || liveShares.record(for: f.id) != nil {
+                    Button { livePageOpen = true } label: {
+                        Label(liveShares.record(for: f.id) != nil ? String(localized: "Live page on") : String(localized: "Share live page"),
+                              systemImage: "dot.radiowaves.left.and.right")
+                    }
+                }
                 Button { editing = true } label: { Label("Edit seat, notes and times", systemImage: "pencil") }
-                Button { Task { await model.refresh(id: f.id, force: true) } } label: { Label("Refresh now", systemImage: "arrow.clockwise") }
+                Button {
+                    Task {
+                        await model.refresh(id: f.id, force: true)
+                        await liveShares.syncAll(model.flights)
+                    }
+                } label: { Label("Refresh now", systemImage: "arrow.clockwise") }
                 Divider()
                 Button(role: .destructive) { confirmDelete = true } label: { Label("Delete flight", systemImage: "trash") }
             } label: { Image(systemName: "ellipsis.circle").accessibilityLabel("Flight actions").modifier(FloatingControl(shape: Circle())) }

@@ -30,4 +30,6 @@ export const LIMITS = {
   mailPerDay: 25,
   /** Inbox registrations per hour from one IP (stops code squatting). */
   inboxPerHour: 10,
+  /** New live pages per hour from one IP. */
+  sharesPerHour: 20,
 };

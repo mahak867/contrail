@@ -278,6 +278,8 @@ final class AppModel: ObservableObject {
             persist()
         }
         await flushSaves()
+        // Live web pages: send the fresh times to the pages still running.
+        await LiveShareManager.shared.syncAll(flights)
         recordCheck(success: lastError == nil, at: now)
     }
 
