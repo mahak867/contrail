@@ -108,10 +108,46 @@ enum ScreenshotScenario {
         try? Data().write(to: readyFile)
     }
 
-    /// Call before `Tips.configure`: tips would cover the screens being captured.
+    /// Call before `Tips.configure`: tips would cover the screens being captured (or the controls a UI test taps).
     static func prepareTips() {
-        guard isActive else { return }
+        guard isActive || isUITest else { return }
         Tips.hideAllTipsForTesting()
+    }
+
+    // MARK: UI tests
+
+    /// `-contrail.uitest 1`: launched by ContrailUITests. Debug builds only.
+    static var isUITest: Bool {
+        #if DEBUG
+        return UserDefaults.standard.object(forKey: "contrail.uitest") != nil
+        #else
+        return false
+        #endif
+    }
+
+    /// UI tests: no endless animations (the 15 Hz plane, the welcome's looping arc, pulsing rings), which would keep the
+    /// app from ever going idle and make every XCUITest query wait out its timeout.
+    static var calmMotion: Bool { isUITest }
+
+    /// Call first thing at launch, before anything reads the saved flights or settings. With `-contrail.uitest.reset YES`
+    /// it starts from a new install: no flights, default settings, welcome not seen. `-contrail.uitest.server <url>`
+    /// stores a server address (no request is made), so screens that need one can be opened without a network.
+    @MainActor static func prepareUITest() {
+        #if DEBUG
+        guard isUITest else { return }
+        // UIKit transitions (sheets, pushes) finish at once, so the tests don't wait on them.
+        UIView.setAnimationsEnabled(false)
+        let standard = UserDefaults.standard
+        if standard.bool(forKey: "contrail.uitest.reset") {
+            try? FileManager.default.removeItem(at: SharedStore.flightsURL)
+            if let id = Bundle.main.bundleIdentifier { standard.removePersistentDomain(forName: id) }
+            if let group = SharedStore.appGroupID { SharedStore.defaults.removePersistentDomain(forName: group) }
+            try? FileManager.default.removeItem(at: readyFile)
+        }
+        if let server = standard.string(forKey: "contrail.uitest.server"), !server.isEmpty {
+            SharedStore.defaults.set(server, forKey: "backend.url")
+        }
+        #endif
     }
 
     /// With `-contrail.shot.weather`, puts made-up forecasts on every airport the demo trips use (and the airport shot).

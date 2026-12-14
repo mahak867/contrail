@@ -130,6 +130,7 @@ struct DetailPanel<Strip: View, Content: View>: View {
                         content
                     }
                 }
+                .accessibilityIdentifier("detail.cards")
                 .task(id: scrollTarget) { await scrollToTarget(proxy) }
             }
             .coordinateSpace(.named(Self.scrollSpace))
@@ -162,6 +163,7 @@ struct DetailPanel<Strip: View, Content: View>: View {
             .onTapGesture { move(to: detent == .full ? .half : detent.stepped(1)) }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Flight details panel")
+            .accessibilityIdentifier("detail.grabber")
             .accessibilityValue(detent.spokenName)
             .accessibilityHint("Swipe up or down to open or close the panel")
             .accessibilityAddTraits(.isButton)
@@ -231,6 +233,7 @@ struct DetailPanel<Strip: View, Content: View>: View {
             Rectangle().fill(Theme.hairline).frame(height: 1)
             ScrollViewReader { proxy in
                 ScrollView { content }
+                    .accessibilityIdentifier("detail.cards")
                     .task(id: scrollTarget) { await scrollToTarget(proxy) }
             }
         }

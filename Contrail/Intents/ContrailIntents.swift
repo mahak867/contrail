@@ -8,13 +8,18 @@ struct NextFlightIntent: AppIntent {
     static var description = IntentDescription("Tells you about your next or current flight.")
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
-        let flights = SharedStore.loadFlights()
-        guard let f = SharedStore.featuredFlight(in: flights) else {
-            return .result(value: String(localized: "No upcoming flights"), dialog: IntentDialog(stringLiteral: String(localized: "You have no upcoming flights in Contrail.")))
+        let reply = Self.reply(flights: SharedStore.loadFlights(), now: .now)
+        return .result(value: reply.value, dialog: IntentDialog(stringLiteral: reply.dialog))
+    }
+
+    /// What Siri says (`dialog`) and what a Shortcut gets back (`value`). Pure, so it is unit-tested.
+    static func reply(flights: [Flight], now: Date) -> (value: String, dialog: String) {
+        guard let f = SharedStore.featuredFlight(in: flights, now: now) else {
+            return (String(localized: "No upcoming flights"), String(localized: "You have no upcoming flights in Contrail."))
         }
-        let from = f.departure.airport.city, to = f.arrival.airport.city, status = f.statusLine()
+        let from = f.departure.airport.city, to = f.arrival.airport.city, status = f.statusLine(now: now)
         let line = String(localized: "\(f.number) from \(from) to \(to): \(status)")
-        return .result(value: line, dialog: IntentDialog(stringLiteral: line))
+        return (line, line)
     }
 }
 
@@ -28,19 +33,25 @@ struct FlightStatusIntent: AppIntent {
     static var parameterSummary: some ParameterSummary { Summary("Status of \(\.$number)") }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
+        let line = Self.answer(number: number, flights: SharedStore.loadFlights(), now: .now)
+        return .result(value: line, dialog: IntentDialog(stringLiteral: line))
+    }
+
+    /// The status of the flight with this number: the next one still to land, else the latest one. Pure.
+    static func answer(number: String, flights: [Flight], now: Date) -> String {
         let wanted = FlightNumber.compact(number)
-        let now = Date()
-        let matches = SharedStore.loadFlights().filter { FlightNumber.compact($0.number) == wanted || $0.matches(number: number) }
+        let matches = flights.filter { FlightNumber.compact($0.number) == wanted || $0.matches(number: number) }
         let f = matches.filter { $0.arrival.best > now.addingTimeInterval(-6 * 3600) }.min { $0.departure.best < $1.departure.best }
             ?? matches.max { $0.departure.best < $1.departure.best }
         guard let f else {
-            let msg = String(localized: "\(number.uppercased()) isn't in your flights. Add it in Contrail first.")
-            return .result(value: msg, dialog: IntentDialog(stringLiteral: msg))
+            return String(localized: "\(number.uppercased()) isn't in your flights. Add it in Contrail first.")
         }
         let status = f.statusLine(now: now)
         var line = String(localized: "\(f.number), \(f.departure.airport.code) to \(f.arrival.airport.code): \(status).")
-        if let g = f.departure.gate, !FlightClock.phase(f, at: now).hasDeparted { line += " " + String(localized: "Gate \(g).") }
-        return .result(value: line, dialog: IntentDialog(stringLiteral: line))
+        let ph = FlightClock.phase(f, at: now)
+        // A cancelled flight's gate would send someone to a gate with no plane.
+        if let g = f.departure.gate, !ph.hasDeparted, ph != .cancelled { line += " " + String(localized: "Gate \(g).") }
+        return line
     }
 }
 
@@ -49,24 +60,42 @@ struct WhenToLeaveIntent: AppIntent {
     static var description = IntentDescription("Uses the leave time Contrail last worked out for your next flight.")
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let now = Date()
-        let mine = SharedStore.loadFlights().filter { !$0.isFriend && !FlightClock.phase($0, at: now).hasDeparted && $0.departure.best > now }
-        guard let f = mine.min(by: { $0.departure.best < $1.departure.best }) else {
-            return .result(dialog: IntentDialog(stringLiteral: String(localized: "You have no upcoming departures.")))
-        }
-        let intl = FlightClock.isInternational(f)
-        let buffer = intl ? 150 : 90
-        let leave = f.departure.best.addingTimeInterval(-Double(buffer + 45) * 60)
-        let depT = Fmt.time(f.departure.best, tz: f.departure.airport.timeZone), leaveT = Fmt.time(leave, tz: .current)
-        let msg = String(localized: "For \(f.number) at \(depT), aim to leave around \(leaveT). Open Contrail for a plan with live traffic.")
+        let domestic = await MainActor.run { AppModel.shared.settings.bufferDomestic }
+        let international = await MainActor.run { AppModel.shared.settings.bufferInternational }
+        let plans = await MainActor.run { AppModel.shared.leavePlans.mapValues(\.leaveAt) }
+        let msg = Self.answer(flights: SharedStore.loadFlights(), now: .now, bufferDomestic: domestic,
+                              bufferInternational: international, plannedLeave: plans)
         return .result(dialog: IntentDialog(stringLiteral: msg))
+    }
+
+    /// The next departure of yours (not cancelled), with the leave time worked out in the app when there is one, else
+    /// your own airport buffer plus a 45-minute trip. Pure.
+    static func answer(flights: [Flight], now: Date, bufferDomestic: Int = 90, bufferInternational: Int = 150,
+                       plannedLeave: [UUID: Date] = [:]) -> String {
+        let mine = flights.filter { f in
+            let ph = FlightClock.phase(f, at: now)
+            return !f.isFriend && !ph.hasDeparted && ph != .cancelled && ph != .diverted && f.departure.best > now
+        }
+        guard let f = mine.min(by: { $0.departure.best < $1.departure.best }) else {
+            return String(localized: "You have no upcoming departures.")
+        }
+        let depT = Fmt.time(f.departure.best, tz: f.departure.airport.timeZone)
+        if let planned = plannedLeave[f.id] {
+            let leaveT = Fmt.time(planned, tz: .current)
+            return String(localized: "For \(f.number) at \(depT), leave at \(leaveT). That includes the traffic and your time at the airport.")
+        }
+        let buffer = FlightClock.isInternational(f) ? bufferInternational : bufferDomestic
+        let leave = f.departure.best.addingTimeInterval(-Double(buffer + 45) * 60)
+        let leaveT = Fmt.time(leave, tz: .current)
+        return String(localized: "For \(f.number) at \(depT), aim to leave around \(leaveT). Open Contrail for a plan with live traffic.")
     }
 }
 
 /// The flight Siri should talk about: one not yet departed first, otherwise whatever the widgets feature.
-private func flightForQuestion(now: Date = .now) -> Flight? {
-    let flights = SharedStore.loadFlights()
-    let mine = flights.filter { !$0.isFriend && FlightClock.phase($0, at: now) != .cancelled }
+/// A cancelled flight counts only when `includeCancelled` (asked whether it is delayed, the answer is that it's
+/// cancelled; asked for the gate, the next flight that still goes is more useful).
+func flightForQuestion(_ flights: [Flight], now: Date, includeCancelled: Bool = false) -> Flight? {
+    let mine = flights.filter { !$0.isFriend && (includeCancelled || FlightClock.phase($0, at: now) != .cancelled) }
     if let next = mine.filter({ !FlightClock.phase($0, at: now).hasDeparted && $0.departure.best > now.addingTimeInterval(-3600) })
         .min(by: { $0.departure.best < $1.departure.best }) { return next }
     return SharedStore.featuredFlight(in: flights, now: now)
@@ -78,9 +107,19 @@ struct NextGateIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
         let now = Date()
-        guard let f = flightForQuestion(now: now) else {
-            let msg = String(localized: "You have no upcoming flights in Contrail.")
-            return .result(value: msg, dialog: IntentDialog(stringLiteral: msg))
+        let flights = SharedStore.loadFlights()
+        var history: [Flight] = []
+        if let f = flightForQuestion(flights, now: now) {
+            history = await MainActor.run { AppModel.shared.histories[f.id] ?? [] }
+        }
+        let line = Self.answer(flights: flights, now: now, history: history)
+        return .result(value: line, dialog: IntentDialog(stringLiteral: line))
+    }
+
+    /// The gate of the flight `flightForQuestion` picks; `history` is the on-time history loaded for it in the app. Pure.
+    static func answer(flights: [Flight], now: Date, history: [Flight] = []) -> String {
+        guard let f = flightForQuestion(flights, now: now) else {
+            return String(localized: "You have no upcoming flights in Contrail.")
         }
         var line: String
         if FlightClock.phase(f, at: now).hasDeparted {
@@ -95,11 +134,10 @@ struct NextGateIntent: AppIntent {
         } else {
             line = String(localized: "The gate for \(f.number) at \(f.departure.airport.code) hasn't been announced yet.")
             if let t = f.departure.terminal { line += " " + String(localized: "It is in terminal \(t).") }
-            let history = await MainActor.run { AppModel.shared.histories[f.id] ?? [] }
-            let past = SharedStore.loadFlights().filter { !$0.isFriend && $0.id != f.id && $0.sharesNumber(with: f) }
+            let past = flights.filter { !$0.isFriend && $0.id != f.id && $0.sharesNumber(with: f) }
             if let p = GatePredictor.likelyGate(f, history: history + past) { line += " " + String(localized: "It's usually gate \(p.gate).") }
         }
-        return .result(value: line, dialog: IntentDialog(stringLiteral: line))
+        return line
     }
 }
 
@@ -108,10 +146,14 @@ struct IsMyFlightDelayedIntent: AppIntent {
     static var description = IntentDescription("Says whether the airline shows a delay, and what Contrail's forecast expects.")
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
-        let now = Date()
-        guard let f = flightForQuestion(now: now) else {
-            let msg = String(localized: "You have no upcoming flights in Contrail.")
-            return .result(value: msg, dialog: IntentDialog(stringLiteral: msg))
+        let line = Self.answer(flights: SharedStore.loadFlights(), now: .now)
+        return .result(value: line, dialog: IntentDialog(stringLiteral: line))
+    }
+
+    /// Delay of the next flight, a cancelled one included (then the answer is that it's cancelled). Pure.
+    static func answer(flights: [Flight], now: Date) -> String {
+        guard let f = flightForQuestion(flights, now: now, includeCancelled: true) else {
+            return String(localized: "You have no upcoming flights in Contrail.")
         }
         let ph = FlightClock.phase(f, at: now)
         var line: String
@@ -137,7 +179,7 @@ struct IsMyFlightDelayedIntent: AppIntent {
                 line += " " + String(localized: "It is due \(due) at \(f.arrival.airport.code).")
             }
         }
-        return .result(value: line, dialog: IntentDialog(stringLiteral: line))
+        return line
     }
 }
 
@@ -146,10 +188,14 @@ struct WheresMyPlaneIntent: AppIntent {
     static var description = IntentDescription("Tells you where the aircraft for your next flight is coming from.")
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
-        let now = Date()
-        guard let f = flightForQuestion(now: now) else {
-            let msg = String(localized: "You have no upcoming flights in Contrail.")
-            return .result(value: msg, dialog: IntentDialog(stringLiteral: msg))
+        let line = Self.answer(flights: SharedStore.loadFlights(), now: .now)
+        return .result(value: line, dialog: IntentDialog(stringLiteral: line))
+    }
+
+    /// Where the inbound aircraft of the next flight is. Pure.
+    static func answer(flights: [Flight], now: Date) -> String {
+        guard let f = flightForQuestion(flights, now: now) else {
+            return String(localized: "You have no upcoming flights in Contrail.")
         }
         let line: String
         if let inb = f.inbound, !FlightClock.phase(f, at: now).hasDeparted {
@@ -170,7 +216,7 @@ struct WheresMyPlaneIntent: AppIntent {
         } else {
             line = String(localized: "Contrail doesn't know where the plane for \(f.number) is coming from yet. It looks about a day ahead.")
         }
-        return .result(value: line, dialog: IntentDialog(stringLiteral: line))
+        return line
     }
 }
 

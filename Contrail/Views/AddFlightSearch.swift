@@ -221,6 +221,7 @@ struct AddFlightSearchRoot: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Close")
+            .accessibilityIdentifier("addFlight.close")
         }
         .padding(.horizontal, 16).padding(.top, 20).padding(.bottom, 14)
     }
@@ -234,6 +235,7 @@ struct AddFlightSearchRoot: View {
                 .focused($focused)
                 .onSubmit(submit)
                 .accessibilityLabel("Search airlines, airports and flight numbers")
+                .accessibilityIdentifier("addFlight.search")
                 .accessibilityHint("Type an airline, an airport or a flight number like BA 117")
             if !query.isEmpty {
                 Button { query = ""; focused = true } label: {
@@ -294,14 +296,19 @@ struct AddFlightSearchRoot: View {
             SectionLabel("More")
             RowCard {
                 moreRow("barcode.viewfinder", .indigo, "Scan boarding pass", hint: "Opens the camera to read the barcode on your boarding pass", route: .scan)
+                    .accessibilityIdentifier("addFlight.more.scan")
                 RowDivider()
                 moreRow("doc.on.clipboard", .teal, "Paste confirmation email", hint: nil, route: .paste)
+                    .accessibilityIdentifier("addFlight.more.paste")
                 RowDivider()
                 moreRow("calendar", .red, "Import from Calendar", hint: nil, route: .calendar)
+                    .accessibilityIdentifier("addFlight.more.calendar")
                 RowDivider()
                 moreRow("square.and.pencil", .orange, "Enter manually", hint: nil, route: .manual)
+                    .accessibilityIdentifier("addFlight.more.manual")
                 RowDivider()
                 moreRow("building.2", .green, "Browse airports", hint: nil, route: .airports)
+                    .accessibilityIdentifier("addFlight.more.airports")
             }
         }
     }
@@ -471,6 +478,7 @@ struct AddFlightSearchRoot: View {
         .buttonStyle(.plain)
         .accessibilityLabel(d.formatted(date: .complete, time: .omitted))
         .accessibilityHint("Looks up \(number) on this date")
+        .accessibilityIdentifier("addFlight.day.\(index)")
     }
 
     private var datePickerSheet: some View {
@@ -580,6 +588,7 @@ struct FlightLookupView: View {
         .accessibilityLabel(String(localized: "\(f.number), \(f.departure.airport.city) to \(f.arrival.airport.city), departs \(Fmt.time(f.departure.best, tz: f.departure.airport.timeZone)) \(Fmt.day(f.departure.best, tz: f.departure.airport.timeZone)), \(f.airlineName)", comment: "VoiceOver: flight number, cities, departure time and date, airline"))
         .accessibilityValue(added == f.id ? String(localized: "Added") : "")
         .accessibilityHint("Adds this flight")
+        .accessibilityIdentifier("lookup.result.\(f.number)")
     }
 
     @MainActor

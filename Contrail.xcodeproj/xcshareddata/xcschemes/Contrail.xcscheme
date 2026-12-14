@@ -34,6 +34,20 @@
                ReferencedContainer = "container:Contrail.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "20BA59E557EDA1E475E37581"
+               BuildableName = "ContrailUITests.xctest"
+               BlueprintName = "ContrailUITests"
+               ReferencedContainer = "container:Contrail.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
@@ -50,6 +64,17 @@
                BlueprintIdentifier = "77EA31BF98C93D9603D9A0A8"
                BuildableName = "ContrailTests.xctest"
                BlueprintName = "ContrailTests"
+               ReferencedContainer = "container:Contrail.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "20BA59E557EDA1E475E37581"
+               BuildableName = "ContrailUITests.xctest"
+               BlueprintName = "ContrailUITests"
                ReferencedContainer = "container:Contrail.xcodeproj">
             </BuildableReference>
          </TestableReference>

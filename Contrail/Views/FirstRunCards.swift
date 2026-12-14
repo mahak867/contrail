@@ -24,11 +24,13 @@ struct SampleTripBanner: View {
                 .buttonStyle(.bordered).tint(Theme.route)
                 .frame(minHeight: 44)
                 .accessibilityLabel("Remove sample trip")
+                .accessibilityIdentifier("sampleTrip.remove")
         }
         .padding(.horizontal, 14).padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("sampleTrip.banner")
     }
 }
 
