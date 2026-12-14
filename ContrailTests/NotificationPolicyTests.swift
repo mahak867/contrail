@@ -165,6 +165,17 @@ final class NotificationPolicyTests: XCTestCase {
         XCTAssertTrue(NotificationPolicy.apply([event(.gateChange)], flight: f, lastSent: &last).isEmpty)
         XCTAssertTrue(last.isEmpty)
     }
+
+    func testRemindersCountElapsedTimeSoATimeZoneChangeDoesNotMoveThem() {
+        let boarding = t0.addingTimeInterval(5 * 3600)
+        XCTAssertEqual(NotificationPolicy.reminderDelay(until: boarding, now: t0), 5 * 3600)
+        // The same moment, whatever zone the device is in when it fires: nothing here depends on a calendar.
+        XCTAssertEqual(NotificationPolicy.reminderDelay(until: boarding, now: t0.addingTimeInterval(3600)), 4 * 3600)
+        // A moment that has passed is not scheduled; one a fraction of a second away still goes off.
+        XCTAssertNil(NotificationPolicy.reminderDelay(until: t0, now: t0))
+        XCTAssertNil(NotificationPolicy.reminderDelay(until: t0.addingTimeInterval(-60), now: t0))
+        XCTAssertEqual(NotificationPolicy.reminderDelay(until: t0.addingTimeInterval(0.2), now: t0), 1)
+    }
 }
 
 private extension Flight {

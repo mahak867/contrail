@@ -49,20 +49,26 @@ enum HTTP {
         return try await coalescer.run(key) { try await fetch(url, headers: headers, key: key, host: host, ttl: ttl) }
     }
 
-    private static func fetch(_ url: URL, headers: [String: String], key: String, host: String, ttl: TimeInterval) async throws -> Data {
+    private static func fetch(_ url: URL, headers: [String: String], key: String, host: String, ttl: TimeInterval,
+                              conditional: Bool = true) async throws -> Data {
         var r = URLRequest(url: url)
         r.setValue("Contrail-iOS/1.0", forHTTPHeaderField: "User-Agent")
         for (k, v) in headers { r.setValue(v, forHTTPHeaderField: k) }
-        if ttl > 0, let v = await gate.validators(key) {
+        if ttl > 0, conditional, let v = await gate.validators(key) {
             if let e = v.etag { r.setValue(e, forHTTPHeaderField: "If-None-Match") }
             if let m = v.lastModified { r.setValue(m, forHTTPHeaderField: "If-Modified-Since") }
         }
         let (data, resp) = try await session.data(for: r)
         let http = resp as? HTTPURLResponse
         let code = http?.statusCode ?? 0
-        if code == 304, let kept = await gate.revalidated(key, ttl: ttl) {
-            await gate.success(host)
-            return kept
+        if code == 304 {
+            if let kept = await gate.revalidated(key, ttl: ttl) {
+                await gate.success(host)
+                return kept
+            }
+            // The copy the validators came from was evicted while the request was out (other responses filled the
+            // cache): "not modified" has nothing to answer with, so ask once more for the full body.
+            if conditional { return try await fetch(url, headers: headers, key: key, host: host, ttl: ttl, conditional: false) }
         }
         if HostBackoff.backsOff(status: code) {
             await gate.failure(host, status: code, retryAfter: HostBackoff.retryAfter(http?.value(forHTTPHeaderField: "Retry-After"), now: .now))

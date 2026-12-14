@@ -12,6 +12,8 @@ import { lookupPath, nextPoll, statusSignature, utcDay } from "./schedule";
 /** Provider calls per cron run: leaves room in the 50-subrequest limit for the D1 queries. */
 export const MAX_POLLS_PER_RUN = 8;
 const MAX_STATUS_BYTES = 96_000;
+/** How long a run holds the flights it picked before another run may pick them (should this one die midway). */
+export const CLAIM_SECONDS = 10 * 60;
 const HOST = "aerodatabox.p.rapidapi.com";
 
 type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
@@ -58,16 +60,34 @@ export async function pollDue(env: Env, now: number, fetcher: Fetcher = fetch): 
   if (!env.AERODATABOX_KEY && !env.KEY_WRAP_SECRET) return report;
   const near = Number(env.NEAR_POLL_MINUTES ?? "15") || 15;
   const budget = Number(env.DAILY_POLL_BUDGET ?? "25") || 25;
-  const due = await env.DB.prepare(
-    `SELECT s.fkey, s.dep, s.arr, s.signature,
-       (SELECT w.id FROM watches w JOIN provider_keys k ON k.id = w.id WHERE w.fkey = s.fkey LIMIT 1) AS owner
-     FROM statuses s WHERE s.next_poll <= ?1 ORDER BY s.next_poll LIMIT ?2`,
+  // Pick the due flights and push their next check past this run in one statement, so a run that overlaps
+  // this one (a slow run, or the same cron event delivered twice) cannot pick them too and spend a second
+  // provider call on each. Every row picked gets its real next check below.
+  const picked = await env.DB.prepare(
+    `UPDATE statuses SET next_poll = ?3
+     WHERE fkey IN (SELECT fkey FROM statuses WHERE next_poll <= ?1 ORDER BY next_poll LIMIT ?2)
+     RETURNING fkey, dep, arr, signature`,
   )
-    .bind(now, MAX_POLLS_PER_RUN)
-    .all<Due>();
+    .bind(now, MAX_POLLS_PER_RUN, now + CLAIM_SECONDS)
+    .all<Omit<Due, "owner">>();
+  if (!picked.results.length) return report;
+  // A watcher who shared their key, per flight (only needed when the server has no key of its own).
+  const owners = new Map<string, string>();
+  if (!env.AERODATABOX_KEY) {
+    const rows = await env.DB.prepare(
+      `SELECT w.fkey AS fkey, MIN(w.id) AS owner FROM watches w JOIN provider_keys k ON k.id = w.id
+       WHERE w.fkey IN (SELECT value FROM json_each(?1)) GROUP BY w.fkey`,
+    )
+      .bind(JSON.stringify(picked.results.map((r) => r.fkey)))
+      .all<{ fkey: string; owner: string }>();
+    for (const r of rows.results) owners.set(r.fkey, r.owner);
+  }
+  const due: Due[] = picked.results
+    .map((r) => ({ ...r, owner: owners.get(r.fkey) ?? null }))
+    .sort((a, b) => a.dep - b.dep || (a.fkey < b.fkey ? -1 : 1));
 
   const keys = new Map<string, string | null>();
-  for (const row of due.results) {
+  for (const row of due) {
     const next = nextPoll(row.dep, row.arr, now, { nearMinutes: near });
     if (next === null) {
       await env.DB.prepare("DELETE FROM statuses WHERE fkey = ?1").bind(row.fkey).run();

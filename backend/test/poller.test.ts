@@ -2,7 +2,7 @@ import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { wrapSecret } from "../src/crypto";
 import type { Env } from "../src/env";
-import { MAX_POLLS_PER_RUN, cleanup, pollDue } from "../src/poller";
+import { CLAIM_SECONDS, MAX_POLLS_PER_RUN, cleanup, pollDue } from "../src/poller";
 import { allow } from "../src/ratelimit";
 
 const NOW = 2_000_000_000;
@@ -116,5 +116,50 @@ describe("cleanup", () => {
     await cleanup(env as Env, NOW);
     const left = (await env.DB.prepare("SELECT bucket FROM rate WHERE bucket IN ('ip:old-minute','inbox:old-hour','mail:old-day','ip:fresh','mail:today') ORDER BY bucket").all<any>()).results.map((r) => r.bucket);
     expect(left).toEqual(["ip:fresh", "mail:today"]);
+  });
+});
+
+describe("overlapping runs", () => {
+  it("never checks the same flight twice when two runs overlap", async () => {
+    await watch("dev-a", "UA841|2033-05-18", NOW + H, NOW + 10 * H);
+    await watch("dev-a", "UA842|2033-05-18", NOW + H, NOW + 10 * H);
+    const e = { ...(env as Env), AERODATABOX_KEY: "k", DAILY_POLL_BUDGET: "100" };
+    const calls: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let firstCall!: () => void;
+    const started = new Promise<void>((r) => (firstCall = r));
+    // The first run stalls inside its first provider call; the second run starts meanwhile.
+    const slow = pollDue(e, NOW, async (url) => {
+      calls.push(url);
+      firstCall();
+      await gate;
+      return new Response(answer("G1"));
+    });
+    await started;
+    const second = await pollDue(e, NOW + 30, async (url) => {
+      calls.push(url);
+      return new Response(answer("G1"));
+    });
+    release();
+    const first = await slow;
+    expect(second.checked).toBe(0);
+    expect(first.checked).toBe(2);
+    expect(calls.length).toBe(2);
+    expect(new Set(calls).size).toBe(2);
+    // Each flight got its real next check, not the claim.
+    const next = (await env.DB.prepare("SELECT next_poll FROM statuses ORDER BY fkey").all<any>()).results.map((r) => r.next_poll);
+    expect(next).toEqual([NOW + 15 * 60, NOW + 15 * 60]);
+  });
+
+  it("a run that died midway gives its flights back after the claim runs out", async () => {
+    await watch("dev-a", "UA841|2033-05-18", NOW + 30 * H, NOW + 40 * H);
+    await env.DB.prepare("UPDATE statuses SET next_poll = ?1").bind(NOW + CLAIM_SECONDS).run();
+    let n = 0;
+    const fetcher = async () => { n++; return new Response(answer("G1")); };
+    await pollDue({ ...(env as Env), AERODATABOX_KEY: "k" }, NOW + 60, fetcher);
+    expect(n).toBe(0);
+    await pollDue({ ...(env as Env), AERODATABOX_KEY: "k" }, NOW + CLAIM_SECONDS, fetcher);
+    expect(n).toBe(1);
   });
 });
