@@ -21,6 +21,10 @@ final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
     static let shared = WatchStore()
     @Published var flights: [Flight] = []
     @Published var usesMiles = false
+    /// Connection and passenger-rights facts the phone works out, keyed by flight ID.
+    @Published var info: [String: WatchFlightInfo] = [:]
+
+    func extras(for f: Flight) -> WatchFlightInfo? { info[f.id.uuidString] }
 
     /// Lives in the shared App Group container so the watch complications (ContrailWatchWidgets) can read it too.
     private var cacheURL: URL { SharedStore.flightsURL }
@@ -29,6 +33,7 @@ final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
     override init() {
         super.init()
         usesMiles = SharedStore.usesMiles
+        info = SharedStore.loadWatchInfo()
         // Prefer the shared container; fall back to the pre-App-Group copy in Documents and migrate it.
         if let d = try? Data(contentsOf: cacheURL), let f = try? SharedStore.decoder.decode([Flight].self, from: d) {
             flights = f
@@ -47,10 +52,19 @@ final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
         try? data.write(to: cacheURL, options: .atomic)
         let miles = ctx["miles"] as? Bool ?? false
         SharedStore.usesMiles = miles
+        // An older iPhone app sends no info; an empty list then clears what an earlier one sent.
+        let infoData = ctx["info"] as? Data
+        let newInfo = infoData.flatMap { try? SharedStore.decoder.decode([String: WatchFlightInfo].self, from: $0) } ?? [:]
+        if let infoData, !newInfo.isEmpty {
+            try? infoData.write(to: SharedStore.watchInfoURL, options: .atomic)
+        } else {
+            try? FileManager.default.removeItem(at: SharedStore.watchInfoURL)
+        }
         WidgetCenter.shared.reloadAllTimelines()
         DispatchQueue.main.async {
             self.flights = f
             self.usesMiles = miles
+            self.info = newInfo
         }
     }
 
@@ -88,7 +102,7 @@ struct WatchRoot: View {
                 } else {
                     TabView(selection: $selection) {
                         ForEach(list) { f in
-                            WatchFlightPage(flight: f, now: now, localGateChange: gateChangedAt[f.id]) { path.append(f.id) }
+                            WatchFlightPage(flight: f, info: store.extras(for: f), now: now, localGateChange: gateChangedAt[f.id]) { path.append(f.id) }
                                 .tag(Optional(f.id))
                         }
                     }

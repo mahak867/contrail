@@ -176,7 +176,7 @@ final class AppModel: ObservableObject {
             if reloadWidgets { Widgets.reload() }
         }
         Spotlight.sync(snapshot, now: now)
-        WatchBridge.shared.send(snapshot)
+        WatchBridge.shared.send(snapshot, citizenship: settings.citizenship)
     }
 
     /// Runs `work` with saving deferred to one save at the end (if anything asked to save).
