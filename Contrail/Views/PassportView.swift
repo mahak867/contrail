@@ -288,6 +288,8 @@ struct StatTile: View {
     var value: String
     var label: String
     /// When set, the number counts up from zero on first appear and between values after.
+    /// What VoiceOver says instead of `value` when that is an abbreviation ("25m late", "246 h").
+    var spoken: String?
     var target: Double?
     var format: ((Double) -> String)?
     @State private var shown: Bool
@@ -295,10 +297,11 @@ struct StatTile: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// `animates: false` starts at the final number (used after the first appearance and under Reduce Motion).
-    init(animates: Bool = true, value: String, label: String, target: Double? = nil, format: ((Double) -> String)? = nil) {
+    init(animates: Bool = true, value: String, label: String, spoken: String? = nil, target: Double? = nil, format: ((Double) -> String)? = nil) {
         _shown = State(initialValue: !animates)
         self.value = value
         self.label = label
+        self.spoken = spoken
         self.target = target
         self.format = format
     }
@@ -315,7 +318,8 @@ struct StatTile: View {
         .onAppear { shown = true }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(value)   // the final number, never an intermediate count-up frame
+        // The final number, never an intermediate count-up frame; a bare dash is read as "Not available".
+        .accessibilityValue(spoken ?? (value == "–" || value == "\u{2014}" ? String(localized: "Not available") : value))
     }
 
     @ViewBuilder
@@ -514,7 +518,7 @@ struct RoutesMap: View {
         }
         .overlay {
             if flights.isEmpty {
-                Text("Your routes will be drawn here").font(.footnote).padding(8).background(.thinMaterial, in: Capsule()).accessibilityHidden(true)
+                Text("Your routes will be drawn here").font(.footnote).padding(8).contrailGlass(in: Capsule()).accessibilityHidden(true)
             }
         }
         .onChange(of: threeD) { _, on in

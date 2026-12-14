@@ -49,17 +49,6 @@ extension Fmt {
         return n > 0 ? String(localized: "plus \(days) days", comment: "VoiceOver: day offset of arrival date") : String(localized: "minus \(days) days", comment: "VoiceOver: day offset of arrival date")
     }
 
-    /// "42 minutes", "2 hours 5 minutes", "3 days": for VoiceOver.
-    static func spokenDuration(_ seconds: TimeInterval) -> String {
-        let m = Int((abs(seconds) / 60).rounded())
-        if m < 1 { return String(localized: "less than a minute") }
-        // Duration's units style gives correct plurals and word order in every language.
-        if m >= 48 * 60 {
-            return Duration.seconds((m / (24 * 60)) * 86_400).formatted(.units(allowed: [.days], width: .wide))
-        }
-        return Duration.seconds(m * 60).formatted(.units(allowed: [.hours, .minutes], width: .wide))
-    }
-
     /// "just now", "3 min ago", "2 h 05 min ago".
     static func agoText(_ seconds: TimeInterval) -> String {
         let m = Int((max(0, seconds) / 60).rounded())
@@ -96,8 +85,9 @@ extension Flight {
         let dTZ = departure.airport.timeZone, aTZ = arrival.airport.timeZone
         func place(_ a: AirportRef) -> String { a.city.isEmpty ? a.code : a.city }
         var parts = [String(localized: "\(number), \(place(departure.airport)) to \(place(arrival.airport))", comment: "VoiceOver: flight number, origin city, destination city")]
-        let arrivalZone = aTZ.identifier == dTZ.identifier ? "" : " \(Fmt.tzAbbrev(arrival.best, tz: aTZ))"
-        let arrStr = "\(Fmt.time(arrival.best, tz: aTZ))\(arrivalZone)"
+        // Arrival in another zone says whose clock it is, in words: "3:40 PM New York time", not "3:40 PM EDT".
+        let arrStr = aTZ.identifier == dTZ.identifier ? Fmt.time(arrival.best, tz: aTZ)
+            : Fmt.spokenTime(arrival.best, tz: aTZ, place: place(arrival.airport))
 
         switch ph {
         case .cancelled:

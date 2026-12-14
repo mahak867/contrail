@@ -204,6 +204,7 @@ struct FlightsView: View {
                     .padding(.top, 24)
                     .accessibilityHidden(true)
                 Text("No upcoming flights").font(.title2.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
                 Text("Add one by flight number, route, boarding pass, or by pasting a confirmation email.")
                     .font(.subheadline).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                 Button { shell.openSearch() } label: { Text("Add a flight").frame(maxWidth: .infinity) }

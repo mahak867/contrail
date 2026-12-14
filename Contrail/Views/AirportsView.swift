@@ -278,6 +278,16 @@ struct AirportDetailView: View {
         return s
     }
 
+    /// `windText` with the unit in words ("12 knots", not "12 kt").
+    private static func spokenWind(_ w: AirportWeather) -> String? {
+        guard let kt = w.windKt else { return nil }
+        var s = ""
+        if let d = w.windDir { s += "\(Int(d))° " }
+        s += Fmt.spokenMeasurement(kt.rounded(), UnitSpeed.knots)
+        if let g = w.gustKt { s += " " + String(localized: "gusting \(Int(g))") }
+        return s
+    }
+
     private func spokenRow(_ r: BoardRow, late: Int, tz: TimeZone) -> String {
         let when = Fmt.time(r.best, tz: tz)
         let who = r.other.city.isEmpty ? r.other.code : r.other.city
@@ -343,11 +353,13 @@ struct AirportDetailView: View {
                     }
                     ViewThatFits(in: .horizontal) {
                         HStack {
-                            KeyValue(key: String(localized: "Local time"), value: "\(Fmt.time(.now, tz: a.timeZone)) \(Fmt.tzAbbrev(.now, tz: a.timeZone))", mono: true)
+                            KeyValue(key: String(localized: "Local time"), value: "\(Fmt.time(.now, tz: a.timeZone)) \(Fmt.tzAbbrev(.now, tz: a.timeZone))", mono: true,
+                                     spoken: Fmt.spokenTime(.now, tz: a.timeZone))
                             KeyValue(key: String(localized: "Daylight"), value: SunMath.isDaylight(at: a.coordinate, date: .now) ? String(localized: "Day") : String(localized: "Night"))
                         }
                         VStack(alignment: .leading, spacing: 8) {
-                            KeyValue(key: String(localized: "Local time"), value: "\(Fmt.time(.now, tz: a.timeZone)) \(Fmt.tzAbbrev(.now, tz: a.timeZone))", mono: true)
+                            KeyValue(key: String(localized: "Local time"), value: "\(Fmt.time(.now, tz: a.timeZone)) \(Fmt.tzAbbrev(.now, tz: a.timeZone))", mono: true,
+                                     spoken: Fmt.spokenTime(.now, tz: a.timeZone))
                             KeyValue(key: String(localized: "Daylight"), value: SunMath.isDaylight(at: a.coordinate, date: .now) ? String(localized: "Day") : String(localized: "Night"))
                         }
                     }
@@ -363,8 +375,9 @@ struct AirportDetailView: View {
                     if let w = model.weather[a.code] {
                         let category = KeyValue(key: String(localized: "Flight category"), value: w.category ?? "—")
                         let temp = KeyValue(key: String(localized: "Temperature"), value: w.tempC.map { "\(Int($0))°C" } ?? "—", mono: true)
-                        let wind = KeyValue(key: String(localized: "Wind"), value: Self.windText(w), mono: true)
-                        let vis = KeyValue(key: String(localized: "Visibility"), value: w.visibilitySM.map { "\(Fmt.number($0, digits: 0)) mi" } ?? "—", mono: true)
+                        let wind = KeyValue(key: String(localized: "Wind"), value: Self.windText(w), mono: true, spoken: Self.spokenWind(w))
+                        let vis = KeyValue(key: String(localized: "Visibility"), value: w.visibilitySM.map { "\(Fmt.number($0, digits: 0)) mi" } ?? "—", mono: true,
+                                           spoken: w.visibilitySM.map { Fmt.spokenMeasurement($0.rounded(), UnitLength.miles) })
                         if typeSize.isAccessibilitySize {
                             VStack(alignment: .leading, spacing: 8) { category; temp; wind; vis }
                         } else {

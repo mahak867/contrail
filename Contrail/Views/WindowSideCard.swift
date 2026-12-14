@@ -51,8 +51,10 @@ struct WindowSideCard: View {
             Text(Self.headline(plan)).font(.headline)
             if plan.sunnyMinutes > 0 {
                 AdaptiveRow {
-                    KeyValue(key: String(localized: "Sun on the left (A seats)"), value: Fmt.duration(Double(plan.leftMinutes) * 60), mono: true)
-                    KeyValue(key: String(localized: "Sun on the right"), value: Fmt.duration(Double(plan.rightMinutes) * 60), mono: true)
+                    KeyValue(key: String(localized: "Sun on the left (A seats)"), value: Fmt.duration(Double(plan.leftMinutes) * 60), mono: true,
+                             spoken: Fmt.spokenDuration(Double(plan.leftMinutes) * 60))
+                    KeyValue(key: String(localized: "Sun on the right"), value: Fmt.duration(Double(plan.rightMinutes) * 60), mono: true,
+                             spoken: Fmt.spokenDuration(Double(plan.rightMinutes) * 60))
                 }
             }
             ForEach(Array(plan.events.prefix(3).enumerated()), id: \.offset) { _, e in
