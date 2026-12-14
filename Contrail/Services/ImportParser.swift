@@ -48,7 +48,9 @@ enum ImportParser {
         }
 
         let pnr = matches(pnrRx, text).first?[1]
-        let ignore: Set<String> = ["THE", "AND", "FOR", "YOU", "ARE", "NOT", "PNR", "REF", "USD", "EUR", "GBP", "INR", "PM", "AM", "SEAT", "GATE", "VIA", "NEW", "TBA", "TBD", "ETA", "ETD", "UTC", "GMT"]
+        let ignore: Set<String> = ["THE", "AND", "FOR", "YOU", "ARE", "NOT", "PNR", "REF", "USD", "EUR", "GBP", "INR", "PM", "AM", "SEAT", "GATE", "VIA", "NEW", "TBA", "TBD", "ETA", "ETD", "UTC", "GMT",
+                                    // English words that are also airport codes
+                                    "BUT", "SET", "ALL", "TOO", "KEY", "NON"]
         var out: [ImportCandidate] = []
         var seen = Set<String>()
         var lastDate: Date?

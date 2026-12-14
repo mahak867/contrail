@@ -1,6 +1,8 @@
 import Foundation
 
-/// Offline airport lookup (5,500+ airports with IATA codes, from OpenFlights, ODbL).
+/// Offline airport lookup: 5,400+ airports with IATA codes from OurAirports (public domain), built by
+/// tools/update_airports.py. Time zones and city names carried over from the earlier OpenFlights list are ODbL.
+/// The file lists large airports first, so search shows them before small ones.
 final class AirportDatabase {
     static let shared = AirportDatabase()
 
@@ -11,7 +13,7 @@ final class AirportDatabase {
     private(set) var all: [AirportRef] = []
     private var byIATA: [String: AirportRef] = [:]
     private var byICAO: [String: AirportRef] = [:]
-    /// Lower-cased city and name per airport, built once, so typing in search doesn't lower-case 11,000 strings a keystroke.
+    /// Lower-cased, accent-free city and name per airport, built once, so typing in search doesn't fold 11,000 strings a keystroke.
     private var searchKeys: [(city: String, name: String, iata: String)] = []
 
     private init() {
@@ -24,7 +26,12 @@ final class AirportDatabase {
             if !a.iata.isEmpty { byIATA[a.iata] = a }
             if !a.icao.isEmpty { byICAO[a.icao] = a }
         }
-        searchKeys = all.map { ($0.city.lowercased(), $0.name.lowercased(), $0.iata.lowercased()) }
+        searchKeys = all.map { (Self.fold($0.city), Self.fold($0.name), $0.iata.lowercased()) }
+    }
+
+    /// "Ürümqi" → "urumqi", "Málaga" → "malaga", so plain typing finds accented names.
+    static func fold(_ s: String) -> String {
+        s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased()
     }
 
     func airport(_ code: String) -> AirportRef? {
@@ -34,7 +41,7 @@ final class AirportDatabase {
     }
 
     func search(_ q: String, limit: Int = 30) -> [AirportRef] {
-        let s = q.trimmingCharacters(in: .whitespaces).lowercased()
+        let s = Self.fold(q.trimmingCharacters(in: .whitespaces))
         guard !s.isEmpty else { return [] }
         if s.count <= 4, let exact = airport(s) {
             return [exact] + all.indices.lazy.filter { self.all[$0].id != exact.id && self.searchKeys[$0].city.hasPrefix(s) }
