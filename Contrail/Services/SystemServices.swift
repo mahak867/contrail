@@ -241,11 +241,12 @@ enum LiveActivities {
     }
 
     /// Start automatically from 4 hours before departure until arrival.
-    static func autoManage(_ flights: [Flight], enabled auto: Bool) async {
+    /// `manualOnly`: flights (the demo trip) that never get one started automatically, only when you ask.
+    static func autoManage(_ flights: [Flight], enabled auto: Bool, manualOnly: Set<UUID> = []) async {
         for f in flights where !f.isFriend {
             let ph = FlightClock.phase(f)
             let window = f.departure.best.timeIntervalSinceNow < 4 * 3600 && !ph.isFinished
-            if auto && window { start(f) }
+            if auto && window && !manualOnly.contains(f.id) { start(f) }
             await update(f)
         }
         // Sweep activities whose flight was deleted or is no longer tracked, so none lingers.
@@ -259,7 +260,7 @@ enum LiveActivities {
     static func start(_ f: Flight) {}
     static func update(_ f: Flight) async {}
     static func stop(_ f: Flight) async {}
-    static func autoManage(_ flights: [Flight], enabled: Bool) async {}
+    static func autoManage(_ flights: [Flight], enabled: Bool, manualOnly: Set<UUID> = []) async {}
     #endif
 }
 

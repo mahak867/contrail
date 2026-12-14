@@ -61,6 +61,9 @@ private func spokenFlight(_ f: Flight) -> String {
 struct AddFlightView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) var dismiss
+    /// A way in to open straight away (the welcome's "Scan a boarding pass" or "From a booking email or PDF").
+    var start: AddRoute? = nil
+    @State private var startedAt = false
 
     @State private var path: [AddRoute] = []
     /// Set when "Scan boarding pass" is chosen; the scanner consumes it and opens the camera.
@@ -98,6 +101,13 @@ struct AddFlightView: View {
                     AirportsView()
                 }
             }
+        }
+        .onAppear {
+            guard let start, !startedAt, path.isEmpty else { return }
+            startedAt = true
+            baseline = model.myFlights.count
+            if start == .scan { autoScan = true }
+            path.append(start)
         }
         .task { await model.syncCalendarFeeds() }
         .onChange(of: path) { old, new in

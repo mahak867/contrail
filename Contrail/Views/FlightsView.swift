@@ -11,8 +11,10 @@ struct FlightsView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.shell) private var shell
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showAdd = false
-    @State private var showCalendar = false
+    /// Notification permission, read on appear and on return to the app, for the one-time alerts ask.
+    @State private var alertStatus: FirstRun.AlertStatus?
     @State private var removed: Flight?
     @State private var refreshTick = 0
     @State private var itinerary: ItineraryShare?
@@ -59,12 +61,15 @@ struct FlightsView: View {
             }
         }
         .sheet(isPresented: $showAdd) { AddFlightView() }
-        .sheet(isPresented: $showCalendar) { CalendarImportSheet() }
         .sheet(item: $itinerary) { item in
             ActivitySheet(items: [item.text]).presentationDetents([.medium, .large])
         }
         .sensoryFeedback(trigger: showAdd) { _, opened in
             opened ? SensoryFeedback.impact(weight: .light) : nil
+        }
+        .task { alertStatus = await AlertsPermission.status() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { alertStatus = await AlertsPermission.status() } }
         }
     }
 
@@ -116,7 +121,7 @@ struct FlightsView: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
             }
-            if model.provider.isDemo { demoRow }
+            firstRunRows(now: now)
             if let err = model.lastError {
                 Label(err, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Theme.warn)
                     .listRowInsets(rowInsets).listRowSeparator(.hidden).listRowBackground(Color.clear)
@@ -185,6 +190,31 @@ struct FlightsView: View {
         .onChange(of: active.map(\.id)) { _, _ in shell.showOnMap(active) }
     }
 
+    /// The demo-data note, the sample trip banner and the one-time alerts ask, each only when it applies.
+    @ViewBuilder
+    private func firstRunRows(now: Date) -> some View {
+        // Simulated lookups matter once you have flights of your own; the sample trip says so itself.
+        if model.provider.isDemo && model.myFlights.contains(where: { !model.isSample($0) }) { demoRow }
+        if model.hasSampleTrip {
+            SampleTripBanner()
+                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
+                .listRowSeparator(.hidden).listRowBackground(Color.clear)
+        }
+        if let next = alertsAskFlight(now: now) {
+            AlertsAskCard(flight: next) { alertStatus = $0 }
+                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
+                .listRowSeparator(.hidden).listRowBackground(Color.clear)
+        }
+    }
+
+    /// The flight the alerts ask names (the next one you track), when the ask should show at all.
+    private func alertsAskFlight(now: Date) -> Flight? {
+        let tracked = model.upcomingTracked(now: now)
+        guard FirstRun.offersAlerts(status: alertStatus, alreadyAsked: model.settings.alertsAskDone,
+                                    upcomingTracked: tracked.count, screenshot: ScreenshotScenario.isActive) else { return nil }
+        return tracked.min { $0.departure.best < $1.departure.best }
+    }
+
     private var demoRow: some View {
         HStack(alignment: .top, spacing: 12) {
             DemoBadge()
@@ -194,6 +224,14 @@ struct FlightsView: View {
         .listRowInsets(rowInsets).listRowSeparator(.hidden).listRowBackground(Color.clear)
     }
 
+    /// The demo trip is offered only to someone with nothing saved yet.
+    private var offersDemoTrip: Bool { model.myFlights.isEmpty && !model.hasSampleTrip }
+
+    private func openAdd() {
+        if shell.isShell { shell.openSearch() } else { showAdd = true }
+    }
+
+    /// What My Flights is for, and one way to start: add a flight (or, with nothing saved yet, look around a demo trip).
     @ViewBuilder
     private var emptyState: some View {
         if shell.isShell {
@@ -205,17 +243,10 @@ struct FlightsView: View {
                     .accessibilityHidden(true)
                 Text("No upcoming flights").font(.title2.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
-                Text("Add one by flight number, route, boarding pass, or by pasting a confirmation email.")
+                Text("Add a flight and Contrail follows it for you: the gate, delays, the plane on its way and when to leave.")
                     .font(.subheadline).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
-                Button { shell.openSearch() } label: { Text("Add a flight").frame(maxWidth: .infinity) }
-                    .buttonStyle(.borderedProminent).tint(Theme.route).controlSize(.large)
+                emptyActions
                     .padding(.top, 6)
-                Button {
-                    if let id = SampleFlight.load(into: model) { model.selectedFlightID = id }
-                } label: { Text("Try a sample flight").frame(maxWidth: .infinity) }
-                    .buttonStyle(.bordered).tint(Theme.route).controlSize(.large)
-                Button { showCalendar = true } label: { Label("Import from Calendar", systemImage: "calendar") }
-                    .buttonStyle(.borderless)
             }
             .frame(maxWidth: 360)
             .frame(maxWidth: .infinity)
@@ -228,19 +259,22 @@ struct FlightsView: View {
                     Image(systemName: "airplane.departure").foregroundStyle(Theme.route)
                 }
             } description: {
-                Text("Add one by flight number, route, boarding pass, or by pasting a confirmation email.")
+                Text("Add a flight and Contrail follows it for you: the gate, delays, the plane on its way and when to leave.")
             } actions: {
-                VStack(spacing: 10) {
-                    Button { showAdd = true } label: { Text("Add your first flight").frame(maxWidth: .infinity) }
-                        .buttonStyle(.borderedProminent).tint(Theme.route).controlSize(.large)
-                    Button {
-                        if let id = SampleFlight.load(into: model) { model.selectedFlightID = id }
-                    } label: { Text("Try a sample flight").frame(maxWidth: .infinity) }
-                        .buttonStyle(.bordered).tint(Theme.route).controlSize(.large)
-                    Button { showCalendar = true } label: { Label("Import from Calendar", systemImage: "calendar") }
-                        .buttonStyle(.borderless)
-                }
-                .frame(maxWidth: 360)
+                emptyActions.frame(maxWidth: 360)
+            }
+        }
+    }
+
+    private var emptyActions: some View {
+        VStack(spacing: 10) {
+            Button { openAdd() } label: { Text("Add a flight").frame(maxWidth: .infinity) }
+                .buttonStyle(.borderedProminent).tint(Theme.route).controlSize(.large)
+            if offersDemoTrip {
+                Button {
+                    withAnimation(Theme.Motion.smooth) { model.loadSampleTrip() }
+                } label: { Label("Try a demo trip", systemImage: "sparkles").frame(maxWidth: .infinity) }
+                    .buttonStyle(.bordered).tint(Theme.route).controlSize(.large)
             }
         }
     }

@@ -7,6 +7,10 @@ import TipKit
 ///     -contrail.shot 1 -onboarding.done YES -contrail.shot.tab passport
 ///     -contrail.shot 1 -onboarding.done YES -contrail.shot.flight "CB 515" -contrail.shot.detent full -contrail.shot.card rights
 ///     -contrail.shot 1 -onboarding.done YES -contrail.shot.weather YES -contrail.shot.airport DEL -contrail.shot.section outlook
+///     -contrail.shot 1 -onboarding.done YES -contrail.shot.launch welcome        (or whatsNew)
+///     -contrail.shot 1 -onboarding.done YES -contrail.shot.empty YES -contrail.shot.tab flights
+///
+/// Screenshot runs never show the welcome, What's new or the alerts ask unless `-contrail.shot.launch` asks for one.
 enum ScreenshotScenario {
     static var isActive: Bool {
         #if DEBUG
@@ -60,6 +64,22 @@ enum ScreenshotScenario {
     static var demoWeather: Bool {
         guard isActive else { return false }
         return UserDefaults.standard.bool(forKey: "contrail.shot.weather")
+    }
+
+    /// First-run screen to show over the app: "welcome" or "whatsNew". Nothing otherwise.
+    static var launchSheet: FirstRun.LaunchSheet? {
+        guard isActive else { return nil }
+        switch UserDefaults.standard.string(forKey: "contrail.shot.launch") {
+        case "welcome": return .welcome
+        case "whatsNew": return .whatsNew
+        default: return nil
+        }
+    }
+
+    /// Start with no flights at all, to capture the empty states. The demo flights come back on the next shot.
+    static var startsEmpty: Bool {
+        guard isActive else { return false }
+        return UserDefaults.standard.bool(forKey: "contrail.shot.empty")
     }
 
     /// File the app writes once the requested screen is on show, so tools/screenshots.sh captures it then and not on a

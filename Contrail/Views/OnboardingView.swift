@@ -1,38 +1,51 @@
 import SwiftUI
 import UserNotifications
 
-/// First-run flow: value, honesty promise, optional permissions. Three pages, skippable on each.
+/// The welcome, shown once to someone new: what Contrail does, then a first flight (by number, boarding pass or
+/// booking email/PDF) or a demo trip. Alerts are asked for only after a flight is added, on a page of their own.
+/// Skippable on every page.
 struct OnboardingView: View {
-    enum Outcome { case skipped, addedFlight, sample }
+    enum Outcome { case skipped, addedFlight, demoTrip }
 
     @EnvironmentObject var model: AppModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var finish: (Outcome) -> Void
 
     @State private var page = 0
-    @State private var showAdd = false
-    @State private var showCalendar = false
-    @State private var flightsBeforeAdd = 0
-    @State private var notifications: PermissionState = .idle
+    @State private var adding: AddStart?
+    @State private var idsBeforeAdd: Set<UUID> = []
+    /// The flight just added from page 2; the alerts page asks about it.
+    @State private var added: Flight?
+    @State private var asking = false
+    @State private var granted: Bool?
+    @ScaledMetric(relativeTo: .largeTitle) private var bellSize: CGFloat = 56
 
-    enum PermissionState { case idle, granted, denied }
-    private let lastPage = 2
+    private struct AddStart: Identifiable {
+        let id = UUID()
+        var route: AddRoute?
+    }
+
+    private var pages: [Int] { added == nil ? [0, 1] : [0, 1, 2] }
+    private var lastPage: Int { pages.count - 1 }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
                 Spacer()
-                Button("Skip") { finish(.skipped) }
-                    .font(.body.weight(.medium))
-                    .frame(minWidth: 44, minHeight: 44)
-                    .accessibilityHint("Closes the introduction")
+                if page < 2 {
+                    Button("Skip") { finish(.skipped) }
+                        .font(.body.weight(.medium))
+                        .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityHint("Closes the introduction")
+                }
             }
+            .frame(minHeight: 44)
             .padding(.horizontal, 16)
 
             TabView(selection: $page) {
-                valuePage.tag(0)
-                promisePage.tag(1)
-                permissionsPage.tag(2)
+                ForEach(pages, id: \.self) { p in
+                    pageView(p).tag(p)
+                }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
 
@@ -40,90 +53,106 @@ struct OnboardingView: View {
         }
         .background(Theme.ground.ignoresSafeArea())
         .sensoryFeedback(.selection, trigger: page)
-        .sensoryFeedback(trigger: notifications) { _, new in
+        .sensoryFeedback(trigger: granted) { _, new in
             switch new {
-            case .granted: return SensoryFeedback.success
-            case .denied: return SensoryFeedback.warning
-            case .idle: return nil
+            case .some(true): return SensoryFeedback.success
+            case .some(false): return SensoryFeedback.warning
+            case .none: return nil
             }
         }
-        .task { await refreshNotificationState() }
-        .sheet(isPresented: $showAdd, onDismiss: {
-            if model.myFlights.count > flightsBeforeAdd { finish(.addedFlight) }
-        }) { AddFlightView() }
-        .sheet(isPresented: $showCalendar) { CalendarImportSheet() }
+        .sheet(item: $adding, onDismiss: afterAdd) { start in
+            AddFlightView(start: start.route)
+        }
+    }
+
+    @ViewBuilder
+    private func pageView(_ p: Int) -> some View {
+        switch p {
+        case 0: whatPage
+        case 1: firstFlightPage
+        default: alertsPage
+        }
     }
 
     // MARK: Pages
 
-    private var valuePage: some View {
+    private var whatPage: some View {
         OnboardingPage {
             RouteArcDemo()
                 .padding(.top, 8)
-            Text("Your flight, followed gate to gate")
+            Text("Your flights, followed gate to gate")
                 .font(.largeTitle.bold())
                 .accessibilityAddTraits(.isHeader)
-            Text("Add a flight and Contrail tells you the moment the gate, time or aircraft changes, and where each fact came from.")
+            Text("Contrail watches each flight you add and tells you when the gate, time or aircraft changes, and where every fact came from.")
                 .font(.title3).foregroundStyle(Theme.muted)
-        }
-    }
-
-    private var promisePage: some View {
-        OnboardingPage {
-            Text("Honest by design")
-                .font(.largeTitle.bold())
-                .accessibilityAddTraits(.isHeader)
+            PromiseRow(symbol: "person.crop.circle.badge.checkmark", title: "No account",
+                       detail: "Nothing to sign up for. Your flights stay on this iPhone.")
             PromiseRow(symbol: "clock.badge.checkmark", title: "Source and age on every time",
-                       detail: "You always see who reported it and how long ago.")
-            PromiseRow(symbol: "questionmark.circle", title: "Unknown stays unknown",
                        detail: "If we don't know, we say so. Never shown as on time.")
-            PromiseRow(symbol: "lock.open", title: "No paywall",
-                       detail: "Every feature is free. No account needed.")
+            PromiseRow(symbol: "key", title: "Live times with a free key",
+                       detail: "Add a free flight-data key in Settings for live times. Without one, flights use simulated times marked Demo.")
         }
     }
 
-    private var permissionsPage: some View {
+    private var firstFlightPage: some View {
         OnboardingPage {
-            Text("Set up, if you like")
+            Text("Add your first flight")
                 .font(.largeTitle.bold())
                 .accessibilityAddTraits(.isHeader)
-            Text("Everything here is optional. Nothing is asked until you tap.")
+                .padding(.top, 8)
+            Text("Pick whichever is handiest. You can add more any time with the search button.")
                 .font(.body).foregroundStyle(Theme.muted)
 
-            PermissionRow(symbol: "bell.badge", title: "Alerts",
-                          detail: "Gate changes, delays and boarding, even when the app is closed.") {
-                switch notifications {
-                case .granted:
-                    Label("On", systemImage: "checkmark.circle.fill").foregroundStyle(Theme.ok)
-                case .denied:
-                    Text("Off. Change it in Settings.").font(.footnote).foregroundStyle(Theme.muted)
-                case .idle:
-                    Button("Turn on") { Task { await requestNotifications() } }
-                        .buttonStyle(.bordered)
-                }
-            }
-            PermissionRow(symbol: "lock.rectangle.stack", title: "Live Activities",
-                          detail: "A countdown on your Lock Screen for flights you track. Nothing to allow here; you can switch them off in Settings.") {
-                EmptyView()
-            }
-            PermissionRow(symbol: "calendar", title: "Calendar import",
-                          detail: "Finds flight numbers in your events. Read on this device only.") {
-                Button("Import") { showCalendar = true }
-                    .buttonStyle(.bordered)
-            }
+            AddOptionRow(symbol: "magnifyingglass", title: "By flight number",
+                         detail: "Type the number and pick the day.") { startAdd(nil) }
+            AddOptionRow(symbol: "barcode.viewfinder", title: "Scan a boarding pass",
+                         detail: "Point the camera at the barcode, on paper or on screen.") { startAdd(.scan) }
+            AddOptionRow(symbol: "envelope.open", title: "From a booking email or PDF",
+                         detail: "Paste the confirmation, or share the email or PDF to Contrail from Mail or Files.") { startAdd(.paste) }
 
+            VStack(spacing: 8) {
+                Text("Just looking?")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
+                Button { finish(.demoTrip) } label: {
+                    Label("Try a demo trip", systemImage: "sparkles").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered).controlSize(.large).tint(Theme.route)
+                Text("Made-up flights, each marked Demo. Remove them in one tap.")
+                    .font(.footnote).foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.top, 10)
+        }
+    }
+
+    private var alertsPage: some View {
+        OnboardingPage {
+            Image(systemName: "bell.badge")
+                .font(.system(size: bellSize, weight: .regular))
+                .foregroundStyle(Theme.route)
+                .symbolEffect(.bounce, value: added?.id)
+                .padding(.top, 24)
+                .accessibilityHidden(true)
+            Text("Get alerts for \(added?.number ?? "")?")
+                .font(.largeTitle.bold())
+                .accessibilityAddTraits(.isHeader)
+            Text("Contrail checks your flights in the background and tells you when the gate, time or aircraft changes, when boarding starts and when you land.")
+                .font(.title3).foregroundStyle(Theme.muted)
+            Text("iOS asks you next. You can change this any time in Settings.")
+                .font(.footnote).foregroundStyle(Theme.muted)
             VStack(spacing: 12) {
                 Button {
-                    flightsBeforeAdd = model.myFlights.count
-                    showAdd = true
-                } label: { Text("Add your first flight").frame(maxWidth: .infinity) }
+                    Task { await turnOnAlerts() }
+                } label: { Text("Turn on alerts").frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent).controlSize(.large).tint(Theme.route)
+                    .disabled(asking)
                 Button {
-                    finish(.sample)
-                } label: { Text("Try a sample flight").frame(maxWidth: .infinity) }
+                    model.settings.alertsAskDone = true
+                    finish(.addedFlight)
+                } label: { Text("Not now").frame(maxWidth: .infinity) }
                     .buttonStyle(.bordered).controlSize(.large).tint(Theme.route)
-                Text("Sample flights are clearly marked Demo.")
-                    .font(.footnote).foregroundStyle(Theme.muted)
             }
             .padding(.top, 8)
         }
@@ -134,9 +163,9 @@ struct OnboardingView: View {
     private var bottomBar: some View {
         VStack(spacing: 12) {
             pageDots
-            if page < lastPage {
+            if page == 0 {
                 Button {
-                    withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) { page += 1 }
+                    withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) { page = 1 }
                 } label: { Text("Continue").frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent).controlSize(.large).tint(Theme.route)
             }
@@ -148,7 +177,7 @@ struct OnboardingView: View {
 
     private var pageDots: some View {
         HStack(spacing: 8) {
-            ForEach(0...lastPage, id: \.self) { i in
+            ForEach(pages, id: \.self) { i in
                 Capsule()
                     .fill(i == page ? Theme.route : Theme.line)
                     .frame(width: i == page ? 22 : 8, height: 8)
@@ -168,20 +197,78 @@ struct OnboardingView: View {
         }
     }
 
-    // MARK: Permissions
+    // MARK: Actions
 
-    private func requestNotifications() async {
-        let ok = await Notifier.requestAuthorization()
-        notifications = ok ? .granted : .denied
+    private func startAdd(_ route: AddRoute?) {
+        idsBeforeAdd = Set(model.myFlights.map(\.id))
+        adding = AddStart(route: route)
     }
 
-    private func refreshNotificationState() async {
-        let s = await UNUserNotificationCenter.current().notificationSettings()
-        switch s.authorizationStatus {
-        case .authorized, .provisional, .ephemeral: notifications = .granted
-        case .denied: notifications = .denied
-        default: notifications = .idle
+    /// After the add sheet closes: nothing added stays here; a new flight goes on to the alerts page while iOS can
+    /// still ask, and otherwise the welcome is done.
+    private func afterAdd() {
+        let new = model.myFlights.filter { !idsBeforeAdd.contains($0.id) }
+        guard let first = new.min(by: { $0.departure.best < $1.departure.best }) else { return }
+        Task {
+            let status = await AlertsPermission.status()
+            if FirstRun.welcomeAsksForAlerts(flightsBefore: idsBeforeAdd.count, flightsAfter: idsBeforeAdd.count + new.count, status: status),
+               !model.settings.alertsAskDone {
+                added = first
+                withAnimation(Theme.Motion.resolve(Theme.Motion.smooth, reduceMotion: reduceMotion)) { page = 2 }
+            } else {
+                finish(.addedFlight)
+            }
         }
+    }
+
+    private func turnOnAlerts() async {
+        asking = true
+        let ok = await Notifier.requestAuthorization()
+        granted = ok
+        model.settings.alertsAskDone = true
+        asking = false
+        // Leave the haptic a moment to play before the cover closes.
+        try? await Task.sleep(nanoseconds: 350_000_000)
+        finish(.addedFlight)
+    }
+}
+
+/// Reads notification permission as `FirstRun.AlertStatus`.
+enum AlertsPermission {
+    static func status() async -> FirstRun.AlertStatus {
+        switch await UNUserNotificationCenter.current().notificationSettings().authorizationStatus {
+        case .notDetermined: return .notDetermined
+        case .denied: return .denied
+        default: return .allowed
+        }
+    }
+}
+
+/// Recent features for someone who used Contrail before, shown once per `FirstRun.whatsNewVersion`.
+/// With `done` it is the launch sheet; without, a page in Settings.
+struct WhatsNewView: View {
+    var done: (() -> Void)? = nil
+
+    var body: some View {
+        VStack(spacing: 0) {
+            OnboardingPage {
+                Text("New in Contrail")
+                    .font(.largeTitle.bold())
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.top, done == nil ? 8 : 28)
+                ForEach(FirstRun.whatsNew) { item in
+                    PromiseRow(symbol: item.symbol, localizedTitle: item.title, localizedDetail: item.detail)
+                }
+            }
+            if let done {
+                Button { done() } label: { Text("Continue").frame(maxWidth: .infinity) }
+                    .buttonStyle(.borderedProminent).controlSize(.large).tint(Theme.route)
+                    .padding(.horizontal, 24).padding(.vertical, 12)
+            }
+        }
+        .background(Theme.ground.ignoresSafeArea())
+        .navigationTitle(done == nil ? String(localized: "What's new") : "")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -205,9 +292,22 @@ private struct OnboardingPage<Content: View>: View {
 
 private struct PromiseRow: View {
     var symbol: String
-    var title: LocalizedStringKey
-    var detail: LocalizedStringKey
+    var title: Text
+    var detail: Text
     @ScaledMetric(relativeTo: .title2) private var iconSize: CGFloat = 28
+
+    init(symbol: String, title: LocalizedStringKey, detail: LocalizedStringKey) {
+        self.symbol = symbol
+        self.title = Text(title)
+        self.detail = Text(detail)
+    }
+
+    /// Already-localized words (What's new items).
+    init(symbol: String, localizedTitle: String, localizedDetail: String) {
+        self.symbol = symbol
+        self.title = Text(verbatim: localizedTitle)
+        self.detail = Text(verbatim: localizedDetail)
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
@@ -216,37 +316,47 @@ private struct PromiseRow: View {
                 .frame(width: iconSize + 8)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(detail).font(.subheadline).foregroundStyle(Theme.muted)
+                title.font(.headline)
+                detail.font(.subheadline).foregroundStyle(Theme.muted)
             }
         }
         .accessibilityElement(children: .combine)
     }
 }
 
-private struct PermissionRow<Trailing: View>: View {
+/// One way to add the first flight: a tappable card with an icon, a title and a line of detail.
+private struct AddOptionRow: View {
     var symbol: String
     var title: LocalizedStringKey
     var detail: LocalizedStringKey
-    @ViewBuilder var trailing: Trailing
-    @Environment(\.dynamicTypeSize) private var typeSize
+    var action: () -> Void
+    @ScaledMetric(relativeTo: .title3) private var iconSize: CGFloat = 30
 
     var body: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
-        layout {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: symbol).font(.title3).foregroundStyle(Theme.route)
-                    .frame(width: 30).accessibilityHidden(true)
+        Button(action: action) {
+            HStack(alignment: .center, spacing: 14) {
+                Image(systemName: symbol)
+                    .font(.title3).foregroundStyle(Theme.route)
+                    .frame(width: iconSize)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.headline)
+                    Text(title).font(.headline).foregroundStyle(.primary)
                     Text(detail).font(.footnote).foregroundStyle(Theme.muted)
                 }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .accessibilityHidden(true)
             }
-            if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
-            trailing
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
-        .padding(14)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -325,32 +435,5 @@ struct RouteArcDemo: View {
         } symbols: {
             Image(systemName: "airplane").font(.title2).foregroundStyle(Theme.route).tag(0)
         }
-    }
-}
-
-/// Calendar import in a sheet. The permission prompt appears only when the user taps "Find flights".
-struct CalendarImportSheet: View {
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            CalendarImport()
-                .navigationTitle("Import from Calendar")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-        }
-    }
-}
-
-/// Adds one clearly-marked demo flight (the one in the air or next to leave) without touching existing flights.
-@MainActor
-enum SampleFlight {
-    static func load(into model: AppModel) -> UUID? {
-        let now = Date.now
-        guard let f = DemoProvider.sampleFlights(now: now)
-            .filter({ $0.arrival.best > now })
-            .min(by: { $0.departure.best < $1.departure.best }) else { return nil }
-        model.add(f)
-        return model.flights.first { $0.sharesNumber(with: f) && $0.departure.airport.code == f.departure.airport.code }?.id
     }
 }

@@ -28,7 +28,8 @@ struct ContrailApp: App {
                 }
                 .task {
                     WatchBridge.shared.activate()
-                    if !ScreenshotScenario.isActive { _ = await Notifier.requestAuthorization() }
+                    // No permission prompt at launch: alerts are asked for once you have a flight to be alerted about
+                    // (the welcome's alerts page or the card on My Flights, FirstRun.offersAlerts).
                     await model.refreshAll()
                 }
         }

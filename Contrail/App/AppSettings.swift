@@ -46,6 +46,14 @@ struct AppSettings: Codable, Equatable {
     /// Alternate app icon name; nil is the default icon.
     var appIcon: String?
 
+    // First run (FirstRun). The welcome itself is the "onboarding.done" flag, kept where it always was.
+    /// The What's new list last shown (`FirstRun.whatsNewVersion`); 0 for never. Belongs to this device.
+    var whatsNewSeen = 0
+    /// The one-time alerts ask after your first flight has been shown and answered. Belongs to this device.
+    var alertsAskDone = false
+    /// Flights added by "Try a demo trip", so they are labelled as a sample and removed together in one tap.
+    var sampleTripIDs: [UUID] = []
+
     static let key = "settings.v1"
 
     /// Saved values laid over the defaults, so settings saved by an older version (missing newer keys) still load.

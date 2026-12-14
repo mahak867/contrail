@@ -5,7 +5,10 @@ struct RootView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var section: AppSection? = .flights
+    /// The welcome has been finished or skipped (the key the first onboarding used, so nobody sees it twice).
     @AppStorage("onboarding.done") private var onboardingDone = false
+    /// The welcome or What's new, decided once per launch (FirstRun.launchSheet).
+    @State private var launch: FirstRun.LaunchSheet = .none
     /// Screenshot runs only: an airport screen to show.
     @State private var shotAirport: AirportRef?
 
@@ -32,11 +35,19 @@ struct RootView: View {
             .sheet(item: $shotAirport) { a in
                 NavigationStack { AirportDetailView(airport: a) }
             }
-            .fullScreenCover(isPresented: showsOnboarding) {
+            .fullScreenCover(isPresented: showsWelcome) {
                 OnboardingView(finish: finishOnboarding)
             }
+            .sheet(isPresented: showsWhatsNew) {
+                WhatsNewView(done: finishWhatsNew)
+                    .presentationDragIndicator(.visible)
+            }
             .task {
-                ContrailTipState.onboarded = onboardingDone
+                launch = FirstRun.launchSheet(welcomeDone: onboardingDone,
+                                              hasOwnFlights: model.flights.contains { !model.isSample($0) },
+                                              whatsNewSeen: model.settings.whatsNewSeen,
+                                              screenshot: ScreenshotScenario.isActive, forced: ScreenshotScenario.launchSheet)
+                ContrailTipState.onboarded = onboardingDone && launch != .welcome
                 await ScreenshotScenario.apply(to: model)
                 if let code = ScreenshotScenario.airportCode {
                     try? await Task.sleep(nanoseconds: 1_000_000_000)
@@ -70,22 +81,28 @@ struct RootView: View {
         Binding(get: { model.selectedFlightID.flatMap { model.flight($0) } }, set: { model.selectedFlightID = $0?.id })
     }
 
-    private var showsOnboarding: Binding<Bool> {
-        Binding(get: { !onboardingDone }, set: { if !$0 { onboardingDone = true } })
+    private var showsWelcome: Binding<Bool> {
+        Binding(get: { launch == .welcome }, set: { if !$0 && launch == .welcome { finishOnboarding(.skipped) } })
     }
 
+    private var showsWhatsNew: Binding<Bool> {
+        Binding(get: { launch == .whatsNew }, set: { if !$0 && launch == .whatsNew { finishWhatsNew() } })
+    }
+
+    /// The welcome is done for good, and so is this version's What's new (it would only repeat the welcome).
     private func finishOnboarding(_ outcome: OnboardingView.Outcome) {
+        launch = .none
+        guard !ScreenshotScenario.isActive else { return }
         onboardingDone = true
-        if outcome == .sample { openSample() }
+        model.settings.whatsNewSeen = FirstRun.whatsNewVersion
+        if outcome == .demoTrip { model.loadSampleTrip() }
     }
 
-    /// Adds one demo flight and opens it once the onboarding cover has finished dismissing.
-    private func openSample() {
-        let id = SampleFlight.load(into: model)
-        Task {
-            try? await Task.sleep(nanoseconds: 600_000_000)
-            if let id { model.selectedFlightID = id }
-        }
+    private func finishWhatsNew() {
+        launch = .none
+        guard !ScreenshotScenario.isActive else { return }
+        onboardingDone = true
+        model.settings.whatsNewSeen = FirstRun.whatsNewVersion
     }
 
     /// iPhone and compact widths: map-first shell with a draggable sheet and floating tab bar.

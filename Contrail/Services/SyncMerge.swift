@@ -68,11 +68,14 @@ enum SyncMerge {
         Data(SHA256.hash(data: (try? hashEncoder.encode(flight)) ?? Data())).hexString
     }
 
-    /// Settings that belong to this device and never travel: demo mode depends on this device's key, the icon on taste.
+    /// Settings that belong to this device and never travel: demo mode depends on this device's key, the icon on taste,
+    /// and the What's new and alerts flags on what this device has shown and been allowed.
     static func syncable(_ s: AppSettings) -> AppSettings {
         var c = s
         c.useDemoData = AppSettings().useDemoData
         c.appIcon = nil
+        c.whatsNewSeen = AppSettings().whatsNewSeen
+        c.alertsAskDone = AppSettings().alertsAskDone
         return c
     }
 
@@ -90,6 +93,8 @@ enum SyncMerge {
               var s = try? JSONDecoder().decode(AppSettings.self, from: data) else { return nil }
         s.useDemoData = local.useDemoData
         s.appIcon = local.appIcon
+        s.whatsNewSeen = local.whatsNewSeen
+        s.alertsAskDone = local.alertsAskDone
         return s
     }
 
