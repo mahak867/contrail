@@ -27,6 +27,27 @@ enum WidgetSchedule {
         return (dates.isEmpty ? [now] : dates, reload)
     }
 
+    /// One timeline entry of the Next Flight widget: when it starts, the flight it features, its Smart Stack score and
+    /// how long that score holds.
+    struct Slot {
+        var date: Date
+        var flight: Flight?
+        var score: Float
+        var duration: TimeInterval
+    }
+
+    /// The whole Next Flight timeline, exactly as the widget's provider hands it to WidgetKit. Pure, so it is unit-tested.
+    static func timeline(_ flights: [Flight], now: Date) -> (slots: [Slot], reloadAfter: Date) {
+        let p = plan(flights, now: now)
+        let slots = p.dates.indices.map { i -> Slot in
+            let d = p.dates[i]
+            let f = SharedStore.featuredFlight(in: flights, now: d)
+            let until = i + 1 < p.dates.count ? p.dates[i + 1] : p.reloadAfter
+            return Slot(date: d, flight: f, score: relevance(f, at: d), duration: max(60, until.timeIntervalSince(d)))
+        }
+        return (slots, p.reloadAfter)
+    }
+
     /// Smart Stack ranking (0 to 100) for the featured flight at a moment: highest while boarding or in the air,
     /// high in the 3 hours before departure, some on the day, none otherwise.
     static func relevance(_ f: Flight?, at d: Date) -> Float {

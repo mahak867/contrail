@@ -71,18 +71,12 @@ struct FlightTimeline: TimelineProvider {
     /// Around a flight, one entry every 5 minutes for the next 2 hours, so progress and countdowns move without the
     /// app running. With nothing close, hourly entries and a later rebuild (see `WidgetSchedule`).
     func getTimeline(in context: Context, completion: @escaping (Timeline<FlightEntry>) -> Void) {
-        let flights = SharedStore.loadFlights()
-        let now = Date()
-        let plan = WidgetSchedule.plan(flights, now: now)
-        let entries = plan.dates.indices.map { i -> FlightEntry in
-            let d = plan.dates[i]
-            let f = SharedStore.featuredFlight(in: flights, now: d)
-            let until = i + 1 < plan.dates.count ? plan.dates[i + 1] : plan.reloadAfter
-            let score = WidgetSchedule.relevance(f, at: d)
-            return FlightEntry(date: d, flight: f,
-                               relevance: TimelineEntryRelevance(score: score, duration: max(60, until.timeIntervalSince(d))))
+        let timeline = WidgetSchedule.timeline(SharedStore.loadFlights(), now: Date())
+        let entries = timeline.slots.map { slot in
+            FlightEntry(date: slot.date, flight: slot.flight,
+                        relevance: TimelineEntryRelevance(score: slot.score, duration: slot.duration))
         }
-        completion(Timeline(entries: entries, policy: .after(plan.reloadAfter)))
+        completion(Timeline(entries: entries, policy: .after(timeline.reloadAfter)))
     }
 }
 

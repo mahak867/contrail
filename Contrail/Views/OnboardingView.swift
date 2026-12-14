@@ -36,6 +36,7 @@ struct OnboardingView: View {
                     Button("Skip") { finish(.skipped) }
                         .font(.body.weight(.medium))
                         .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityIdentifier("onboarding.skip")
                         .accessibilityHint("Closes the introduction")
                 }
             }
@@ -119,6 +120,7 @@ struct OnboardingView: View {
                     Label("Try a demo trip", systemImage: "sparkles").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered).controlSize(.large).tint(Theme.route)
+                .accessibilityIdentifier("onboarding.demoTrip")
                 Text("Made-up flights, each marked Demo. Remove them in one tap.")
                     .font(.footnote).foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -168,6 +170,7 @@ struct OnboardingView: View {
                     withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) { page = 1 }
                 } label: { Text("Continue").frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent).controlSize(.large).tint(Theme.route)
+                    .accessibilityIdentifier("onboarding.continue")
             }
         }
         .padding(.horizontal, 24)
@@ -263,6 +266,7 @@ struct WhatsNewView: View {
             if let done {
                 Button { done() } label: { Text("Continue").frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent).controlSize(.large).tint(Theme.route)
+                    .accessibilityIdentifier("whatsNew.continue")
                     .padding(.horizontal, 24).padding(.vertical, 12)
             }
         }
@@ -367,7 +371,7 @@ struct RouteArcDemo: View {
     var body: some View {
         VStack(spacing: 6) {
             Group {
-                if reduceMotion {
+                if reduceMotion || ScreenshotScenario.calmMotion {
                     arc(progress: 0.6)
                 } else {
                     TimelineView(.animation(minimumInterval: 1.0 / 30)) { ctx in arc(progress: Self.progress(at: ctx.date)) }

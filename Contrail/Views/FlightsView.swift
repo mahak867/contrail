@@ -151,6 +151,7 @@ struct FlightsView: View {
                 FlightLink(id: card.id) {
                     NextUpCard(flight: card)
                 }
+                .accessibilityIdentifier("nextUp")
                 .zoomSource(id: card.id, namespace: zoomNS)
                 .flightRowActions(card) { remove($0) }
                 .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 12, trailing: 16))
@@ -170,6 +171,7 @@ struct FlightsView: View {
                     FlightLink(id: f.id) {
                         FlightRow(flight: f, now: now)
                     }
+                    .accessibilityIdentifier("flight.\(f.number)")
                     .zoomSource(id: f.id, namespace: zoomNS, isEnabled: f.id != card?.id)
                     .edgeFade()
                     .transition(.push(from: .bottom).combined(with: .opacity))
@@ -184,6 +186,7 @@ struct FlightsView: View {
                         FlightLink(id: c.next.id) {
                             ConnectionRow(plan: c)
                         }
+                        .accessibilityIdentifier("connection.\(c.first.number)")
                         .listRowInsets(rowInsets)
                         .listRowBackground(Color.clear)
                         .listRowSeparatorTint(Theme.hairline)
@@ -199,6 +202,7 @@ struct FlightsView: View {
                     Label("\(past.count) past flights", systemImage: "clock.arrow.circlepath")
                         .frame(minHeight: 44, alignment: .leading)
                 }
+                .accessibilityIdentifier("flights.past")
                 .listRowInsets(rowInsets)
                 .listRowBackground(Color.clear)
                 .listRowSeparatorTint(Theme.hairline)
@@ -294,11 +298,13 @@ struct FlightsView: View {
         VStack(spacing: 10) {
             Button { openAdd() } label: { Text("Add a flight").frame(maxWidth: .infinity) }
                 .buttonStyle(.borderedProminent).tint(Theme.route).controlSize(.large)
+                .accessibilityIdentifier("flights.add")
             if offersDemoTrip {
                 Button {
                     withAnimation(Theme.Motion.smooth) { model.loadSampleTrip() }
                 } label: { Label("Try a demo trip", systemImage: "sparkles").frame(maxWidth: .infinity) }
                     .buttonStyle(.bordered).tint(Theme.route).controlSize(.large)
+                    .accessibilityIdentifier("flights.demoTrip")
             }
         }
     }

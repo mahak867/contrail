@@ -12,6 +12,8 @@ struct ContrailApp: App {
     @Environment(\.scenePhase) private var phase
 
     init() {
+        // UI tests may ask for a clean install; this must run before the model loads the saved flights.
+        ScreenshotScenario.prepareUITest()
         // TipKit must be configured exactly once per launch, before any tip view appears.
         ScreenshotScenario.prepareTips()
         try? Tips.configure([.displayFrequency(.daily)])

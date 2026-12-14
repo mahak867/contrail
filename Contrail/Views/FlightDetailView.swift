@@ -75,6 +75,7 @@ struct FlightDetailView: View {
                     .accessibilityLabel("Share flight")
                     .modifier(FloatingControl(shape: Circle()))
             }
+            .accessibilityIdentifier("detail.share")
         }
         ToolbarItem(placement: .primaryAction) {
             Menu {
@@ -107,11 +108,12 @@ struct FlightDetailView: View {
                 Divider()
                 Button(role: .destructive) { confirmDelete = true } label: { Label("Delete flight", systemImage: "trash") }
             } label: { Image(systemName: "ellipsis.circle").accessibilityLabel("Flight actions").modifier(FloatingControl(shape: Circle())) }
+            .accessibilityIdentifier("detail.actions")
         }
         if model.selectedFlightID != nil {
             ToolbarItem(placement: .cancellationAction) { Button { model.selectedFlightID = nil } label: {
                 Image(systemName: "xmark").frame(minWidth: 44, minHeight: 44).accessibilityLabel("Done")
-            }.modifier(FloatingControl(shape: Circle())) }
+            }.modifier(FloatingControl(shape: Circle())).accessibilityIdentifier("detail.done") }
         }
     }
 
@@ -174,6 +176,9 @@ struct FlightDetailView: View {
             }
             ForEach(kinds, id: \.self) { kind in
                 card(kind, f, now: now, ph: ph, before: before, after: after)
+                    // One container per card, so UI tests (and VoiceOver's rotor) can find each card as a whole.
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("card.\(kind.rawValue)")
                     .id(kind)
             }
             AlertsArmedLine().padding(.top, 4)

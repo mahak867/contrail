@@ -83,6 +83,22 @@ targets:
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/Contrail.app/Contrail
         BUNDLE_LOADER: $(TEST_HOST)
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @loader_path/Frameworks"
+  ContrailUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - ContrailUITests
+    dependencies:
+      - target: Contrail
+    settings:
+      base:
+        SDKROOT: iphoneos
+        TARGETED_DEVICE_FAMILY: "1,2"
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).contrail.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
+        TEST_TARGET_NAME: Contrail
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @loader_path/Frameworks"
   ContrailWidgets:
     type: app-extension
     platform: iOS
@@ -159,12 +175,15 @@ schemes:
       targets:
         Contrail: all
         ContrailTests: [test]
+        ContrailUITests: [test]
     run:
       config: Debug
     test:
       config: Debug
       targets:
         - ContrailTests
+        - name: ContrailUITests
+          parallelizable: false
   ContrailWatch:
     build:
       targets:

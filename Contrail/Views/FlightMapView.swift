@@ -97,7 +97,7 @@ struct FlightMapView: View {
     /// Falls back to the old once-a-second tick under Reduce Motion, Low Power Mode, a backgrounded app, an off-screen map,
     /// or a non-interactive (thumbnail) map.
     private var smoothMotion: Bool {
-        interactive && onScreen && scenePhase == .active && !reduceMotion && !lowPower && planeIsMoving
+        interactive && onScreen && scenePhase == .active && !reduceMotion && !lowPower && planeIsMoving && !ScreenshotScenario.calmMotion
     }
 
     private var schedule: PlaneTimelineSchedule {

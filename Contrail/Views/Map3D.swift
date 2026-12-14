@@ -97,7 +97,7 @@ struct MapStyleMenu: View {
 enum MapFly {
     /// Runs a camera change with a slow eased move; assigns it at once under Reduce Motion.
     static func move(reduceMotion: Bool, slow: Bool = false, _ change: () -> Void) {
-        if reduceMotion {
+        if reduceMotion || ScreenshotScenario.calmMotion {
             change()
         } else {
             withAnimation(Theme.Motion.smooth.speed(slow ? 0.3 : 0.5)) { change() }
