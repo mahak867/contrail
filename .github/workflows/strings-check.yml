@@ -1,0 +1,34 @@
+name: strings-check
+
+# Every translation must use the same format placeholders (%@, %lld, %1$@ ...) as its English source:
+# a missing or mistyped one crashes or garbles the string at run time. Linux runners are cheap, so this
+# runs on every pull request that touches a string catalog, drafts included.
+on:
+  pull_request:
+    paths:
+      - '**/*.xcstrings'
+      - 'tools/check_xcstrings_placeholders.py'
+      - '.github/workflows/strings-check.yml'
+  push:
+    branches: [main]
+    paths:
+      - '**/*.xcstrings'
+      - 'tools/check_xcstrings_placeholders.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  placeholders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Placeholders match English in every translation
+        run: |
+          python3 tools/check_xcstrings_placeholders.py \
+            Contrail/Localizable.xcstrings \
+            ContrailWatch/Localizable.xcstrings \
+            Contrail/AppShortcuts.xcstrings \
+            Contrail/InfoPlist.xcstrings

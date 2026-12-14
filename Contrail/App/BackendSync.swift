@@ -182,7 +182,10 @@ final class BackendSync: ObservableObject {
     private func syncDocument(_ c: BackendClient, identity: SyncIdentity, model: AppModel, remoteVersion: Int) async throws {
         let oldLedger = defaults.data(forKey: Self.ledgerKey).flatMap { try? JSONDecoder().decode(SyncLedger.self, from: $0) } ?? SyncLedger()
         let known = defaults.integer(forKey: Self.versionKey)
-        let local = SyncMerge.localDocument(flights: model.flights, settings: model.settings, ledger: oldLedger, now: Date())
+        // What the document is built from. The requests below suspend, and the flights or settings may change
+        // meanwhile (a flight added, a seat edited); `apply` keeps those changes instead of the merged copy.
+        let sentFlights = model.flights, sentSettings = model.settings
+        let local = SyncMerge.localDocument(flights: sentFlights, settings: sentSettings, ledger: oldLedger, now: Date())
         guard local.changed || remoteVersion != known else { return }
 
         var state = try await c.send(c.getSyncRequest(), as: SyncState.self)
@@ -195,7 +198,8 @@ final class BackendSync: ObservableObject {
             let sealed = try SyncCrypto.seal(try SyncMerge.encode(merged), identity: identity)
             do {
                 let put = try await c.send(c.putSyncRequest(baseVersion: state.version, blob: sealed), as: SyncPutResult.self)
-                let applied = SyncMerge.apply(merged, localFlights: model.flights, localSettings: model.settings)
+                let applied = SyncMerge.apply(merged, localFlights: model.flights, localSettings: model.settings,
+                                              sentFlights: sentFlights, sentSettings: sentSettings)
                 if applied.flights != model.flights { model.flights = applied.flights }
                 if applied.settings != model.settings { model.settings = applied.settings }
                 defaults.set(try JSONEncoder().encode(applied.ledger), forKey: Self.ledgerKey)

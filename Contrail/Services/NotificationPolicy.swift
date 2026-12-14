@@ -83,6 +83,13 @@ enum NotificationPolicy {
         }
     }
 
+    /// Seconds from `now` until a reminder at `date` should go off, or nil when that moment has passed. Reminders are
+    /// scheduled by elapsed time so they keep their moment when the device changes time zone before they fire.
+    static func reminderDelay(until date: Date, now: Date = .now) -> TimeInterval? {
+        let delay = date.timeIntervalSince(now)
+        return delay > 0 ? max(1, delay) : nil
+    }
+
     /// The heads-up before "Time to leave": 20 minutes earlier, and only when that is still ahead and at least
     /// 10 minutes after the plan was made (no point warning twice within a few minutes).
     static func leaveSoonTime(leaveAt: Date, now: Date = .now) -> Date? {
