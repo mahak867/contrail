@@ -26,4 +26,26 @@ final class AirlineDirectoryTests: XCTestCase {
         XCTAssertLessThanOrEqual(AirlineDirectory.search("a", limit: 3).count, 3)
         XCTAssertTrue(AirlineDirectory.search("", limit: 3).isEmpty)
     }
+    func testCurrentIndianAndGulfCarriers() {
+        XCTAssertEqual(AirlineDirectory.airline(iata: "QP")?.name, "Akasa Air")
+        XCTAssertEqual(AirlineDirectory.airline(iata: "IX")?.icao, "AXB")
+        XCTAssertEqual(AirlineDirectory.airline(iata: "RX")?.name, "Riyadh Air")
+        XCTAssertEqual(AirlineDirectory.airline(iata: "RX")?.country, "SA")
+        XCTAssertEqual(AirlineDirectory.airline(iata: "9I")?.name, "Alliance Air")
+        XCTAssertEqual(AirlineDirectory.airline(iata: "S5")?.name, "Star Air")
+        XCTAssertEqual(AirlineDirectory.airline(iata: "IC")?.name, "Fly91")
+        XCTAssertTrue(AirlineDirectory.search("riyadh", limit: 5).contains { $0.iata == "RX" })
+        XCTAssertEqual(AirlineDirectory.airline(iata: "KM")?.name, "KM Malta Airlines")
+    }
+
+    func testCarriersThatStoppedFlyingAreGone() {
+        XCTAssertNil(AirlineDirectory.airline(iata: "OK"), "Czech Airlines stopped flying in 2024")
+        XCTAssertNil(AirlineDirectory.airline(iata: "3K"), "Jetstar Asia stopped flying in 2025")
+    }
+
+    func testICAOCodesAreUniqueWhenKnown() {
+        let icao = AirlineDirectory.all.map(\.icao).filter { !$0.isEmpty }
+        XCTAssertEqual(Set(icao).count, icao.count)
+        XCTAssertTrue(icao.allSatisfy { $0.count == 3 })
+    }
 }

@@ -90,7 +90,8 @@ enum FlightSearch {
                 .replacingOccurrences(of: " on ", with: "").replacingOccurrences(of: " with ", with: "").trimmingCharacters(in: .whitespaces)
         }
         func matchesPlace(_ a: AirportRef, _ p: String) -> Bool {
-            a.code.lowercased() == p || a.city.lowercased().contains(p) || a.country.lowercased().contains(p) || a.name.lowercased().contains(p)
+            let fold = AirportDatabase.fold
+            return a.code.lowercased() == p || fold(a.city).contains(p) || fold(a.country).contains(p) || fold(a.name).contains(p)
         }
         if let p = place(after: "to"), !p.isEmpty { pool = pool.filter { matchesPlace($0.arrival.airport, p) }; notes.append(String(localized: "to \(p)")) }
         if let p = place(after: "from"), !p.isEmpty { pool = pool.filter { matchesPlace($0.departure.airport, p) }; notes.append(String(localized: "from \(p)")) }
