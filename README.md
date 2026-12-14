@@ -49,7 +49,7 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - Home Screen, Lock Screen and StandBy widgets, with a refresh button on the medium widget and Smart Stack ranking around boarding and in the air.
 - A "Next flight" control for Control Center, the Lock Screen and the Action button (iOS 18) that shows the gate or time and opens the flight.
 - A Focus filter that hides friends' flights or silences their alerts while a Focus is on.
-- Apple Watch app with a gate tile, countdown and double-tap to open the next flight (watchOS 11).
+- Apple Watch app with a gate tile, countdown and double-tap to open the next flight (watchOS 11), plus your connection's risk, time to spare and gate-to-gate walk, and what the airline may owe you when a flight is cancelled or badly delayed. The complication rises in the Smart Stack from 3 hours before departure, and to the top when a gate moves, a connection is tight or you have passenger rights.
 - Siri and Shortcuts ("What's my next flight", "Flight status", "When should I leave", "Refresh my flights"), plus Spotlight search.
 
 **Accuracy you can check**
