@@ -609,7 +609,6 @@ struct SettingsView: View {
     @State private var notamID = ""
     @State private var notamSecret = ""
     @State private var notamSaved = false
-    @State private var confirmReset = false
     @State private var notificationsDenied = false
     @State private var testSent = false
     @State private var calendarUpdates = CalendarSync.hasFullAccess
@@ -786,10 +785,12 @@ struct SettingsView: View {
             } header: { Text("Units").accessibilityAddTraits(.isHeader) }
 
             Section {
-                Button("Restore sample flights") { confirmReset = true }
-                    .confirmationDialog("Replace all flights with the samples?", isPresented: $confirmReset, titleVisibility: .visible) {
-                        Button("Replace my flights", role: .destructive) { model.resetToSamples() }
-                    } message: { Text("This deletes your flights on this device. Export them from Passport first if you want to keep them.") }
+                if model.hasSampleTrip {
+                    Button("Remove sample trip", role: .destructive) { model.removeSampleTrip() }
+                } else {
+                    Button("Try a demo trip") { model.loadSampleTrip() }
+                }
+                NavigationLink("What's new") { WhatsNewView() }
             } header: { Text("Data").accessibilityAddTraits(.isHeader) } footer: {
                 Text(backend.isConfigured ? String(localized: "No account. Flights live on this device (and your Apple Watch) and, encrypted, on your own sync server. Requests go only to the data services above and that server.") : String(localized: "No account. Flights live on this device (and your Apple Watch). Requests go only to the data services above."))
             }

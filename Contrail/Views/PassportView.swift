@@ -37,12 +37,13 @@ struct PassportView: View {
                                 onProfile: shell.openSettings)
                     inlineSearch
                 }
+                if model.hasSampleTrip { SampleTripBanner() }
                 yearChips
 
                 if stats.flights.isEmpty && year == nil {
                     VStack(spacing: 14) {
                         EmptyStateView(symbol: "book.closed", title: String(localized: "Your Passport is empty"),
-                                       message: String(localized: "Completed flights fill it with distance, airports, countries and more. Bring in your past flights to start."))
+                                       message: String(localized: "Every flight you take adds its distance, airports, countries and aircraft here. Bring in past trips to fill it now."))
                         Button { importing = true } label: { Label("Import past flights (CSV)", systemImage: "square.and.arrow.down") }
                             .buttonStyle(.borderedProminent)
                     }
