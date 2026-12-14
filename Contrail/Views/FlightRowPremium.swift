@@ -30,13 +30,14 @@ private struct TimeChip: View {
     var dayOffset: String?
     var changedSince: Date?
     var now: Date
+    @ScaledMetric(relativeTo: .subheadline) private var dot: CGFloat = 18
 
     var body: some View {
         HStack(spacing: 5) {
             Image(systemName: symbol)
-                .font(.system(size: 9, weight: .bold))
+                .font(.system(size: dot / 2, weight: .bold))
                 .foregroundStyle(.white)
-                .frame(width: 18, height: 18)
+                .frame(width: dot, height: dot)
                 .background(tint, in: Circle())
                 .accessibilityHidden(true)
             Text(code).font(.footnote).foregroundStyle(Theme.muted)
@@ -203,13 +204,15 @@ struct PastFlightRow: View {
         layout {
             VStack(spacing: 2) {
                 Text(Self.dayNumber(f.departure.scheduled, tz: tz))
-                    .font(.system(size: 34, weight: .semibold, design: .rounded)).monospacedDigit()
+                    .monospacedDigit()
+                    .scaledRoundedFont(34, weight: .semibold)
                     .foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.5)
                 Text(Self.monthShort(f.departure.scheduled, tz: tz))
                     .font(.caption.weight(.medium)).kerning(0.4).foregroundStyle(Theme.muted)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
-            .frame(width: 64)
+            // A fixed gutter beside the row; above the accessibility sizes the row stacks, so let it size itself.
+            .frame(width: typeSize.isAccessibilitySize ? nil : 64)
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {

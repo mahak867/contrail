@@ -166,7 +166,8 @@ struct ScanImport: View {
                     .font(.subheadline.weight(.semibold))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(.ultraThinMaterial, in: Capsule())
+                    // Glass, or an opaque card under Reduce Transparency / Increase Contrast (the camera feed behind is busy).
+                    .contrailGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .accessibilityAddTraits(.updatesFrequently)
                 Button("Stop scanning") { scanning = false; hint = nil }
                     .buttonStyle(.borderedProminent).tint(.black.opacity(0.6))

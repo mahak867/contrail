@@ -211,12 +211,12 @@ struct AircraftHero: View {
                 .padding(.trailing, 48)
             if let top {
                 Text(top.name)
-                    .font(.system(size: 48, weight: .heavy, design: .rounded))
+                    .scaledRoundedFont(48, weight: .heavy)
                     .lineLimit(2).minimumScaleFactor(0.5)
                     .padding(.top, 4)
                 Text(Fmt.flights(top.flights)).font(.title3.weight(.medium)).foregroundStyle(style.secondaryInk)
             } else {
-                Text("No aircraft yet").font(.system(size: 34, weight: .heavy, design: .rounded)).padding(.top, 4)
+                Text("No aircraft yet").scaledRoundedFont(34, weight: .heavy).padding(.top, 4)
                 Text("Types appear as your flights fill them in.").font(.subheadline).foregroundStyle(style.secondaryInk)
             }
             if !typeSize.isAccessibilitySize {
@@ -257,14 +257,14 @@ struct RoutesHero: View {
                 let shown = parts.count == 2 ? "\(parts[0]) ⇄ \(parts[1])" : route.name
                 let spokenRoute = parts.count == 2 ? parts[0] + " – " + parts[1] : route.name
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(shown).font(.system(size: 34, weight: .heavy, design: .rounded)).lineLimit(1).minimumScaleFactor(0.5)
+                    Text(shown).scaledRoundedFont(34, weight: .heavy).lineLimit(1).minimumScaleFactor(0.5)
                     Text("· \(route.count)×").font(.title3.weight(.medium)).foregroundStyle(style.secondaryInk)
                 }
                 .padding(.top, 4)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(String(localized: "Most flown route, \(spokenRoute), \(Fmt.flights(route.count))"))
             } else {
-                Text("No routes yet").font(.system(size: 28, weight: .heavy, design: .rounded)).padding(.top, 4)
+                Text("No routes yet").scaledRoundedFont(28, weight: .heavy, relativeTo: .title).padding(.top, 4)
             }
 
             Divider().overlay(Color.white.opacity(0.18)).padding(.vertical, 18)
@@ -275,7 +275,7 @@ struct RoutesHero: View {
                 HStack(spacing: 12) {
                     FlagCoin(country: ref?.country ?? "", size: 44)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(airport.name).font(.system(size: 30, weight: .heavy, design: .rounded))
+                        Text(airport.name).scaledRoundedFont(30, weight: .heavy)
                         Text(airport.detail.isEmpty ? (ref?.name ?? "") : airport.detail).font(.subheadline).foregroundStyle(style.secondaryInk).lineLimit(1)
                     }
                     Spacer(minLength: 8)
@@ -293,7 +293,7 @@ struct RoutesHero: View {
             HStack(alignment: .firstTextBaseline) {
                 HeroLabel(text: String(localized: "Countries"), style: style)
                 Spacer()
-                Text("\(stats.countries.count)").font(.system(size: 30, weight: .heavy, design: .rounded)).monospacedDigit()
+                Text("\(stats.countries.count)").monospacedDigit().scaledRoundedFont(30, weight: .heavy)
             }
             .accessibilityElement(children: .combine)
             if !flags.isEmpty {
@@ -644,7 +644,7 @@ struct PastFlightsSection: View {
             withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) { compact = isCompact }
         } label: {
             Image(systemName: symbol).font(.subheadline.weight(.semibold))
-                .frame(width: 44, height: 38)
+                .frame(width: 44, height: 44)   // 44 pt minimum tap target
                 .foregroundStyle(compact == isCompact ? Theme.sheet : Color.primary)
                 .background { if compact == isCompact { Capsule().fill(Theme.ink) } }
                 .contentShape(Capsule())

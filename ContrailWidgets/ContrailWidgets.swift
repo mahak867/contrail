@@ -134,9 +134,9 @@ struct NextFlightView: View {
         }
     }
 
-    /// "BA 117 to New York. On time. Departs in 42 minutes from gate B32." The countdown stays live.
+    /// "BA 117 to New York. 25 minutes late, was 9:10 AM. Departs in 42 minutes from gate B32." The countdown stays live.
     func spoken(_ f: Flight) -> Text {
-        let (s, _) = status(f)
+        let s = spokenStatus(f)
         let k = keyTime(f)
         let ph = FlightClock.phase(f, at: now)
         var t = Text("\(f.number) to \(f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city). \(s). ")
@@ -151,6 +151,21 @@ struct NextFlightView: View {
     }
 
     var now: Date { entry.date }
+
+    /// `status` for VoiceOver: the delay in words ("25 minutes late", not "25m late") and, when the time moved, the
+    /// old time the widget no longer shows.
+    func spokenStatus(_ f: Flight) -> String {
+        let ph = FlightClock.phase(f, at: now)
+        let e = ph.hasDeparted ? f.arrival : f.departure
+        let d = e.delayMinutes
+        let shift = Fmt.spokenShift(scheduled: e.scheduled, best: e.best, tz: e.airport.timeZone)
+        switch ph {
+        case .scheduled, .checkIn: return d >= 5 ? (shift ?? Fmt.spokenDelay(d)) : String(localized: "On time")
+        case .arrived: return d >= 5 ? String(localized: "Arrived \(Fmt.spokenDelay(d))") : String(localized: "Arrived")
+        case .cancelled, .diverted: return ph.label
+        default: return shift.map { "\(ph.label), \($0)" } ?? ph.label
+        }
+    }
 
     func status(_ f: Flight) -> (String, Color) {
         let ph = FlightClock.phase(f, at: now)
@@ -298,22 +313,33 @@ enum FlightActivityUI {
 
     static func staticValue(_ s: FlightState) -> Double { s.phase == .taxiOut || !s.phase.hasDeparted ? 0 : 1 }
 
-    /// "BA 117 from LHR to JFK. Boarding. Gate B32, changed. Departs in 0:42:10." Countdowns stay live for VoiceOver.
-    /// The progress percent is as of the last update.
+    /// The phase and, when a time moved, the delay in words with the old time: "Boarding, 25 minutes late, was 9:10 AM".
+    /// The screen shows "25m late" and a struck-through time, which read badly or not at all.
+    static func spokenStatus(_ a: FlightActivityAttributes, _ s: FlightState) -> String {
+        let shift = s.phase.hasDeparted
+            ? Fmt.spokenShift(scheduled: s.arrivalScheduled, best: s.arrival, tz: TimeZone(identifier: a.toTZ) ?? .current)
+            : Fmt.spokenShift(scheduled: s.departureScheduled, best: s.departure, tz: TimeZone(identifier: a.fromTZ) ?? .current)
+        guard let shift, s.phase != .cancelled else { return s.phase.label }
+        return "\(s.phase.label), \(shift)"
+    }
+
+    /// "BA 117 from London to New York. Boarding. Gate B32. Gate changed. Departs in 42 minutes." Countdowns stay live
+    /// for VoiceOver, in words (a relative date) rather than a clock ("0:42:10"). The progress percent is as of the last update.
     static func spoken(_ a: FlightActivityAttributes, _ s: FlightState) -> Text {
-        var t = Text("\(a.number) from \(a.fromCode) to \(a.toCode). \(s.headline). ")
+        let from = a.fromCity.isEmpty ? a.fromCode : a.fromCity, to = a.toCity.isEmpty ? a.toCode : a.toCity
+        var t = Text("\(a.number) from \(from) to \(to). \(spokenStatus(a, s)). ")
         if !s.phase.hasDeparted {
             t = t + Text(s.gate.map { String(localized: "Gate \($0). ") } ?? String(localized: "Gate not yet assigned. "))
             if s.gateRecentlyChanged { t = t + Text("Gate changed. ") }
             if s.departure > Date() {
-                t = t + Text("Departs in ") + Text(timerInterval: Date()...s.departure, countsDown: true)
+                t = t + Text("Departs in ") + Text(s.departure, style: .relative)
             } else {
                 t = t + Text("Departure time \(time(s.departure, a.fromTZ)) local")
             }
         } else if !s.phase.isFinished {
             t = t + Text("\(percent(s)) percent of the way. ")
             t = t + Text("Lands at \(time(s.landing, a.toTZ)) local")
-            if s.landing > Date() { t = t + Text(", in ") + Text(timerInterval: Date()...s.landing, countsDown: true) }
+            if s.landing > Date() { t = t + Text(", in ") + Text(s.landing, style: .relative) }
         } else {
             t = t + Text(s.baggageBelt.map { String(localized: "Bags on belt \($0)") } ?? (s.arrivalGate.map { String(localized: "At gate \($0)") } ?? String(localized: "Arrived")))
         }
@@ -355,7 +381,8 @@ enum FlightActivityUI {
                     Text(s.headline).font(.caption2).foregroundStyle(WTheme.color(s.phase, delay: 0)).lineLimit(1)
                         .contentTransition(.numericText())
                 }
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: "\(a.number). \(FlightActivityUI.spokenStatus(a, s))"))
             }
             DynamicIslandExpandedRegion(.bottom) {
                 VStack(spacing: 6) {

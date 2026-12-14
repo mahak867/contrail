@@ -189,9 +189,12 @@ struct InboundCard: View {
                         .fixedSize()
                 }
                 AdaptiveRow {
-                    KeyValue(key: String(localized: "Lands here"), value: Fmt.timeWithZone(inb.arrival, tz: tz), mono: true)
-                    KeyValue(key: String(localized: "Time on the ground"), value: slack > 0 ? Fmt.duration(Double(slack) * 60) : String(localized: "None"), mono: true)
-                    KeyValue(key: String(localized: "Ready to board by"), value: Fmt.timeWithZone(ready, tz: tz), mono: true)
+                    KeyValue(key: String(localized: "Lands here"), value: Fmt.timeWithZone(inb.arrival, tz: tz), mono: true,
+                             spoken: Fmt.spokenTime(inb.arrival, tz: tz))
+                    KeyValue(key: String(localized: "Time on the ground"), value: slack > 0 ? Fmt.duration(Double(slack) * 60) : String(localized: "None"), mono: true,
+                             spoken: slack > 0 ? Fmt.spokenDuration(Double(slack) * 60) : nil)
+                    KeyValue(key: String(localized: "Ready to board by"), value: Fmt.timeWithZone(ready, tz: tz), mono: true,
+                             spoken: Fmt.spokenTime(ready, tz: tz))
                 }
                 if ready > flight.departure.best {
                     Label("Your plane can't be ready before \(Fmt.timeWithZone(ready, tz: tz)). Expect a later departure.", systemImage: "exclamationmark.triangle.fill")
@@ -756,7 +759,8 @@ struct AircraftCard: View {
             }
             if let perf = a?.performance {
                 AdaptiveRow {
-                    KeyValue(key: String(localized: "Cruise speed"), value: "\(perf.cruiseKt) kt", mono: true)
+                    KeyValue(key: String(localized: "Cruise speed"), value: "\(perf.cruiseKt) kt", mono: true,
+                             spoken: Fmt.spokenMeasurement(Double(perf.cruiseKt), UnitSpeed.knots))
                     KeyValue(key: String(localized: "Range"), value: "\(Fmt.number(Double(perf.rangeKm))) km", mono: true)
                 }
             }
@@ -772,6 +776,8 @@ struct HistoryCard: View {
     @EnvironmentObject var model: AppModel
     var flight: Flight
     @State private var loading = false
+    /// The bars plus their day and minute captions; grows with the text so the captions are never cut off.
+    @ScaledMetric(relativeTo: .caption2) private var chartHeight: CGFloat = 130
 
     /// "Your own trips on BLR–DEL: 3 flights, 2 on time, 1 cancelled."
     static func yoursText(_ y: OnTimeSummary, route: String) -> String {
@@ -808,8 +814,10 @@ struct HistoryCard: View {
                 let summary = OnTimeSummary(h)
                 Text("On time \(summary.onTime) of \(h.count) days").font(.headline)
                 AdaptiveRow {
-                    KeyValue(key: String(localized: "Average delay"), value: Fmt.duration(Double(summary.averageDelay) * 60), mono: true)
-                    KeyValue(key: String(localized: "Worst"), value: Fmt.duration(Double(summary.worstDelay) * 60), mono: true)
+                    KeyValue(key: String(localized: "Average delay"), value: Fmt.duration(Double(summary.averageDelay) * 60), mono: true,
+                             spoken: Fmt.spokenDuration(Double(summary.averageDelay) * 60))
+                    KeyValue(key: String(localized: "Worst"), value: Fmt.duration(Double(summary.worstDelay) * 60), mono: true,
+                             spoken: Fmt.spokenDuration(Double(summary.worstDelay) * 60))
                     KeyValue(key: String(localized: "Cancelled"), value: "\(summary.cancelled)", mono: true)
                 }
                 HStack(alignment: .bottom, spacing: 6) {
@@ -832,7 +840,9 @@ struct HistoryCard: View {
                         .accessibilityLabel(Self.spokenDay(x))
                     }
                 }
-                .frame(height: 130)
+                .frame(height: chartHeight)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(String(localized: "Arrival delay on each of the last \(h.count) days", comment: "VoiceOver: the on-time record bar chart"))
                 Text("Bar height is minutes late on arrival. Check: on time. Clock with dashes: 15 min or more late. Cross: cancelled.").font(.caption2).foregroundStyle(Theme.muted)
             }
         }

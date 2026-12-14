@@ -107,7 +107,7 @@ struct LayoversCard: View {
                     }
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Layover at \(l.airport.city), \(l.airport.code), \(Fmt.duration(Double(l.minutes) * 60)), \(Fmt.dayYear(l.date, tz: l.airport.timeZone))")
+                .accessibilityLabel("Layover at \(l.airport.city), \(l.airport.code), \(Fmt.spokenDuration(Double(l.minutes) * 60)), \(Fmt.dayYear(l.date, tz: l.airport.timeZone))")
             }
             if list.count > 8 { Text("and \(list.count - 8) more").font(.caption).foregroundStyle(Theme.muted) }
         }

@@ -329,19 +329,22 @@ enum CountdownGutter {
 struct CountdownGutterView: View {
     var flight: Flight
     var now: Date
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let v = CountdownGutter.value(for: flight, now: now)
         VStack(spacing: 2) {
             Text(v.number)
-                .font(.system(size: 40, weight: .semibold, design: .rounded)).monospacedDigit()
+                .monospacedDigit()
+                .scaledRoundedFont(40, weight: .semibold)
                 .foregroundStyle(Theme.ink)
                 .contentTransition(.numericText(countsDown: true))
                 .lineLimit(1).minimumScaleFactor(0.5)
             Text(v.unit).font(.caption.weight(.medium)).kerning(0.4).foregroundStyle(Theme.muted)
                 .lineLimit(1).minimumScaleFactor(0.7)
         }
-        .frame(width: 64)
+        // Fixed-width gutter beside the row; the row stacks at accessibility sizes, where the number may grow.
+        .frame(width: typeSize.isAccessibilitySize ? nil : 64, alignment: typeSize.isAccessibilitySize ? .leading : .center)
         .contrailAnimation(Theme.Motion.snappy, value: v)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("\(v.number) \(v.unit)"))
@@ -360,7 +363,7 @@ struct SheetHeader: View {
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 34, weight: .bold, design: .rounded))
+                Text(title).scaledRoundedFont(34, weight: .bold)
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
                 if let subtitle { Text(subtitle).font(.subheadline).foregroundStyle(Theme.muted) }

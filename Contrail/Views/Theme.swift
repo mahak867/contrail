@@ -8,6 +8,15 @@ enum Theme {
         Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
     }
 
+    /// Like `dyn`, with stronger values for Increase Contrast (Settings > Accessibility > Display & Text Size).
+    static func dyn(_ light: UInt32, _ dark: UInt32, highContrast hiLight: UInt32, _ hiDark: UInt32) -> Color {
+        Color(UIColor { t in
+            let high = t.accessibilityContrast == .high
+            if t.userInterfaceStyle == .dark { return UIColor(hex: high ? hiDark : dark) }
+            return UIColor(hex: high ? hiLight : light)
+        })
+    }
+
     static let route = dyn(0xC2187A, 0xFF4FB8)      // FMS magenta
     static let sky = dyn(0x0B7DA3, 0x4FD2FF)        // altitude / live data cyan
     static let ok = dyn(0x1A7F4B, 0x3CCF8E)
@@ -15,8 +24,9 @@ enum Theme {
     static let bad = dyn(0xC62F2F, 0xFF6B6B)
     static let card = dyn(0xFFFFFF, 0x111A27)
     static let ground = dyn(0xEEF1F5, 0x070B12)
-    static let line = dyn(0xD5DBE3, 0x223044)
-    static let muted = dyn(0x5A6678, 0x8B98AB)
+    // Increase Contrast: darker (light mode) or brighter (dark mode) secondary text and dividers.
+    static let line = dyn(0xD5DBE3, 0x223044, highContrast: 0x9AA5B4, 0x4A5D78)
+    static let muted = dyn(0x5A6678, 0x8B98AB, highContrast: 0x38424F, 0xC3CCD8)
     /// Gate tile: near-black on light, near-white on dark, so it stands apart from cards.
     /// Contrast of `gateInk` on `gateTile`: light 0xFFFFFF on 0x0B1220 = 18.8:1; dark 0x070B12 on 0xF2F5FA = 17.6:1.
     static let gateTile = dyn(0x0B1220, 0xF2F5FA)
@@ -92,6 +102,15 @@ struct StatusPill: View {
         return symbol(for: ph)
     }
 
+    /// What VoiceOver says for the pill: the same status with the delay in words ("25 minutes late", not "25m late").
+    static func spokenText(phase ph: FlightPhase, delay d: Int) -> String {
+        switch ph {
+        case .scheduled, .checkIn: return d >= 5 ? Fmt.spokenDelay(d) : (ph == .checkIn ? String(localized: "Check-in open") : String(localized: "On time"))
+        case .arrived: return d >= 5 ? String(localized: "Arrived \(Fmt.spokenDelay(d))", comment: "Argument is a delay such as 25m late") : String(localized: "Arrived on time")
+        default: return ph.label
+        }
+    }
+
     var body: some View {
         let ph = FlightClock.phase(flight, at: now)
         let d = ph.hasDeparted ? flight.arrival.delayMinutes : flight.departure.delayMinutes
@@ -118,7 +137,7 @@ struct StatusPill: View {
         .fixedSize(horizontal: false, vertical: true)
         .contrailAnimation(Theme.Motion.snappy, value: text)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Status: \(text)")
+        .accessibilityLabel("Status: \(StatusPill.spokenText(phase: ph, delay: d))")
     }
 }
 
@@ -126,6 +145,8 @@ struct KeyValue: View {
     var key: String
     var value: String
     var mono = false
+    /// What VoiceOver says for the value when the shown text is an abbreviation ("2h 05m", "GMT+1", "kt").
+    var spoken: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -134,7 +155,10 @@ struct KeyValue: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(key)
+        // A bare dash means "no value"; VoiceOver would read the dash itself.
+        .accessibilityValue(spoken ?? (value == "\u{2014}" || value == "-" ? String(localized: "Not available") : value))
     }
 }
 
@@ -375,6 +399,7 @@ struct PulseRing: View {
     var active: Bool
     var filled = false
     @State var on = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
@@ -390,10 +415,12 @@ struct PulseRing: View {
         .accessibilityHidden(true)
         .onAppear { update(active) }
         .onChange(of: active) { _, newValue in update(newValue) }
+        .onChange(of: reduceMotion) { _, _ in update(active) }
     }
 
     private func update(_ isActive: Bool) {
-        if isActive {
+        // Callers already pass `active: ... && !reduceMotion`; this also stops a running loop when the setting changes.
+        if isActive && !reduceMotion {
             withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) { on = true }
         } else {
             withAnimation(.easeOut(duration: 0.2)) { on = false }
@@ -438,6 +465,30 @@ struct CountingText: View, Animatable {
     var body: some View { Text(format(value)) }
 }
 
+// MARK: - Scaled display type
+
+/// SF Pro Rounded at a display size that still follows Dynamic Type (`.system(size:)` alone never scales).
+private struct ScaledRoundedFont: ViewModifier {
+    @ScaledMetric private var size: CGFloat
+    var weight: Font.Weight
+
+    init(size: CGFloat, weight: Font.Weight, relativeTo style: Font.TextStyle) {
+        _size = ScaledMetric(wrappedValue: size, relativeTo: style)
+        self.weight = weight
+    }
+
+    func body(content: Content) -> some View {
+        content.font(.system(size: size, weight: weight, design: .rounded))
+    }
+}
+
+extension View {
+    /// Rounded display type: `size` at the default text size, scaled with Dynamic Type like `style`.
+    func scaledRoundedFont(_ size: CGFloat, weight: Font.Weight, relativeTo style: Font.TextStyle = .largeTitle) -> some View {
+        modifier(ScaledRoundedFont(size: size, weight: weight, relativeTo: style))
+    }
+}
+
 // MARK: - Liquid Glass
 
 private struct ContrailGlassModifier<S: Shape>: ViewModifier {
@@ -445,12 +496,14 @@ private struct ContrailGlassModifier<S: Shape>: ViewModifier {
     var interactive: Bool
     var tint: Color?
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
-        if reduceTransparency {
+        if reduceTransparency || contrast == .increased {
+            // Opaque under Reduce Transparency and Increase Contrast: text on glass over a busy map can be hard to read.
             content
                 .background(Theme.card, in: shape)
-                .overlay(shape.stroke(Theme.line, lineWidth: 0.5))
+                .overlay(shape.stroke(contrast == .increased ? Theme.muted : Theme.line, lineWidth: contrast == .increased ? 1 : 0.5))
         } else if #available(iOS 26.0, *) {
             let base: Glass = .regular
             let tinted: Glass = tint.map { base.tint($0) } ?? base
@@ -532,10 +585,9 @@ struct GateBadge: View {
 
     private var spoken: String {
         guard let gate, !gate.isEmpty else { return String(localized: "Gate not yet assigned") }
-        if let terminal, !terminal.isEmpty {
-            return String(localized: "Gate \(gate), terminal \(terminal)")
-        }
-        return String(localized: "Gate \(gate)")
+        let base = (terminal?.isEmpty == false) ? String(localized: "Gate \(gate), terminal \(terminal ?? "")") : String(localized: "Gate \(gate)")
+        // The amber ring and the bounce are visual only, so say it too.
+        return changed ? String(localized: "\(base), just changed", comment: "VoiceOver: a gate that changed in the last few minutes, e.g. Gate B32, just changed") : base
     }
 
     private var tile: some View {

@@ -34,6 +34,7 @@ struct MapShell: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
     @SceneStorage("shell.tab") private var tab: ShellTab = .flights
     @SceneStorage("shell.detent.flights") private var flightsDetent: ShellDetent = .peek
@@ -243,6 +244,8 @@ struct MapShell: View {
                     .buttonStyle(.plain)
                     .contrailGlass(in: Circle(), interactive: true)
                     .accessibilityLabel("Search flights")
+                    // The bar stops growing at xLarge; a long press shows it big for people using larger text.
+                    .accessibilityShowsLargeContentViewer { Label("Search flights", systemImage: "magnifyingglass") }
                 }
             }
             .dynamicTypeSize(...DynamicTypeSize.xLarge)
@@ -261,7 +264,7 @@ struct MapShell: View {
                 Image(systemName: t.symbol).font(.system(size: 20, weight: .semibold))
                 Text(t.title).font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
             }
-            .foregroundStyle(selected ? Theme.sky : Color.primary.opacity(0.78))
+            .foregroundStyle(selected ? Theme.sky : Color.primary.opacity(contrast == .increased ? 1 : 0.78))
             .frame(maxWidth: .infinity, minHeight: barHeight - 8)
             .padding(.horizontal, 10)
             .background {
@@ -276,6 +279,7 @@ struct MapShell: View {
         .buttonStyle(.plain)
         .accessibilityLabel(t.title)
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityShowsLargeContentViewer { Label(t.title, systemImage: t.symbol) }
     }
 
     // MARK: Map
@@ -317,7 +321,30 @@ struct MapShell: View {
         }
         .contrailMapStyle(mapStyle, traffic: roadTraffic)
         .onMapCameraChange { ctx in mapHeading = ctx.camera.heading }
+        // The dots, arcs and planes are drawn for the eye only; VoiceOver gets one summary instead of unlabelled pins.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Flight map")
+        .accessibilityValue(Self.spokenMapSummary(mapFlights, now: now))
         .ignoresSafeArea()
+    }
+
+    /// What the backdrop map shows, in one sentence: "Routes drawn: 3. In the air: BA 117 to New York."
+    static func spokenMapSummary(_ flights: [Flight], now: Date) -> String {
+        let shown = Array(flights.prefix(80))
+        guard !shown.isEmpty else { return String(localized: "No flights shown", comment: "VoiceOver: the map has no routes on it") }
+        let routes = Set(shown.map { "\($0.departure.airport.code)-\($0.arrival.airport.code)" }).count
+        var parts = [String(localized: "Routes drawn: \(routes)", comment: "VoiceOver: how many routes the map draws")]
+        let airborne = shown.filter { FlightClock.phase($0, at: now) == .enRoute }
+        if !airborne.isEmpty {
+            let names = airborne.prefix(3).map { f -> String in
+                let to = f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city
+                return String(localized: "\(f.number) to \(to)")
+            }
+            var list = names.joined(separator: ", ")
+            if airborne.count > 3 { list += ", " + String(localized: "and \(airborne.count - 3) more", comment: "VoiceOver: more flights in the air than are named") }
+            parts.append(String(localized: "In the air: \(list)", comment: "VoiceOver: flights in the air on the map"))
+        }
+        return parts.joined(separator: ". ")
     }
 
     private struct RouteKey { var key: String; var from: Coord; var to: Coord; var progress: GlowRoute.Progress }
