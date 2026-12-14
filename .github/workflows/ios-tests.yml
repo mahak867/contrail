@@ -85,11 +85,15 @@ jobs:
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -derivedDataPath build \
             -only-testing:ContrailTests \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 120 \
             CODE_SIGNING_ALLOWED=NO > xcodebuild.log 2>&1 || status=$?
-          grep -E 'error:|Test Case .* failed|Executed [0-9]+ test|TEST (EXECUTE )?(SUCCEEDED|FAILED)' xcodebuild.log || tail -n 50 xcodebuild.log
+          grep -E 'error:|Test [Cc]ase .* failed|Executed [0-9]+ test|TEST (EXECUTE )?(SUCCEEDED|FAILED)' xcodebuild.log || tail -n 50 xcodebuild.log
+          echo "---- slowest tests ----"
+          grep -E "Test [Cc]ase .*\(([0-9.]+) seconds\)" xcodebuild.log | sed -E 's/.*Test [Cc]ase .(.*). (passed|failed).*\(([0-9.]+) seconds\).*/\3 \2 \1/' | sort -rn | head -n 12 || true
           if [ $status -ne 0 ]; then
             echo "---- failing tests ----"
-            grep -E 'failed|XCTAssert|recorded an issue|✘' xcodebuild.log | grep -v 'warning:' | tail -n 60 || true
+            grep -E 'failed|XCTAssert|recorded an issue|✘|error|crash|Restarting|exceeded|timed out' xcodebuild.log | grep -v 'warning:' | tail -n 80 || true
           fi
           exit $status
       # UI tests drive the app with demo data (DEBUG launch arguments in Contrail/App/ScreenshotScenario.swift), one

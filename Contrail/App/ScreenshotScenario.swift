@@ -132,9 +132,11 @@ enum ScreenshotScenario {
     /// Call first thing at launch, before anything reads the saved flights or settings. With `-contrail.uitest.reset YES`
     /// it starts from a new install: no flights, default settings, welcome not seen. `-contrail.uitest.server <url>`
     /// stores a server address (no request is made), so screens that need one can be opened without a network.
-    static func prepareUITest() {
+    @MainActor static func prepareUITest() {
         #if DEBUG
         guard isUITest else { return }
+        // UIKit transitions (sheets, pushes) finish at once, so the tests don't wait on them.
+        UIView.setAnimationsEnabled(false)
         let standard = UserDefaults.standard
         if standard.bool(forKey: "contrail.uitest.reset") {
             try? FileManager.default.removeItem(at: SharedStore.flightsURL)

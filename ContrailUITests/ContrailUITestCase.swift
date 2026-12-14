@@ -50,7 +50,9 @@ class ContrailUITestCase: XCTestCase {
     /// A clean install (no flights, default settings, welcome not seen), in English.
     private var baseArguments: [String] {
         ["-contrail.uitest", "1", "-contrail.uitest.reset", "YES",
-         "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+         "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+         // The flat map draws far less than satellite 3D, which keeps a CI simulator responsive.
+         "-map.style", "standard"]
     }
 
     /// A clean install that goes straight to the app with the demo flights (the screenshot mode).

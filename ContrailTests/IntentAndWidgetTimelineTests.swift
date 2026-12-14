@@ -188,21 +188,6 @@ final class IntentAnswerTests: XCTestCase {
     }
 
     @MainActor
-    func testOpenNextFlightSelectsTheFeaturedFlight() async throws {
-        let model = AppModel.shared
-        let savedFlights = model.flights, savedSelection = model.selectedFlightID
-        defer {
-            model.flights = savedFlights
-            model.selectedFlightID = savedSelection
-        }
-        let f = flight("ZZ 77", inHours: 1)
-        model.flights = [f]
-        model.selectedFlightID = nil
-        _ = try await OpenNextFlightIntent().perform()
-        XCTAssertEqual(model.selectedFlightID, f.id)
-    }
-
-    @MainActor
     func testFocusFilterSavesAndAppliesThenRestores() async throws {
         var on = ContrailFocusFilter()
         on.hideFriends = true

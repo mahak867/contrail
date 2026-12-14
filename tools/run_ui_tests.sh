@@ -11,7 +11,8 @@ RESULT="ui-$LABEL.xcresult"
 LOG="ui-$LABEL.log"
 rm -rf "$RESULT"
 
-status=0
+# Progress is printed as it happens, so a run that is stopped still shows how far it got. A test that hangs is
+# stopped after 5 minutes.
 xcodebuild test-without-building \
   -project Contrail.xcodeproj \
   -scheme Contrail \
@@ -19,11 +20,15 @@ xcodebuild test-without-building \
   -derivedDataPath build \
   -only-testing:ContrailUITests \
   -parallel-testing-enabled NO \
+  -test-timeouts-enabled YES \
+  -default-test-execution-time-allowance 300 \
+  -maximum-test-execution-time-allowance 600 \
   -resultBundlePath "$RESULT" \
-  CODE_SIGNING_ALLOWED=NO > "$LOG" 2>&1 || status=$?
-
-grep -E 'error:|Test Case .* (passed|failed|skipped)|Executed [0-9]+ test|TEST (EXECUTE )?(SUCCEEDED|FAILED)' "$LOG" \
-  || tail -n 80 "$LOG"
+  CODE_SIGNING_ALLOWED=NO 2>&1 \
+  | tee "$LOG" \
+  | grep --line-buffered -E "error:|Test [Cc]ase .*(started|passed|failed|skipped)|Executed [0-9]+ test|TEST (EXECUTE )?(SUCCEEDED|FAILED)|Never appeared|Never went away|exceeded|Restarting|animations complete notification not received|Failed to|Timed out" \
+  ; codes=("${PIPESTATUS[@]}")
+status=${codes[0]}
 
 if [ $status -ne 0 ]; then
   echo "---- failing tests ($LABEL) ----"
