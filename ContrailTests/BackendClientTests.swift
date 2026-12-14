@@ -288,6 +288,73 @@ final class SyncMergeTests: XCTestCase {
         XCTAssertEqual(back, doc)
     }
 
+    // MARK: Changes made while the sync is on the wire
+
+    func testFlightAddedDuringTheSyncIsKept() {
+        let a = flight("UA 841")
+        let sent = SyncMerge.localDocument(flights: [a], settings: AppSettings(), ledger: SyncLedger(), now: t0)
+        // While the server answered, a flight was added here; the merged document doesn't know it yet.
+        let added = flight("BA 117")
+        let applied = SyncMerge.apply(sent.doc, localFlights: [a, added], localSettings: AppSettings(),
+                                      sentFlights: [a], sentSettings: AppSettings())
+        XCTAssertEqual(applied.flights.map(\.id), [a.id, added.id])
+        // And the next sync sends it.
+        let next = SyncMerge.localDocument(flights: applied.flights, settings: applied.settings, ledger: applied.ledger, now: t0.addingTimeInterval(60))
+        XCTAssertTrue(next.changed)
+        XCTAssertNotNil(next.doc.entries.first { $0.id == added.id }?.flight)
+    }
+
+    func testEditMadeDuringTheSyncIsKeptAndSentNext() {
+        let a = flight("UA 841")
+        let sent = SyncMerge.localDocument(flights: [a], settings: AppSettings(), ledger: SyncLedger(), now: t0)
+        var edited = a
+        edited.seat = "31K"
+        let applied = SyncMerge.apply(sent.doc, localFlights: [edited], localSettings: AppSettings(),
+                                      sentFlights: [a], sentSettings: AppSettings())
+        XCTAssertEqual(applied.flights.first?.seat, "31K")
+        let next = SyncMerge.localDocument(flights: applied.flights, settings: applied.settings, ledger: applied.ledger, now: t0.addingTimeInterval(60))
+        XCTAssertTrue(next.changed)
+        XCTAssertEqual(next.doc.entries.first?.flight?.seat, "31K")
+    }
+
+    func testSettingChangedDuringTheSyncIsKeptAndSentNext() {
+        var remote = AppSettings()
+        remote.usesMiles = true
+        let doc = SyncMerge.localDocument(flights: [], settings: remote, ledger: SyncLedger(), now: t0.addingTimeInterval(10)).doc
+        let before = AppSettings()
+        var now = before
+        now.use24Hour = true
+        let applied = SyncMerge.apply(doc, localFlights: [], localSettings: now, sentFlights: [], sentSettings: before)
+        XCTAssertTrue(applied.settings.use24Hour)
+        let next = SyncMerge.localDocument(flights: [], settings: applied.settings, ledger: applied.ledger, now: t0.addingTimeInterval(60))
+        XCTAssertTrue(next.changed)
+    }
+
+    func testDeleteFromAnotherDeviceStillRemovesAFlightUnchangedHere() {
+        let a = flight("UA 841")
+        let doc = SyncDocument(entries: [SyncEntry(id: a.id, updatedAt: t0, deleted: true, flight: nil)])
+        let applied = SyncMerge.apply(doc, localFlights: [a], localSettings: AppSettings(), sentFlights: [a], sentSettings: AppSettings())
+        XCTAssertTrue(applied.flights.isEmpty)
+    }
+
+    // MARK: Mixed app versions
+
+    func testFlightThisVersionCannotReadTravelsOnUnchanged() throws {
+        let unknown = #"{"id":"00000000-0000-0000-0000-000000000001","number":"UA 841","phase":"someFuturePhase","nested":{"a":[1,2.5,"x",true,null]}}"#
+        let json = #"{"v":1,"entries":[{"id":"00000000-0000-0000-0000-000000000001","updatedAt":1,"deleted":false,"flight":"# + unknown + "}]}"
+        let remote = try SyncMerge.decode(Data(json.utf8))
+        XCTAssertNil(remote.entries.first?.flight)
+        // This device merges its own (empty) list with the server's and writes the result back.
+        let local = SyncMerge.localDocument(flights: [], settings: AppSettings(), ledger: SyncLedger(), now: t0).doc
+        let written = try SyncMerge.encode(SyncMerge.merge(local: local, remote: remote))
+        let back = try XCTUnwrap(JSONSerialization.jsonObject(with: written) as? [String: Any])
+        let entry = try XCTUnwrap((back["entries"] as? [[String: Any]])?.first)
+        let flightBack = try XCTUnwrap(entry["flight"] as? [String: Any])
+        let original = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(unknown.utf8)) as? [String: Any])
+        XCTAssertEqual(NSDictionary(dictionary: flightBack), NSDictionary(dictionary: original))
+        XCTAssertEqual(entry["deleted"] as? Bool, false)
+    }
+
     func testUnreadableFlightIsSkippedNotFatal() throws {
         let json = #"{"v":1,"entries":[{"id":"00000000-0000-0000-0000-000000000001","updatedAt":1,"deleted":false,"flight":{"bogus":true}}]}"#
         let doc = try SyncMerge.decode(Data(json.utf8))
