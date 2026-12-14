@@ -13,6 +13,9 @@ struct SyncEntry: Codable, Equatable {
     var updatedAt: Date
     var deleted: Bool
     var flight: Flight?
+    /// A flight written by a newer app version that this one can't read, exactly as it came. It is written back
+    /// unchanged, so this device passing the document on doesn't erase the flight for the devices that can read it.
+    var unreadableFlight: JSONValue?
 
     init(id: UUID, updatedAt: Date, deleted: Bool, flight: Flight?) {
         self.id = id
@@ -30,6 +33,54 @@ struct SyncEntry: Codable, Equatable {
         updatedAt = try c.decode(Date.self, forKey: .updatedAt)
         deleted = try c.decodeIfPresent(Bool.self, forKey: .deleted) ?? false
         flight = try? c.decodeIfPresent(Flight.self, forKey: .flight)
+        if flight == nil { unreadableFlight = try? c.decodeIfPresent(JSONValue.self, forKey: .flight) }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(updatedAt, forKey: .updatedAt)
+        try c.encode(deleted, forKey: .deleted)
+        if let flight {
+            try c.encode(flight, forKey: .flight)
+        } else if !deleted, let unreadableFlight {
+            try c.encode(unreadableFlight, forKey: .flight)
+        }
+    }
+}
+
+/// Any JSON value, kept as it was read so it can be written back unchanged.
+indirect enum JSONValue: Codable, Equatable {
+    case null
+    case bool(Bool)
+    case int(Int64)
+    case double(Double)
+    case string(String)
+    case array([JSONValue])
+    case object([String: JSONValue])
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if c.decodeNil() { self = .null }
+        else if let b = try? c.decode(Bool.self) { self = .bool(b) }
+        else if let i = try? c.decode(Int64.self) { self = .int(i) }
+        else if let d = try? c.decode(Double.self) { self = .double(d) }
+        else if let s = try? c.decode(String.self) { self = .string(s) }
+        else if let a = try? c.decode([JSONValue].self) { self = .array(a) }
+        else { self = .object(try c.decode([String: JSONValue].self)) }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        switch self {
+        case .null: try c.encodeNil()
+        case .bool(let b): try c.encode(b)
+        case .int(let i): try c.encode(i)
+        case .double(let d): try c.encode(d)
+        case .string(let s): try c.encode(s)
+        case .array(let a): try c.encode(a)
+        case .object(let o): try c.encode(o)
+        }
     }
 }
 
@@ -167,22 +218,41 @@ enum SyncMerge {
 
     /// The flights and settings to keep on this device after a merge, plus the ledger that says they are in sync.
     /// Flights already on this device keep their order; new ones follow by departure.
-    static func apply(_ doc: SyncDocument, localFlights: [Flight], localSettings: AppSettings) -> (flights: [Flight], settings: AppSettings, ledger: SyncLedger) {
+    ///
+    /// `sentFlights` and `sentSettings` are what this device held when it built the document it merged (nil: the
+    /// same as `localFlights` / `localSettings`). The server answers in between, so a flight added or edited here
+    /// meanwhile, or a setting changed, is newer than the merge: it is kept, and because the ledger describes the
+    /// merged copy, the next sync sends it.
+    static func apply(_ doc: SyncDocument, localFlights: [Flight], localSettings: AppSettings,
+                      sentFlights: [Flight]? = nil, sentSettings: AppSettings? = nil) -> (flights: [Flight], settings: AppSettings, ledger: SyncLedger) {
         var ledger = SyncLedger()
         var live: [UUID: Flight] = [:]
+        var deleted = Set<UUID>()
         for e in doc.entries {
-            if e.deleted { ledger.tombstones[e.id.uuidString] = e.updatedAt; continue }
+            if e.deleted { ledger.tombstones[e.id.uuidString] = e.updatedAt; deleted.insert(e.id); continue }
             guard let f = e.flight else { continue }
             live[e.id] = f
             ledger.flights[e.id.uuidString] = .init(hash: hash(f), at: e.updatedAt)
         }
+        var sent: [UUID: Flight] = [:]
+        for f in sentFlights ?? localFlights where sent[f.id] == nil { sent[f.id] = f }
         var flights: [Flight] = []
-        for f in localFlights { if let m = live.removeValue(forKey: f.id) { flights.append(m) } }
+        for f in localFlights {
+            if let m = live.removeValue(forKey: f.id) {
+                // Unchanged here since the document was built: take the merged copy. Edited meanwhile: keep the edit.
+                flights.append(sent[f.id] == f ? m : f)
+            } else if sent[f.id] == nil && !deleted.contains(f.id) {
+                // Added here while the sync was on the wire.
+                flights.append(f)
+            }
+        }
         flights += live.values.sorted { $0.departure.scheduled < $1.departure.scheduled }
 
-        var settings = localSettings
-        if let json = doc.settingsJSON, let s = Self.settings(fromJSON: json, keepingLocal: localSettings) { settings = s }
-        let sJSON = settingsJSON(settings)
+        var merged = localSettings
+        if let json = doc.settingsJSON, let s = Self.settings(fromJSON: json, keepingLocal: localSettings) { merged = s }
+        let changedMeanwhile = sentSettings.map { $0 != localSettings } ?? false
+        let settings = changedMeanwhile ? localSettings : merged
+        let sJSON = settingsJSON(merged)
         ledger.settings = .init(hash: Data(SHA256.hash(data: Data(sJSON.utf8))).hexString, at: doc.settingsUpdatedAt ?? .distantPast)
         return (flights, settings, ledger)
     }

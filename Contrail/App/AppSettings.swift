@@ -58,8 +58,13 @@ struct AppSettings: Codable, Equatable {
 
     /// Saved values laid over the defaults, so settings saved by an older version (missing newer keys) still load.
     static func load() -> AppSettings {
-        guard let d = SharedStore.defaults.data(forKey: key),
-              let stored = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+        guard let d = SharedStore.defaults.data(forKey: key) else { return AppSettings() }
+        return decode(stored: d)
+    }
+
+    /// Stored settings JSON laid over the defaults (pure, for `load` and its tests).
+    static func decode(stored d: Data) -> AppSettings {
+        guard let stored = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
               let defaultsData = try? JSONEncoder().encode(AppSettings()),
               var merged = try? JSONSerialization.jsonObject(with: defaultsData) as? [String: Any]
         else { return AppSettings() }

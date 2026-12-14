@@ -250,10 +250,10 @@ final class AppModel: ObservableObject {
         await BackendSync.shared.syncIfConfigured(model: self)
         let now = Date()
         // With a real data key, the made-up sample trip isn't looked up (it would only spend lookups on fake numbers).
-        let skipSamples = !provider.isDemo
+        let providerIsDemo = provider.isDemo
         let samples = sampleTripIDs
         let due = flights.filter { f in
-            if skipSamples && samples.contains(f.id) { return false }
+            if !FirstRun.looksUp(f.id, sampleIDs: samples, providerIsDemo: providerIsDemo) { return false }
             let start = f.departure.best.addingTimeInterval(-3 * 24 * 3600), end = f.arrival.best.addingTimeInterval(2 * 3600)
             guard now >= start && now <= end else { return false }
             guard !force, let u = f.lastUpdated else { return true }
@@ -308,7 +308,8 @@ final class AppModel: ObservableObject {
     }
 
     func refresh(id: UUID, force: Bool = false) async {
-        guard let old = flight(id) else { return }
+        // Pull to refresh and "Refresh now" on a demo-trip flight come here too, not only refresh-all.
+        guard let old = flight(id), FirstRun.looksUp(id, sampleIDs: sampleTripIDs, providerIsDemo: provider.isDemo) else { return }
         var f = old
         let p = provider
         do {
@@ -363,9 +364,12 @@ final class AppModel: ObservableObject {
 
         let events = diff(old: old, new: f)
         f.events.append(contentsOf: events)
+        // The lookups above suspend. A flight deleted meanwhile stays deleted: no alerts, and no reminders put back
+        // after `delete` took them away.
+        guard let i = flights.firstIndex(where: { $0.id == id }) else { return }
         ForecastLedger.record(f)
         ForecastLedger.resolve(f)
-        if let i = flights.firstIndex(where: { $0.id == id }) { flights[i] = f }
+        flights[i] = f
         // The demo trip never sends alerts or reminders; a Live Activity you started on one still follows it.
         if !isSample(f) {
             notify(events, for: f, previous: old)

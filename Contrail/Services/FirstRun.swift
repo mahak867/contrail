@@ -46,6 +46,12 @@ enum FirstRun {
 
     // MARK: Sample trip
 
+    /// Whether a flight is looked up with the flight-data source. The demo trip's made-up numbers are only refreshed
+    /// by the demo source: with a real key they would spend lookups, and could even match a real flight.
+    static func looksUp(_ id: UUID, sampleIDs: Set<UUID>, providerIsDemo: Bool) -> Bool {
+        providerIsDemo || !sampleIDs.contains(id)
+    }
+
     /// Made-up flights (in the air now, boarding soon with a tight connection, cancelled, delayed, landed, tomorrow,
     /// and a few past trips for Passport) that a new person can explore and remove in one tap.
     enum SampleTrip {

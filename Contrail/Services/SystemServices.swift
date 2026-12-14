@@ -118,12 +118,13 @@ enum Notifier {
         guard !f.isFriend, f.phase != .cancelled, flightLevel != .muted else { return }
         // Only boarding is time-sensitive; check-in, time to leave and the morning brief are quieter.
         func add(_ key: String, _ date: Date, _ title: String, _ body: String) {
-            guard date > .now, NotificationPolicy.allowsReminder(key, level: flightLevel) else { return }
+            guard let delay = NotificationPolicy.reminderDelay(until: date), NotificationPolicy.allowsReminder(key, level: flightLevel) else { return }
             let level: NotificationPolicy.Level = key == "boarding" ? .timeSensitive : (key == "brief" ? .passive : .active)
             let c = content(title, body, thread: f.id.uuidString, level: level, relevance: NotificationPolicy.relevance(level: level, flight: f, now: date),
                             category: key == "boarding" ? .boarding : .general, flightID: f.id)
-            let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
-            center.add(UNNotificationRequest(identifier: prefix + key, content: c, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
+            // A time interval, not calendar date components: those name a wall-clock time with no time zone, so after
+            // you fly somewhere else a reminder set at home would go off at the same clock time in the new zone.
+            center.add(UNNotificationRequest(identifier: prefix + key, content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)))
         }
         let dTZ = f.departure.airport.timeZone
         let crew = settings.crewMode || f.travelReason == .crew
