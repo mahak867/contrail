@@ -32,7 +32,7 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - Connection assistant: minimum connection time, passport control, customs and bag recheck (US/Canada), transfer security, terminal and airport changes, with a relaxed / normal / tight / risky rating.
 
 **Airports**
-- 5,500+ airports: local time, day or night, FAA ground stops and delay programs, METAR/TAF weather with plain-language concerns, median delays and a disruption index, live departures and arrivals board with an at-a-glance summary (late flights by hour, busiest airlines, most delayed routes), a 30-hour weather outlook, favorites.
+- 5,400+ airports (every large and medium airport with an IATA code, plus smaller ones with scheduled flights): local time, day or night, FAA ground stops and delay programs, METAR/TAF weather with plain-language concerns, median delays and a disruption index, live departures and arrivals board with an at-a-glance summary (late flights by hour, busiest airlines, most delayed routes), a 30-hour weather outlook, favorites.
 
 **Passport & social**
 - Lifetime and per-year stats: flights, distance, hours, airports, countries, airlines, aircraft, routes, records, on-time rate, CO₂, night flights.
@@ -49,7 +49,7 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - Home Screen, Lock Screen and StandBy widgets, with a refresh button on the medium widget and Smart Stack ranking around boarding and in the air.
 - A "Next flight" control for Control Center, the Lock Screen and the Action button (iOS 18) that shows the gate or time and opens the flight.
 - A Focus filter that hides friends' flights or silences their alerts while a Focus is on.
-- Apple Watch app with a gate tile, countdown and double-tap to open the next flight (watchOS 11).
+- Apple Watch app with a gate tile, countdown and double-tap to open the next flight (watchOS 11), plus your connection's risk, time to spare and gate-to-gate walk, and what the airline may owe you when a flight is cancelled or badly delayed. The complication rises in the Smart Stack from 3 hours before departure, and to the top when a gate moves, a connection is tight or you have passenger rights.
 - Siri and Shortcuts ("What's my next flight", "Flight status", "When should I leave", "Refresh my flights"), plus Spotlight search.
 
 **Accuracy you can check**
@@ -124,7 +124,18 @@ Demo mode works with no key. For live data, get a free AeroDataBox key on RapidA
 - aviationweather.gov (METAR/TAF).
 - FAA NAS Status.
 - Gate positions from OpenStreetMap via the Overpass API (ODbL).
-- Airports from OpenFlights (ODbL) via `@nwpr/airport-codes`.
+- Airports from [OurAirports](https://ourairports.com/data/) (public domain). Time zones and city names kept from the earlier OpenFlights list (ODbL); time zones for newer airports from the `timezonefinder` Python package (MIT, boundaries from timezone-boundary-builder, ODbL).
+
+## Updating the airport list
+
+`Contrail/Resources/airports.json` is generated. To refresh it from the latest OurAirports data:
+
+```
+pip install timezonefinder
+python3 tools/update_airports.py
+```
+
+The script downloads `airports.csv` and `countries.csv`, keeps airports with an IATA code that are large or medium (or smaller with scheduled service), drops closed ones, and writes the same short-key JSON the app reads, large airports first and then by IATA code, so the same input always gives the same file. It merges with the current file: existing time zones, city names and country names are kept (the app compares country names, for example for EU261), new airports get their time zone from their coordinates, offline. `--airports-csv` and `--countries-csv` take local copies; `python3 tools/update_airports.py --help` lists every rule. Run the unit tests afterwards: `AirportDataTests` checks codes, coordinates and time zones.
 
 ## Honest limits
 
