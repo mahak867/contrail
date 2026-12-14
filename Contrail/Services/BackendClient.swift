@@ -145,6 +145,8 @@ struct BackendInfo: Decodable, Equatable {
         var watch: Bool
         var watchNeedsKey: Bool
         var email: Bool
+        /// Live pages (/s/<id>). Missing on servers deployed before live pages.
+        var share: Bool?
     }
     struct Email: Decodable, Equatable {
         var local: String

@@ -29,9 +29,14 @@ export function errorResponse(e: HttpError): Response {
  * so refusing any Origin (and every preflight) keeps web pages from calling this API. No
  * Access-Control-Allow-* header is ever sent.
  */
-export function checkCors(req: Request): void {
+export function checkCors(req: Request, allowSameOrigin = false): void {
   if (req.method === "OPTIONS") throw new HttpError(405, "method_not_allowed");
-  if (req.headers.has("origin")) throw new HttpError(403, "browser_requests_not_allowed");
+  const origin = req.headers.get("origin");
+  if (origin === null) return;
+  // A live page (/s/...) fetches its own data from the same origin; browsers usually send no Origin on a
+  // same-origin GET, but some do. Any other origin is still refused.
+  if (allowSameOrigin && origin === new URL(req.url).origin) return;
+  throw new HttpError(403, "browser_requests_not_allowed");
 }
 
 /** Reads at most `limit` bytes of body; anything larger is refused without buffering the rest. */
