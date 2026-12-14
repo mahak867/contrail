@@ -81,9 +81,12 @@ final class AppModel: ObservableObject {
         lastBackgroundCheck = SharedStore.defaults.object(forKey: "lastBackgroundRefresh") as? Date
         nextCheckAfter = SharedStore.defaults.object(forKey: "nextBackgroundRefreshAfter") as? Date
         lastCheck = [lastForegroundCheck, lastBackgroundCheck].compactMap { $0 }.max()
-        if flights.isEmpty && !SharedStore.defaults.bool(forKey: "seeded") {
+        // A new install starts empty: the welcome and the empty states offer a labelled demo trip instead.
+        // Screenshot runs still start from the demo flights (or from nothing, for the empty-state shot).
+        if ScreenshotScenario.startsEmpty {
+            flights = []
+        } else if ScreenshotScenario.isActive && flights.isEmpty {
             flights = DemoProvider.sampleFlights()
-            SharedStore.defaults.set(true, forKey: "seeded")
             persist()
         }
     }
@@ -91,6 +94,36 @@ final class AppModel: ObservableObject {
     // MARK: Collections
 
     var myFlights: [Flight] { flights.filter { !$0.isFriend } }
+
+    // MARK: Sample trip
+
+    var sampleTripIDs: Set<UUID> { Set(settings.sampleTripIDs) }
+    func isSample(_ f: Flight) -> Bool { settings.sampleTripIDs.contains(f.id) }
+    /// The demo trip is loaded and at least one of its flights is still here.
+    var hasSampleTrip: Bool { !settings.sampleTripIDs.isEmpty && flights.contains { isSample($0) } }
+    /// Flights you added yourself or a friend shared, still to land.
+    func upcomingTracked(now: Date = .now) -> [Flight] { FirstRun.upcomingTracked(flights, sampleIDs: sampleTripIDs, now: now) }
+
+    /// Adds the made-up demo trip next to anything already saved. Nothing is looked up, so no data key is spent on it.
+    func loadSampleTrip() {
+        let result = FirstRun.SampleTrip.add(FirstRun.SampleTrip.flights(), to: flights)
+        flights = result.flights
+        settings.sampleTripIDs = FirstRun.SampleTrip.live(ids: settings.sampleTripIDs, in: flights) + result.added
+        persist()
+    }
+
+    /// Removes every flight of the demo trip in one go, with its reminders, Live Activity and Spotlight entry.
+    func removeSampleTrip() {
+        let ids = sampleTripIDs
+        for f in flights where ids.contains(f.id) {
+            Notifier.cancelAll(for: f)
+            Spotlight.remove(f.id)
+            Task { await LiveActivities.stop(f) }
+        }
+        flights = FirstRun.SampleTrip.remove(from: flights, ids: ids)
+        settings.sampleTripIDs = []
+        persist()
+    }
     var friendFlights: [Flight] { flights.filter(\.isFriend) }
 
     func active(now: Date = .now) -> [Flight] {
@@ -125,6 +158,8 @@ final class AppModel: ObservableObject {
                 && Calendar.current.isDate(existing.departure.scheduled, inSameDayAs: f.departure.scheduled) && existing.isFriend == f.isFriend }) {
             f.id = flights[i].id
             flights[i] = merge(old: flights[i], new: f)
+            // Added for real: it is yours now, not part of the demo trip.
+            settings.sampleTripIDs.removeAll { $0 == f.id }
         } else {
             flights.append(f)
         }
@@ -140,6 +175,7 @@ final class AppModel: ObservableObject {
 
     func delete(_ f: Flight) {
         flights.removeAll { $0.id == f.id }
+        if isSample(f) { settings.sampleTripIDs.removeAll { $0 == f.id } }
         Notifier.cancelAll(for: f)
         Notifier.setAlertLevel(.everything, id: f.id)
         Spotlight.remove(f.id)
@@ -193,11 +229,6 @@ final class AppModel: ObservableObject {
         await pendingWrite?.value
     }
 
-    func resetToSamples() {
-        flights = DemoProvider.sampleFlights()
-        persist()
-    }
-
     // MARK: Refresh
 
     /// How long iOS should wait before waking us for the next background refresh.
@@ -216,7 +247,11 @@ final class AppModel: ObservableObject {
         // so flights it just checked aren't fetched again here.
         await BackendSync.shared.syncIfConfigured(model: self)
         let now = Date()
+        // With a real data key, the made-up sample trip isn't looked up (it would only spend lookups on fake numbers).
+        let skipSamples = !provider.isDemo
+        let samples = sampleTripIDs
         let due = flights.filter { f in
+            if skipSamples && samples.contains(f.id) { return false }
             let start = f.departure.best.addingTimeInterval(-3 * 24 * 3600), end = f.arrival.best.addingTimeInterval(2 * 3600)
             guard now >= start && now <= end else { return false }
             guard !force, let u = f.lastUpdated else { return true }
@@ -236,7 +271,7 @@ final class AppModel: ObservableObject {
                 }
                 checkAirportDisruptions()
             }
-            await LiveActivities.autoManage(flights, enabled: settings.autoLiveActivities)
+            await LiveActivities.autoManage(flights, enabled: settings.autoLiveActivities, manualOnly: samples)
             CalendarSync.keepCurrent(flights)
             persist()
         }
@@ -329,8 +364,11 @@ final class AppModel: ObservableObject {
         ForecastLedger.record(f)
         ForecastLedger.resolve(f)
         if let i = flights.firstIndex(where: { $0.id == id }) { flights[i] = f }
-        notify(events, for: f, previous: old)
-        Notifier.scheduleReminders(for: f, settings: settings, leaveAt: leavePlans[f.id]?.leaveAt, plan: leavePlans[f.id])
+        // The demo trip never sends alerts or reminders; a Live Activity you started on one still follows it.
+        if !isSample(f) {
+            notify(events, for: f, previous: old)
+            Notifier.scheduleReminders(for: f, settings: settings, leaveAt: leavePlans[f.id]?.leaveAt, plan: leavePlans[f.id])
+        }
         await LiveActivities.update(f)
         persist()
     }

@@ -52,6 +52,10 @@ shot 05-tight-connection light -contrail.shot.tab flights -contrail.shot.flight 
 shot 06-passport dark -contrail.shot.tab passport
 shot 07-friends light -contrail.shot.tab friends
 shot 08-my-flights-light light -contrail.shot.tab flights
+# First run: the welcome, What's new and an empty My Flights (the demo flights come back on the next launch).
+shot 18-onboard-welcome dark -contrail.shot.launch welcome
+shot 19-onboard-whats-new light -contrail.shot.launch whatsNew
+shot 20-onboard-empty-flights dark -contrail.shot.tab flights -contrail.shot.empty YES
 
 # Accessibility: two key screens at a large accessibility text size (Dynamic Type), then back to the default size.
 if xcrun simctl ui "$UDID" content_size accessibility-extra-large; then
