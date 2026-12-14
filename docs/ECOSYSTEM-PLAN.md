@@ -1,6 +1,6 @@
 # Contrail across the Apple ecosystem: build plan
 
-This is a plan, not a spec of shipped work. It takes stock of what Contrail already does on iPhone, iPad, Apple Watch and Mac, checks each Apple surface against the current SDKs (iOS/watchOS 26, iOS 27 and the iOS 27.3 Siri AI Developer Preview), and says what to build next, in what order, and in which pull requests.
+This is a plan, not a spec of shipped work. It takes stock of what Contrail already does on iPhone, iPad, Apple Watch and Mac, checks each Apple surface against the current SDKs (iOS/watchOS 26, iOS 27 and the iOS 27.3 Siri AI Developer Preview), and says what to build next, in what order, and in which pull requests. Section 6 covers the work now in progress, and section 7 marks every feature as free or a future premium candidate.
 
 Every item is rated honestly for one constraint that shapes everything here: **Contrail is built on a Windows laptop with no Mac and no paid Apple Developer Program account.** Code is compiled only by GitHub Actions (`macos-26`, `xcode-version: latest-stable`, `CODE_SIGNING_ALLOWED=NO`), and the app is installed with a free Apple ID through xtool (iPhone only, no Watch) or a borrowed Mac (see [INSTALL.md](../INSTALL.md)).
 
@@ -57,7 +57,7 @@ Read from the code on `main` (a263804).
 | Calendar | Add a flight (write-only access), keep events current, scan the calendar for flights | `CalendarSync` in `SystemServices.swift` |
 | Maps | Live drive/transit ETA with `MKDirections` for "when to leave"; "open airport in Maps" in row menus; OSM gate positions | `WhenToLeave` in `SystemServices.swift`, `GateLocator.swift` |
 | Spotlight | `CSSearchableItem` per flight, only re-indexed when it changed; opens via `CSSearchableItemActionType` | `Spotlight` in `SystemServices.swift`, `ContrailApp.swift` |
-| Sharing | `ShareLink` text plus a `contrail://flight?...` link; Passport and hero cards share as images; PR 21 (open) adds an encrypted live web page on the user's own Cloudflare Worker | `AppModel.shareURL`, `FlightRowActions.swift`, PR 21 |
+| Sharing | `ShareLink` text plus a `contrail://flight?...` link; Passport and hero cards share as images; PR 21 (merged) adds an encrypted live web page on the user's own Cloudflare Worker | `AppModel.shareURL`, `FlightRowActions.swift`, PR 21 |
 | Hand-offs to other apps | Uber/Ola/Rapido links, WhatsApp/Telegram, check-in search, DigiYatra | `Contrail/Services/TripLinks.swift` |
 | Boarding passes | Camera scanning with VisionKit `DataScannerViewController` (PDF417, Aztec, QR, Data Matrix) and screenshots; BCBP parsing | `BoardingPassScanner.swift`, `BoardingPass.swift` |
 | Weather | Open-Meteo arrival weather, METAR/TAF outlook | `ArrivalWeather.swift`, `WeatherOutlook.swift` |
@@ -193,7 +193,7 @@ WeatherKit needs the paid program (PAID). Contrail already uses Open-Meteo (free
 
 | Item | What to build | Value | Effort | Test |
 |---|---|---|---|---|
-| Live page link everywhere | Once PR 21 lands, `FlightEntity`'s `Transferable` and every share sheet prefer the https live page; plain text + `contrail://` stays the fallback when no server is set | 4 | S | CI |
+| Live page link everywhere | Now that PR 21 has landed, `FlightEntity`'s `Transferable` and every share sheet prefer the https live page; plain text + `contrail://` stays the fallback when no server is set | 4 | S | CI |
 | AirDrop a flight | `Transferable` with a custom `UTType` (`app.contrail.flight`, exported in Info.plist) so AirDrop to a friend opens Contrail and offers "Follow this flight" (strips seat and PNR like today) | 3 | S | CI, DEV (two iPhones) |
 | iMessage app | A Messages extension that inserts a flight card bubble (`MSMessage` with a template layout and a `contrail://` URL); tapping opens it in the recipient's Contrail. New target = one more app ID (free accounts: 10 per week) | 2 | L | MAC |
 | SharePlay "watch it land together" | A GroupActivity that syncs the map camera and landing countdown in a FaceTime call. Cute, rarely used, entitlement probably paid | 1 | L | PAID (verify), out |
@@ -368,7 +368,7 @@ Uses only fields already stored on the device. The print never shows seat, PNR, 
 
 ### WP-A: Flight entity, Siri and Shortcuts
 
-- **Scope:** `FlightEntity` (+ `Transferable` as text and `contrail://` URL), `FlightQuery` (string + enumerable + suggested), existing intents also return the entity, new intents *Get upcoming flights*, *Get recently landed flight*, *Has my flight landed*, *Track a flight*, *Mute alerts for a flight*; new App Shortcut phrases (stay within 10 App Shortcuts: merge "Open my flights" into "Next flight" if needed); an in-app "Shortcut recipes" page (Airplane Mode off → text someone; arrive at airport → show gate) reached from the Siri tip; Handoff `.userActivity` on the flight detail is **not** in this package (it touches `FlightDetailView.swift`, which PR 21 also edits; do it in wave 2).
+- **Scope:** `FlightEntity` (+ `Transferable` as text and `contrail://` URL), `FlightQuery` (string + enumerable + suggested), existing intents also return the entity, new intents *Get upcoming flights*, *Get recently landed flight*, *Has my flight landed*, *Track a flight*, *Mute alerts for a flight*; new App Shortcut phrases (stay within 10 App Shortcuts: merge "Open my flights" into "Next flight" if needed); an in-app "Shortcut recipes" page (Airplane Mode off → text someone; arrive at airport → show gate) reached from the Siri tip; Handoff `.userActivity` on the flight detail is **not** in this package (it touches `FlightDetailView.swift`, which other wave 1 work may also edit; do it in wave 2).
 - **Files:** new `Contrail/Intents/FlightEntity.swift`, new `Contrail/Intents/FlightIntents.swift`, `Contrail/Intents/ContrailIntents.swift`, `Contrail/AppShortcuts.xcstrings`, new `Contrail/Views/ShortcutRecipesView.swift`, `Contrail/Views/ContrailTips.swift` (link), `Contrail/Localizable.xcstrings`, new `ContrailTests/FlightEntityTests.swift`.
 - **Tests:** entity mapping from `Flight` (friend flags, private seat), query matching ("ba117", "BA 117", city, code), recently-landed window, track-a-flight input validation, dialog strings.
 - **Needs a device / paid:** nothing paid. Siri voice and the Shortcuts automation need the iPhone (DEV).
@@ -404,9 +404,127 @@ Uses only fields already stored on the device. The print never shows seat, PNR, 
 | `DetailLayout.swift`, `DetailCards.swift`, `PassportView.swift`, `PassportStory.swift`, `tools/gen_xcodeproj.py`, `project.yml` | D |
 | `Contrail/Localizable.xcstrings` | A, C, D (merge with `tools`' union script, as the common rules say) |
 
-`FlightDetailView.swift` and `AppModel.swift` are left alone in wave 1 because open PR 21 edits them.
+`FlightDetailView.swift` and `AppModel.swift` are left alone in wave 1 so that the packages (and the work in section 6) don't collide there.
 
-## 6. What Roshini needs to do on a device
+## 6. Work now in progress
+
+Alongside the four wave 1 packages, these pieces are being built now. Each keeps the rules above: pure, unit-tested logic; no paid services; Contrail's own look from DESIGN.md; every animation with a Reduce Motion path; every new string in all seven languages.
+
+### 6.1 Badges and achievements
+
+Lifetime milestones in Passport, earned only from real flights (your own, landed), never bought, never timed, never a streak that can be lost.
+
+- **What they are.** Distance rings (once around the Earth, to the Moon), firsts (first long haul, first red-eye, first new country), collections (10 airports, 5 aircraft types, every continent) and journeys (crossed the date line, flew over the pole). Nothing rewards luck under pressure, like a tight connection, and nothing pushes people to fly more just for a badge.
+- **How.** A pure `BadgeEvaluator.evaluate(flights:)` that returns earned badges with the flight that earned each and the date, so the same logbook always gives the same badges and an imported history earns them retroactively. Shown as a grid in Passport, with locked ones as outlines that say what earns them; a quiet in-app moment when a landed flight earns one (no notification).
+- **How it relates to Prints.** Traits on a print describe one flight; badges describe your whole logbook. They share the same rules where they overlap (Red-eye, Date line, Polar), so one tested helper decides both.
+- **Free or premium:** free, all of them. Locking achievements behind a payment would make the free app feel unfinished.
+
+### 6.2 Animations pass
+
+A pass over every screen so motion explains what changed, using the spring tokens in DESIGN.md (`smooth`, `bouncy`, `stagger`): numbers that roll instead of jumping, the gate badge ring after a real gate move, cards that settle in phase order on the flight detail, the plane easing along its path, matched transitions from a row to its flight, and the landing moment. Rules: motion never carries information by itself (the text changes too), nothing loops forever on screen, and Reduce Motion swaps every movement for a cross-fade. Free: how the app feels is not a paid extra.
+
+### 6.3 Mac menu bar app and desktop widgets
+
+A native macOS target (see 2.14, "Native macOS target") with a `MenuBarExtra` that shows the next flight's countdown and gate in the menu bar, a small window with today's legs, and macOS desktop and Notification Center widgets. It reads the same data as the iPhone through the optional self-hosted sync, or works on its own with the user's key. Builds in CI; only runs on the borrowed Mac.
+
+Free on the Mac either way: the iPad app (Designed for iPad), iPhone Live Activities in the macOS Tahoe menu bar and iPhone widgets on the desktop through Continuity. The native Mac app itself is a **future premium** candidate (section 7), because it is a whole extra platform to maintain and the free paths already cover the basics.
+
+### 6.4 Deeper Watch, Live Activity, Siri and Prints packages
+
+These go further than the wave 1 packages in section 5, on the same files and with the same tests, after their wave 1 part merges:
+
+| Package | Goes deeper with | Free or premium |
+|---|---|---|
+| Watch (after WP-B) | Standalone refresh, RelevanceKit airport card, configurable complications ("next flight", "a friend's flight", "a chosen flight"), Always On layout, walk-to-gate map | Free. Extra complication designs are the only premium candidate |
+| Live Activity (after WP-C) | Phase layouts for every phase, landing moment with the print reveal, phase-aware `.small` layout for the watch Smart Stack and CarPlay, Live Activity toggle control | Free: this is travel day itself |
+| Siri and Shortcuts (after WP-A) | Interactive snippet card, Spotlight `IndexedEntity`, onscreen awareness, Siri AI tools on iOS 27.3+, visual intelligence lookup | Free: asking about your own flight must always work |
+| Prints (after WP-D) | "Latest print" widget, "Your year in contrails" slide, trait filters in the gallery, wallpaper and watch-face sizes | The standard print for every flight is free. Extra print styles and large poster exports are premium candidates |
+
+## 7. Free and future premium
+
+Contrail is free today and nothing is locked. Once people like it, a membership could pay for the extras that take the most work to make and maintain. This section decides now which side of the line each feature sits on, so the free app is designed to be complete rather than cut down later.
+
+### Rules for the line
+
+1. **Travel day is always free.** Tracking, alerts, the Live Activity, widgets, the watch, Siri, sharing with family and passenger rights never go behind a payment. Someone who downloads Contrail for one trip gets the whole trip.
+2. **Nothing free today gets taken away.** Premium is only ever new depth and delight added later, never an existing feature moved behind a wall.
+3. **Safety and accuracy are never premium.** Anything that helps someone make a flight, a connection or a claim stays free, and so does the source of every value.
+4. **Premium is depth, delight and things that cost money to run.** More print styles, deeper stats, poster-size exports, a native Mac app, anything Contrail would have to host.
+5. **No ads, no selling data, no nagging.** A future paywall shows only when someone taps a premium extra, never as a pop-up during a trip.
+6. **One gate.** Every premium check goes through `Entitlements.isUnlocked(_:)` in `Shared/Entitlements.swift`. Today it returns `true` for every `PremiumFeature`, and `EntitlementsTests` asserts that. When a membership exists, this is the one function that changes; no view hides a feature on its own.
+
+Honest limit: selling a membership in the app needs StoreKit, an App Store listing and the paid Apple Developer Program ($99 a year). None of that is planned now, so the gate stays open until the app is on the App Store.
+
+### Features that exist today
+
+| Feature | Tier | Why |
+|---|---|---|
+| Adding flights (number, route, paste, boarding pass scan, calendar, by hand) | Free | It is the front door; nobody pays to start |
+| Milestones, local times, live map, altitude and speed, aircraft details | Free | Core tracking |
+| On-time history, route record, window side | Free | Small, already free, part of picking a seat or flight |
+| Offline from last saved data | Free | Travel-day safety |
+| Self-hosted sync, server checks, email forwarding, live web pages on your own Cloudflare | Free | It runs on the user's own free account and costs Contrail nothing |
+| Where's my plane, weather outlook, delay forecast, likely gate | Free | Predictions are why people open a tracker on travel day |
+| All alerts, per-flight alert level, crew mode, alert history, alert actions | Free | Alerts are the core promise |
+| When to leave with your own routine | Free | Missing a flight is the worst outcome |
+| Your rights card and claim summary | Free | Money people are owed should never be behind a payment |
+| Connection assistant | Free | Safety on travel day |
+| Airports: weather, delays, ground stops, boards, favourites | Free | Core context for every flight |
+| Passport stats, charts, heat map, search, stickers, Year in Review, Passport story | Free | Already free; it is what makes people fall in love with the app |
+| Friends: share a flight, follow, pickup plan, alert level per person | Free | Sharing brings new people to Contrail |
+| CSV import and export, calendar feeds, Shortcut to send an email | Free | People must be able to bring and take their own data |
+| Live Activities, Dynamic Island, widgets, StandBy, control, Focus filter | Free | Travel day on the Lock Screen |
+| Apple Watch app and complications | Free | Basic watch is part of travel day |
+| Siri, Shortcuts, Spotlight | Free | Asking about your own flight must always work |
+| Provenance, sanity checks, codeshares, diversions, forecast track record | Free | Accuracy is never a paid extra |
+| iPad layout, Mac and Vision Pro (Designed for iPad), alternate icons, accessibility, seven languages | Free | Already free; accessibility and language are never premium |
+
+### Features in this plan
+
+| Feature | Tier | Why |
+|---|---|---|
+| `FlightEntity`, queries and entity-returning intents | Free | Plumbing that every other surface uses |
+| Shortcut recipes (Airplane Mode off → text someone) | Free | The "landed safe" message is a family feature |
+| Interactive Siri snippet, Spotlight actions, Siri AI tools, visual intelligence | Free | Asking about your own flight must always work |
+| Foundation Models import | Free | Adding flights stays free |
+| Live Activity that fits 8 hours, phase layouts, alerting updates, refresh button | Free | Travel day |
+| Refresh, Live Activity and gate controls, configurable control | Free | Travel day |
+| AlarmKit wake-up alarm that moves with delays | Free | Helps people make the flight |
+| Watch wake-ups, haptic alerts, custom notification look, standalone refresh, airport card, Always On, walk to gate | Free | The watch is how alerts reach a traveller with full hands |
+| Configurable watch complications | Free | Picking which flight shows is basic |
+| Extra watch complication designs | Future premium | Delight on top of a complete free watch |
+| Configurable, large and trip countdown widgets, accented modes | Free | Widgets are part of travel day |
+| Widget and Live Activity themes | Future premium | Looks, not information |
+| Calendar structured location, trip event, Maps hand-off, Look Around kerb, place cards | Free | Getting to the airport |
+| Hourly arrival weather | Free | Planning the arrival |
+| Live page link everywhere, AirDrop a flight | Free | Sharing brings new people |
+| iMessage app | Free | Sharing |
+| Handoff and Siri suggestions | Free | Small and expected |
+| Travel and Sleep Focus options | Free | Quieter travel days for everyone |
+| Translate arrival phrasebook, Live Text on screenshots | Free | Practical help on arrival |
+| Health steps in airports | Free | Small and personal; opt-in |
+| Contrail Prints: one standard print per flight, reveal, gallery, share, wallpaper and watch-face sizes | Free | The signature feature should be in every pocket and every share |
+| Extra print styles | Future premium | Pure delight, and real design work for each style |
+| Poster-size print and "Year in contrails" exports | Future premium | High-resolution keepsakes are a natural extra |
+| Badges and achievements | Free | Locking achievements makes the free app feel unfinished |
+| Animations pass | Free | How the app feels is not a paid extra |
+| Advanced stats (multi-year comparisons, deeper airline, aircraft and airport breakdowns beyond today's Passport) | Future premium | Depth for frequent flyers; today's stats stay free |
+| PDF logbook export | Future premium | A polished document for enthusiasts and crew; CSV stays free |
+| Extra app icon packs | Future premium | Looks only; today's alternate icons stay free |
+| Longer early-alert lead time (inbound and delay-forecast heads-ups earlier than today's windows) | Future premium | Extra lead time is depth; today's windows stay free |
+| Hosted sync run by Contrail | Future premium | It would cost money to run; self-hosted sync stays free |
+| Native Mac menu bar app and Mac desktop widgets | Future premium | A whole extra platform; the Designed-for-iPad app and Continuity stay free |
+| Push-updated Live Activities, Time Sensitive on the free build, universal links, WeatherKit, Wallet passes | Free when possible | Parked because they need the paid program, not because they are extras |
+
+### The `PremiumFeature` list
+
+`Shared/Entitlements.swift` lists exactly the future-premium rows above, so a reviewer can check the two against each other:
+
+`extraPrintStyles`, `posterExports`, `advancedStats`, `pdfLogbook`, `extendedAlertLeadTime`, `hostedSync`, `macApp`, `widgetThemes`, `extraComplicationStyles`, `appIconPacks`.
+
+A new premium candidate is added to the enum and to the table in the same pull request. Removing one (making it free for good) is always allowed.
+
+## 8. What Roshini needs to do on a device
 
 None of this is needed to merge wave 1 (CI compiles and tests it), but these are the checks that CI can't do:
 
