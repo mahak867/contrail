@@ -198,10 +198,7 @@ struct FriendsView: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .background(Theme.sheet)
-            // In the iPad split view the list keeps to a readable width; the shell sheet is never that wide.
-            .frame(maxWidth: shell.isShell ? .infinity : AdaptiveLayout.readableWidth)
-            .frame(maxWidth: .infinity)
-            .background(shell.isShell ? Color.clear : Theme.sheet)
+            .modifier(SplitReadableWidth(isShell: shell.isShell, background: Theme.sheet))
         }
         .navigationTitle("Friends")
         .navigationDestination(for: UUID.self) { FlightDetailView(flightID: $0) }

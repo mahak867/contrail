@@ -72,6 +72,22 @@ extension View {
     }
 }
 
+/// A full-width list keeps to the readable width in the split view. The iPhone shell's sheet is never that wide, and
+/// is left exactly as it was.
+struct SplitReadableWidth: ViewModifier {
+    var isShell: Bool
+    var background: Color
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isShell {
+            content
+        } else {
+            content.readableList(background: background)
+        }
+    }
+}
+
 // MARK: - Keyboard commands
 
 /// Command-N, Command-F and Command-R. They show in the iPad shortcut overlay (hold Command) and the Mac menu bar,
