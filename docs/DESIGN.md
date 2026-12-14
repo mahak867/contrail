@@ -11,6 +11,17 @@ Original work. Don't copy names, wording, icons, colours, artwork or animations 
 - **Floating tab bar.** A glass capsule with My Flights, Friends and Passport, and a separate round search button that opens Add Flight. Settings opens from the profile button in each sheet header; airports are browsed from search.
 - **iPad** keeps the sidebar split view.
 
+## App shell (iPad, Split View, Stage Manager, Mac)
+
+The choices live in `AdaptiveLayout` (pure and unit-tested); the views only measure their width and size class.
+
+- **Which shell.** Compact width (iPhone, Slide Over, the narrow side of Split View) gets the map-first shell above. Regular width gets a sidebar of sections; a regular window narrower than 600 points (a small Mac window) still gets the shell.
+- **List beside the flight.** My Flights is three columns: sections, the flights list, and the open flight with its map. Tapping a row opens the flight beside the list instead of pushing it; the open row carries a soft magenta tint. With nothing chosen, the featured flight (the one the Next up card shows) opens. Flights opened from alerts, links or Spotlight open there too, not in a sheet.
+- **Sidebar.** On My Flights the sections sidebar steps aside (its button brings it back) unless the window has room for all three columns with the flight's details down the side; other sections leave it to the system.
+- **Flight details.** Down the leading side (380 points) when the flight's own column is at least 700 points wide and regular; otherwise the iPhone's bottom panel, so a narrow portrait column still works.
+- **Reading width.** Passport, Friends, Settings and the airport and friend screens stop at 720 points and centre on wide windows.
+- **Keyboard and pointer.** Command-N adds a flight, Command-F finds in your flights (opens search in the iPhone shell), Command-R refreshes everything; they show in the Command-hold overlay and the Mac menu bar. Rows highlight under the pointer, and every flight row (past ones too) has the long-press menu: share, copy number, open either airport in Maps, add to Calendar, delete. The split view's list also has a refresh button, since pull to refresh is awkward with a pointer.
+
 ## Night Sector palette
 
 Hero surfaces turn the navigation-display accents into deep gradients (`Theme.Hero`), each readable with white text at 4.5:1 or better:

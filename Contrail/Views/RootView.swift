@@ -8,6 +8,14 @@ struct RootView: View {
     @AppStorage("onboarding.done") private var onboardingDone = false
     /// Screenshot runs only: an airport screen to show.
     @State private var shotAirport: AirportRef?
+    /// Split view (iPad, Mac): whether the sections sidebar shows, the flight open beside the list, and its search.
+    @State private var columns: NavigationSplitViewVisibility = .automatic
+    @State private var openFlight: UUID?
+    @State private var flightQuery = ""
+    @State private var findingFlights = false
+    @State private var showAddFlight = false
+    /// Window width, measured once the window is on screen (0 before).
+    @State private var windowWidth: CGFloat = 0
 
     /// Grows whenever a gate change or delay lands in any flight's change log.
     private var alertCount: Int {
@@ -32,11 +40,13 @@ struct RootView: View {
             .sheet(item: $shotAirport) { a in
                 NavigationStack { AirportDetailView(airport: a) }
             }
+            .sheet(isPresented: $showAddFlight) { AddFlightView() }
             .fullScreenCover(isPresented: showsOnboarding) {
                 OnboardingView(finish: finishOnboarding)
             }
             .task {
                 ContrailTipState.onboarded = onboardingDone
+                if let t = ScreenshotScenario.tab { section = AppSection(t) }
                 await ScreenshotScenario.apply(to: model)
                 if let code = ScreenshotScenario.airportCode {
                     try? await Task.sleep(nanoseconds: 1_000_000_000)
@@ -47,16 +57,44 @@ struct RootView: View {
     }
 
     // The body is split into small typed pieces: as one long modifier chain it was too much for the type checker.
+    private var mode: AdaptiveLayout.Mode {
+        AdaptiveLayout.mode(widthClass: sizeClass == .regular ? .regular : .compact, width: windowWidth)
+    }
+
     @ViewBuilder private var layout: some View {
-        if sizeClass == .regular {
+        if mode == .split {
             splitLayout
         } else {
             tabLayout
         }
     }
 
-    private var withFeedback: some View {
+    /// Measures the window and routes keyboard commands and flights opened from elsewhere (alerts, links, Spotlight).
+    private var measured: some View {
         layout
+            .background {
+                GeometryReader { g in
+                    Color.clear
+                        .onAppear { windowWidth = g.size.width }
+                        .onChange(of: g.size.width) { _, w in windowWidth = w }
+                }
+            }
+            .onChange(of: model.pendingCommand) { _, command in handle(command) }
+            .onChange(of: model.selectedFlightID) { _, _ in routeSelection() }
+            .onChange(of: mode) { _, _ in
+                routeSelection()
+                updateColumns()
+            }
+            .onChange(of: section) { _, _ in updateColumns() }
+            .onChange(of: windowWidth) { old, new in
+                // Only when the window crosses the line (rotation, resizing), so a sidebar shown by hand stays.
+                if AdaptiveLayout.sidebar(isFlights: section == .flights, windowWidth: old)
+                    != AdaptiveLayout.sidebar(isFlights: section == .flights, windowWidth: new) { updateColumns() }
+            }
+    }
+
+    private var withFeedback: some View {
+        measured
             .sensoryFeedback(trigger: model.myFlights.count, Self.feedback(.success))
             .sensoryFeedback(trigger: alertCount, Self.feedback(.warning))
     }
@@ -66,8 +104,61 @@ struct RootView: View {
         { old, new in new > old ? feedback : nil }
     }
 
+    /// The flight sheet is for the iPhone shell; the split view opens the flight beside the list instead.
     private var selectedFlight: Binding<Flight?> {
-        Binding(get: { model.selectedFlightID.flatMap { model.flight($0) } }, set: { model.selectedFlightID = $0?.id })
+        Binding(get: { mode == .split ? nil : model.selectedFlightID.flatMap { model.flight($0) } },
+                set: { model.selectedFlightID = $0?.id })
+    }
+
+    /// In the split view, a flight opened from an alert, link or Spotlight shows beside the list.
+    private func routeSelection() {
+        guard mode == .split, let id = model.selectedFlightID else { return }
+        section = .flights
+        openFlight = id
+        model.selectedFlightID = nil
+    }
+
+    private func updateColumns() {
+        guard mode == .split else { return }
+        switch AdaptiveLayout.sidebar(isFlights: (section ?? .flights) == .flights, windowWidth: windowWidth) {
+        case .automatic: columns = .automatic
+        case .hidden: columns = .doubleColumn
+        }
+    }
+
+    /// Command-N, -F and -R in the split view; the iPhone shell handles its own (MapShell).
+    private func handle(_ command: AppCommand?) {
+        guard let command else { return }
+        if command == .refresh {
+            model.pendingCommand = nil
+            Task { await model.refreshAll(force: true) }
+            return
+        }
+        guard mode == .split else { return }
+        model.pendingCommand = nil
+        switch command {
+        case .addFlight:
+            showAddFlight = true
+        case .find:
+            let switching = section != .flights
+            section = .flights
+            Task {
+                // The search field belongs to the flights list, which has to be on screen first.
+                if switching { try? await Task.sleep(nanoseconds: 350_000_000) }
+                findingFlights = true
+            }
+        case .refresh:
+            break
+        }
+    }
+
+    /// Opens the featured flight beside the list when none is open, and moves off a flight that was deleted.
+    private func showDefaultFlight() {
+        let now = Date()
+        let upcoming = model.active(now: now).map(\.id)
+        let featured = SharedStore.featuredFlight(in: model.flights, now: now)?.id
+        let pick = AdaptiveLayout.flightToShow(current: openFlight, featured: featured, upcoming: upcoming, all: Set(model.flights.map(\.id)))
+        if pick != openFlight { openFlight = pick }
     }
 
     private var showsOnboarding: Binding<Bool> {
@@ -93,19 +184,64 @@ struct RootView: View {
         MapShell()
     }
 
-    /// iPad and other regular widths: a sidebar of sections with the selected one in the detail column.
-    private var splitLayout: some View {
-        NavigationSplitView {
-            List(selection: $section) {
-                ForEach(AppSection.allCases) { s in
-                    NavigationLink(value: s) { Label(s.title, systemImage: s.symbol) }
-                }
+    /// iPad, Mac and other regular widths: a sidebar of sections. My Flights adds a column so its list and the open
+    /// flight show together; the other sections fill the detail column.
+    @ViewBuilder private var splitLayout: some View {
+        if (section ?? .flights) == .flights {
+            flightsSplit
+        } else {
+            sectionsSplit
+        }
+    }
+
+    private var sidebar: some View {
+        List(selection: $section) {
+            ForEach(AppSection.allCases) { s in
+                NavigationLink(value: s) { Label(s.title, systemImage: s.symbol) }
             }
-            .navigationTitle("Contrail")
-            .listStyle(.sidebar)
+        }
+        .navigationTitle("Contrail")
+        .listStyle(.sidebar)
+    }
+
+    private var sectionsSplit: some View {
+        NavigationSplitView(columnVisibility: $columns) {
+            sidebar
         } detail: {
             NavigationStack { detail(for: section ?? .flights) }
                 .id(section ?? .flights)
+        }
+    }
+
+    private var flightsSplit: some View {
+        NavigationSplitView(columnVisibility: $columns) {
+            sidebar
+        } content: {
+            NavigationStack {
+                FlightsView(query: flightQuery)
+                    .searchable(text: $flightQuery, isPresented: $findingFlights, prompt: Text("Find in your flights"))
+            }
+            .environment(\.flightPicker, FlightPicker(selected: openFlight) { openFlight = $0 })
+            .navigationSplitViewColumnWidth(min: AdaptiveLayout.minimumListWidth,
+                                            ideal: AdaptiveLayout.listWidth(for: windowWidth),
+                                            max: AdaptiveLayout.maximumListWidth)
+        } detail: {
+            NavigationStack { openFlightDetail }
+        }
+        .onAppear { showDefaultFlight() }
+        .onChange(of: model.flights.map(\.id)) { _, _ in showDefaultFlight() }
+    }
+
+    @ViewBuilder private var openFlightDetail: some View {
+        if let id = openFlight, model.flight(id) != nil {
+            FlightDetailView(flightID: id).id(id)
+        } else {
+            ContentUnavailableView {
+                Label("No flight open", systemImage: "airplane")
+            } description: {
+                Text("Pick a flight in the list to see its live map, gate and delay forecast here.")
+            }
+            .background(Theme.sheet)
         }
     }
 
@@ -124,6 +260,16 @@ struct RootView: View {
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
     case flights, airports, passport, friends, settings
     var id: String { rawValue }
+
+    /// The split-view section that matches an iPhone shell tab.
+    init(_ tab: ShellTab) {
+        switch tab {
+        case .flights: self = .flights
+        case .friends: self = .friends
+        case .passport: self = .passport
+        }
+    }
+
     var title: String {
         switch self {
         case .flights: return String(localized: "Flights")

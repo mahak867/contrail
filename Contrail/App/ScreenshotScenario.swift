@@ -1,5 +1,6 @@
 import Foundation
 import TipKit
+import UIKit
 
 /// Debug-only launch arguments that put the app on a known screen with demo data, so CI can take screenshots
 /// without a person tapping through it. Release builds ignore them.
@@ -56,6 +57,19 @@ enum ScreenshotScenario {
         return UserDefaults.standard.string(forKey: "contrail.shot.section") ?? "outlook"
     }
 
+    /// `-contrail.shot.orientation landscape`: ask for a landscape interface (iPad shots; simctl cannot rotate).
+    static var wantsLandscape: Bool {
+        guard isActive else { return false }
+        return UserDefaults.standard.string(forKey: "contrail.shot.orientation") == "landscape"
+    }
+
+    @MainActor private static func requestOrientation() {
+        guard wantsLandscape else { return }
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape)) { _ in }
+        }
+    }
+
     /// Use made-up fog and storm forecasts (`DemoWeather`) instead of the live weather, so the outlook has something to show.
     static var demoWeather: Bool {
         guard isActive else { return false }
@@ -92,6 +106,7 @@ enum ScreenshotScenario {
     /// Opens the requested flight once the shell is on screen.
     @MainActor static func apply(to model: AppModel) async {
         guard isActive else { return }
+        requestOrientation()
         if let d = detent { DetailPanelMemory.lastDetent = d }
         // Approximate positions of two Chicago O'Hare gates used by the demo connection, so the gate-to-gate
         // estimate shows without a network request.

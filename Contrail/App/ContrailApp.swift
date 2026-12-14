@@ -40,6 +40,7 @@ struct ContrailApp: App {
                 Task { await AppModel.shared.flushSaves() }
             }
         }
+        .commands { ContrailCommands(model: model) }
     }
 }
 

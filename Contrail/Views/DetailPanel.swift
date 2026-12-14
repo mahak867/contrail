@@ -130,15 +130,7 @@ struct DetailPanel<Strip: View, Content: View>: View {
                         content
                     }
                 }
-                .task(id: scrollTarget) {
-                    guard let target = scrollTarget else { return }
-                    // Cards lower down can still be growing (maps, loaded data), so scroll again once things settle.
-                    for delay: UInt64 in [800_000_000, 1_500_000_000] {
-                        try? await Task.sleep(nanoseconds: delay)
-                        proxy.scrollTo(target, anchor: .top)
-                    }
-                    ScreenshotScenario.markReady()
-                }
+                .task(id: scrollTarget) { await scrollToTarget(proxy) }
             }
             .coordinateSpace(.named(Self.scrollSpace))
             .onPreferenceChange(ScrollTopKey.self) { y in
@@ -219,6 +211,17 @@ struct DetailPanel<Strip: View, Content: View>: View {
             }
     }
 
+    /// Screenshot runs: scrolls the content to `scrollTarget`, then says the screen is ready.
+    private func scrollToTarget(_ proxy: ScrollViewProxy) async {
+        guard let target = scrollTarget else { return }
+        // Cards lower down can still be growing (maps, loaded data), so scroll again once things settle.
+        for delay: UInt64 in [800_000_000, 1_500_000_000] {
+            try? await Task.sleep(nanoseconds: delay)
+            proxy.scrollTo(target, anchor: .top)
+        }
+        ScreenshotScenario.markReady()
+    }
+
     // MARK: Sidebar
 
     private var sidebarBody: some View {
@@ -226,7 +229,10 @@ struct DetailPanel<Strip: View, Content: View>: View {
         return VStack(spacing: 0) {
             strip.background(Theme.sheet)
             Rectangle().fill(Theme.hairline).frame(height: 1)
-            ScrollView { content }
+            ScrollViewReader { proxy in
+                ScrollView { content }
+                    .task(id: scrollTarget) { await scrollToTarget(proxy) }
+            }
         }
         .frame(width: 380)
         .frame(maxHeight: .infinity)

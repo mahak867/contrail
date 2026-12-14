@@ -198,6 +198,10 @@ struct FriendsView: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .background(Theme.sheet)
+            // In the iPad split view the list keeps to a readable width; the shell sheet is never that wide.
+            .frame(maxWidth: shell.isShell ? .infinity : AdaptiveLayout.readableWidth)
+            .frame(maxWidth: .infinity)
+            .background(shell.isShell ? Color.clear : Theme.sheet)
         }
         .navigationTitle("Friends")
         .navigationDestination(for: UUID.self) { FlightDetailView(flightID: $0) }
@@ -455,6 +459,7 @@ struct FriendDetailView: View {
                 connectionsCard(theirs)
             }
             .padding(16)
+            .readableWidth()
         }
         .background(Theme.ground)
         .navigationTitle(name)
@@ -592,6 +597,7 @@ struct FriendRow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(sentence)
+        .rowHover()
     }
 }
 
@@ -802,6 +808,7 @@ struct SettingsView: View {
                 Text("Contrail is independent and isn't affiliated with any airline or data provider. Estimates are a guide, so always follow your airline's own information.")
             }
         }
+        .readableList(background: Color(.systemGroupedBackground))
         .navigationTitle("Settings")
         .onAppear {
             key = model.apiKey ?? ""
