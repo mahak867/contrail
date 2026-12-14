@@ -19,6 +19,13 @@ struct FlightsView: View {
     @State private var refreshTick = 0
     @State private var itinerary: ItineraryShare?
     @Namespace private var zoomNS
+    @Environment(\.flightPicker) private var picker
+    /// Typed filter from the iPad list's search field; empty everywhere else.
+    var query: String
+
+    init(query: String = "") {
+        self.query = query
+    }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { ctx in
@@ -57,7 +64,19 @@ struct FlightsView: View {
                 }
             }
             ToolbarItem(placement: .topBarLeading) {
-                if !shell.isShell, model.isRefreshing { ProgressView().accessibilityLabel("Refreshing flights") }
+                if !shell.isShell {
+                    if model.isRefreshing {
+                        ProgressView().accessibilityLabel("Refreshing flights")
+                    } else {
+                        // Pull to refresh is awkward with a pointer, so the split view has a button too (and Command-R).
+                        Button {
+                            Task {
+                                await model.refreshAll(force: true)
+                                refreshTick += 1
+                            }
+                        } label: { Label("Refresh now", systemImage: "arrow.clockwise") }
+                    }
+                }
             }
         }
         .sheet(isPresented: $showAdd) { AddFlightView() }
@@ -100,15 +119,17 @@ struct FlightsView: View {
     private var rowInsets: EdgeInsets { EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16) }
 
     private func list(now: Date) -> some View {
-        let active = model.active(now: now)
+        let upcoming = model.active(now: now)
+        let filtering = !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let active = FlightFilter.apply(upcoming, query: query)
         let featured = SharedStore.featuredFlight(in: model.flights, now: now)
-        let card = featured.flatMap { showsNextUp($0, now: now) ? $0 : nil }
+        let card = filtering ? nil : featured.flatMap { showsNextUp($0, now: now) ? $0 : nil }
         let plans = model.connections
         let inset: CGFloat = typeSize.isAccessibilitySize ? 0 : FlightRow.separatorInset
         return List {
             if shell.isShell {
                 SheetHeader(title: String(localized: "My Flights"),
-                            onShare: active.isEmpty ? nil : ({ itinerary = ItineraryShare(text: itineraryText(active)) } as () -> Void),
+                            onShare: upcoming.isEmpty ? nil : ({ itinerary = ItineraryShare(text: itineraryText(upcoming)) } as () -> Void),
                             onProfile: { shell.openSettings() })
                     .overlay(alignment: .bottomLeading) {
                         if model.isRefreshing {
@@ -127,7 +148,7 @@ struct FlightsView: View {
                     .listRowInsets(rowInsets).listRowSeparator(.hidden).listRowBackground(Color.clear)
             }
             if let card {
-                NavigationLink(value: card.id) {
+                FlightLink(id: card.id) {
                     NextUpCard(flight: card)
                 }
                 .zoomSource(id: card.id, namespace: zoomNS)
@@ -136,14 +157,17 @@ struct FlightsView: View {
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             }
-            if active.isEmpty {
+            if active.isEmpty && filtering {
+                ContentUnavailableView.search(text: query)
+                    .listRowInsets(rowInsets).listRowSeparator(.hidden).listRowBackground(Color.clear)
+            } else if active.isEmpty {
                 emptyState
                     .listRowInsets(rowInsets).listRowSeparator(.hidden).listRowBackground(Color.clear)
             } else {
                 TipView(RowActionsTip())
                     .listRowInsets(rowInsets).listRowSeparator(.hidden).listRowBackground(Color.clear)
                 ForEach(active) { f in
-                    NavigationLink(value: f.id) {
+                    FlightLink(id: f.id) {
                         FlightRow(flight: f, now: now)
                     }
                     .zoomSource(id: f.id, namespace: zoomNS, isEnabled: f.id != card?.id)
@@ -152,12 +176,12 @@ struct FlightsView: View {
                     .swipeActions { Button("Delete", role: .destructive) { remove(f) } }
                     .flightRowActions(f) { remove($0) }
                     .listRowInsets(rowInsets)
-                    .listRowBackground(Color.clear)
+                    .listRowBackground(picker?.rowBackground(f.id) ?? Color.clear)
                     .listRowSeparatorTint(Theme.hairline)
                     .alignmentGuide(.listRowSeparatorLeading) { d in d[.leading] + inset }
                     if let c = plans.first(where: { $0.first.id == f.id }) {
                         // There is no deep link to the connection card, so this opens the next leg.
-                        NavigationLink(value: c.next.id) {
+                        FlightLink(id: c.next.id) {
                             ConnectionRow(plan: c)
                         }
                         .listRowInsets(rowInsets)
@@ -186,8 +210,8 @@ struct FlightsView: View {
         .scrollContentBackground(.hidden)
         .background(Theme.sheet)
         .contrailAnimation(Theme.Motion.smooth, value: active.map(\.id))
-        .onAppear { shell.showOnMap(active) }
-        .onChange(of: active.map(\.id)) { _, _ in shell.showOnMap(active) }
+        .onAppear { shell.showOnMap(upcoming) }
+        .onChange(of: upcoming.map(\.id)) { _, _ in shell.showOnMap(upcoming) }
     }
 
     /// The demo-data note, the sample trip banner and the one-time alerts ask, each only when it applies.
@@ -466,6 +490,7 @@ struct StaleLine: View {
 struct PastFlightsView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.flightPicker) private var picker
 
     private struct YearGroup: Identifiable {
         var year: Int
@@ -489,12 +514,13 @@ struct PastFlightsView: View {
             ForEach(groups(model.past())) { g in
                 Section {
                     ForEach(g.flights) { f in
-                        NavigationLink(value: f.id) {
+                        FlightLink(id: f.id) {
                             PastFlightRow(flight: f, miles: model.settings.usesMiles)
                         }
                         .swipeActions { Button("Delete", role: .destructive) { model.delete(f) } }
+                        .flightRowActions(f) { model.delete($0) }
                         .listRowInsets(insets)
-                        .listRowBackground(Color.clear)
+                        .listRowBackground(picker?.rowBackground(f.id) ?? Color.clear)
                         .listRowSeparatorTint(Theme.hairline)
                         .alignmentGuide(.listRowSeparatorLeading) { d in d[.leading] + inset }
                     }

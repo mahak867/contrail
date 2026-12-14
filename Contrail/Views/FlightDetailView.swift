@@ -128,8 +128,10 @@ struct FlightDetailView: View {
     func content(_ f: Flight, now: Date) -> some View {
         let ph = FlightClock.phase(f, at: now)
         let current = detent(for: ph)
-        let wide = sizeClass == .regular
         GeometryReader { geo in
+            // The details go down the side when this screen is wide enough (iPad, large iPhones in landscape), and
+            // in a bottom panel otherwise, including a narrow iPad column.
+            let wide = AdaptiveLayout.detailPanel(widthClass: sizeClass == .regular ? .regular : .compact, width: geo.size.width) == .side
             let top = geo.safeAreaInsets.top, bottom = geo.safeAreaInsets.bottom
             let metrics = DetailPanelMetrics(available: max(0, geo.size.height - top - bottom), bottomInset: bottom,
                                              strip: stripHeight, topReserve: wide ? 0 : DetailPanelMetrics.toolbarReserve)

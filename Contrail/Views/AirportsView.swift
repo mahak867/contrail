@@ -254,6 +254,7 @@ struct AirportRow: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(a.city), \(a.name), \(a.code)")
         .accessibilityValue(String(localized: "Local time \(Fmt.time(.now, tz: a.timeZone))") + (status.map { ". \($0.text)" } ?? ""))
+        .rowHover()
     }
 }
 
@@ -455,6 +456,7 @@ struct AirportDetailView: View {
                 .buttonStyle(.bordered)
             }
             .padding(16)
+            .readableWidth()
         }
         .background(Theme.ground)
         .navigationTitle("\(a.code) · \(a.city)")

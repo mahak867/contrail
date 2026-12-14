@@ -76,6 +76,7 @@ struct PassportView: View {
                 dataCard
             }
             .padding(16)
+            .readableWidth()
         }
         .background(shell.isShell ? Color.clear : Theme.ground)
         .modifier(PassportChrome(isShell: shell.isShell, query: $query))
