@@ -10,6 +10,8 @@
     python3 tools/gen_xcodeproj.py --free-apple-id --no-app-group
                                                  # also drop App Group entitlements, for when a Personal Team
                                                  # refuses App Groups (widgets then show no data)
+    python3 tools/gen_xcodeproj.py --with-mac    # also add the native macOS app (ContrailMac, menu bar and window),
+                                                 # its desktop widget extension and its unit tests (see docs/MAC.md)
 """
 import hashlib, os, re, sys
 
@@ -17,6 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WITH_WATCH = "--with-watch" in sys.argv
 FREE_ID = "--free-apple-id" in sys.argv
 NO_GROUP = "--no-app-group" in sys.argv
+WITH_MAC = "--with-mac" in sys.argv
 APP_ENTITLEMENTS = "Config/Contrail.free.entitlements" if FREE_ID else "Config/Contrail.entitlements"
 
 
@@ -61,6 +64,8 @@ def add(name, isa, body, comment=None):
 
 # ---------- file references / groups ----------
 SYNCED = ["Contrail", "Shared", "ContrailWidgets", "ContrailWatch", "ContrailTests"] + (["ContrailWatchWidgets"] if WITH_WATCH else [])
+if WITH_MAC:
+    SYNCED += ["ContrailMac", "ContrailMacWidgets", "ContrailMacTests"]
 sync = {n: add("sync:" + n, "PBXFileSystemSynchronizedRootGroup",
                {"path": n, "sourceTree": "<group>"}, n) for n in SYNCED}
 
@@ -69,6 +74,9 @@ config_files = ["Base.xcconfig", "Contrail-Info.plist", "Contrail.entitlements",
                 "ContrailWatch-Info.plist", "ContrailWatch.entitlements"]
 if WITH_WATCH:
     config_files += ["ContrailWatchWidgets-Info.plist", "ContrailWatchWidgets.entitlements"]
+if WITH_MAC:
+    config_files += ["ContrailMac-Info.plist", "ContrailMac.entitlements",
+                     "ContrailMacWidgets-Info.plist", "ContrailMacWidgets.entitlements"]
 ftype = {".xcconfig": "text.xcconfig", ".plist": "text.plist.xml",
          ".entitlements": "text.plist.entitlements"}
 cfg_ref = {f: add("cfg:" + f, "PBXFileReference",
@@ -82,6 +90,8 @@ PRODUCTS = [("Contrail", "wrapper.application"), ("ContrailWidgets", "wrapper.ap
             ("ContrailWatch", "wrapper.application")]
 if WITH_WATCH:
     PRODUCTS.append(("ContrailWatchWidgets", "wrapper.app-extension"))
+if WITH_MAC:
+    PRODUCTS += [("ContrailMac", "wrapper.application"), ("ContrailMacWidgets", "wrapper.app-extension")]
 for n, t in PRODUCTS:
     prod[n] = add("product:" + n, "PBXFileReference",
                   {"explicitFileType": t, "includeInIndex": 0, "path": n + ".app" if t == "wrapper.application" else n + ".appex",
@@ -90,11 +100,38 @@ for n, t in PRODUCTS:
 prod["ContrailTests"] = add("product:ContrailTests", "PBXFileReference",
                             {"explicitFileType": "wrapper.cfbundle", "includeInIndex": 0, "path": "ContrailTests.xctest",
                              "sourceTree": "BUILT_PRODUCTS_DIR"}, "ContrailTests.xctest")
+if WITH_MAC:
+    prod["ContrailMacTests"] = add("product:ContrailMacTests", "PBXFileReference",
+                                   {"explicitFileType": "wrapper.cfbundle", "includeInIndex": 0, "path": "ContrailMacTests.xctest",
+                                    "sourceTree": "BUILT_PRODUCTS_DIR"}, "ContrailMacTests.xctest")
 products_group = add("group:Products", "PBXGroup",
-                     {"children": [prod[n] for n, _ in PRODUCTS] + [prod["ContrailTests"]],
+                     {"children": [prod[n] for n, _ in PRODUCTS] + [prod["ContrailTests"]]
+                      + ([prod["ContrailMacTests"]] if WITH_MAC else []),
                       "name": "Products", "sourceTree": "<group>"}, "Products")
+
+# The Mac app reuses these iPhone files as they are (AeroDataBox lookup and parsing, networking, the airport list and
+# the string catalogs) instead of copying them. They are plain Foundation code; the Mac target lists them one by one,
+# so nothing else from the iPhone app (UIKit, ActivityKit) comes along. The desktop widget is shared with the iPad.
+MAC_REUSED_SOURCES = ["Contrail/Data/Networking.swift", "Contrail/Data/HTTPCache.swift",
+                      "Contrail/Data/FlightDataProvider.swift", "Contrail/Data/AeroDataBoxProvider.swift",
+                      "Contrail/Data/AirportDatabase.swift", "Contrail/Services/PlaneDay.swift",
+                      "Contrail/Services/Provenance.swift"]
+MAC_REUSED_RESOURCES = ["Contrail/Resources/airports.json", "Contrail/Localizable.xcstrings"]
+MAC_WIDGET_SOURCES = ["ContrailWidgets/DesktopWidget.swift"]
+MAC_WIDGET_RESOURCES = ["ContrailWidgets/Localizable.xcstrings"]
+reuse_ref = {}
+main_children = [sync[n] for n in SYNCED] + [config_group]
+if WITH_MAC:
+    rtype = {".swift": "sourcecode.swift", ".json": "text.json", ".xcstrings": "text.json.xcstrings"}
+    for path in MAC_REUSED_SOURCES + MAC_REUSED_RESOURCES + MAC_WIDGET_SOURCES + MAC_WIDGET_RESOURCES:
+        reuse_ref[path] = add("reuse:" + path, "PBXFileReference",
+                              {"lastKnownFileType": rtype[os.path.splitext(path)[1]], "name": path.replace("/", " › "),
+                               "path": path, "sourceTree": "SOURCE_ROOT"}, os.path.basename(path))
+    main_children.append(add("group:MacReuse", "PBXGroup",
+                             {"children": [reuse_ref[p] for p in reuse_ref], "name": "Reused by the Mac",
+                              "sourceTree": "<group>"}, "Reused by the Mac"))
 main_group = add("group:Main", "PBXGroup",
-                 {"children": [sync[n] for n in SYNCED] + [config_group, products_group], "sourceTree": "<group>"})
+                 {"children": main_children + [products_group], "sourceTree": "<group>"})
 
 # ---------- build settings ----------
 proj_common = {
@@ -216,6 +253,31 @@ watchwidgets_s = dict(VERS, **{
     "SKIP_INSTALL": "YES", "APPLICATION_EXTENSION_API_ONLY": "YES",
     "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks",
 })
+# macOS: Mac app IDs and App Groups need no provisioning when the group is prefixed with the team ID.
+MAC_GROUP = "$(DEVELOPMENT_TEAM).$(BUNDLE_PREFIX).contrail"
+mac_s = dict(VERS, **{
+    "SDKROOT": "macosx", "MACOSX_DEPLOYMENT_TARGET": "14.0", "SUPPORTED_PLATFORMS": "macosx",
+    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).contrail.mac", "PRODUCT_NAME": "$(TARGET_NAME)",
+    "INFOPLIST_FILE": "Config/ContrailMac-Info.plist", "INFOPLIST_KEY_CFBundleDisplayName": "Contrail",
+    "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.travel",
+    "CODE_SIGN_ENTITLEMENTS": "Config/ContrailMac.entitlements", "CONTRAIL_APP_GROUP": MAC_GROUP,
+    "ENABLE_HARDENED_RUNTIME": "NO", "COMBINE_HIDPI_IMAGES": "YES", "ENABLE_PREVIEWS": "YES",
+    "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/../Frameworks",
+})
+macwidgets_s = dict(VERS, **{
+    "SDKROOT": "macosx", "MACOSX_DEPLOYMENT_TARGET": "14.0", "SUPPORTED_PLATFORMS": "macosx",
+    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).contrail.mac.widgets", "PRODUCT_NAME": "$(TARGET_NAME)",
+    "INFOPLIST_FILE": "Config/ContrailMacWidgets-Info.plist", "INFOPLIST_KEY_CFBundleDisplayName": "Contrail",
+    "CODE_SIGN_ENTITLEMENTS": "Config/ContrailMacWidgets.entitlements", "CONTRAIL_APP_GROUP": MAC_GROUP,
+    "SKIP_INSTALL": "YES", "APPLICATION_EXTENSION_API_ONLY": "YES", "ENABLE_HARDENED_RUNTIME": "NO",
+    "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks",
+})
+mactests_s = dict(VERS, **{
+    "SDKROOT": "macosx", "MACOSX_DEPLOYMENT_TARGET": "14.0", "SUPPORTED_PLATFORMS": "macosx",
+    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).contrail.mac.tests", "PRODUCT_NAME": "$(TARGET_NAME)",
+    "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/ContrailMac.app/Contents/MacOS/ContrailMac", "BUNDLE_LOADER": "$(TEST_HOST)",
+    "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/../Frameworks @loader_path/../Frameworks",
+})
 if NO_GROUP:
     for _s in (app_s, ext_s, watch_s, watchwidgets_s):
         _s.pop("CODE_SIGN_ENTITLEMENTS", None)
@@ -331,6 +393,43 @@ tests_t = add("target:ContrailTests", "PBXNativeTarget", {
     "name": "ContrailTests", "productName": "ContrailTests", "productReference": prod["ContrailTests"],
     "productType": "com.apple.product-type.bundle.unit-test"}, "ContrailTests")
 
+# Mac app, its widget extension and its unit tests, only with --with-mac
+mac_targets = []
+if WITH_MAC:
+    def build_files(owner, paths):
+        return [add(f"bf:{owner}:{p}", "PBXBuildFile", {"fileRef": reuse_ref[p]},
+                    f"{os.path.basename(p)} in {'Resources' if not p.endswith('.swift') else 'Sources'}") for p in paths]
+
+    mws, mwf, mwr = phases("ContrailMacWidgets")
+    objs[mws][1]["files"] = build_files("ContrailMacWidgets", MAC_WIDGET_SOURCES)
+    objs[mwr][1]["files"] = build_files("ContrailMacWidgets", MAC_WIDGET_RESOURCES)
+    macwidgets_t = add("target:ContrailMacWidgets", "PBXNativeTarget", {
+        "buildConfigurationList": cfglist("ContrailMacWidgets", "PBXNativeTarget", macwidgets_s, macwidgets_s),
+        "buildPhases": [mws, mwf, mwr], "buildRules": [], "dependencies": [],
+        "fileSystemSynchronizedGroups": [sync["ContrailMacWidgets"], sync["Shared"]],
+        "name": "ContrailMacWidgets", "productName": "ContrailMacWidgets", "productReference": prod["ContrailMacWidgets"],
+        "productType": "com.apple.product-type.app-extension"}, "ContrailMacWidgets")
+
+    ms, mf, mr = phases("ContrailMac")
+    objs[ms][1]["files"] = build_files("ContrailMac", MAC_REUSED_SOURCES)
+    objs[mr][1]["files"] = build_files("ContrailMac", MAC_REUSED_RESOURCES)
+    mac_t = add("target:ContrailMac", "PBXNativeTarget", {
+        "buildConfigurationList": cfglist("ContrailMac", "PBXNativeTarget", mac_s, mac_s),
+        "buildPhases": [ms, mf, mr, embed("ContrailMac", "Embed Foundation Extensions", 13, "", "ContrailMacWidgets")],
+        "buildRules": [], "dependencies": [dependency("ContrailMac", "ContrailMacWidgets")],
+        "fileSystemSynchronizedGroups": [sync["ContrailMac"], sync["Shared"]],
+        "name": "ContrailMac", "productName": "ContrailMac", "productReference": prod["ContrailMac"],
+        "productType": "com.apple.product-type.application"}, "ContrailMac")
+
+    mxs, mxf, mxr = phases("ContrailMacTests")
+    mactests_t = add("target:ContrailMacTests", "PBXNativeTarget", {
+        "buildConfigurationList": cfglist("ContrailMacTests", "PBXNativeTarget", mactests_s, mactests_s),
+        "buildPhases": [mxs, mxf, mxr], "buildRules": [], "dependencies": [dependency("ContrailMacTests", "ContrailMac")],
+        "fileSystemSynchronizedGroups": [sync["ContrailMacTests"]],
+        "name": "ContrailMacTests", "productName": "ContrailMacTests", "productReference": prod["ContrailMacTests"],
+        "productType": "com.apple.product-type.bundle.unit-test"}, "ContrailMacTests")
+    mac_targets = [mac_t, macwidgets_t, mactests_t]
+
 # project
 proj_cfg = cfglist("Contrail:project", "PBXProject", proj_debug, proj_release)
 # fix list comment name
@@ -344,11 +443,15 @@ objs[project_id] = ("PBXProject", {
                              widgets_t: {"CreatedOnToolsVersion": "16.0"},
                              watch_t: {"CreatedOnToolsVersion": "16.0"},
                              tests_t: {"CreatedOnToolsVersion": "16.0", "TestTargetID": app_t},
-                             **({watchwidgets_t: {"CreatedOnToolsVersion": "16.0"}} if WITH_WATCH else {})}},
+                             **({watchwidgets_t: {"CreatedOnToolsVersion": "16.0"}} if WITH_WATCH else {}),
+                             **({mac_t: {"CreatedOnToolsVersion": "16.0"},
+                                 macwidgets_t: {"CreatedOnToolsVersion": "16.0"},
+                                 mactests_t: {"CreatedOnToolsVersion": "16.0", "TestTargetID": mac_t}} if WITH_MAC else {})}},
     "buildConfigurationList": proj_cfg, "developmentRegion": "en", "hasScannedForEncodings": 0,
     "knownRegions": ["en", "Base", "es", "fr", "de", "ja", "hi", "zh-Hans"], "mainGroup": main_group, "preferredProjectObjectVersion": 77,
     "productRefGroup": products_group, "projectDirPath": "", "projectRoot": "",
-    "targets": [app_t, widgets_t, watch_t, tests_t] + ([watchwidgets_t] if WITH_WATCH else [])}, "Project object")
+    "targets": [app_t, widgets_t, watch_t, tests_t] + ([watchwidgets_t] if WITH_WATCH else []) + mac_targets},
+    "Project object")
 
 # ---------- write pbxproj ----------
 order = ["PBXBuildFile", "PBXContainerItemProxy", "PBXCopyFilesBuildPhase", "PBXFileReference",
@@ -375,14 +478,14 @@ open(os.path.join(xp, "project.xcworkspace", "contents.xcworkspacedata"), "w").w
     '<?xml version="1.0" encoding="UTF-8"?>\n<Workspace\n   version = "1.0">\n   <FileRef\n      location = "self:">\n   </FileRef>\n</Workspace>\n')
 
 
-def scheme(name, target, product_file, tests=None):
+def scheme(name, target, product_file, tests=None, tests_name="ContrailTests"):
     ref = (f'BuildableIdentifier = "primary"\n               BlueprintIdentifier = "{target}"\n'
            f'               BuildableName = "{product_file}"\n               BlueprintName = "{name}"\n'
            f'               ReferencedContainer = "container:Contrail.xcodeproj"')
     tref = ""
     if tests:
         tref = (f'BuildableIdentifier = "primary"\n               BlueprintIdentifier = "{tests}"\n'
-                f'               BuildableName = "ContrailTests.xctest"\n               BlueprintName = "ContrailTests"\n'
+                f'               BuildableName = "{tests_name}.xctest"\n               BlueprintName = "{tests_name}"\n'
                 f'               ReferencedContainer = "container:Contrail.xcodeproj"')
         tref = f'<BuildableReference\n               {tref}>\n            </BuildableReference>'
     br = f'<BuildableReference\n               {ref}>\n            </BuildableReference>'
@@ -468,6 +571,9 @@ def scheme(name, target, product_file, tests=None):
 sd = os.path.join(xp, "xcshareddata", "xcschemes")
 open(os.path.join(sd, "Contrail.xcscheme"), "w").write(scheme("Contrail", app_t, "Contrail.app", tests=tests_t))
 open(os.path.join(sd, "ContrailWatch.xcscheme"), "w").write(scheme("ContrailWatch", watch_t, "ContrailWatch.app"))
-print("wrote", xp, "(with watch)" if WITH_WATCH else "(default, watch not embedded)")
+if WITH_MAC:
+    open(os.path.join(sd, "ContrailMac.xcscheme"), "w").write(
+        scheme("ContrailMac", mac_t, "ContrailMac.app", tests=mactests_t, tests_name="ContrailMacTests"))
+print("wrote", xp, "(with watch)" if WITH_WATCH else "(default, watch not embedded)", *(["(with Mac)"] if WITH_MAC else []))
 if FREE_ID:
     print("free Apple ID signing:", "no entitlements (no App Group)" if NO_GROUP else APP_ENTITLEMENTS)
