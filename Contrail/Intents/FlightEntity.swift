@@ -196,19 +196,19 @@ struct FlightQuery: EntityStringQuery {
 
     func entities(matching string: String) async throws -> [FlightEntity] {
         let store = await FlightIntentStore.load()
-        return store.entities(FlightSearch.matching(string, in: store.flights, now: store.now))
+        return store.entities(IntentFlightSearch.matching(string, in: store.flights, now: store.now))
     }
 
     func suggestedEntities() async throws -> [FlightEntity] {
         let store = await FlightIntentStore.load()
-        return store.entities(FlightSearch.suggested(store.flights, now: store.now))
+        return store.entities(IntentFlightSearch.suggested(store.flights, now: store.now))
     }
 }
 
 extension FlightQuery: EnumerableEntityQuery {
     func allEntities() async throws -> [FlightEntity] {
         let store = await FlightIntentStore.load()
-        return store.entities(FlightSearch.all(store.flights, now: store.now))
+        return store.entities(IntentFlightSearch.all(store.flights, now: store.now))
     }
 }
 
@@ -252,7 +252,7 @@ struct FlightIntentStore {
 
 // MARK: - Search (pure)
 
-enum FlightSearch {
+enum IntentFlightSearch {
     /// Lowercased, without accents, letters and digits only: "São Paulo" → "saopaulo", "BA-117" → "ba117".
     static func fold(_ s: String) -> String {
         s.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: Locale(identifier: "en_US_POSIX"))

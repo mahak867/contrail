@@ -148,36 +148,36 @@ final class FlightQueryMatchingTests: XCTestCase {
 
     func testFlightNumberInAnySpelling() {
         for q in ["ba117", "BA 117", "BA0117", "ba-117", "  BA 117  "] {
-            XCTAssertTrue(FlightSearch.matches(ba, query: q), q)
-            XCTAssertFalse(FlightSearch.matches(af, query: q), q)
+            XCTAssertTrue(IntentFlightSearch.matches(ba, query: q), q)
+            XCTAssertFalse(IntentFlightSearch.matches(af, query: q), q)
         }
     }
 
     func testCodeshareNumberFindsTheFlight() {
         var f = ba
         f.marketingNumbers = ["AA 6155"]
-        XCTAssertTrue(FlightSearch.matches(f, query: "aa6155"))
+        XCTAssertTrue(IntentFlightSearch.matches(f, query: "aa6155"))
     }
 
     func testCityAirportAirlineAndFriend() {
-        XCTAssertTrue(FlightSearch.matches(ba, query: "New York"))
-        XCTAssertTrue(FlightSearch.matches(ba, query: "new york"))
-        XCTAssertTrue(FlightSearch.matches(ba, query: "JFK"))
-        XCTAssertTrue(FlightSearch.matches(ba, query: "lhr"))
-        XCTAssertTrue(FlightSearch.matches(ba, query: "London"))
-        XCTAssertTrue(FlightSearch.matches(ba, query: "British"))
-        XCTAssertTrue(FlightSearch.matches(ba, query: "London to New York"))
-        XCTAssertTrue(FlightSearch.matches(sams, query: "Sam"))
-        XCTAssertTrue(FlightSearch.matches(af, query: "paris"))
-        XCTAssertFalse(FlightSearch.matches(ba, query: "Paris"))
-        XCTAssertFalse(FlightSearch.matches(ba, query: "Sam"))
-        XCTAssertFalse(FlightSearch.matches(ba, query: "Tokyo"))
+        XCTAssertTrue(IntentFlightSearch.matches(ba, query: "New York"))
+        XCTAssertTrue(IntentFlightSearch.matches(ba, query: "new york"))
+        XCTAssertTrue(IntentFlightSearch.matches(ba, query: "JFK"))
+        XCTAssertTrue(IntentFlightSearch.matches(ba, query: "lhr"))
+        XCTAssertTrue(IntentFlightSearch.matches(ba, query: "London"))
+        XCTAssertTrue(IntentFlightSearch.matches(ba, query: "British"))
+        XCTAssertTrue(IntentFlightSearch.matches(ba, query: "London to New York"))
+        XCTAssertTrue(IntentFlightSearch.matches(sams, query: "Sam"))
+        XCTAssertTrue(IntentFlightSearch.matches(af, query: "paris"))
+        XCTAssertFalse(IntentFlightSearch.matches(ba, query: "Paris"))
+        XCTAssertFalse(IntentFlightSearch.matches(ba, query: "Sam"))
+        XCTAssertFalse(IntentFlightSearch.matches(ba, query: "Tokyo"))
     }
 
     func testAccentsAreIgnored() {
         let gru = airport("GRU", city: "São Paulo", tz: "America/Sao_Paulo", country: "BR")
         let f = flight("LA 8084", from: LHR, to: gru, inHours: 3, block: 12)
-        XCTAssertTrue(FlightSearch.matches(f, query: "sao paulo"))
+        XCTAssertTrue(IntentFlightSearch.matches(f, query: "sao paulo"))
     }
 
     func testSuggestedPutsYourFlightsFirst() {
@@ -187,9 +187,9 @@ final class FlightQueryMatchingTests: XCTestCase {
         let friendNext = flight("UA 4", from: JFK, to: BOS, inHours: 1, friend: "Sam")
         let landed = flight("BA 5", inHours: -10)                   // landed 2 h ago
         let old = flight("BA 6", inHours: -24 * 10)                 // ten days ago
-        let order = FlightSearch.suggested([old, landed, friendNext, later, next, flying], now: T0).map(\.number)
+        let order = IntentFlightSearch.suggested([old, landed, friendNext, later, next, flying], now: T0).map(\.number)
         XCTAssertEqual(order, ["BA 1", "BA 2", "BA 3", "UA 4", "BA 5"])
-        let all = FlightSearch.all([old, landed, friendNext, later, next, flying], now: T0).map(\.number)
+        let all = IntentFlightSearch.all([old, landed, friendNext, later, next, flying], now: T0).map(\.number)
         XCTAssertEqual(all.last, "BA 6")
         XCTAssertEqual(all.count, 6)
     }
@@ -197,7 +197,7 @@ final class FlightQueryMatchingTests: XCTestCase {
     func testMatchingKeepsTheSuggestedOrder() {
         let tomorrow = flight("BA 117", inHours: 26)
         let lastWeek = flight("BA 117", inHours: -24 * 7)
-        let hits = FlightSearch.matching("BA 117", in: [lastWeek, af, tomorrow, ba], now: T0)
+        let hits = IntentFlightSearch.matching("BA 117", in: [lastWeek, af, tomorrow, ba], now: T0)
         XCTAssertEqual(hits.map(\.id), [ba.id, tomorrow.id, lastWeek.id])
     }
 }
