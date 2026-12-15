@@ -107,6 +107,7 @@ jobs:
             -destination 'platform=macOS,arch=arm64' \
             CODE_SIGNING_ALLOWED=NO > mac.log 2>&1 || status=$?
           grep -E 'error:|Test Case .* failed|Executed [0-9]+ test|TEST (SUCCEEDED|FAILED)|BUILD (SUCCEEDED|FAILED)' mac.log || tail -n 50 mac.log
+          echo "Mac test cases passed: $(grep -cE "Test [Cc]ase .*(passed|succeeded)" mac.log || true)"
           if [ $status -ne 0 ]; then
             echo "---- failing tests ----"
             grep -E 'failed|XCTAssert|recorded an issue|✘' mac.log | grep -v 'warning:' | tail -n 60 || true
