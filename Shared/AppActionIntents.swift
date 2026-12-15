@@ -26,6 +26,52 @@ struct OpenNextFlightIntent: AppIntent {
     init() {}
 }
 
+/// Starts or ends the Live Activity for your current or next flight: the Live Activity control in Control Center, on
+/// the Lock Screen and on the Action button. Being a `LiveActivityIntent` makes it run in the app's process, which is
+/// the only place a Live Activity can be started.
+@available(iOS 18.0, *)
+struct ToggleFlightLiveActivityIntent: SetValueIntent, LiveActivityIntent {
+    static var title: LocalizedStringResource = "Live Activity for next flight"
+    static var description = IntentDescription("Puts your current or next flight on the Lock Screen and in the Dynamic Island, or takes it off.")
+
+    @Parameter(title: "Show on Lock Screen")
+    var value: Bool
+
+    init() {}
+}
+
+/// What the Live Activity control reads: which flights have a running Live Activity (written by the app) and the
+/// flight the control acts on.
+enum LiveActivityControlState {
+    static let runningKey = "liveActivity.runningFlights"
+
+    static func isOn(flights: [Flight], running: [String], now: Date) -> Bool {
+        guard let f = SharedStore.featuredFlight(in: flights, now: now) else { return false }
+        return running.contains(f.id.uuidString)
+    }
+
+    static func current(now: Date = .now) -> Bool {
+        isOn(flights: SharedStore.loadFlights(), running: SharedStore.defaults.stringArray(forKey: runningKey) ?? [], now: now)
+    }
+}
+
+/// What the Refresh control shows: when your flights were last checked ("Checked 9:42").
+struct RefreshControlValue: Hashable, Sendable {
+    var title: String
+    var checkedAt: Date?
+
+    static func current(foreground: Date?, background: Date?) -> RefreshControlValue {
+        let last = [foreground, background].compactMap { $0 }.max()
+        guard let last else { return RefreshControlValue(title: String(localized: "Refresh flights"), checkedAt: nil) }
+        return RefreshControlValue(title: String(localized: "Checked \(Fmt.time(last, tz: .current))"), checkedAt: last)
+    }
+
+    static func stored() -> RefreshControlValue {
+        current(foreground: SharedStore.defaults.object(forKey: "lastForegroundRefresh") as? Date,
+                background: SharedStore.defaults.object(forKey: "lastBackgroundRefresh") as? Date)
+    }
+}
+
 /// What the "Next flight" control shows: the featured flight and the one thing worth a glance (gate, time or phase).
 struct NextFlightControlValue: Hashable, Sendable {
     var title: String
