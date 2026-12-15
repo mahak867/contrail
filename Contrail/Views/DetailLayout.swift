@@ -26,6 +26,16 @@ enum DetailCardKind: String, CaseIterable, Hashable {
     case milestones, gate, conditions, outlook, leave, pickup, helpers, aircraft, windowSide, history, arrival, footprint, events, personal
 }
 
+/// Where the Contrail print goes, next to one of the cards.
+enum PrintPlacement: Equatable {
+    case before(DetailCardKind)
+    case after(DetailCardKind)
+
+    var host: DetailCardKind {
+        switch self { case .before(let k), .after(let k): return k }
+    }
+}
+
 /// Which cards appear, and in what order, for a flight right now. Pure, so it is easy to test.
 enum DetailLayout {
     /// Map-first: out in the air the map matters most, otherwise the panel opens halfway.
@@ -71,6 +81,18 @@ enum DetailLayout {
             return [.rights, .history, .footprint, .header]
         case .cancelled, .diverted:
             return [.header, .rights, .alternates, .events, .outgoingConnection, .history]
+        }
+    }
+
+    /// Where the Contrail print sits: beside an existing card rather than as a card kind of its own, so the detail
+    /// screen's card list stays unchanged. Right after the arrival card while just landed; first after any rights once
+    /// at the gate (or down at a diversion airport). Nil until the print is ready (15 minutes after landing).
+    static func printPlacement(for ph: FlightPhase, flight f: Flight, now: Date = .now) -> PrintPlacement? {
+        guard ContrailPrint.isEligible(f, now: now) else { return nil }
+        switch ph {
+        case .landed: return .after(.arrival)
+        case .arrived, .diverted: return .before(.history)
+        default: return nil
         }
     }
 
