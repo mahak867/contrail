@@ -3486,25 +3486,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vuelo de %1$@ %2$@"
+            "value" : "el vuelo %2$@ de %1$@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vol de %1$@ %2$@"
+            "value" : "le vol %2$@ de %1$@"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flug von %1$@ %2$@"
+            "value" : "%1$@s Flug %2$@"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@のフライト %2$@"
+            "value" : "%1$@さんのフライト%2$@"
           }
         },
         "hi" : {
@@ -65501,6 +65501,4326 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分享实时页面"
+          }
+        }
+      }
+    },
+    "From airport" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aeropuerto de salida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aéroport de départ"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abflughafen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出発空港"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रस्थान हवाई अड्डा"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出发机场"
+          }
+        }
+      }
+    },
+    "From city" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciudad de salida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ville de départ"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abflugstadt"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出発都市"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रस्थान शहर"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出发城市"
+          }
+        }
+      }
+    },
+    "To airport" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aeropuerto de llegada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aéroport d'arrivée"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zielflughafen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到着空港"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आगमन हवाई अड्डा"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到达机场"
+          }
+        }
+      }
+    },
+    "To city" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciudad de llegada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ville d'arrivée"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zielstadt"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到着都市"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आगमन शहर"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到达城市"
+          }
+        }
+      }
+    },
+    "Departure local time" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hora local de salida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heure locale de départ"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ortszeit Abflug"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出発の現地時刻"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रस्थान का स्थानीय समय"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出发当地时间"
+          }
+        }
+      }
+    },
+    "Arrival local time" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hora local de llegada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heure locale d'arrivée"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ortszeit Ankunft"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到着の現地時刻"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आगमन का स्थानीय समय"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到达当地时间"
+          }
+        }
+      }
+    },
+    "Phase" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fase"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phase"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phase"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フェーズ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चरण"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阶段"
+          }
+        }
+      }
+    },
+    "Departure delay in minutes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retraso de salida en minutos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retard au départ en minutes"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abflugverspätung in Minuten"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出発遅延（分）"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रस्थान में देरी (मिनट)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起飞延误（分钟）"
+          }
+        }
+      }
+    },
+    "Arrival delay in minutes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retraso de llegada en minutos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retard à l'arrivée en minutes"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ankunftsverspätung in Minuten"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到着遅延（分）"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आगमन में देरी (मिनट)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到达延误（分钟）"
+          }
+        }
+      }
+    },
+    "Has landed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha aterrizado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A atterri"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gelandet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "着陸済み"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उतर चुकी है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已降落"
+          }
+        }
+      }
+    },
+    "Landed in" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aterrizó en"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A atterri à"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gelandet in"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "着陸地"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यहाँ उतरी"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降落于"
+          }
+        }
+      }
+    },
+    "Friend's flight" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelo de un amigo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vol d'un ami"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flug eines Freundes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "友達のフライト"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दोस्त की उड़ान"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "朋友的航班"
+          }
+        }
+      }
+    },
+    "Link" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlace"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lien"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リンク"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लिंक"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "链接"
+          }
+        }
+      }
+    },
+    "Follow it live: " : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Síguelo en directo: "
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivez-le en direct : "
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live verfolgen: "
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブで見る: "
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लाइव देखें: "
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时关注："
+          }
+        }
+      }
+    },
+    "Flight phase" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fase del vuelo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phase du vol"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flugphase"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フライトのフェーズ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उड़ान का चरण"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "航班阶段"
+          }
+        }
+      }
+    },
+    "Get upcoming flights" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtener próximos vuelos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir les prochains vols"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anstehende Flüge abrufen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今後のフライトを取得"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आने वाली उड़ानें पाएँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获取即将出发的航班"
+          }
+        }
+      }
+    },
+    "Gets your flights that haven't landed yet, soonest first." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtiene tus vuelos que aún no han aterrizado, del más próximo al más lejano."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtient vos vols qui n'ont pas encore atterri, du plus proche au plus lointain."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruft deine noch nicht gelandeten Flüge ab, den nächsten zuerst."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ着陸していないフライトを、近い順に取得します。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी वे उड़ानें देता है जो अभी उतरी नहीं हैं, सबसे पहले वाली पहले।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获取尚未降落的航班，最近的排在前面。"
+          }
+        }
+      }
+    },
+    "Include friends' flights" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incluir vuelos de amigos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inclure les vols des amis"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flüge von Freunden einbeziehen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "友達のフライトを含める"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दोस्तों की उड़ानें शामिल करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包括朋友的航班"
+          }
+        }
+      }
+    },
+    "Up to" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jusqu'à"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis zu"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大件数"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अधिकतम"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最多"
+          }
+        }
+      }
+    },
+    "Get up to ${limit} upcoming flights" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtener hasta ${limit} próximos vuelos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir jusqu'à ${limit} prochains vols"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis zu ${limit} anstehende Flüge abrufen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今後のフライトを最大${limit}件取得"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अधिकतम ${limit} आने वाली उड़ानें पाएँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获取最多 ${limit} 个即将出发的航班"
+          }
+        }
+      }
+    },
+    "Get recently landed flight" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtener vuelo aterrizado recientemente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir le vol qui vient d'atterrir"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kürzlich gelandeten Flug abrufen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近着陸したフライトを取得"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हाल में उतरी उड़ान पाएँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获取刚降落的航班"
+          }
+        }
+      }
+    },
+    "Gets the flight that landed most recently, if one landed in the last few hours. Pair it with the Airplane Mode automation to text someone when you land." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtiene el vuelo que aterrizó más recientemente, si alguno aterrizó en las últimas horas. Combínalo con la automatización del modo avión para avisar a alguien cuando aterrices."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtient le vol qui a atterri le plus récemment, si l'un d'eux a atterri ces dernières heures. Associez-le à l'automatisation du mode Avion pour prévenir quelqu'un à l'atterrissage."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruft den zuletzt gelandeten Flug ab, falls in den letzten Stunden einer gelandet ist. Kombiniere es mit der Flugmodus-Automation, um jemandem bei der Landung zu schreiben."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここ数時間に着陸したフライトがあれば、最も最近のものを取得します。機内モードのオートメーションと組み合わせると、着陸時に誰かにメッセージを送れます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पिछले कुछ घंटों में कोई उड़ान उतरी हो तो सबसे हाल में उतरी उड़ान देता है। उतरते ही किसी को मैसेज भेजने के लिए इसे एयरप्लेन मोड ऑटोमेशन के साथ इस्तेमाल करें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果过去几小时内有航班降落，获取最近降落的那个航班。与飞行模式自动化搭配，可在降落时给别人发消息。"
+          }
+        }
+      }
+    },
+    "Within hours" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En las últimas horas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans les heures"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Innerhalb von Stunden"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間以内"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घंटों के भीतर"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小时内"
+          }
+        }
+      }
+    },
+    "Get the flight that landed in the last ${hours} hours" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtener el vuelo que aterrizó en las últimas ${hours} horas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir le vol qui a atterri dans les ${hours} dernières heures"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flug abrufen, der in den letzten ${hours} Stunden gelandet ist"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過去${hours}時間以内に着陸したフライトを取得"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पिछले ${hours} घंटों में उतरी उड़ान पाएँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获取过去 ${hours} 小时内降落的航班"
+          }
+        }
+      }
+    },
+    "Has my flight landed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Ha aterrizado mi vuelo?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mon vol a-t-il atterri"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ist mein Flug gelandet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フライトは着陸した？"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "क्या मेरी उड़ान उतर गई"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我的航班降落了吗"
+          }
+        }
+      }
+    },
+    "Says whether your flight has landed, or when it should. Without a flight, Contrail picks the one in the air or the one that just landed (yours first, then friends')." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dice si tu vuelo ha aterrizado o cuándo debería hacerlo. Sin un vuelo, Contrail elige el que está en el aire o el que acaba de aterrizar (primero los tuyos, luego los de amigos)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indique si votre vol a atterri, ou quand il le fera. Sans vol précisé, Contrail choisit celui en vol ou celui qui vient d'atterrir (les vôtres d'abord, puis ceux des amis)."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sagt, ob dein Flug gelandet ist oder wann er landen soll. Ohne Flug wählt Contrail den in der Luft oder den gerade gelandeten (zuerst deine, dann die von Freunden)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フライトが着陸したか、いつ着陸する予定かを伝えます。フライトを指定しない場合は、飛行中または着陸したばかりのフライトを選びます（自分のもの、次に友達のもの）。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बताता है कि आपकी उड़ान उतरी या कब उतरेगी। उड़ान न चुनें तो Contrail हवा में या अभी उतरी उड़ान चुनता है (पहले आपकी, फिर दोस्तों की)।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "告诉你航班是否已降落，或预计何时降落。未指定航班时，Contrail 会选择正在飞行或刚降落的航班（先选你的，再选朋友的）。"
+          }
+        }
+      }
+    },
+    "Has ${flight} landed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Ha aterrizado ${flight}?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${flight} a-t-il atterri"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ist ${flight} gelandet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${flight}は着陸した？"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "क्या ${flight} उतर गई"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${flight} 降落了吗"
+          }
+        }
+      }
+    },
+    "Track a flight" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seguir un vuelo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivre un vol"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flug verfolgen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フライトを追跡"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उड़ान ट्रैक करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟踪航班"
+          }
+        }
+      }
+    },
+    "Looks up a flight by its number and date and adds it to your flights in Contrail." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca un vuelo por número y fecha y lo añade a tus vuelos en Contrail."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche un vol par son numéro et sa date et l'ajoute à vos vols dans Contrail."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sucht einen Flug nach Nummer und Datum und fügt ihn deinen Flügen in Contrail hinzu."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "便名と日付でフライトを検索し、Contrailのフライトに追加します。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नंबर और तारीख से उड़ान खोजकर उसे Contrail में आपकी उड़ानों में जोड़ता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按航班号和日期查找航班并添加到 Contrail。"
+          }
+        }
+      }
+    },
+    "Which flight number?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Qué número de vuelo?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quel numéro de vol ?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welche Flugnummer?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "便名は？"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कौन सा उड़ान नंबर?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "哪个航班号？"
+          }
+        }
+      }
+    },
+    "The departure date on the ticket. Leave it empty for today or tomorrow." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La fecha de salida del billete. Déjala vacía para hoy o mañana."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La date de départ indiquée sur le billet. Laissez vide pour aujourd'hui ou demain."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Abflugdatum auf dem Ticket. Leer lassen für heute oder morgen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チケットの出発日。空欄なら今日か明日です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टिकट पर प्रस्थान की तारीख। आज या कल के लिए खाली छोड़ें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "机票上的出发日期。留空表示今天或明天。"
+          }
+        }
+      }
+    },
+    "The airport code, when the number flies more than one leg that day." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El código del aeropuerto, si ese número vuela más de un tramo ese día."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le code de l'aéroport, si ce numéro assure plusieurs étapes ce jour-là."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Flughafencode, wenn die Nummer an dem Tag mehrere Teilstrecken fliegt."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その日に同じ便名で複数の区間がある場合の空港コード。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हवाई अड्डे का कोड, जब उस दिन यह नंबर एक से ज़्यादा चरण उड़ता हो।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当该航班号当天有多个航段时，填写机场代码。"
+          }
+        }
+      }
+    },
+    "Which airport are you leaving from?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿De qué aeropuerto sales?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De quel aéroport partez-vous ?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von welchem Flughafen fliegst du ab?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どの空港から出発しますか？"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आप किस हवाई अड्डे से जा रहे हैं?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你从哪个机场出发？"
+          }
+        }
+      }
+    },
+    "Track ${number} on ${date}" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seguir ${number} el ${date}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivre ${number} le ${date}"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${number} am ${date} verfolgen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${date}の${number}を追跡"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${date} को ${number} ट्रैक करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟踪 ${date} 的 ${number}"
+          }
+        }
+      }
+    },
+    "Mute alerts for a flight" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciar avisos de un vuelo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couper les alertes d'un vol"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinweise für einen Flug stummschalten"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フライトの通知をミュート"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "किसी उड़ान के अलर्ट म्यूट करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "静音某航班的提醒"
+          }
+        }
+      }
+    },
+    "Mutes a flight's alerts, keeps only the urgent ones, or turns them all back on. Without a flight, it uses your next one. Cancellations and diversions always get through." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silencia los avisos de un vuelo, deja solo los urgentes o los vuelve a activar todos. Sin un vuelo, usa el próximo. Las cancelaciones y desvíos siempre llegan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coupe les alertes d'un vol, ne garde que les urgentes ou les réactive toutes. Sans vol précisé, utilise votre prochain vol. Les annulations et déroutements passent toujours."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schaltet die Hinweise eines Flugs stumm, lässt nur dringende zu oder schaltet alle wieder ein. Ohne Flug wird dein nächster verwendet. Annullierungen und Umleitungen kommen immer durch."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フライトの通知をミュートするか、緊急のものだけにするか、すべて元に戻します。フライトを指定しない場合は次のフライトを使います。欠航とダイバートは常に通知されます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "किसी उड़ान के अलर्ट म्यूट करता है, सिर्फ़ ज़रूरी अलर्ट रखता है या सभी वापस चालू करता है। उड़ान न चुनें तो आपकी अगली उड़ान लेता है। रद्द होने और डायवर्ज़न के अलर्ट हमेशा आते हैं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "静音某航班的提醒、只保留紧急提醒，或全部重新开启。未指定航班时使用你的下一个航班。取消和备降提醒始终会送达。"
+          }
+        }
+      }
+    },
+    "Set alerts for ${flight} to ${alerts}" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poner los avisos de ${flight} en ${alerts}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Régler les alertes de ${flight} sur ${alerts}"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinweise für ${flight} auf ${alerts} setzen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${flight}の通知を${alerts}にする"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${flight} के अलर्ट ${alerts} पर सेट करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将 ${flight} 的提醒设为 ${alerts}"
+          }
+        }
+      }
+    },
+    "You have no flights in the air or on the way in Contrail." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tienes vuelos en el aire ni de camino en Contrail."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous n'avez aucun vol en l'air ou à venir dans Contrail."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast in Contrail keine Flüge in der Luft oder unterwegs."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailに飛行中または予定のフライトはありません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail में आपकी कोई उड़ान हवा में या आने वाली नहीं है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail 中没有正在飞行或即将出发的航班。"
+          }
+        }
+      }
+    },
+    "%@ was diverted and landed in %@ %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ fue desviado y aterrizó en %2$@ %3$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a été dérouté et a atterri à %2$@ %3$@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ wurde umgeleitet und ist %3$@ in %2$@ gelandet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@はダイバートし、%3$@に%2$@に着陸しました。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ डायवर्ट हुई और %3$@ %2$@ में उतरी।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 已备降，%3$@降落在%2$@。"
+          }
+        }
+      }
+    },
+    "Yes. %@ landed in %@ %@, at %@ local time." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sí. %1$@ aterrizó en %2$@ %3$@, a las %4$@ hora local."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oui. %1$@ a atterri à %2$@ %3$@, à %4$@ heure locale."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja. %1$@ ist %3$@ in %2$@ gelandet, um %4$@ Ortszeit."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "はい。%1$@は%3$@、現地時刻%4$@に%2$@に着陸しました。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हाँ। %1$@ %3$@ %2$@ में उतरी, स्थानीय समय %4$@ पर।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是的。%1$@ %3$@降落在%2$@，当地时间 %4$@。"
+          }
+        }
+      }
+    },
+    "It got in %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llegó %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il est arrivé %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er kam %@ an."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到着は%@でした。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह %@ पहुँची।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到达%@。"
+          }
+        }
+      }
+    },
+    "%@ has been diverted to %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ha sido desviado a %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a été dérouté vers %2$@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ wurde nach %2$@ umgeleitet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@は%2$@にダイバートしました。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ को %2$@ की ओर डायवर्ट किया गया है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 已备降至%2$@。"
+          }
+        }
+      }
+    },
+    "%@ has been diverted to another airport." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ha sido desviado a otro aeropuerto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a été dérouté vers un autre aéroport."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wurde zu einem anderen Flughafen umgeleitet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@は別の空港にダイバートしました。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ को दूसरे हवाई अड्डे की ओर डायवर्ट किया गया है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已备降至其他机场。"
+          }
+        }
+      }
+    },
+    "Not yet. %@ is on its way to %@ and should land %@, around %@ local time." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todavía no. %1$@ va de camino a %2$@ y debería aterrizar %3$@, sobre las %4$@ hora local."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore. %1$@ est en route vers %2$@ et devrait atterrir %3$@, vers %4$@ heure locale."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nicht. %1$@ ist unterwegs nach %2$@ und sollte %3$@ landen, gegen %4$@ Ortszeit."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだです。%1$@は%2$@へ向かっていて、%3$@、現地時刻%4$@ごろに着陸する予定です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी नहीं। %1$@ %2$@ के रास्ते में है और %3$@ उतरनी चाहिए, स्थानीय समय लगभग %4$@ पर।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有。%1$@ 正飞往%2$@，预计%3$@降落，当地时间约 %4$@。"
+          }
+        }
+      }
+    },
+    "Not yet. %@ hasn't left %@. It's due in %@ at %@ local time." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todavía no. %1$@ aún no ha salido de %2$@. Llega a %3$@ a las %4$@ hora local."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore. %1$@ n'a pas quitté %2$@. Arrivée prévue à %3$@ à %4$@ heure locale."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nicht. %1$@ hat %2$@ noch nicht verlassen. Ankunft in %3$@ um %4$@ Ortszeit."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだです。%1$@は%2$@を出発していません。%3$@には現地時刻%4$@に到着予定です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी नहीं। %1$@ ने %2$@ नहीं छोड़ा है। यह स्थानीय समय %4$@ पर %3$@ पहुँचेगी।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有。%1$@ 尚未离开%2$@，预计当地时间 %4$@ 到达%3$@。"
+          }
+        }
+      }
+    },
+    "in the air now" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en el aire ahora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en vol en ce moment"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gerade in der Luft"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在飛行中"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी हवा में"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在飞行"
+          }
+        }
+      }
+    },
+    "leaving %@ %@ at %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sale de %1$@ el %2$@ a las %3$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "départ de %1$@ le %2$@ à %3$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ab %1$@ am %2$@ um %3$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ %3$@に%1$@を出発"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ से %2$@ को %3$@ बजे"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ %3$@ 从 %1$@ 出发"
+          }
+        }
+      }
+    },
+    "Your next flight is %@ to %@, %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu próximo vuelo es %1$@ a %2$@, %3$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre prochain vol est %1$@ pour %2$@, %3$@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein nächster Flug ist %1$@ nach %2$@, %3$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次のフライトは%2$@行き%1$@、%3$@です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी अगली उड़ान %2$@ के लिए %1$@ है, %3$@।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的下一个航班是飞往%2$@的 %1$@，%3$@。"
+          }
+        }
+      }
+    },
+    "You have %lld upcoming flights. The next is %@ to %@, %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tienes %1$lld próximos vuelos. El siguiente es %2$@ a %3$@, %4$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez %1$lld vols à venir. Le prochain est %2$@ pour %3$@, %4$@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast %1$lld anstehende Flüge. Der nächste ist %2$@ nach %3$@, %4$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今後のフライトは%1$lld件です。次は%3$@行き%2$@、%4$@です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी %1$lld आने वाली उड़ानें हैं। अगली %3$@ के लिए %2$@ है, %4$@।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你有 %1$lld 个即将出发的航班。下一个是飞往%3$@的 %2$@，%4$@。"
+          }
+        }
+      }
+    },
+    "None of your flights landed in the last %lld hours." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguno de tus vuelos aterrizó en las últimas %lld horas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun de vos vols n'a atterri dans les %lld dernières heures."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keiner deiner Flüge ist in den letzten %lld Stunden gelandet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過去%lld時間以内に着陸したフライトはありません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पिछले %lld घंटों में आपकी कोई उड़ान नहीं उतरी।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过去 %lld 小时内你没有航班降落。"
+          }
+        }
+      }
+    },
+    "%@ landed in %@ %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ aterrizó en %2$@ %3$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a atterri à %2$@ %3$@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ist %3$@ in %2$@ gelandet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@は%3$@に%2$@に着陸しました。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %3$@ %2$@ में उतरी।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %3$@降落在%2$@。"
+          }
+        }
+      }
+    },
+    "Now tracking %@ from %@ to %@, leaving %@ at %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siguiendo %1$@ de %2$@ a %3$@, sale el %4$@ a las %5$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivi de %1$@ de %2$@ à %3$@, départ le %4$@ à %5$@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ von %2$@ nach %3$@ wird jetzt verfolgt, Abflug am %4$@ um %5$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@発%3$@行き%1$@の追跡を始めました。出発は%4$@ %5$@です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अब %2$@ से %3$@ जाने वाली %1$@ ट्रैक हो रही है, %4$@ को %5$@ बजे प्रस्थान।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已开始跟踪从%2$@飞往%3$@的 %1$@，%4$@ %5$@ 出发。"
+          }
+        }
+      }
+    },
+    "Contrail is in demo mode, so this is a simulated flight." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail está en modo demo, así que este vuelo es simulado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail est en mode démo : ce vol est simulé."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail ist im Demomodus, das ist also ein simulierter Flug."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailはデモモードなので、これは模擬フライトです。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail डेमो मोड में है, इसलिए यह एक नकली उड़ान है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail 处于演示模式，这是一个模拟航班。"
+          }
+        }
+      }
+    },
+    "Alerts for %@ are muted. Contrail will still tell you if it's cancelled or diverted." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los avisos de %@ están silenciados. Contrail te avisará igualmente si se cancela o se desvía."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les alertes de %@ sont coupées. Contrail vous préviendra quand même en cas d'annulation ou de déroutement."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinweise für %@ sind stummgeschaltet. Contrail meldet sich trotzdem bei Annullierung oder Umleitung."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@の通知をミュートしました。欠航やダイバートの場合は引き続きお知らせします。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ के अलर्ट म्यूट हैं। रद्द या डायवर्ट होने पर Contrail फिर भी बताएगा।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的提醒已静音。如果取消或备降，Contrail 仍会通知你。"
+          }
+        }
+      }
+    },
+    "%@ will only alert you about urgent changes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ solo te avisará de cambios urgentes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne vous alertera que pour les changements urgents."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ meldet nur noch dringende Änderungen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@は緊急の変更だけをお知らせします。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ सिर्फ़ ज़रूरी बदलावों पर अलर्ट करेगी।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 只会提醒紧急变动。"
+          }
+        }
+      }
+    },
+    "All alerts are back on for %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos los avisos de %@ vuelven a estar activos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les alertes de %@ sont réactivées."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Hinweise für %@ sind wieder an."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@のすべての通知を元に戻しました。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ के सभी अलर्ट फिर से चालू हैं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的所有提醒已重新开启。"
+          }
+        }
+      }
+    },
+    "That doesn't look like a flight number. Say the airline code and number, like BA 117." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eso no parece un número de vuelo. Di el código de la aerolínea y el número, como BA 117."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cela ne ressemble pas à un numéro de vol. Dites le code de la compagnie et le numéro, comme BA 117."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das sieht nicht wie eine Flugnummer aus. Sag den Airline-Code und die Nummer, etwa BA 117."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "便名ではないようです。BA 117のように航空会社コードと番号を言ってください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह उड़ान नंबर नहीं लगता। एयरलाइन कोड और नंबर बोलें, जैसे BA 117।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这看起来不像航班号。请说出航空公司代码和号码，例如 BA 117。"
+          }
+        }
+      }
+    },
+    "Contrail doesn't know that airport. Use its three-letter code, like LHR." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail no conoce ese aeropuerto. Usa su código de tres letras, como LHR."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail ne connaît pas cet aéroport. Utilisez son code à trois lettres, comme LHR."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail kennt diesen Flughafen nicht. Nutze den dreistelligen Code, etwa LHR."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailはその空港を知りません。LHRのような3文字のコードを使ってください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail इस हवाई अड्डे को नहीं जानता। इसका तीन अक्षरों का कोड लिखें, जैसे LHR।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail 不认识这个机场。请使用三字代码，例如 LHR。"
+          }
+        }
+      }
+    },
+    "That date is more than a year ago. Contrail can look up flights up to a year either side of today." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esa fecha es de hace más de un año. Contrail puede buscar vuelos hasta un año antes o después de hoy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette date remonte à plus d'un an. Contrail peut chercher des vols jusqu'à un an avant ou après aujourd'hui."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Datum liegt mehr als ein Jahr zurück. Contrail findet Flüge bis zu einem Jahr vor oder nach heute."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その日付は1年以上前です。Contrailで検索できるのは今日の前後1年以内のフライトです。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह तारीख एक साल से ज़्यादा पुरानी है। Contrail आज से एक साल पहले या बाद तक की उड़ानें खोज सकता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个日期是一年多以前。Contrail 可查询今天前后一年内的航班。"
+          }
+        }
+      }
+    },
+    "That date is more than a year away. Contrail can look up flights up to a year either side of today." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esa fecha está a más de un año. Contrail puede buscar vuelos hasta un año antes o después de hoy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette date est dans plus d'un an. Contrail peut chercher des vols jusqu'à un an avant ou après aujourd'hui."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Datum liegt mehr als ein Jahr in der Zukunft. Contrail findet Flüge bis zu einem Jahr vor oder nach heute."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その日付は1年以上先です。Contrailで検索できるのは今日の前後1年以内のフライトです。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह तारीख एक साल से ज़्यादा दूर है। Contrail आज से एक साल पहले या बाद तक की उड़ानें खोज सकता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个日期在一年多以后。Contrail 可查询今天前后一年内的航班。"
+          }
+        }
+      }
+    },
+    "%@ doesn't leave from %@ that day. It flies %@. Which airport are you leaving from?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ no sale de %2$@ ese día. Vuela %3$@. ¿De qué aeropuerto sales?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ne part pas de %2$@ ce jour-là. Il assure %3$@. De quel aéroport partez-vous ?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ startet an dem Tag nicht in %2$@. Er fliegt %3$@. Von welchem Flughafen fliegst du ab?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@はその日%2$@から出発しません。運航区間は%3$@です。どの空港から出発しますか？"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ उस दिन %2$@ से नहीं जाती। यह %3$@ उड़ती है। आप किस हवाई अड्डे से जा रहे हैं?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 当天不从%2$@出发，执飞 %3$@。你从哪个机场出发？"
+          }
+        }
+      }
+    },
+    "%@ flies more than one leg that day: %@. Which airport are you leaving from?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ vuela más de un tramo ese día: %2$@. ¿De qué aeropuerto sales?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ assure plusieurs étapes ce jour-là : %2$@. De quel aéroport partez-vous ?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ fliegt an dem Tag mehrere Teilstrecken: %2$@. Von welchem Flughafen fliegst du ab?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@はその日複数の区間を運航します：%2$@。どの空港から出発しますか？"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ उस दिन एक से ज़्यादा चरण उड़ती है: %2$@। आप किस हवाई अड्डे से जा रहे हैं?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 当天有多个航段：%2$@。你从哪个机场出发？"
+          }
+        }
+      }
+    },
+    "I couldn't find %@ today or tomorrow. Add the date from your ticket." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No encontré %@ hoy ni mañana. Añade la fecha de tu billete."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je n'ai pas trouvé %@ aujourd'hui ni demain. Ajoutez la date de votre billet."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ich habe %@ heute und morgen nicht gefunden. Gib das Datum von deinem Ticket an."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日と明日の%@は見つかりませんでした。チケットの日付を追加してください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आज या कल %@ नहीं मिली। अपने टिकट की तारीख जोड़ें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天和明天都没有找到 %@。请添加机票上的日期。"
+          }
+        }
+      }
+    },
+    "I couldn't find %@ on %@. Check the number and the date on your ticket." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No encontré %1$@ el %2$@. Comprueba el número y la fecha de tu billete."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je n'ai pas trouvé %1$@ le %2$@. Vérifiez le numéro et la date sur votre billet."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ich habe %1$@ am %2$@ nicht gefunden. Prüfe Nummer und Datum auf deinem Ticket."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@の%1$@は見つかりませんでした。チケットの便名と日付を確認してください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ को %1$@ नहीं मिली। अपने टिकट पर नंबर और तारीख जाँचें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有找到 %2$@ 的 %1$@。请核对机票上的航班号和日期。"
+          }
+        }
+      }
+    },
+    "You're already tracking %@, leaving %@ at %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya sigues %1$@, que sale el %2$@ a las %3$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous suivez déjà %1$@, départ le %2$@ à %3$@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du verfolgst %1$@ bereits, Abflug am %2$@ um %3$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@はすでに追跡中です。出発は%2$@ %3$@です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आप %1$@ पहले से ट्रैक कर रहे हैं, %2$@ को %3$@ बजे प्रस्थान।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你已在跟踪 %1$@，%2$@ %3$@ 出发。"
+          }
+        }
+      }
+    },
+    "Tells you about your next or current flight, and hands it to the next action." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te informa de tu vuelo actual o próximo y lo pasa a la siguiente acción."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous parle de votre vol en cours ou du prochain et le transmet à l'action suivante."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informiert dich über deinen aktuellen oder nächsten Flug und gibt ihn an die nächste Aktion weiter."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在または次のフライトを伝え、次のアクションに渡します。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी मौजूदा या अगली उड़ान के बारे में बताता है और उसे अगले ऐक्शन को देता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "告诉你当前或下一个航班，并传给下一个操作。"
+          }
+        }
+      }
+    },
+    "Gives the status of one of your tracked flights, and hands it to the next action." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da el estado de uno de tus vuelos seguidos y lo pasa a la siguiente acción."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donne le statut d'un de vos vols suivis et le transmet à l'action suivante."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nennt den Status eines verfolgten Flugs und gibt ihn an die nächste Aktion weiter."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追跡中のフライトの状況を伝え、次のアクションに渡します。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी ट्रैक की गई किसी उड़ान की स्थिति बताता है और उसे अगले ऐक्शन को देता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "给出你跟踪的某个航班的状态，并传给下一个操作。"
+          }
+        }
+      }
+    },
+    "For %@ at %@, leave at %@. That includes the traffic and your time at the airport." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para %1$@ a las %2$@, sal a las %3$@. Incluye el tráfico y tu tiempo en el aeropuerto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour %1$@ à %2$@, partez à %3$@. Cela tient compte du trafic et de votre temps à l'aéroport."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für %1$@ um %2$@ fahr um %3$@ los. Das umfasst den Verkehr und deine Zeit am Flughafen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@発の%1$@なら、%3$@に出発してください。交通状況と空港での時間を含みます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ बजे की %1$@ के लिए %3$@ बजे निकलें। इसमें ट्रैफ़िक और हवाई अड्डे पर लगने वाला समय शामिल है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ 的 %1$@，请在 %3$@ 出发。已包含路况和你在机场的时间。"
+          }
+        }
+      }
+    },
+    "Has it landed?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Ha aterrizado?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A-t-il atterri ?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gelandet?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "着陸した？"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उतरी क्या?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降落了吗？"
+          }
+        }
+      }
+    },
+    "Contrail's actions work in the Shortcuts app and with Siri. These recipes chain them into automations that run on their own." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las acciones de Contrail funcionan en la app Atajos y con Siri. Estas recetas las combinan en automatizaciones que se ejecutan solas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les actions de Contrail fonctionnent dans l'app Raccourcis et avec Siri. Ces recettes les enchaînent en automatisations qui s'exécutent seules."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Aktionen von Contrail funktionieren in der Kurzbefehle-App und mit Siri. Diese Rezepte verbinden sie zu Automationen, die von selbst laufen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailのアクションは、ショートカットAppとSiriで使えます。これらのレシピは、それらを自動で動くオートメーションにまとめます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail के ऐक्शन शॉर्टकट्स ऐप और Siri में काम करते हैं। ये रेसिपी इन्हें ऐसे ऑटोमेशन में जोड़ती हैं जो अपने आप चलते हैं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail 的操作可在“快捷指令”App 和 Siri 中使用。这些配方把它们组合成可自动运行的自动化。"
+          }
+        }
+      }
+    },
+    "Open the Shortcuts app" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir la app Atajos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir l'app Raccourcis"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurzbefehle-App öffnen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ショートカットAppを開く"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शॉर्टकट्स ऐप खोलें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开“快捷指令”App"
+          }
+        }
+      }
+    },
+    "In Shortcuts, tap Automation, then the plus button, and follow the steps above. Automations run on this iPhone only." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Atajos, toca Automatización, luego el botón más, y sigue los pasos de arriba. Las automatizaciones solo se ejecutan en este iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Raccourcis, touchez Automatisation, puis le bouton plus, et suivez les étapes ci-dessus. Les automatisations ne s'exécutent que sur cet iPhone."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe in Kurzbefehle auf Automation, dann auf das Pluszeichen, und folge den Schritten oben. Automationen laufen nur auf diesem iPhone."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ショートカットで「オートメーション」、次にプラスボタンをタップして、上の手順に従ってください。オートメーションはこのiPhoneでのみ動作します。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शॉर्टकट्स में Automation, फिर प्लस बटन पर टैप करें और ऊपर के चरण अपनाएँ। ऑटोमेशन सिर्फ़ इसी iPhone पर चलते हैं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“快捷指令”中轻点“自动化”，再轻点加号按钮，然后按上面的步骤操作。自动化只在这台 iPhone 上运行。"
+          }
+        }
+      }
+    },
+    "Shortcut recipes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recetas de atajos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recettes de raccourcis"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurzbefehl-Rezepte"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ショートカットのレシピ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शॉर्टकट रेसिपी"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷指令配方"
+          }
+        }
+      }
+    },
+    "When: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuándo: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand : %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wann: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "条件: %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कब: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何时：%@"
+          }
+        }
+      }
+    },
+    "Step %lld: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paso %1$lld: %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Étape %1$lld : %2$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schritt %1$lld: %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ステップ%1$lld: %2$@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चरण %1$lld: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld 步：%2$@"
+          }
+        }
+      }
+    },
+    "Text someone when you land" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe a alguien al aterrizar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prévenir quelqu'un à l'atterrissage"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jemandem bei der Landung schreiben"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "着陸したら誰かにメッセージ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उतरते ही किसी को मैसेज करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降落时给别人发消息"
+          }
+        }
+      }
+    },
+    "Turning off Airplane Mode after a flight sends your arrival to family, with the city and the local time." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al desactivar el modo avión tras un vuelo, tu familia recibe tu llegada con la ciudad y la hora local."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactiver le mode Avion après un vol envoie votre arrivée à vos proches, avec la ville et l'heure locale."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du nach dem Flug den Flugmodus ausschaltest, erfährt deine Familie deine Ankunft mit Stadt und Ortszeit."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フライト後に機内モードをオフにすると、到着都市と現地時刻を家族に送ります。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उड़ान के बाद एयरप्लेन मोड बंद करते ही आपके परिवार को शहर और स्थानीय समय के साथ आपके पहुँचने की खबर जाती है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "航班结束后关闭飞行模式，就会把到达城市和当地时间发给家人。"
+          }
+        }
+      }
+    },
+    "When Airplane Mode is turned off" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando se desactiva el modo avión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand le mode Avion est désactivé"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn der Flugmodus ausgeschaltet wird"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "機内モードがオフになったとき"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब एयरप्लेन मोड बंद हो"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当飞行模式关闭时"
+          }
+        }
+      }
+    },
+    "Choose Run Immediately, so it doesn't ask first." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige Ejecutar de inmediato para que no pregunte antes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez Exécuter immédiatement pour qu'il ne demande rien."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle Sofort ausführen, damit nicht erst gefragt wird."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「すぐに実行」を選ぶと、確認なしで動きます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run Immediately चुनें, ताकि यह पहले न पूछे।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择“立即运行”，这样不会先询问。"
+          }
+        }
+      }
+    },
+    "Add Contrail's Get recently landed flight. Keep Within hours at 3." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade Obtener vuelo aterrizado recientemente de Contrail. Deja En las últimas horas en 3."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez Obtenir le vol qui vient d'atterrir de Contrail. Laissez Dans les heures sur 3."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge Kürzlich gelandeten Flug abrufen von Contrail hinzu. Lass Innerhalb von Stunden bei 3."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailの「最近着陸したフライトを取得」を追加します。「時間以内」は3のままにします。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail का Get recently landed flight जोड़ें। Within hours को 3 पर रहने दें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加 Contrail 的“获取刚降落的航班”，“小时内”保持为 3。"
+          }
+        }
+      }
+    },
+    "Add If, and set it to Flight has any value." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade Si y ponlo en Vuelo tiene algún valor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez Si et réglez-le sur Vol a une valeur."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge Wenn hinzu und stelle es auf Flug hat einen Wert."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「If」を追加し、「フライトに値がある」に設定します。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If जोड़ें और उसे Flight has any value पर सेट करें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加“如果”，设为“航班有任意值”。"
+          }
+        }
+      }
+    },
+    "Inside If, add Send Message. Write “Landed in”, then insert Flight › To city, “at”, and Flight › Arrival local time." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dentro de Si, añade Enviar mensaje. Escribe «Aterricé en», inserta Vuelo › Ciudad de llegada, «a las» y Vuelo › Hora local de llegada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Si, ajoutez Envoyer un message. Écrivez « Atterri à », puis insérez Vol › Ville d'arrivée, « à » et Vol › Heure locale d'arrivée."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge in Wenn Nachricht senden hinzu. Schreibe „Gelandet in“, dann füge Flug › Zielstadt, „um“ und Flug › Ortszeit Ankunft ein."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If の中に「メッセージを送信」を追加。「着陸しました：」と書き、フライト › 到着都市、「、」、フライト › 到着の現地時刻を挿入します。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If के अंदर Send Message जोड़ें। “यहाँ उतरी:” लिखें, फिर Flight › To city, “समय” और Flight › Arrival local time डालें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“如果”里添加“发送信息”。写“已降落在”，再插入 航班 › 到达城市、“，时间”和 航班 › 到达当地时间。"
+          }
+        }
+      }
+    },
+    "Choose who gets it, and end the If." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige quién lo recibe y cierra el Si."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez le destinataire et fermez le Si."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle den Empfänger und beende das Wenn."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送信先を選び、If を閉じます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चुनें कि किसे भेजना है और If खत्म करें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择收件人，然后结束“如果”。"
+          }
+        }
+      }
+    },
+    "Nothing is sent when no flight of yours landed in the last 3 hours, so switching Airplane Mode off at home stays quiet." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se envía nada si ninguno de tus vuelos aterrizó en las últimas 3 horas, así que desactivar el modo avión en casa no hace nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n'est envoyé si aucun de vos vols n'a atterri ces 3 dernières heures : désactiver le mode Avion chez vous reste sans effet."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wird nichts gesendet, wenn in den letzten 3 Stunden keiner deiner Flüge gelandet ist. Zu Hause bleibt das Ausschalten des Flugmodus also still."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過去3時間に着陸したフライトがなければ何も送られないので、自宅で機内モードをオフにしても何も起きません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अगर पिछले 3 घंटों में आपकी कोई उड़ान नहीं उतरी तो कुछ नहीं भेजा जाता, इसलिए घर पर एयरप्लेन मोड बंद करने से कुछ नहीं होता।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果过去 3 小时内你没有航班降落，就不会发送任何内容，所以在家关闭飞行模式不会有动静。"
+          }
+        }
+      }
+    },
+    "Show your gate at the airport" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra tu puerta en el aeropuerto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher votre porte à l'aéroport"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Gate am Flughafen anzeigen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空港でゲートを表示"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हवाई अड्डे पर अपना गेट दिखाएँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到机场时显示登机口"
+          }
+        }
+      }
+    },
+    "Arriving at the airport shows your next flight's gate and terminal." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al llegar al aeropuerto se muestran la puerta y la terminal de tu próximo vuelo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En arrivant à l'aéroport, la porte et le terminal de votre prochain vol s'affichent."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei Ankunft am Flughafen siehst du Gate und Terminal deines nächsten Flugs."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空港に着くと、次のフライトのゲートとターミナルを表示します。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हवाई अड्डे पहुँचते ही आपकी अगली उड़ान का गेट और टर्मिनल दिखता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到达机场时显示下一个航班的登机口和航站楼。"
+          }
+        }
+      }
+    },
+    "When I arrive at your airport" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando llego a tu aeropuerto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand j'arrive à votre aéroport"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn ich an deinem Flughafen ankomme"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空港に到着したとき"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब मैं आपके हवाई अड्डे पहुँचूँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当我到达你的机场时"
+          }
+        }
+      }
+    },
+    "Pick the airport as the location." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige el aeropuerto como ubicación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez l'aéroport comme lieu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle den Flughafen als Ort."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "場所として空港を選びます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जगह के रूप में हवाई अड्डा चुनें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择机场作为位置。"
+          }
+        }
+      }
+    },
+    "Add Contrail's Get upcoming flights, and set Up to 1." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade Obtener próximos vuelos de Contrail y pon Hasta en 1."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez Obtenir les prochains vols de Contrail et réglez Jusqu'à sur 1."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge Anstehende Flüge abrufen von Contrail hinzu und stelle Bis zu auf 1."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailの「今後のフライトを取得」を追加し、「最大件数」を1にします。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail का Get upcoming flights जोड़ें और Up to को 1 करें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加 Contrail 的“获取即将出发的航班”，把“最多”设为 1。"
+          }
+        }
+      }
+    },
+    "Add Contrail's What's my gate." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade ¿Cuál es mi puerta? de Contrail."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez Quelle est ma porte de Contrail."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge Welches Gate habe ich von Contrail hinzu."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailの「ゲートはどこ？」を追加します。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail का What's my gate जोड़ें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加 Contrail 的“我的登机口”。"
+          }
+        }
+      }
+    },
+    "Add Show Result, or Speak Text for AirPods." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade Mostrar resultado, o Leer texto para los AirPods."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez Afficher le résultat, ou Énoncer le texte pour les AirPods."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge Ergebnis anzeigen hinzu, oder Text sprechen für AirPods."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「結果を表示」を追加します。AirPods用なら「テキストを読み上げる」。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Result जोड़ें, या AirPods के लिए Speak Text।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加“显示结果”，或为 AirPods 添加“朗读文本”。"
+          }
+        }
+      }
+    },
+    "Make one automation for each airport you fly from often." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea una automatización por cada aeropuerto desde el que vuelas a menudo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créez une automatisation pour chaque aéroport d'où vous partez souvent."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lege für jeden Flughafen, von dem du oft fliegst, eine Automation an."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "よく使う出発空港ごとにオートメーションを作りましょう。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जिन हवाई अड्डों से आप अक्सर उड़ते हैं, हर एक के लिए एक ऑटोमेशन बनाएँ।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为你常出发的每个机场各建一个自动化。"
+          }
+        }
+      }
+    },
+    "Quiet alerts after boarding" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisos en silencio tras embarcar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alertes discrètes après l'embarquement"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruhige Hinweise nach dem Boarding"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搭乗後は通知を静かに"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बोर्डिंग के बाद शांत अलर्ट"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登机后静音提醒"
+          }
+        }
+      }
+    },
+    "Turning on a Focus you use on planes mutes your current flight. Cancellations and diversions still get through." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al activar un modo de concentración que usas en el avión se silencia tu vuelo actual. Las cancelaciones y desvíos siguen llegando."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer un mode de concentration que vous utilisez en avion coupe les alertes de votre vol en cours. Les annulations et déroutements passent toujours."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schaltest du einen Fokus ein, den du im Flugzeug nutzt, wird dein aktueller Flug stummgeschaltet. Annullierungen und Umleitungen kommen weiter durch."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "機内で使う集中モードをオンにすると、現在のフライトをミュートします。欠航とダイバートは引き続き通知されます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हवाई जहाज़ में इस्तेमाल होने वाला फ़ोकस चालू करते ही आपकी मौजूदा उड़ान म्यूट हो जाती है। रद्द होने और डायवर्ज़न के अलर्ट फिर भी आते हैं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开你在飞机上使用的专注模式时，会静音当前航班。取消和备降提醒仍会送达。"
+          }
+        }
+      }
+    },
+    "When a Focus you choose turns on" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando se activa un modo de concentración que elijas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand un mode de concentration choisi s'active"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn ein gewählter Fokus eingeschaltet wird"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選んだ集中モードがオンになったとき"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब आपका चुना फ़ोकस चालू हो"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当你选择的专注模式打开时"
+          }
+        }
+      }
+    },
+    "Pick the Focus, for example a Travel Focus." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige el modo de concentración, por ejemplo uno de Viaje."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez le mode de concentration, par exemple un mode Voyage."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle den Fokus, zum Beispiel einen Reise-Fokus."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "集中モードを選びます（例：旅行用の集中モード）。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़ोकस चुनें, जैसे यात्रा फ़ोकस।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择专注模式，例如“旅行”专注模式。"
+          }
+        }
+      }
+    },
+    "Add Contrail's Mute alerts for a flight. Leave Flight empty to use your current one, and keep Alerts at Muted." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade Silenciar avisos de un vuelo de Contrail. Deja Vuelo vacío para usar el actual y deja Avisos en Silenciado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez Couper les alertes d'un vol de Contrail. Laissez Vol vide pour utiliser le vol en cours et gardez Alertes sur Coupées."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge Hinweise für einen Flug stummschalten von Contrail hinzu. Lass Flug leer für den aktuellen und Hinweise auf Stumm."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailの「フライトの通知をミュート」を追加します。フライトは空欄で現在のフライトになり、通知は「ミュート」のままにします。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail का Mute alerts for a flight जोड़ें। मौजूदा उड़ान के लिए Flight खाली छोड़ें और Alerts को Muted रखें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加 Contrail 的“静音某航班的提醒”。“航班”留空即使用当前航班，“提醒”保持为“已静音”。"
+          }
+        }
+      }
+    },
+    "Make a second automation for when the Focus turns off, with Alerts set to All alerts." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea una segunda automatización para cuando se desactive, con Avisos en Todos los avisos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créez une seconde automatisation pour sa désactivation, avec Alertes sur Toutes les alertes."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lege eine zweite Automation für das Ausschalten des Fokus an, mit Hinweise auf Alle Hinweise."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "集中モードがオフになったとき用に、通知を「すべての通知」にする2つ目のオートメーションを作ります。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़ोकस बंद होने के लिए दूसरा ऑटोमेशन बनाएँ, जिसमें Alerts को All alerts पर रखें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再为专注模式关闭时建一个自动化，把“提醒”设为“全部提醒”。"
+          }
+        }
+      }
+    },
+    "Add flights from a booking email" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade vuelos desde un correo de reserva"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter des vols depuis un e-mail de réservation"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flüge aus einer Buchungs-E-Mail hinzufügen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予約メールからフライトを追加"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बुकिंग ईमेल से उड़ानें जोड़ें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从预订邮件添加航班"
+          }
+        }
+      }
+    },
+    "Share a confirmation email to the shortcut and Contrail adds every flight it finds." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparte un correo de confirmación con el atajo y Contrail añade todos los vuelos que encuentre."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partagez un e-mail de confirmation avec le raccourci et Contrail ajoute chaque vol trouvé."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teile eine Bestätigungs-E-Mail mit dem Kurzbefehl, und Contrail fügt jeden gefundenen Flug hinzu."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認メールをショートカットで共有すると、見つかったフライトをすべて追加します。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कन्फ़र्मेशन ईमेल शॉर्टकट से शेयर करें और Contrail मिली हर उड़ान जोड़ देगा।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把确认邮件分享给这个快捷指令，Contrail 会添加找到的所有航班。"
+          }
+        }
+      }
+    },
+    "From the Share Sheet" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde la hoja para compartir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depuis la feuille de partage"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über das Teilen-Menü"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共有シートから"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शेयर शीट से"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从共享表单"
+          }
+        }
+      }
+    },
+    "Make a new shortcut and turn on Show in Share Sheet." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea un atajo nuevo y activa Mostrar en hoja para compartir."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créez un raccourci et activez Afficher dans la feuille de partage."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstelle einen neuen Kurzbefehl und aktiviere Im Teilen-Menü anzeigen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいショートカットを作り、「共有シートに表示」をオンにします。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नया शॉर्टकट बनाएँ और Show in Share Sheet चालू करें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建快捷指令，打开“在共享表单中显示”。"
+          }
+        }
+      }
+    },
+    "Add Contrail's Import flights from text, using the Shortcut Input." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade Importar vuelos de un texto de Contrail, con la Entrada del atajo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez Importer des vols depuis du texte de Contrail, avec l'Entrée du raccourci."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge Flüge aus Text importieren von Contrail mit der Kurzbefehleingabe hinzu."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailの「テキストからフライトを取り込む」を、ショートカットの入力で追加します。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail का Import flights from text जोड़ें, Shortcut Input के साथ।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加 Contrail 的“从文本导入航班”，使用“快捷指令输入”。"
+          }
+        }
+      }
+    },
+    "In Mail, open the booking, tap Share and pick the shortcut." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Mail, abre la reserva, toca Compartir y elige el atajo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Mail, ouvrez la réservation, touchez Partager et choisissez le raccourci."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne in Mail die Buchung, tippe auf Teilen und wähle den Kurzbefehl."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メールで予約を開き、「共有」をタップしてショートカットを選びます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mail में बुकिंग खोलें, Share पर टैप करें और शॉर्टकट चुनें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“邮件”中打开预订，轻点“共享”并选择这个快捷指令。"
+          }
+        }
+      }
+    },
+    "The text is read on this iPhone. Nothing is sent to a server." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto se lee en este iPhone. No se envía nada a ningún servidor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le texte est lu sur cet iPhone. Rien n'est envoyé à un serveur."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Text wird auf diesem iPhone gelesen. Nichts geht an einen Server."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テキストはこのiPhone上で読み取られ、サーバには送られません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टेक्स्ट इसी iPhone पर पढ़ा जाता है। किसी सर्वर पर कुछ नहीं भेजा जाता।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文本在这台 iPhone 上读取，不会发送到任何服务器。"
+          }
+        }
+      }
+    },
+    "Ask Siri about your flight" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pregunta a Siri por tu vuelo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandez à Siri pour votre vol"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frag Siri nach deinem Flug"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siriにフライトを聞く"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siri से अपनी उड़ान के बारे में पूछें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向 Siri 询问你的航班"
+          }
+        }
+      }
+    },
+    "Say “Has my flight landed in Contrail” or “What's my gate in Contrail”. A Shortcut can also text someone the moment you land." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di «¿Ha aterrizado mi vuelo en Contrail?» o «¿Cuál es mi puerta en Contrail?». Un atajo también puede escribir a alguien en cuanto aterrices."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dites « Mon vol a-t-il atterri dans Contrail » ou « Quelle est ma porte dans Contrail ». Un raccourci peut aussi prévenir quelqu'un dès l'atterrissage."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sag „Ist mein Flug gelandet in Contrail“ oder „Welches Gate habe ich in Contrail“. Ein Kurzbefehl kann auch jemandem schreiben, sobald du landest."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「Contrailでフライトは着陸した？」や「Contrailでゲートはどこ？」と話しかけてください。ショートカットで着陸と同時に誰かへメッセージも送れます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कहें “Contrail में क्या मेरी उड़ान उतर गई” या “Contrail में मेरा गेट क्या है”। शॉर्टकट उतरते ही किसी को मैसेज भी कर सकता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说“在 Contrail 中我的航班降落了吗”或“在 Contrail 中我的登机口是哪个”。快捷指令还能在你降落时给别人发消息。"
+          }
+        }
+      }
+    },
+    "See Shortcut recipes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver recetas de atajos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir les recettes de raccourcis"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurzbefehl-Rezepte ansehen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ショートカットのレシピを見る"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शॉर्टकट रेसिपी देखें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看快捷指令配方"
           }
         }
       }
