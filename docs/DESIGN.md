@@ -55,7 +55,10 @@ Airlines appear as a two-letter code on a colour tile (`AirlineBadge`), never as
 | `snappy` | response 0.32, damping 0.86 | taps, toggles, pills, small state changes |
 | `smooth` | response 0.5, damping 0.9 | cards appearing, progress, camera moves |
 | `bouncy` | response 0.45, damping 0.7 | success moments: flight added, landed |
+| `sheet` | response 0.42, damping 0.88 | banners, the Next up card and other surfaces sliding in or out |
 | `stagger(i)` | `smooth.delay(0.04 * i)`, capped at 8 | lists and bar groups appearing |
+
+The choices between tokens live in `MotionPlan` (pure and unit-tested): which token a phase change gets, when a touchdown is celebrated, the stagger delays and the hero arc's geometry.
 
 With Reduce Motion on, every token becomes `.easeInOut(duration: 0.2)` (opacity-led), and no motion loops (pulses, glows) run at all.
 
@@ -89,6 +92,12 @@ With Reduce Motion on, every token becomes `.easeInOut(duration: 0.2)` (opacity-
 10. **Passport.** Stat numbers count up from zero on first appear. The year chip change animates the stats. On iOS 18, Year in Review cards use `MeshGradient` backgrounds (iOS 17 falls back to `LinearGradient`) and scale/rotate as you page (`scrollTransition`).
 11. **Empty states.** A large SF Symbol with `.symbolEffect(.variableColor.iterative)` (stopped under Reduce Motion) and one sentence.
 12. **Live Activity and Dynamic Island.** Countdowns use `Text(timerInterval:)`, the progress bar shows in the expanded island, and state updates use `numericText` transitions.
+
+13. **Hero arc.** The Next up card and the flight header draw the route as a shallow arc between the airports: dashed ahead, solid behind, with a plane that glides along the curve and turns with it (nose up on the climb, level at the top, nose down on the descent). The plane sits where the flown line ends, measured along the curve.
+14. **Phase changes.** The status symbol bounces once when the phase changes. The header animates the change with the token `MotionPlan` picks: a touchdown seen live gets `bouncy`, taxi, climb and arrival get `smooth`, cancelled and diverted get `snappy` and never bounce.
+15. **Landed.** When a flight on screen touches down, its card glows once in green (the Next up card in its own glow colour) with a `.success` tap. Opening a flight that has already landed shows nothing.
+16. **Lists appearing.** My Flights rows rise and fade in with `stagger` during the list's first moment on screen only; rows scrolled into view later just appear. Search suggestions in Add Flight do the same.
+17. **Waiting.** Flight lookups show placeholder rows in the shape of the answer with a soft light sweeping across. While flights refresh, a small plane takes off on repeat in the header instead of a spinner. Both loop only while there is something to wait for; under Reduce Motion the placeholders sit still and the plane is the standard spinner.
 
 ## Rules
 

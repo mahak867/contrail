@@ -128,7 +128,10 @@ struct StatusPill: View {
                 .font(.caption2.weight(.bold))
                 .contentTransition(.symbolEffect(.replace))
                 .symbolEffect(.pulse, isActive: boarding && !reduceMotion)
+                // One bounce when the phase changes (boarding, departed, landed); never under Reduce Motion.
+                .symbolEffect(.bounce, value: MotionPlan.phaseEffectKey(ph, reduceMotion: reduceMotion))
             Text(text)
+                .contentTransition(.numericText())
         }
         .font(.caption.weight(.semibold))
         .padding(.horizontal, 10).padding(.vertical, 4)
@@ -212,12 +215,14 @@ extension Theme {
         static let smooth = Animation.spring(response: 0.5, dampingFraction: 0.9)
         /// Success moments: flight added, landed.
         static let bouncy = Animation.spring(response: 0.45, dampingFraction: 0.7)
+        /// Sheets, cards and banners sliding in or out: settles quickly with no visible overshoot.
+        static let sheet = Animation.spring(response: 0.42, dampingFraction: 0.88)
         /// Opacity-led replacement used when Reduce Motion is on.
         static let reduced = Animation.easeInOut(duration: 0.2)
 
-        /// `smooth` delayed by 0.04 s per index, index capped at 8.
+        /// `smooth` delayed by 0.04 s per index, index capped at 8 (`MotionPlan.staggerDelay`).
         static func stagger(_ index: Int) -> Animation {
-            smooth.delay(0.04 * Double(min(max(index, 0), 8)))
+            smooth.delay(MotionPlan.staggerDelay(index))
         }
 
         static func resolve(_ animation: Animation, reduceMotion: Bool) -> Animation {

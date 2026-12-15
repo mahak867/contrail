@@ -212,6 +212,7 @@ struct NumberSearch: View {
             } footer: {
                 Text(model.provider.isDemo ? String(localized: "Demo mode: any number returns a simulated flight.") : String(localized: "Searching \(model.provider.displayName). Use the date printed on your ticket."))
             }
+            if searching && results.isEmpty { LookupSkeleton(label: String(localized: "Searching")).transition(.opacity) }
             if let message { Section { InlineNotice(text: message) } }
             if results.isEmpty && !recents.isEmpty && !searching {
                 Section {
@@ -325,7 +326,7 @@ struct RouteSearch: View {
                 }
                 .disabled(from == nil || to == nil || from?.code == to?.code || searching)
             } footer: { Text("Searches the departures board at the origin airport. Uses 2 data requests.") }
-            if searching { ProgressView().accessibilityLabel("Searching flights").frame(maxWidth: .infinity) }
+            if searching { LookupSkeleton(rows: 3, label: String(localized: "Searching flights")).transition(.opacity) }
             if let message { Section { InlineNotice(text: message) } }
             if !rows.isEmpty {
             Section {
