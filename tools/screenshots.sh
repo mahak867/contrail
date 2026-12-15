@@ -52,6 +52,9 @@ shot 05-tight-connection light -contrail.shot.tab flights -contrail.shot.flight 
 shot 06-passport dark -contrail.shot.tab passport
 shot 07-friends light -contrail.shot.tab friends
 shot 08-my-flights-light light -contrail.shot.tab flights
+# Badges: the grid (opened over Passport) and the unlock pop-up.
+shot badges-01-grid dark -contrail.shot.tab passport -contrail.shot.badges grid
+shot badges-02-unlock dark -contrail.shot.tab passport -contrail.shot.badges unlock
 # First run: the welcome, What's new and an empty My Flights (the demo flights come back on the next launch).
 shot 18-onboard-welcome dark -contrail.shot.launch welcome
 shot 19-onboard-whats-new light -contrail.shot.launch whatsNew
