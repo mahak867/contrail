@@ -18,7 +18,6 @@ class ContrailNotificationController: WKUserNotificationHostingController<WatchN
         let flight = id.flatMap { id in flights.first { $0.id == id } }
         model = WatchNotificationModel.make(category: c.categoryIdentifier, title: c.title, body: c.body, flight: flight,
                                             flights: flights, info: SharedStore.loadWatchInfo(), now: Date())
-        setNeedsBodyUpdate()
         // The system has already tapped once for the notification; follow with this alert's own pattern so the
         // kind of news can be told without reading.
         if let kind = model.haptic {
