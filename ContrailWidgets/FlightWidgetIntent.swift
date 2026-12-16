@@ -101,13 +101,13 @@ struct FlightWidgetIntent: WidgetConfigurationIntent {
 
     /// Only the setting that applies shows under "Show".
     static var parameterSummary: some ParameterSummary {
-        When(\.$source, .equalTo, .chosen) {
-            Summary("Show \(\.$source): \(\.$flight)")
+        When(\FlightWidgetIntent.$source, .equalTo, .chosen) {
+            Summary("Show \(\FlightWidgetIntent.$source): \(\FlightWidgetIntent.$flight)")
         } otherwise: {
-            When(\.$source, .equalTo, .friend) {
-                Summary("Show \(\.$source): \(\.$friend)")
+            When(\FlightWidgetIntent.$source, .equalTo, .friend) {
+                Summary("Show \(\FlightWidgetIntent.$source): \(\FlightWidgetIntent.$friend)")
             } otherwise: {
-                Summary("Show \(\.$source)")
+                Summary("Show \(\FlightWidgetIntent.$source)")
             }
         }
     }
