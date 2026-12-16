@@ -274,6 +274,7 @@ final class AppModel: ObservableObject {
                 checkAirportDisruptions()
             }
             await LiveActivities.autoManage(flights, enabled: settings.autoLiveActivities, manualOnly: samples)
+            startFocusLiveActivity(now: now)   // a Travel Focus can ask for the next flight's activity
             CalendarSync.keepCurrent(flights)
             persist()
         }

@@ -95,7 +95,8 @@ enum Notifier {
 
     /// Fires now. Used for changes we detect on refresh (gate change, delay, landing, belt...). One per flight per refresh.
     static func post(_ m: NotificationPolicy.Message, flight: Flight) {
-        guard NotificationPolicy.allows(m, level: alertLevel(flight.id)) else { return }
+        // A Focus with "Quiet routine updates" turns All alerts into Urgent only.
+        guard NotificationPolicy.allows(m, level: FocusFilterState.load().effectiveAlertLevel(alertLevel(flight.id))) else { return }
         let c = content(m.title, m.body, thread: flight.id.uuidString, level: m.level, relevance: m.relevance, category: m.category, flightID: flight.id)
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "\(flight.id.uuidString)-\(UUID().uuidString)", content: c, trigger: nil))
     }
@@ -114,7 +115,7 @@ enum Notifier {
         let center = UNUserNotificationCenter.current()
         let prefix = "sched-\(f.id.uuidString)-"
         center.removePendingNotificationRequests(withIdentifiers: reminderKeys.map { prefix + $0 })
-        let flightLevel = alertLevel(f.id)
+        let flightLevel = FocusFilterState.load().effectiveAlertLevel(alertLevel(f.id))
         guard !f.isFriend, f.phase != .cancelled, flightLevel != .muted else { return }
         // Only boarding is time-sensitive; check-in, time to leave and the morning brief are quieter.
         func add(_ key: String, _ date: Date, _ title: String, _ body: String) {
@@ -146,10 +147,31 @@ enum Notifier {
             let depTime = Fmt.time(f.departure.best, tz: dTZ)
             add("boarding", FlightClock.boardingStart(f), String(localized: "Boarding soon: \(f.number)"), String(localized: "Gate \(gate). Departs \(depTime)."))
         }
-        if settings.alertMorningBrief, let when = morningBriefTime(f) {
-            let dest = f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city
-            add("brief", when, String(localized: "Today: \(f.number) to \(dest)"), morningBriefBody(f, leaveAt: leave, holiday: plan?.holidayName))
+        // Not again once it went out when a Sleep Focus ended this morning.
+        if settings.alertMorningBrief, !SleepBrief.deliveredToday(f), let when = morningBriefTime(f) {
+            add("brief", when, morningBriefTitle(f), morningBriefBody(f, leaveAt: leave, holiday: plan?.holidayName))
         }
+    }
+
+    static func morningBriefTitle(_ f: Flight) -> String {
+        let dest = f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city
+        return String(localized: "Today: \(f.number) to \(dest)")
+    }
+
+    /// A Sleep Focus that holds the brief has ended: sends it now under the scheduled brief's identifier, so it takes the
+    /// place of one that arrived during the night, and drops the one still waiting. False when nothing was sent.
+    @discardableResult
+    static func deliverBriefNow(for f: Flight, leaveAt: Date?, plan: LeavePlan?) -> Bool {
+        let level = FocusFilterState.load().effectiveAlertLevel(alertLevel(f.id))
+        guard !f.isFriend, f.phase != .cancelled, NotificationPolicy.allowsReminder("brief", level: level) else { return false }
+        let id = "sched-\(f.id.uuidString)-brief"
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [id])
+        let c = content(morningBriefTitle(f), morningBriefBody(f, leaveAt: leaveAt ?? plan?.leaveAt, holiday: plan?.holidayName),
+                        thread: f.id.uuidString, level: .active, relevance: NotificationPolicy.relevance(level: .active, flight: f),
+                        category: .general, flightID: f.id)
+        center.add(UNNotificationRequest(identifier: id, content: c, trigger: nil))
+        return true
     }
 
     /// 07:00 local to the departure airport on departure day, or 3 hours before departure when that is earlier and still ahead.
@@ -269,7 +291,7 @@ enum LiveActivities {
         let state = await makeState(f, now: now)
         let (level, switches, sample) = await MainActor.run { () -> (NotificationPolicy.FlightLevel, ActivityAlertSwitches, Bool) in
             let m = AppModel.shared
-            return (Notifier.alertLevel(f.id), ActivityAlertSwitches(settings: m.settings), m.isSample(f))
+            return (m.focusFilter.effectiveAlertLevel(Notifier.alertLevel(f.id)), ActivityAlertSwitches(settings: m.settings), m.isSample(f))
         }
         // The demo trip never alerts, as with its notifications.
         let alert = sample ? nil : ActivityAlertPolicy.alert(attributes: a.attributes, old: a.content.state, new: state, level: level,
