@@ -8,6 +8,26 @@
 	</array>
 	<key>CFBundleDisplayName</key>
 	<string>Contrail</string>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Booking or itinerary</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.adobe.pdf</string>
+				<string>public.plain-text</string>
+				<string>public.comma-separated-values-text</string>
+				<string>com.apple.ical.ics</string>
+				<string>public.calendar-event</string>
+				<string>com.apple.mail.email</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -23,6 +43,10 @@
 	<string>group.app.contrail.shared</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<false/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Contrail sets a wake-up alarm before an early flight and moves it if the flight is delayed.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Contrail looks through your calendar to find flights.</string>
 	<key>NSCalendarsUsageDescription</key>

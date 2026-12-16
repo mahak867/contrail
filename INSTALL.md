@@ -4,7 +4,7 @@ There are three ways in. None of them needs the $99/year Apple Developer Program
 
 | Route | You need | Re-install | Notes |
 |---|---|---|---|
-| Windows laptop + xtool | Windows 10/11, WSL, USB cable, free Apple ID | every 7 days | No Watch app. Untested end to end. |
+| Windows laptop + xtool | Windows 10/11, WSL, USB cable, free Apple ID | every 7 days | No Watch or Mac app; Siri and Controls probably missing. Untested end to end. |
 | A friend's Mac + Xcode | Any Mac that runs Xcode 26, USB cable, free Apple ID | every 7 days | Closest to the real thing. |
 | Web app (coming) | Any browser | never | Alerts and sync, no widgets or Live Activities. |
 
@@ -63,17 +63,19 @@ Optional. Install the watchOS platform in Xcode › Settings › Components, the
 
 ## What a free Apple ID can and can't do in Contrail
 
-| Feature | Free Apple ID |
-|---|---|
-| Flight tracking, map, all detail cards | Works |
-| Live Activities and Dynamic Island | Works (Contrail updates them on the phone, no Apple push server needed) |
-| Background refresh | Works (iOS decides how often) |
-| Local alerts (boarding, gate change, delay) | Works, as ordinary notifications |
-| Time Sensitive alerts that break through Focus | No, paid account only |
-| Home-screen and lock-screen widgets | Works if App Groups are accepted, otherwise they show no data |
-| Siri and Shortcuts | Should work; not tested on a free account |
-| Apple Watch app | Works, uses extra app IDs |
-| iCloud and Apple push | Not used by Contrail, so nothing is lost |
+| Feature | Free Apple ID with Xcode | Free Apple ID with xtool (Windows) |
+|---|---|---|
+| Flight tracking, map, all detail cards, badges, Prints | Works | Works |
+| Live Activities, Dynamic Island, travel-day Live Activity | Works (updated on the phone, no Apple push server needed) | Works |
+| Wake-up alarm before early flights (iOS 26.1) | Works | Works with an Xcode 26.1+ SDK |
+| Background refresh | Works (iOS decides how often) | Works |
+| Local alerts (boarding, gate change, delay) | Works, as ordinary notifications | Same |
+| Time Sensitive alerts that break through Focus | No, paid account only | No, paid account only |
+| Home-screen, lock-screen and StandBy widgets | Works if App Groups are accepted, otherwise they show no data | Works |
+| Siri, Shortcuts, Control Center controls, Focus filter | Should work; not tested on a free account | Probably not (needs an Xcode-only step) |
+| Apple Watch app and Watch taps | Works, uses extra app IDs | Not built |
+| Mac app and desktop widget | Works on the Mac you build on (see [docs/MAC.md](docs/MAC.md)) | Not built |
+| iCloud and Apple push | Not used by Contrail, so nothing is lost | Same |
 
 Free account limits set by Apple: at most **3 sideloaded apps** on the phone at once, at most **10 app IDs per 7 days** (Contrail uses 2, or 4 with the Watch), and a **7-day** signature.
 
