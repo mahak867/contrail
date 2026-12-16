@@ -177,6 +177,9 @@ app_s = dict(VERS, **{
     # iPad: every orientation, which Split View, Slide Over and Stage Manager need.
     "INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad":
         "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight",
+    # Contrail Prints: add-only access, so a print can be saved to Photos without reading the library.
+    "INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription":
+        "Contrail saves your flight prints to Photos when you ask. It never reads your library.",
     "CODE_SIGN_ENTITLEMENTS": APP_ENTITLEMENTS,
     "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
     "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
