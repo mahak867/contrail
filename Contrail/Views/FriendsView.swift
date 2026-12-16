@@ -774,8 +774,12 @@ struct SettingsView: View {
                         Task { calendarUpdates = await CalendarSync.requestFullAccess() }
                     }
                 }
+                Toggle("Add a whole-trip event", isOn: $model.settings.calendarTripEvent)
             } header: { Text("Calendar").accessibilityAddTraits(.isHeader) } footer: {
-                Text("When a flight you added to your calendar is delayed, Contrail moves the event. iOS only allows this with full calendar access. If your Google account is in iOS Calendar, Google Calendar updates too.")
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("When a flight you added to your calendar is delayed, Contrail moves the event. iOS only allows this with full calendar access. If your Google account is in iOS Calendar, Google Calendar updates too.")
+                    Text("Each flight's event alerts you at your leave-by time. A whole-trip event is one all-day event from the first flight to the last of a trip with connections.")
+                }
             }
 
             Section {

@@ -93,6 +93,11 @@ actor GateLocator {
         return GateMatcher.match(gate: gate, terminal: terminal, in: known)?.coordinate
     }
 
+    /// Every gate OSM maps at the airport (from the cache when it can), e.g. to place a terminal on the map.
+    func knownGates(airportCode: String, near center: Coord) async -> [GateRecord] {
+        await gates(airportCode: airportCode, near: center)
+    }
+
     /// Puts known gates in the memory cache, so a lookup needs no network. Used for the screenshot scenario.
     func seed(airportCode: String, gates: [GateRecord]) {
         memory[airportCode.uppercased()] = gates
