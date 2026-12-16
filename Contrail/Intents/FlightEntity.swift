@@ -1,6 +1,5 @@
 import AppIntents
 import CoreTransferable
-import UniformTypeIdentifiers
 import Foundation
 
 // A tracked flight as Siri, Shortcuts and Spotlight see it, so one action can hand a flight to the next ("get the
@@ -139,13 +138,11 @@ struct FlightEntity: AppEntity, Identifiable {
 }
 
 extension FlightEntity: Transferable {
-    /// As text first (Messages, Mail, Notes get a readable message with the link), then as a Contrail flight file
-    /// (AirDrop or Save to Files; it opens "Follow this flight" in the other Contrail), then as the link alone.
+    /// As text first (Messages, Mail, Notes get a readable message with the link), then as the link alone. The
+    /// `.contrailflight` file is `flightFile` (its own `Transferable`): the App Intents metadata step only accepts system
+    /// content types on an entity, so the custom type can't be listed here.
     static var transferRepresentation: some TransferRepresentation {
         ProxyRepresentation(exporting: { (entity: FlightEntity) in entity.shareMessage })
-        FileRepresentation(exportedContentType: .contrailFlight) { (entity: FlightEntity) in
-            SentTransferredFile(try entity.flightFile.write(in: FileManager.default.temporaryDirectory))
-        }
         ProxyRepresentation(exporting: { (entity: FlightEntity) in entity.shareLink })
     }
 }

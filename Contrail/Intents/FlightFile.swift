@@ -1,3 +1,4 @@
+import CoreTransferable
 import Foundation
 import UniformTypeIdentifiers
 
@@ -124,6 +125,20 @@ struct FlightFile: Codable, Equatable {
 
     /// True for a file Contrail should read as a flight file (by its extension).
     static func isFlightFile(_ url: URL) -> Bool { url.pathExtension.lowercased() == fileExtension }
+}
+
+/// The file as a `Transferable` (drag and drop, Files, share sheets that take it), read back only when it passes `decode`.
+extension FlightFile: Transferable {
+    struct NotAFlightFile: Error {}
+
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(contentType: .contrailFlight) { (file: FlightFile) in
+            file.encoded()
+        } importing: { data in
+            guard let file = FlightFile.decode(data) else { throw NotAFlightFile() }
+            return file
+        }
+    }
 }
 
 /// A flight someone sent, waiting for "Follow this flight".
