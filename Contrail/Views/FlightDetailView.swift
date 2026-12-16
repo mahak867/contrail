@@ -298,10 +298,12 @@ struct HeaderCard: View {
                                    now: now, timeChangedAt: f.lastTimeChange, gateChangedAt: f.lastGateChange,
                                    showGateEmpty: ph != .cancelled)
                 }
-                RouteProgressBar(flight: f, now: now)
+                FlightArcProgress(flight: f, now: now)
                 Text(f.statusLine(now: now)).font(.headline)
+                    .contentTransition(.numericText())
                     .contrailAnimation(Theme.Motion.snappy, value: f.statusLine(now: now))
             }
+            .phaseChangeAnimation(ph)
             .accessibilityElement(children: .combine)
             .accessibilityLabel(f.spokenSummary(now: now, detailed: true))
             if ph == .cancelled {
@@ -315,6 +317,7 @@ struct HeaderCard: View {
             DSTNoteView(flight: f)
             FreshnessBadge(flight: f, fields: [.depTime, .arrTime, .depGate, .arrGate, .depTerminal, .arrTerminal, .status], now: now)
         }
+        .landedCelebration(phase: ph, cornerRadius: 20)
     }
 }
 

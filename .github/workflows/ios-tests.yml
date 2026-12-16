@@ -13,6 +13,10 @@ on:
       - 'ContrailWidgets/**'
       - 'ContrailWatch/**'
       - 'ContrailWatchWidgets/**'
+      - 'ContrailMac/**'
+      - 'ContrailMacWidgets/**'
+      - 'ContrailMacTests/**'
+      - 'tools/gen_xcodeproj.py'
       - 'Shared/**'
       - 'Config/**'
       - 'Contrail.xcodeproj/**'
@@ -123,6 +127,36 @@ jobs:
             -destination 'generic/platform=watchOS Simulator' \
             CODE_SIGNING_ALLOWED=NO > watch.log 2>&1 || status=$?
           grep -E 'error:|BUILD (SUCCEEDED|FAILED)' watch.log || tail -n 50 watch.log
+          exit $status
+
+  mac:
+    # The native Mac app (docs/MAC.md), its desktop widget and its unit tests, built and run on macOS unsigned. Like the
+    # watch step above, the Mac targets are added to the project in the runner's checkout only; the committed project
+    # stays iOS-only. Runs alongside xctest, on the same triggers.
+    if: (github.event_name == 'workflow_dispatch' && !inputs.screens_only) || (github.event_name == 'pull_request' && github.event.pull_request.draft == false)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Build and test ContrailMac
+        run: |
+          python3 tools/gen_xcodeproj.py --with-mac
+          status=0
+          xcodebuild test \
+            -project Contrail.xcodeproj \
+            -scheme ContrailMac \
+            -destination 'platform=macOS,arch=arm64' \
+            CODE_SIGNING_ALLOWED=NO > mac.log 2>&1 || status=$?
+          grep -E 'error:|Test Case .* failed|Executed [0-9]+ test|TEST (SUCCEEDED|FAILED)|BUILD (SUCCEEDED|FAILED)' mac.log || tail -n 50 mac.log
+          echo "Mac test cases passed: $(grep -cE "Test [Cc]ase .*(passed|succeeded)" mac.log || true)"
+          if [ $status -ne 0 ]; then
+            echo "---- failing tests ----"
+            grep -E 'failed|XCTAssert|recorded an issue|✘' mac.log | grep -v 'warning:' | tail -n 60 || true
+            echo "---- end of log ----"
+            tail -n 40 mac.log
+          fi
           exit $status
 
   screenshots:

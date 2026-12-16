@@ -5,14 +5,16 @@ import Foundation
 
 struct NextFlightIntent: AppIntent {
     static var title: LocalizedStringResource = "Next flight"
-    static var description = IntentDescription("Tells you about your next or current flight.")
+    static var description = IntentDescription("Tells you about your next or current flight, and hands it to the next action.")
 
-    func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
-        let reply = Self.reply(flights: SharedStore.loadFlights(), now: .now)
-        return .result(value: reply.value, dialog: IntentDialog(stringLiteral: reply.dialog))
+    func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<FlightEntity?> {
+        let store = await FlightIntentStore.load()
+        let entity = SharedStore.featuredFlight(in: store.flights, now: store.now).map(store.entity(for:))
+        let dialog = Self.reply(flights: store.flights, now: store.now).dialog
+        return .result(value: entity, dialog: IntentDialog(stringLiteral: dialog))
     }
 
-    /// What Siri says (`dialog`) and what a Shortcut gets back (`value`). Pure, so it is unit-tested.
+    /// What Siri says (`dialog`) and the same line as text (`value`). Pure, so it is unit-tested.
     static func reply(flights: [Flight], now: Date) -> (value: String, dialog: String) {
         guard let f = SharedStore.featuredFlight(in: flights, now: now) else {
             return (String(localized: "No upcoming flights"), String(localized: "You have no upcoming flights in Contrail."))
@@ -25,25 +27,31 @@ struct NextFlightIntent: AppIntent {
 
 struct FlightStatusIntent: AppIntent {
     static var title: LocalizedStringResource = "Flight status"
-    static var description = IntentDescription("Gives the status of one of your tracked flights.")
+    static var description = IntentDescription("Gives the status of one of your tracked flights, and hands it to the next action.")
 
     @Parameter(title: "Flight number", requestValueDialog: "Which flight?")
     var number: String
 
     static var parameterSummary: some ParameterSummary { Summary("Status of \(\.$number)") }
 
-    func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
-        let line = Self.answer(number: number, flights: SharedStore.loadFlights(), now: .now)
-        return .result(value: line, dialog: IntentDialog(stringLiteral: line))
+    func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<FlightEntity?> {
+        let store = await FlightIntentStore.load()
+        let entity = Self.match(number: number, flights: store.flights, now: store.now).map(store.entity(for:))
+        let line = Self.answer(number: number, flights: store.flights, now: store.now)
+        return .result(value: entity, dialog: IntentDialog(stringLiteral: line))
     }
 
-    /// The status of the flight with this number: the next one still to land, else the latest one. Pure.
-    static func answer(number: String, flights: [Flight], now: Date) -> String {
+    /// The flight with this number: the next one still to land, else the latest one. Pure.
+    static func match(number: String, flights: [Flight], now: Date) -> Flight? {
         let wanted = FlightNumber.compact(number)
         let matches = flights.filter { FlightNumber.compact($0.number) == wanted || $0.matches(number: number) }
-        let f = matches.filter { $0.arrival.best > now.addingTimeInterval(-6 * 3600) }.min { $0.departure.best < $1.departure.best }
+        return matches.filter { $0.arrival.best > now.addingTimeInterval(-6 * 3600) }.min { $0.departure.best < $1.departure.best }
             ?? matches.max { $0.departure.best < $1.departure.best }
-        guard let f else {
+    }
+
+    /// The status of the flight `match` picks. Pure.
+    static func answer(number: String, flights: [Flight], now: Date) -> String {
+        guard let f = match(number: number, flights: flights, now: now) else {
             return String(localized: "\(number.uppercased()) isn't in your flights. Add it in Contrail first.")
         }
         let status = f.statusLine(now: now)
@@ -230,21 +238,28 @@ struct ImportFlightsFromTextIntent: AppIntent {
 
     static var parameterSummary: some ParameterSummary { Summary("Import flights from \(\.$text)") }
 
-    func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
+    func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<[FlightEntity]> {
         // Shortcut input is untrusted and each flight can trigger network lookups, so bound both.
         let candidates = Array(ImportParser.parseText(String(text.prefix(100_000)), source: "Shortcut").prefix(10))
         let model = await MainActor.run { AppModel.shared }
         var added: [String] = []
+        var ids: [UUID] = []
         for c in candidates {
             guard let f = await model.resolve(c) else { continue }
-            await MainActor.run { model.add(f) }
+            let id = await MainActor.run { () -> UUID? in
+                model.add(f)
+                // `add` keeps the id of a flight already saved for the same number and day.
+                return FlightAnswers.savedCopy(of: f, in: model.flights)?.id
+            }
+            if let id, !ids.contains(id) { ids.append(id) }
             added.append(String(localized: "\(f.number) \(f.departure.airport.code) to \(f.arrival.airport.code)"))
         }
         let list = added.joined(separator: ", ")
         let msg = added.isEmpty
             ? String(localized: "I couldn't find any flights with airports and a date in that text.")
             : String(localized: "Added \(added.count) flights to Contrail: \(list).")
-        return .result(value: msg, dialog: IntentDialog(stringLiteral: msg))
+        let store = await FlightIntentStore.load()
+        return .result(value: ids.compactMap { store.entity(id: $0) }, dialog: IntentDialog(stringLiteral: msg))
     }
 }
 
@@ -254,39 +269,50 @@ struct OpenContrailIntent: AppIntent {
     func perform() async throws -> some IntentResult { .result() }
 }
 
+/// Ten App Shortcuts, the most iOS allows. "Open my flights" was folded into "Next flight" to make room for "Has my
+/// flight landed" and "Track a flight"; the other actions (get upcoming flights, get recently landed flight, mute
+/// alerts, open my flights) are still in the Shortcuts app.
 struct ContrailShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: NextFlightIntent(), phrases: [
             "What's my next flight in \(.applicationName)",
             "Next flight in \(.applicationName)",
+            "When's my flight in \(.applicationName)",
             "Is my flight on time in \(.applicationName)"
         ], shortTitle: "Next flight", systemImageName: "airplane")
+        AppShortcut(intent: HasMyFlightLandedIntent(), phrases: [
+            "Has my flight landed in \(.applicationName)",
+            "Did my flight land in \(.applicationName)",
+            "When do I land in \(.applicationName)"
+        ], shortTitle: "Has it landed?", systemImageName: "airplane.arrival")
         AppShortcut(intent: FlightStatusIntent(), phrases: [
             "Flight status in \(.applicationName)",
             "Check a flight in \(.applicationName)"
         ], shortTitle: "Flight status", systemImageName: "airplane.circle")
+        AppShortcut(intent: NextGateIntent(), phrases: [
+            "What's my gate in \(.applicationName)",
+            "Which gate in \(.applicationName)",
+            "What's my terminal in \(.applicationName)"
+        ], shortTitle: "My gate", systemImageName: "door.right.hand.open")
         AppShortcut(intent: WhenToLeaveIntent(), phrases: [
             "When should I leave for the airport in \(.applicationName)"
         ], shortTitle: "When to leave", systemImageName: "car")
-        AppShortcut(intent: NextGateIntent(), phrases: [
-            "What's my gate in \(.applicationName)",
-            "Which gate in \(.applicationName)"
-        ], shortTitle: "My gate", systemImageName: "door.right.hand.open")
         AppShortcut(intent: IsMyFlightDelayedIntent(), phrases: [
             "Is my flight delayed in \(.applicationName)"
         ], shortTitle: "Delayed?", systemImageName: "clock.badge.exclamationmark")
         AppShortcut(intent: WheresMyPlaneIntent(), phrases: [
             "Where's my plane in \(.applicationName)"
-        ], shortTitle: "Where's my plane", systemImageName: "airplane.arrival")
-        AppShortcut(intent: ImportFlightsFromTextIntent(), phrases: [
-            "Import flights into \(.applicationName)"
-        ], shortTitle: "Import flights", systemImageName: "square.and.arrow.down")
+        ], shortTitle: "Where's my plane", systemImageName: "airplane.departure")
+        AppShortcut(intent: TrackFlightIntent(), phrases: [
+            "Track a flight in \(.applicationName)",
+            "Add a flight to \(.applicationName)"
+        ], shortTitle: "Track a flight", systemImageName: "plus.circle")
         AppShortcut(intent: RefreshFlightsIntent(), phrases: [
             "Refresh my flights in \(.applicationName)",
             "Check for flight updates in \(.applicationName)"
         ], shortTitle: "Refresh flights", systemImageName: "arrow.clockwise")
-        AppShortcut(intent: OpenContrailIntent(), phrases: [
-            "Open my flights in \(.applicationName)"
-        ], shortTitle: "My flights", systemImageName: "list.bullet")
+        AppShortcut(intent: ImportFlightsFromTextIntent(), phrases: [
+            "Import flights into \(.applicationName)"
+        ], shortTitle: "Import flights", systemImageName: "square.and.arrow.down")
     }
 }

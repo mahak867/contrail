@@ -750,6 +750,22 @@ struct SettingsView: View {
                 Text("Buffers are the extra minutes you want at the airport before boarding closes. Citizenship helps estimate passport control on connections.")
             }
 
+            if #available(iOS 26.1, *) {
+                Section {
+                    NavigationLink {
+                        WakeAlarmSettingsView()
+                    } label: {
+                        LabeledContent {
+                            Text(WakeAlarms.automatic ? String(localized: "Early flights") : (WakeAlarms.scheduled().isEmpty ? String(localized: "Off") : String(localized: "On")))
+                        } label: {
+                            Label("Wake-up alarm", systemImage: "alarm")
+                        }
+                    }
+                } footer: {
+                    Text("An alarm that rings through Silent and Focus before an early flight, and moves when the flight is delayed.")
+                }
+            }
+
             Section {
                 if calendarUpdates {
                     Label("Calendar events follow delays", systemImage: "checkmark.circle").foregroundStyle(Theme.ok)

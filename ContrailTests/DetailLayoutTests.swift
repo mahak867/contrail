@@ -106,6 +106,31 @@ final class DetailLayoutTests: XCTestCase {
         }
     }
 
+    func testPrintSitsAfterArrivalWhenJustLandedAndFirstOnceArrived() {
+        let f = flight()
+        let landing = FlightClock.landing(f)
+        XCTAssertNil(DetailLayout.printPlacement(for: .enRoute, flight: f, now: landing.addingTimeInterval(-3600)))
+        // Not ready until 15 minutes after landing.
+        XCTAssertNil(DetailLayout.printPlacement(for: .landed, flight: f, now: landing.addingTimeInterval(5 * 60)))
+        XCTAssertEqual(DetailLayout.printPlacement(for: .landed, flight: f, now: landing.addingTimeInterval(16 * 60)), .after(.arrival))
+        XCTAssertEqual(DetailLayout.printPlacement(for: .arrived, flight: f, now: f.arrival.best.addingTimeInterval(3600)), .before(.history))
+        XCTAssertNil(DetailLayout.printPlacement(for: .arrived, flight: flight(friend: "Sam"), now: f.arrival.best.addingTimeInterval(3600)))
+
+        var diverted = flight()
+        diverted.phase = .diverted
+        diverted.phaseIsReported = true
+        diverted.divertedTo = AirportRef(iata: "YHZ", icao: "", name: "YHZ", city: "Halifax", country: "", lat: 44.88, lon: -63.51, tz: "America/Halifax")
+        XCTAssertEqual(DetailLayout.printPlacement(for: .diverted, flight: diverted, now: landing.addingTimeInterval(20 * 60)), .before(.history))
+    }
+
+    func testPrintHostCardIsAlwaysShownInItsPhase() {
+        for (ph, host) in [(FlightPhase.landed, DetailCardKind.arrival), (.arrived, .history), (.diverted, .history)] {
+            XCTAssertTrue(DetailLayout.cards(for: ph, flight: flight()).contains(host), "\(host) missing in \(ph)")
+        }
+        XCTAssertEqual(PrintPlacement.before(.history).host, .history)
+        XCTAssertEqual(PrintPlacement.after(.arrival).host, .arrival)
+    }
+
     func testDefaultDetent() {
         XCTAssertEqual(DetailLayout.defaultDetent(for: .enRoute), .collapsed)
         XCTAssertEqual(DetailLayout.defaultDetent(for: .taxiOut), .collapsed)

@@ -89,24 +89,6 @@ private struct AddResults {
 
 // MARK: - Small building blocks
 
-private struct StaggerIn: ViewModifier {
-    var index: Int
-    @State private var shown = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        content
-            .opacity(shown ? 1 : 0)
-            .offset(y: shown ? 0 : 10)
-            .animation(Theme.Motion.resolve(Theme.Motion.stagger(index), reduceMotion: reduceMotion), value: shown)
-            .onAppear { shown = true }
-    }
-}
-
-private extension View {
-    func staggerIn(_ index: Int) -> some View { modifier(StaggerIn(index: index)) }
-}
-
 /// Row press highlight.
 private struct SearchRowStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
@@ -278,12 +260,12 @@ struct AddFlightSearchRoot: View {
                 RowCard {
                     ForEach(Array(airlines.enumerated()), id: \.element.id) { i, a in
                         airlineRow(a)
-                            .staggerIn(i)
+                            .staggeredAppear(i)
                         if i < airlines.count - 1 || !airports.isEmpty { RowDivider() }
                     }
                     ForEach(Array(airports.enumerated()), id: \.element.id) { i, ap in
                         airportRow(ap)
-                            .staggerIn(i + airlines.count)
+                            .staggeredAppear(i + airlines.count)
                         if i < airports.count - 1 { RowDivider() }
                     }
                 }
@@ -404,7 +386,7 @@ struct AddFlightSearchRoot: View {
                     SectionLabel("Airlines")
                     RowCard {
                         ForEach(Array(r.airlines.enumerated()), id: \.element.id) { i, a in
-                            airlineRow(a).staggerIn(i)
+                            airlineRow(a).staggeredAppear(i)
                             if i < r.airlines.count - 1 { RowDivider() }
                         }
                     }
@@ -415,7 +397,7 @@ struct AddFlightSearchRoot: View {
                     SectionLabel("Airports")
                     RowCard {
                         ForEach(Array(r.airports.enumerated()), id: \.element.id) { i, ap in
-                            airportRow(ap).staggerIn(i + r.airlines.count)
+                            airportRow(ap).staggeredAppear(i + r.airlines.count)
                             if i < r.airports.count - 1 { RowDivider() }
                         }
                     }
@@ -462,7 +444,7 @@ struct AddFlightSearchRoot: View {
             .padding(14)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.5))
-            .staggerIn(0)
+            .staggeredAppear(0)
         }
     }
 
@@ -539,7 +521,8 @@ struct FlightLookupView: View {
                 Text(model.provider.isDemo ? String(localized: "Demo mode: any number returns a simulated flight.") : String(localized: "Searching \(model.provider.displayName). Use the date printed on your ticket."))
             }
             if searching {
-                ProgressView().accessibilityLabel("Searching").frame(maxWidth: .infinity)
+                LookupSkeleton(label: String(localized: "Searching"))
+                    .transition(.opacity)
             }
             if let message { Section { InlineNotice(text: message) } }
             if !results.isEmpty {

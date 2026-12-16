@@ -852,6 +852,7 @@ struct HistoryCard: View {
                 await model.loadHistory(for: flight)
             }
         }
+        .printSlot(flight, host: .history)
     }
 }
 
@@ -894,6 +895,7 @@ struct ArrivalCard: View {
             if plan.recoveryDays > 0 { Text("Expect about \(plan.recoveryDays) days to adjust.").font(.footnote).foregroundStyle(Theme.muted) }
             ForEach(plan.tips, id: \.self) { t in Label(t, systemImage: "circle.fill").labelStyle(BulletLabel()).font(.footnote) }
         }
+        .printSlot(f, host: .arrival)
     }
 }
 

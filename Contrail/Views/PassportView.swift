@@ -66,8 +66,12 @@ struct PassportView: View {
                     RoutesHero(stats: stats)
                         .passportCardMotion(index: 3, intro: intro)
 
+                    NavigationLink { BadgesView() } label: { BadgesEntryCard(flights: model.flights) }
+                        .buttonStyle(.plain)
+
                     PastFlightsSection(flights: stats.flights)
                         .padding(.top, 8)
+                    PrintGalleryLink()
 
                     StickerCard(stats: stats, year: year, miles: miles)
                     YearCardShareCard(stats: stats, year: year, miles: miles)
