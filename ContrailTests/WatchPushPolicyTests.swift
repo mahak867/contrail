@@ -73,12 +73,14 @@ final class WatchPushPolicyTests: XCTestCase {
     }
 
     func testDelayBandChangeAndStageChange() {
-        var f = flight()
+        let base = flight()
+        var f = base
         let now = start.addingTimeInterval(-2 * 3600)
         let a = WatchPushSnapshot(f, now: now)
         f.departure.revised = start.addingTimeInterval(40 * 60)
         XCTAssertEqual(WatchPushPolicy.changes(from: a, to: WatchPushSnapshot(f, now: now)), [.delay])
-        let boarding = WatchPushSnapshot(flight(), now: start.addingTimeInterval(-20 * 60))
+        // Same flight (same id), later on: boarding has started.
+        let boarding = WatchPushSnapshot(base, now: start.addingTimeInterval(-20 * 60))
         XCTAssertEqual(WatchPushPolicy.changes(from: a, to: boarding), [.stage])
     }
 
