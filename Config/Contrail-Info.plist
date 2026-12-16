@@ -59,6 +59,8 @@
 	<string>Contrail adds your flights to your calendar.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Contrail uses your location to work out when to leave for the airport.</string>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Contrail sets a wake-up alarm before an early flight and moves it if the flight is delayed.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>ITSAppUsesNonExemptEncryption</key>

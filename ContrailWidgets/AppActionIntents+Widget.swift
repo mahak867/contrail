@@ -11,3 +11,8 @@ extension RefreshFlightsIntent {
 extension OpenNextFlightIntent {
     func perform() async throws -> some IntentResult { .result() }
 }
+
+@available(iOS 18.0, *)
+extension ToggleFlightLiveActivityIntent {
+    func perform() async throws -> some IntentResult { .result() }
+}

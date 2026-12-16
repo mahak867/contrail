@@ -198,40 +198,108 @@ enum LiveActivities {
 
     static func isRunning(_ f: Flight) -> Bool { activity(for: f) != nil }
 
-    /// Goes stale 15 minutes after landing, so a missed update dims the card instead of silently lingering.
-    private static func staleDate(_ f: Flight) -> Date { FlightClock.landing(f).addingTimeInterval(15 * 60) }
+    /// iOS 26 can start an activity by itself at a chosen time, even if Contrail doesn't run then.
+    static var supportsScheduledStart: Bool {
+        if #available(iOS 26.0, *) { return true }
+        return false
+    }
 
+    private static func attributes(_ f: Flight) -> FlightActivityAttributes {
+        FlightActivityAttributes(flightID: f.id, number: f.number, fromCode: f.departure.airport.code, toCode: f.arrival.airport.code,
+                                 fromCity: f.departure.airport.city, toCity: f.arrival.airport.city,
+                                 fromTZ: f.departure.airport.tz, toTZ: f.arrival.airport.tz, seat: f.seat)
+    }
+
+    /// The state to show, with your leave-by time from "When to leave" when one was worked out.
+    private static func makeState(_ f: Flight, now: Date) async -> FlightActivityAttributes.ContentState {
+        var s = FlightActivityAttributes.ContentState(flight: f, now: now)
+        s.leaveBy = await MainActor.run { AppModel.shared.leavePlans[f.id]?.leaveAt }
+        return s
+    }
+
+    /// Starts the activity now (a manual start, or the automatic one inside its window).
     static func start(_ f: Flight) {
         guard enabled, activity(for: f) == nil, !FlightClock.phase(f).isFinished else { return }
-        let attrs = FlightActivityAttributes(flightID: f.id, number: f.number, fromCode: f.departure.airport.code, toCode: f.arrival.airport.code,
-                                             fromCity: f.departure.airport.city, toCity: f.arrival.airport.city,
-                                             fromTZ: f.departure.airport.tz, toTZ: f.arrival.airport.tz, seat: f.seat)
-        let content = ActivityContent(state: FlightActivityAttributes.ContentState(flight: f), staleDate: staleDate(f),
-                                      relevanceScore: EfficiencyPolicy.activityRelevance(f, now: .now))
-        if (try? Activity.request(attributes: attrs, content: content, pushType: nil)) != nil { lastUpdate.set(f.id, Date()) }
+        Task { await request(f, at: nil) }
+    }
+
+    /// `at` nil starts now; a date asks iOS 26 to start it then by itself.
+    private static func request(_ f: Flight, at start: Date?) async {
+        guard enabled, activity(for: f) == nil else { return }
+        let now = Date()
+        let s = await makeState(f, now: now)
+        let content = ActivityContent(state: s, staleDate: ActivityAlertPolicy.staleDate(s, now: start ?? now),
+                                      relevanceScore: EfficiencyPolicy.activityRelevance(f, now: now))
+        var made = false
+        if let start {
+            if #available(iOS 26.0, *) {
+                let dest = f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city
+                let alert = AlertConfiguration(title: LocalizedStringResource(stringLiteral: String(localized: "\(f.number) to \(dest) is on your Lock Screen")),
+                                               body: LocalizedStringResource(stringLiteral: String(localized: "Gate, countdown and changes until you land.")),
+                                               sound: .default)
+                made = (try? Activity.request(attributes: attributes(f), content: content, pushType: nil, style: .standard,
+                                              alertConfiguration: alert, start: start)) != nil
+                if made { scheduled.set(f.id, start) }
+            }
+        } else {
+            made = (try? Activity.request(attributes: attributes(f), content: content, pushType: nil)) != nil
+        }
+        guard made else { return }
+        lastUpdate.set(f.id, now)
+        ActivityAlertLedger.set(ActivityAlertPolicy.initialKeys(s, now: start ?? now), for: f.id)
+        publishRunning()
     }
 
     /// When each activity last got new content from us, so an unchanged status line isn't pushed every refresh.
     private static let lastUpdate = LockedDates()
+    /// Scheduled starts already booked with the system (iOS 26), so a refresh doesn't book a second one.
+    private static let scheduled = LockedDates()
 
     /// Once the flight is over (arrived, cancelled, or diverted and on the ground) the activity ends with a final state
     /// that the system removes 15 minutes after landing (immediately if that time has passed). It never waits for
     /// the 8 hour system limit. A diverted flight still in the air keeps updating, since that is when it matters most.
     /// An activity can only be ended while the app runs, so this relies on the refresh calling it.
+    ///
+    /// A gate change, boarding, a delay of 15 minutes or more, landing, a cancellation or a diversion carries an alert
+    /// (screen lights, Dynamic Island expands, the watch taps), within the flight's own alert level.
     static func update(_ f: Flight) async {
         guard let a = activity(for: f) else { return }
-        let ph = FlightClock.phase(f)
-        let state = FlightActivityAttributes.ContentState(flight: f)
-        let over = ph == .arrived || ph == .cancelled || (ph == .diverted && (f.position?.onGround == true || Date() > FlightClock.landing(f).addingTimeInterval(3600)))
+        let now = Date()
+        let ph = FlightClock.phase(f, at: now)
+        let state = await makeState(f, now: now)
+        let (level, switches, sample) = await MainActor.run { () -> (NotificationPolicy.FlightLevel, ActivityAlertSwitches, Bool) in
+            let m = AppModel.shared
+            return (Notifier.alertLevel(f.id), ActivityAlertSwitches(settings: m.settings), m.isSample(f))
+        }
+        // The demo trip never alerts, as with its notifications.
+        let alert = sample ? nil : ActivityAlertPolicy.alert(attributes: a.attributes, old: a.content.state, new: state, level: level,
+                                                             switches: switches, sent: ActivityAlertLedger.keys(f.id), now: now)
+        let config = alert.map {
+            AlertConfiguration(title: LocalizedStringResource(stringLiteral: $0.title), body: LocalizedStringResource(stringLiteral: $0.body), sound: .default)
+        }
+        let over = ph == .arrived || ph == .cancelled || (ph == .diverted && (f.position?.onGround == true || now > FlightClock.landing(f).addingTimeInterval(3600)))
         if over {
             // Cancelled and diverted flights have no meaningful landing time, so they use now.
-            let base = ph == .arrived ? FlightClock.landing(f) : Date()
+            let base = ph == .arrived ? FlightClock.landing(f) : now
+            if let config {
+                await a.update(ActivityContent(state: state, staleDate: nil), alertConfiguration: config)
+            }
             await a.end(ActivityContent(state: state, staleDate: nil), dismissalPolicy: .after(base.addingTimeInterval(15 * 60)))
             lastUpdate.set(f.id, nil)
+            ActivityAlertLedger.set(nil, for: f.id)
+            publishRunning()
         } else {
-            let now = Date()
-            guard EfficiencyPolicy.activityNeedsUpdate(old: a.content.state, new: state, lastUpdate: lastUpdate.get(f.id), now: now) else { return }
-            await a.update(ActivityContent(state: state, staleDate: staleDate(f), relevanceScore: EfficiencyPolicy.activityRelevance(f, now: now)))
+            // "Checked 9:42" alone is not worth a redraw every refresh; it is refreshed when it is 15 minutes old.
+            var compare = state
+            compare.checkedAt = a.content.state.checkedAt
+            let checkMoved = abs((state.checkedAt ?? now).timeIntervalSince(a.content.state.checkedAt ?? .distantPast)) >= 15 * 60
+            guard alert != nil || checkMoved
+                || EfficiencyPolicy.activityNeedsUpdate(old: a.content.state, new: compare, lastUpdate: lastUpdate.get(f.id), now: now)
+            else { return }
+            await a.update(ActivityContent(state: state, staleDate: ActivityAlertPolicy.staleDate(state, now: now),
+                                           relevanceScore: EfficiencyPolicy.activityRelevance(f, now: now)),
+                           alertConfiguration: config)
+            if let alert { ActivityAlertLedger.add(alert.key, for: f.id) }
             lastUpdate.set(f.id, now)
         }
     }
@@ -239,22 +307,51 @@ enum LiveActivities {
     static func stop(_ f: Flight) async {
         guard let a = activity(for: f) else { return }
         await a.end(nil, dismissalPolicy: .immediate)
+        ActivityAlertLedger.set(nil, for: f.id)
+        scheduled.set(f.id, nil)
+        publishRunning()
     }
 
-    /// Start automatically from 4 hours before departure until arrival.
+    /// Starts each of your flights' activity inside its window (`ActivityWindow`): from 4 hours before departure, or
+    /// later for a long flight so the activity lasts until landing. On iOS 26 the start is also booked ahead with the
+    /// system, up to a day before, so it appears on time even if Contrail isn't opened.
     /// `manualOnly`: flights (the demo trip) that never get one started automatically, only when you ask.
     static func autoManage(_ flights: [Flight], enabled auto: Bool, manualOnly: Set<UUID> = []) async {
+        let now = Date()
         for f in flights where !f.isFriend {
-            let ph = FlightClock.phase(f)
-            let window = f.departure.best.timeIntervalSinceNow < 4 * 3600 && !ph.isFinished
-            if auto && window && !manualOnly.contains(f.id) { start(f) }
+            let ph = FlightClock.phase(f, at: now)
+            let plan = ActivityWindow.plan(for: f, now: now, supportsScheduledStart: supportsScheduledStart)
+            if auto && !manualOnly.contains(f.id) && !ph.isFinished && ph != .cancelled && activity(for: f) == nil {
+                if plan.shouldBeRunning(at: now) {
+                    await request(f, at: nil)
+                } else if plan.schedulesAhead, scheduled.get(f.id).map({ abs($0.timeIntervalSince(plan.start)) > 15 * 60 }) ?? true {
+                    await request(f, at: plan.start)
+                }
+            }
             await update(f)
         }
         // Sweep activities whose flight was deleted or is no longer tracked, so none lingers.
         let live = Set(flights.filter { !$0.isFriend }.map(\.id))
         for a in Activity<FlightActivityAttributes>.activities where !live.contains(a.attributes.flightID) {
             await a.end(nil, dismissalPolicy: .immediate)
+            ActivityAlertLedger.set(nil, for: a.attributes.flightID)
         }
+        publishRunning()
+        // The wake-up alarm follows the same refresh: moved on a delay, cancelled with the flight.
+        await WakeAlarms.sync(flights)
+    }
+
+    /// Flights with a running activity, in the App Group, for the Live Activity control in the widget extension.
+    static func publishRunning() {
+        let ids = Activity<FlightActivityAttributes>.activities
+            .filter { $0.activityState == .active || $0.activityState == .stale }
+            .map { $0.attributes.flightID.uuidString }
+        let old = SharedStore.defaults.stringArray(forKey: LiveActivityControlState.runningKey) ?? []
+        guard Set(old) != Set(ids) else { return }
+        SharedStore.defaults.set(ids, forKey: LiveActivityControlState.runningKey)
+        #if canImport(WidgetKit)
+        if #available(iOS 18.0, *) { ControlCenter.shared.reloadAllControls() }
+        #endif
     }
     #else
     static func isRunning(_ f: Flight) -> Bool { false }
@@ -262,6 +359,7 @@ enum LiveActivities {
     static func update(_ f: Flight) async {}
     static func stop(_ f: Flight) async {}
     static func autoManage(_ flights: [Flight], enabled: Bool, manualOnly: Set<UUID> = []) async {}
+    static func publishRunning() {}
     #endif
 }
 
