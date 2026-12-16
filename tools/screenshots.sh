@@ -58,6 +58,10 @@ shot 22-print-gallery dark -contrail.shot.tab passport -contrail.shot.prints YES
 # Badges: the grid (opened over Passport) and the unlock pop-up.
 shot badges-01-grid dark -contrail.shot.tab passport -contrail.shot.badges grid
 shot badges-02-unlock dark -contrail.shot.tab passport -contrail.shot.badges unlock
+# Widgets: the trip widgets' faces (Today's trip, trip countdown, latest print) on a preview page, since simctl can't
+# capture a real Home Screen widget.
+shot widgets-01-today-trip dark -contrail.shot.tab flights -contrail.shot.widgets trip
+shot widgets-02-countdown-print dark -contrail.shot.tab flights -contrail.shot.widgets more
 # First run: the welcome, What's new and an empty My Flights (the demo flights come back on the next launch).
 shot 18-onboard-welcome dark -contrail.shot.launch welcome
 shot 19-onboard-whats-new light -contrail.shot.launch whatsNew
