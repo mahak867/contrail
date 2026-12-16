@@ -100,8 +100,14 @@ Contrail opens with sample flights marked DEMO. Add your AeroDataBox key in Sett
 ## Differences from the Xcode build
 
 - **Free Apple ID:** the app stops opening after 7 days, so run `./dev.sh` again to refresh it. Apple limits free accounts to 3 sideloaded apps at a time.
-- **No Apple Watch app:** xtool builds only the iPhone app and its widget extension.
-- **Siri phrases:** App Shortcuts phrases ("What's my next flight in Contrail") need a metadata step that only Xcode runs, so they probably won't register. The rest of the app is unaffected.
+- **Xcode version:** use an `Xcode.xip` of 26.1 or later. Older SDKs still build, but leave out the wake-up alarm and the iOS 26 Live Activity scheduling.
+- **No Apple Watch app:** xtool builds only the iPhone app and its widget extension, so the Watch app, its complications and the Watch taps before boarding are missing.
+- **No Mac app:** the Mac app and its desktop widget need Xcode on a Mac. See [docs/MAC.md](docs/MAC.md).
+- **Siri, Shortcuts, Controls and the Focus filter:** these need an App Intents metadata step that only Xcode runs, so Siri phrases, the Shortcuts actions, the Control Center controls and the Focus filter probably won't show up. Everything they do is also in the app itself.
+- **Wake-up alarm (iOS 26.1):** included. iOS asks for alarm permission the first time you turn it on in Settings.
+- **Live Activities and widgets:** included, including the travel-day Live Activity. They need the App Group, which xtool sets up for you.
+- **Opening bookings from Files or Mail:** included. Share a PDF, `.ics` or email to Contrail to import the flight.
+- **Time Sensitive alerts:** paid account only, with `./dev.sh --paid` (see above).
 - **App icon:** xtool installs the icon as a single PNG, so it may look plain on the Home Screen.
 - **Bundle IDs:** xtool adds a prefix like `XTL-ABCD1234.` to the app ID and app group. Contrail detects this itself, so widgets and Live Activities still see your flights.
 - **Untested:** this setup was written from xtool's own docs and source but hasn't been run end to end. If a build fails, copy the error and it can be fixed quickly.
