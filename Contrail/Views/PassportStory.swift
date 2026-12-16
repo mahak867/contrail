@@ -34,6 +34,8 @@ struct StoryCard: Identifiable {
         case routes([Flight])
         case arc(from: String, to: String)
         case chips([String])
+        /// Every path of the year on one projection (Contrail Prints).
+        case contrails([[PrintPoint]])
     }
 
     var id: Int
@@ -137,6 +139,22 @@ extension YearStory {
     }
 }
 
+extension YearStory {
+    /// "Your year in contrails": every path of the year drawn on one sky. Nil when the year has no flights.
+    func contrailsCard(id: Int) -> StoryCard? {
+        guard !stats.flights.isEmpty else { return nil }
+        let y = String(year)
+        let n = stats.flights.count
+        let paths = ContrailPrint.overlay(stats.flights.map { ContrailPrint.geoPath(for: $0) })
+        return StoryCard(id: id, eyebrow: String(localized: "Contrail Prints"), big: "\(n)", countTarget: Double(n),
+                         countFormat: { "\(Int($0.rounded()))" },
+                         title: String(localized: "Your year in contrails"),
+                         detail: String(localized: "Every path you flew in \(y), drawn on one sky."),
+                         visual: .contrails(paths),
+                         speech: String(localized: "\(y): your year in contrails, \(n) flight paths drawn on one sky."))
+    }
+}
+
 // MARK: - Card view
 
 /// One story card. `fixed` is the 360 x 640 pt layout that is rendered at 3x for sharing (1080 x 1920);
@@ -211,6 +229,9 @@ struct StoryCardView: View {
         case .arc(let from, let to):
             StoryArc(from: from, to: to, palette: p, drawn: !animate || shown)
                 .frame(height: 150)
+        case .contrails(let paths):
+            StoryContrails(paths: paths, palette: p, drawn: !animate || shown)
+                .frame(height: 170)
         case .chips(let codes):
             if !codes.isEmpty {
                 Text(codes.joined(separator: "  \u{00B7}  "))
@@ -277,6 +298,40 @@ private struct StoryArc: View {
     }
 }
 
+/// The year's paths, sharing one projection, drawing themselves in.
+private struct StoryContrails: View {
+    var paths: [[PrintPoint]]
+    var palette: StoryPalette
+    var drawn: Bool
+
+    private struct Trails: Shape {
+        var paths: [[PrintPoint]]
+        func path(in r: CGRect) -> Path {
+            let side = min(r.width, r.height)
+            var p = Path()
+            for line in paths where line.count > 1 {
+                for (i, pt) in line.enumerated() {
+                    let c = CGPoint(x: r.midX + (pt.x - 0.5) * side, y: r.midY + (pt.y - 0.5) * side)
+                    if i == 0 { p.move(to: c) } else { p.addLine(to: c) }
+                }
+            }
+            return p
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            Trails(paths: paths).trim(from: 0, to: drawn ? 1 : 0)
+                .stroke(palette.accent.opacity(0.35), style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
+                .blur(radius: 4)
+            Trails(paths: paths).trim(from: 0, to: drawn ? 1 : 0)
+                .stroke(palette.ink.opacity(0.9), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+        }
+        .animation(Animation.easeOut(duration: 1.4), value: drawn)
+        .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Rendering
 
 enum StoryRenderer {
@@ -319,7 +374,10 @@ struct YearStoryView: View {
 
     init(year: Int, flights: [Flight], miles: Bool) {
         self.year = year
-        _cards = State(initialValue: YearStory(year: year, flights: flights).cards(miles: miles))
+        let story = YearStory(year: year, flights: flights)
+        var all = story.cards(miles: miles)
+        if let prints = story.contrailsCard(id: all.count) { all.append(prints) }
+        _cards = State(initialValue: all)
     }
 
     private var scheme: ColorScheme { light ? .light : .dark }

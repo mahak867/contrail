@@ -31,6 +31,7 @@ struct RootView: View {
 
     var body: some View {
         withFeedback
+            .badgeCelebrations()
             .sheet(item: selectedFlight) { f in
                 NavigationStack { FlightDetailView(flightID: f.id) }
             }

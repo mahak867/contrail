@@ -286,6 +286,46 @@
         }
       },
       "comment" : "English: Contrail reads a boarding-pass screenshot from your photos to add the flight."
+    },
+    "NSAlarmKitUsageDescription" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail pone una alarma para despertarte antes de un vuelo temprano y la mueve si el vuelo se retrasa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail règle un réveil avant un vol matinal et le décale si le vol est retardé."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail stellt vor einem frühen Flug einen Weckalarm und verschiebt ihn, wenn der Flug verspätet ist."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailは早朝便の前に目覚ましアラームを設定し、遅延すると時刻を変更します。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail सुबह की उड़ान से पहले जगाने का अलार्म लगाता है और उड़ान लेट होने पर उसे खिसका देता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail 会在早班航班前设置叫醒闹钟，并在航班延误时调整时间。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

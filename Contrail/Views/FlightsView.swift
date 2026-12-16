@@ -12,7 +12,10 @@ struct FlightsView: View {
     @Environment(\.shell) private var shell
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showAdd = false
+    /// True once the list has had its first moment on screen; rows stagger in only before that.
+    @State private var introDone = false
     /// Notification permission, read on appear and on return to the app, for the one-time alerts ask.
     @State private var alertStatus: FirstRun.AlertStatus?
     @State private var removed: Flight?
@@ -44,7 +47,7 @@ struct FlightsView: View {
             if let r = removed {
                 UndoSnackbar(message: String(localized: "\(r.number) removed · Undo")) {
                     model.add(r)
-                    withAnimation(Theme.Motion.snappy) { removed = nil }
+                    withAnimation(sheetMotion) { removed = nil }
                 }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
@@ -55,7 +58,7 @@ struct FlightsView: View {
             // Longer when VoiceOver is on, since reaching the button takes time.
             let seconds: UInt64 = UIAccessibility.isVoiceOverRunning ? 10 : 5
             try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
-            if !Task.isCancelled { withAnimation(Theme.Motion.snappy) { removed = nil } }
+            if !Task.isCancelled { withAnimation(sheetMotion) { removed = nil } }
         }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -66,7 +69,7 @@ struct FlightsView: View {
             ToolbarItem(placement: .topBarLeading) {
                 if !shell.isShell {
                     if model.isRefreshing {
-                        ProgressView().accessibilityLabel("Refreshing flights")
+                        RefreshPlane()
                     } else {
                         // Pull to refresh is awkward with a pointer, so the split view has a button too (and Command-R).
                         Button {
@@ -92,8 +95,11 @@ struct FlightsView: View {
         }
     }
 
+    /// Banners and cards sliding in or out; the short fade under Reduce Motion.
+    private var sheetMotion: Animation { Theme.Motion.resolve(Theme.Motion.sheet, reduceMotion: reduceMotion) }
+
     private func remove(_ f: Flight) {
-        withAnimation(Theme.Motion.smooth) {
+        withAnimation(Theme.Motion.resolve(Theme.Motion.smooth, reduceMotion: reduceMotion)) {
             removed = f
             model.delete(f)
         }
@@ -133,8 +139,9 @@ struct FlightsView: View {
                             onProfile: { shell.openSettings() })
                     .overlay(alignment: .bottomLeading) {
                         if model.isRefreshing {
-                            ProgressView().controlSize(.small).accessibilityLabel("Refreshing flights")
+                            RefreshPlane()
                                 .offset(y: 14)
+                                .transition(.opacity)
                         }
                     }
                     .padding(.bottom, 8)
@@ -152,6 +159,8 @@ struct FlightsView: View {
                     NextUpCard(flight: card)
                 }
                 .zoomSource(id: card.id, namespace: zoomNS)
+                .staggeredAppear(0, active: !introDone)
+                .transition(.asymmetric(insertion: .scale(scale: 0.96).combined(with: .opacity), removal: .opacity))
                 .flightRowActions(card) { remove($0) }
                 .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 12, trailing: 16))
                 .listRowSeparator(.hidden)
@@ -166,11 +175,12 @@ struct FlightsView: View {
             } else {
                 TipView(RowActionsTip())
                     .listRowInsets(rowInsets).listRowSeparator(.hidden).listRowBackground(Color.clear)
-                ForEach(active) { f in
+                ForEach(Array(active.enumerated()), id: \.element.id) { i, f in
                     FlightLink(id: f.id) {
                         FlightRow(flight: f, now: now)
                     }
                     .zoomSource(id: f.id, namespace: zoomNS, isEnabled: f.id != card?.id)
+                    .staggeredAppear(i + (card == nil ? 0 : 1), active: !introDone)
                     .edgeFade()
                     .transition(.push(from: .bottom).combined(with: .opacity))
                     .swipeActions { Button("Delete", role: .destructive) { remove(f) } }
@@ -210,6 +220,12 @@ struct FlightsView: View {
         .scrollContentBackground(.hidden)
         .background(Theme.sheet)
         .contrailAnimation(Theme.Motion.smooth, value: active.map(\.id))
+        .contrailAnimation(Theme.Motion.sheet, value: card?.id)
+        .task {
+            guard !introDone else { return }
+            try? await Task.sleep(nanoseconds: UInt64(MotionPlan.introWindow * 1_000_000_000))
+            introDone = true
+        }
         .onAppear { shell.showOnMap(upcoming) }
         .onChange(of: upcoming.map(\.id)) { _, _ in shell.showOnMap(upcoming) }
     }
@@ -430,7 +446,7 @@ struct NextUpCard: View {
                     }
                 }
                 countdown(f, ph)
-                RouteProgressBar(flight: f, now: now)
+                FlightArcProgress(flight: f, now: now, tint: style.glow, track: style.secondaryInk.opacity(0.45))
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(alignment: .firstTextBaseline) {
                         if !ph.hasDeparted, ph != .cancelled || f.departure.gate != nil {
@@ -446,7 +462,9 @@ struct NextUpCard: View {
                     }
                 }
             }
+            .phaseChangeAnimation(ph)
             }
+            .landedCelebration(phase: ph, tint: style.glow, cornerRadius: 26)
             .accessibilityElement(children: .combine)
             .accessibilityLabel(String(localized: "Next up: \(f.spokenSummary(now: now))"))
         }
