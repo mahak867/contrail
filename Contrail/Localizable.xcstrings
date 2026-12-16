@@ -11131,6 +11131,46 @@
         }
       }
     },
+    "Add your free AeroDataBox key in Settings to look up flights on this Mac." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade tu clave gratuita de AeroDataBox en Ajustes para buscar vuelos en este Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez votre clé AeroDataBox gratuite dans Réglages pour rechercher des vols sur ce Mac."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge deinen kostenlosen AeroDataBox-Schlüssel in den Einstellungen hinzu, um auf diesem Mac Flüge zu suchen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このMacでフライトを検索するには、設定で無料のAeroDataBoxキーを追加してください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस Mac पर उड़ानें खोजने के लिए सेटिंग्स में अपनी मुफ़्त AeroDataBox कुंजी जोड़ें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在设置中添加免费的 AeroDataBox 密钥，即可在这台 Mac 上查询航班。"
+          }
+        }
+      }
+    },
     "Added" : {
       "localizations" : {
         "es" : {
@@ -11601,6 +11641,46 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Added on this Mac" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadido en este Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouté sur ce Mac"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem Mac hinzugefügt"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このMacで追加"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस Mac पर जोड़ी गई"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这台 Mac 上添加"
           }
         }
       }
@@ -17163,6 +17243,46 @@
         }
       }
     },
+    "Belt" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tapis"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Band"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ターンテーブル"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बेल्ट"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行李转盘"
+          }
+        }
+      }
+    },
     "Belt %@" : {
       "localizations" : {
         "es" : {
@@ -20643,6 +20763,46 @@
         }
       }
     },
+    "Coming up" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próximos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À venir"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demnächst"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今後の予定"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आगे"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即将出发"
+          }
+        }
+      }
+    },
     "Compact rows" : {
       "localizations" : {
         "es" : {
@@ -21079,6 +21239,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "连接"
+          }
+        }
+      }
+    },
+    "Connect your sync server in Settings to see your iPhone's flights, or look up a flight in the Contrail window." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta tu servidor de sincronización en Ajustes para ver los vuelos de tu iPhone, o busca un vuelo en la ventana de Contrail."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez votre serveur de synchronisation dans Réglages pour voir les vols de votre iPhone, ou recherchez un vol dans la fenêtre Contrail."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinde deinen Sync-Server in den Einstellungen, um die Flüge deines iPhone zu sehen, oder suche einen Flug im Contrail-Fenster."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定で同期サーバに接続するとiPhoneのフライトが表示されます。Contrailウインドウでフライトを検索することもできます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपने iPhone की उड़ानें देखने के लिए सेटिंग्स में अपना सिंक सर्वर जोड़ें, या Contrail विंडो में कोई उड़ान खोजें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在设置中连接同步服务器即可查看 iPhone 上的航班，也可以在 Contrail 窗口中查询航班。"
+          }
+        }
+      }
+    },
+    "Connect your sync server in Settings, or look up a flight by number." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta tu servidor de sincronización en Ajustes o busca un vuelo por su número."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez votre serveur de synchronisation dans Réglages, ou recherchez un vol par son numéro."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinde deinen Sync-Server in den Einstellungen oder suche einen Flug nach Nummer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定で同期サーバに接続するか、便名でフライトを検索してください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सेटिंग्स में अपना सिंक सर्वर जोड़ें, या नंबर से कोई उड़ान खोजें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在设置中连接同步服务器，或按航班号查询航班。"
           }
         }
       }
@@ -22479,6 +22719,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复制链接"
+          }
+        }
+      }
+    },
+    "Copy the sync key from Contrail on your iPhone, in Settings › Sync and email import. This Mac only reads your flights; it never changes them." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia la clave de sincronización desde Contrail en tu iPhone, en Ajustes › Sincronización e importación de correo. Este Mac solo lee tus vuelos; nunca los cambia."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiez la clé de synchronisation depuis Contrail sur votre iPhone, dans Réglages › Synchronisation et import d’e-mails. Ce Mac lit seulement vos vols ; il ne les modifie jamais."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiere den Sync-Schlüssel aus Contrail auf deinem iPhone unter Einstellungen › Sync und E-Mail-Import. Dieser Mac liest deine Flüge nur; er ändert sie nie."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhoneのContrailで「設定 › 同期とメール読み込み」から同期キーをコピーしてください。このMacはフライトを読み取るだけで、変更することはありません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपने iPhone पर Contrail में सेटिंग्स › सिंक और ईमेल इंपोर्ट से सिंक कुंजी कॉपी करें। यह Mac सिर्फ़ आपकी उड़ानें पढ़ता है; उन्हें कभी नहीं बदलता।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 iPhone 上的 Contrail 中打开“设置 › 同步与邮件导入”复制同步密钥。这台 Mac 只读取你的航班，绝不会修改它们。"
           }
         }
       }
@@ -27403,6 +27683,46 @@
         }
       }
     },
+    "Earlier" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteriores"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Précédents"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Früher"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過去"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पिछली"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更早"
+          }
+        }
+      }
+    },
     "Early flights" : {
       "localizations" : {
         "es" : {
@@ -30801,6 +31121,46 @@
         }
       }
     },
+    "Flight number, like BA 117" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Número de vuelo, como BA 117"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numéro de vol, par ex. BA 117"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flugnummer, z. B. BA 117"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "便名（例: BA 117）"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उड़ान नंबर, जैसे BA 117"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "航班号，例如 BA 117"
+          }
+        }
+      }
+    },
     "Flight numbers look like BA 117. Leave it blank for a private flight." : {
       "localizations" : {
         "es" : {
@@ -31317,6 +31677,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未设置目的的航班将计为“个人”。请在航班详情页设置。"
+          }
+        }
+      }
+    },
+    "Flights you add on your iPhone show up here after it syncs." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los vuelos que añadas en tu iPhone aparecerán aquí cuando se sincronice."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les vols ajoutés sur votre iPhone apparaissent ici après sa synchronisation."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flüge, die du auf deinem iPhone hinzufügst, erscheinen hier nach dem Synchronisieren."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhoneで追加したフライトは、同期後にここに表示されます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके iPhone पर जोड़ी गई उड़ानें सिंक होने के बाद यहाँ दिखेंगी।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 iPhone 上添加的航班同步后会显示在这里。"
           }
         }
       }
@@ -33439,6 +33839,46 @@
         }
       }
     },
+    "From your sync server" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De tu servidor de sincronización"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depuis votre serveur de synchronisation"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von deinem Sync-Server"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同期サーバから"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके सिंक सर्वर से"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自你的同步服务器"
+          }
+        }
+      }
+    },
     "Fully open" : {
       "localizations" : {
         "es" : {
@@ -33497,6 +33937,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "GATE"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゲート"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "गेट"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登机口"
+          }
+        }
+      }
+    },
+    "Gate" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puerta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porte"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gate"
           }
         },
         "ja" : {
@@ -33955,6 +34435,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "临近起飞的登机口变更、登机、较长延误、取消、备降以及出发时间。"
+          }
+        }
+      }
+    },
+    "Gate changes, delays and boarding" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambios de puerta, retrasos y embarque"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changements de porte, retards et embarquement"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gate-Wechsel, Verspätungen und Boarding"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゲート変更、遅延、搭乗"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "गेट बदलाव, देरी और बोर्डिंग"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登机口变更、延误和登机"
           }
         }
       }
@@ -41039,6 +41559,46 @@
         }
       }
     },
+    "Look up a flight" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar un vuelo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher un vol"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flug suchen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フライトを検索"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उड़ान खोजें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查询航班"
+          }
+        }
+      }
+    },
     "Looks for flight numbers in event titles, locations and notes. Your calendar is read on this device only." : {
       "localizations" : {
         "es" : {
@@ -45279,6 +45839,46 @@
         }
       }
     },
+    "No flights yet" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay vuelos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore de vols"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Flüge"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フライトはまだありません"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी कोई उड़ान नहीं"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有航班"
+          }
+        }
+      }
+    },
     "No friends' flights yet" : {
       "localizations" : {
         "es" : {
@@ -46595,6 +47195,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未选择"
+          }
+        }
+      }
+    },
+    "Not connected to a sync server" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin conexión a un servidor de sincronización"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non connecté à un serveur de synchronisation"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht mit einem Sync-Server verbunden"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同期サーバに接続されていません"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "किसी सिंक सर्वर से नहीं जुड़ा"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未连接同步服务器"
           }
         }
       }
@@ -48159,6 +48799,46 @@
         }
       }
     },
+    "Only needed to look up flights on this Mac. Synced flights work without it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo hace falta para buscar vuelos en este Mac. Los vuelos sincronizados funcionan sin ella."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nécessaire uniquement pour rechercher des vols sur ce Mac. Les vols synchronisés fonctionnent sans."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur nötig, um auf diesem Mac Flüge zu suchen. Synchronisierte Flüge funktionieren ohne."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このMacでフライトを検索する場合にのみ必要です。同期されたフライトはキーなしで使えます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सिर्फ़ इस Mac पर उड़ानें खोजने के लिए ज़रूरी है। सिंक की गई उड़ानें इसके बिना भी काम करती हैं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅在这台 Mac 上查询航班时需要。同步的航班无需密钥即可使用。"
+          }
+        }
+      }
+    },
     "Only when they land" : {
       "localizations" : {
         "es" : {
@@ -48235,6 +48915,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在“地图”中打开%@"
+          }
+        }
+      }
+    },
+    "Open Contrail" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Contrail"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Contrail"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail öffnen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailを開く"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail खोलें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Contrail"
           }
         }
       }
@@ -50639,6 +51359,46 @@
         }
       }
     },
+    "Pick a flight" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige un vuelo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un vol"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle einen Flug"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フライトを選択"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई उड़ान चुनें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择一个航班"
+          }
+        }
+      }
+    },
     "Pick a flight in the list to see its live map, gate and delay forecast here." : {
       "localizations" : {
         "es" : {
@@ -51635,6 +52395,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "登机后静音提醒"
+          }
+        }
+      }
+    },
+    "Quit Contrail" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salir de Contrail"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter Contrail"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail beenden"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailを終了"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail बंद करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出 Contrail"
           }
         }
       }
@@ -52715,6 +53515,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除并删除其航班"
+          }
+        }
+      }
+    },
+    "Remove from this Mac" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar de este Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer de ce Mac"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von diesem Mac entfernen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このMacから削除"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस Mac से हटाएँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从这台 Mac 移除"
           }
         }
       }
@@ -56155,6 +56995,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已发送。稍后应该会出现。"
+          }
+        }
+      }
+    },
+    "Server address" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dirección del servidor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse du serveur"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serveradresse"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバのアドレス"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सर्वर का पता"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器地址"
           }
         }
       }
@@ -61395,6 +62275,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "温度"
+          }
+        }
+      }
+    },
+    "Terminal" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ターミナル"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टर्मिनल"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "航站楼"
           }
         }
       }
@@ -67159,6 +68079,46 @@
         }
       }
     },
+    "Upcoming" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próximos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À venir"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anstehend"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今後"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आने वाली"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即将到来"
+          }
+        }
+      }
+    },
     "Upcoming and in progress" : {
       "localizations" : {
         "es" : {
@@ -71551,6 +72511,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的航班，从登机口一路跟到登机口"
+          }
+        }
+      }
+    },
+    "Your key is saved in the Keychain on this Mac." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu clave está guardada en el llavero de este Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre clé est enregistrée dans le trousseau de ce Mac."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Schlüssel ist im Schlüsselbund dieses Mac gesichert."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーはこのMacのキーチェーンに保存されています。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी कुंजी इस Mac के Keychain में सहेजी गई है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的密钥已保存在这台 Mac 的钥匙串中。"
           }
         }
       }

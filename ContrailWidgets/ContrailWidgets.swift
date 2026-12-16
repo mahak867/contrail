@@ -22,6 +22,7 @@ struct ContrailWidgetBundle: WidgetBundle {
     var body: some Widget {
         NextFlightWidget()
         FlightLiveActivity()
+        DesktopWidget()
     }
 }
 
@@ -33,6 +34,7 @@ struct ContrailWidgetBundle18: WidgetBundle {
         NextFlightControl()
         RefreshFlightsControl()
         LiveActivityControl()
+        DesktopWidget()
     }
 }
 
@@ -45,6 +47,7 @@ struct ContrailWidgetBundle26: WidgetBundle {
         RefreshFlightsControl()
         LiveActivityControl()
         WakeAlarmLiveActivity()
+        DesktopWidget()
     }
 }
 
