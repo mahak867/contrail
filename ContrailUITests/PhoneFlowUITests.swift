@@ -233,7 +233,9 @@ final class PhoneFlowUITests: ContrailUITestCase {
         launchWithDemoFlights(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
                                "-contrail.shot.flight", "HY 431", "-contrail.shot.detent", "full"])
         waitFor(card("header"), "HY 431's details", timeout: launchTimeout)
-        assertCards([("gate", "Gates and bags"), ("personal", "Your booking")], last: "personal")
+        // At this size every card is several screens tall, so swipe further and more often to reach the last one.
+        assertCards([("gate", "Gates and bags"), ("personal", "Your booking")], last: "personal",
+                    maxDrags: 60, dragFrom: 0.88, dragTo: 0.18)
         attachScreenshot("Largest text: details")
         tap(element("detail.done"), "Done")
         waitFor(element("nextUp"), "My Flights")
@@ -249,10 +251,11 @@ final class PhoneFlowUITests: ContrailUITestCase {
     // MARK: Helpers
 
     /// Checks each card is on the detail panel with its title, scrolling the panel down to `last`.
-    func assertCards(_ expected: [(kind: String, title: String?)], last: String,
+    func assertCards(_ expected: [(kind: String, title: String?)], last: String, maxDrags: Int = 30,
+                     dragFrom: CGFloat = 0.75, dragTo: CGFloat = 0.35,
                      file: StaticString = #filePath, line: UInt = #line) {
         var pending = expected
-        for _ in 0..<30 {
+        for _ in 0..<maxDrags {
             pending.removeAll { item in
                 let c = card(item.kind)
                 guard c.exists else { return false }
@@ -261,7 +264,7 @@ final class PhoneFlowUITests: ContrailUITestCase {
             }
             let end = card(last)
             if pending.isEmpty && end.exists && end.isHittable { break }
-            drag(from: 0.75, to: 0.35)
+            drag(from: dragFrom, to: dragTo)
         }
         XCTAssertTrue(pending.isEmpty, "Cards missing or without their title: \(pending.map(\.kind))", file: file, line: line)
         let end = card(last)
