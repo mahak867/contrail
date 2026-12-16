@@ -25,6 +25,13 @@ struct ContrailApp: App {
                 .onContinueUserActivity(CSSearchableItemActionType) { act in
                     if let id = act.userInfo?[CSSearchableItemActivityIdentifier] as? String { model.selectedFlightID = UUID(uuidString: id) }
                 }
+                // Handoff from another device (or a Siri suggestion): the flight you were looking at there.
+                .onContinueUserActivity(FlightHandoff.activityType) { act in
+                    if let id = FlightHandoff.flightID(from: act.userInfo, in: model.flights) { model.selectedFlightID = id }
+                }
+                .sheet(item: $model.pendingFlightOffer) { offer in
+                    FollowFlightSheet(offer: offer).environmentObject(model)
+                }
                 .task {
                     WatchBridge.shared.activate()
                     // No permission prompt at launch: alerts are asked for once you have a flight to be alerted about
