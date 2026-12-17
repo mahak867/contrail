@@ -8,7 +8,9 @@ enum Holidays {
         "cape verde": "CV", "swaziland": "SZ", "macedonia": "MK", "east timor": "TL", "vietnam": "VN", "laos": "LA",
         "syria": "SY", "iran": "IR", "taiwan": "TW", "hong kong": "HK", "macau": "MO", "palestine": "PS",
         "congo (kinshasa)": "CD", "congo (brazzaville)": "CG", "brunei": "BN", "moldova": "MD", "bolivia": "BO",
-        "venezuela": "VE", "tanzania": "TZ", "vatican": "VA", "turkey": "TR", "turkiye": "TR", "united kingdom": "GB"
+        "venezuela": "VE", "tanzania": "TZ", "vatican": "VA", "turkey": "TR", "turkiye": "TR", "united kingdom": "GB",
+        // Recent iOS names CN "China mainland", so plain "China" (as airport lists spell it) needs an alias.
+        "china": "CN", "china mainland": "CN"
     ]
 
     private static let namesToCodes: [String: String] = {
