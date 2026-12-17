@@ -24,8 +24,8 @@ final class SplitViewUITests: ContrailUITestCase {
         waitFor(card("header"), "the featured flight beside the list")
         attachScreenshot("Split view")
 
+        // CB 515 is further down the list: the list is lazy, so its row only exists once it has been scrolled to.
         let row = element("flight.CB 515")
-        waitFor(row, "CB 515 in the list")
         XCTAssertTrue(reveal(row, from: 0.75, to: 0.45, x: 0.15), "CB 515 can't be reached in the list")
         row.tap()
         waitFor(app.navigationBars.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "CB 515")).firstMatch,

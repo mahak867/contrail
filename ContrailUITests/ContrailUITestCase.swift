@@ -85,6 +85,14 @@ class ContrailUITestCase: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", text)).firstMatch
     }
 
+    /// A flight on My Flights: its row, or the next-up card when it is the flight coming up. Within 12 hours of leaving
+    /// (or once it has left) the flight is shown as the large next-up card, and its row sits below that card, often off
+    /// screen, where the lazy list hasn't made it yet.
+    func flightOnList(_ number: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == %@ OR (identifier == %@ AND label CONTAINS %@)", "flight.\(number)", "nextUp", number)).firstMatch
+    }
+
     func navigationBar(_ title: String) -> XCUIElement {
         app.navigationBars.matching(NSPredicate(format: "identifier ==[c] %@", title)).firstMatch
     }

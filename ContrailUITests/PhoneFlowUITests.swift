@@ -143,7 +143,7 @@ final class PhoneFlowUITests: ContrailUITestCase {
         waitFor(text("Demo mode: any number returns a simulated flight."), "the demo-mode note")
         tap(element("lookup.result.ZZ 123"), "the simulated ZZ 123", timeout: 45)
         waitGone(element("addFlight.search"), "the add-flight sheet")
-        waitFor(element("flight.ZZ 123"), "ZZ 123 in My Flights")
+        waitFor(flightOnList("ZZ 123"), "ZZ 123 in My Flights")
         attachScreenshot("Added ZZ 123")
     }
 
@@ -158,8 +158,7 @@ final class PhoneFlowUITests: ContrailUITestCase {
         waitFor(text("Found 1"), "one flight found")
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Add AI")).firstMatch, "Add AI 101")
         waitGone(element("paste.text"), "the paste screen")
-        waitFor(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "flight.AI")).firstMatch,
-                "AI 101 in My Flights")
+        waitFor(flightOnList("AI 101"), "AI 101 in My Flights")
     }
 
     func testAirportsFromSearch() {
@@ -238,7 +237,10 @@ final class PhoneFlowUITests: ContrailUITestCase {
                     maxDrags: 60, dragFrom: 0.88, dragTo: 0.18)
         attachScreenshot("Largest text: details")
         tap(element("detail.done"), "Done")
-        waitFor(element("nextUp"), "My Flights")
+        waitGone(element("detail.done"), "the flight")
+        // At this size the demo-data note fills the top of the list and pushes the next-up card off screen, so check for
+        // the list's own header instead.
+        waitFor(element("header.settings"), "My Flights")
         tap(element("shell.search"), "the search button")
         waitFor(element("addFlight.search"), "the search field")
         tap(element("addFlight.close"), "Close")
