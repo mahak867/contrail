@@ -2,6 +2,7 @@ import SwiftUI
 import WidgetKit
 
 // Today's trip (large), the trip countdown (small and medium) and the latest Contrail Print (small and medium).
+// Today's trip and the trip countdown also come in the Lock Screen's circular, rectangular and inline families.
 // The faces and their pure models are in Shared/ (WidgetFaces.swift, TodayTrip, TripCountdown, PrintSketch), so the
 // app can preview the same views.
 
@@ -46,13 +47,63 @@ struct TodayTripTimeline: TimelineProvider {
 struct TodaysTripWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "TodaysTrip", provider: TodayTripTimeline()) { entry in
-            TodayTripFace(day: entry.day, now: entry.date)
+            TodaysTripView(entry: entry)
                 .containerBackground(for: .widget) { WTheme.bg }
                 .widgetURL(flightLink(entry.day.map { $0.legs[$0.currentIndex].id }))
         }
         .configurationDisplayName("Today's trip")
         .description("Every leg of today's journey, each connection checked, and when to leave for the airport.")
-        .supportedFamilies([.systemLarge])
+        .supportedFamilies([.systemLarge, .accessoryRectangular, .accessoryInline, .accessoryCircular])
+    }
+}
+
+/// The large face on the Home Screen; on the Lock Screen, the current leg (rectangular, inline) or how far through
+/// the day's legs you are (circular).
+struct TodaysTripView: View {
+    var entry: TodayTripEntry
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        switch family {
+        case .accessoryRectangular, .accessoryInline, .accessoryCircular:
+            if let day = entry.day {
+                switch family {
+                case .accessoryInline: TodayTripInlineFace(day: day, now: entry.date)
+                case .accessoryCircular: TodayTripCircularFace(day: day, now: entry.date)
+                default: TodayTripRectangularFace(day: day, now: entry.date)
+                }
+            } else {
+                TripAccessoryEmptyView(symbol: "suitcase.rolling")
+            }
+        default:
+            TodayTripFace(day: entry.day, now: entry.date)
+        }
+    }
+}
+
+/// "No trip coming up" in each Lock Screen family.
+struct TripAccessoryEmptyView: View {
+    var symbol: String
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        switch family {
+        case .accessoryInline:
+            Label("No trip coming up", systemImage: symbol)
+        case .accessoryCircular:
+            ZStack {
+                AccessoryWidgetBackground()
+                Image(systemName: symbol).font(.title3).widgetAccentable()
+            }
+            .accessibilityLabel(Text("No trip coming up"))
+        default:
+            VStack(alignment: .leading, spacing: 2) {
+                Image(systemName: symbol).font(.headline).widgetAccentable()
+                Text("No trip coming up").font(.caption)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+        }
     }
 }
 
@@ -104,22 +155,38 @@ struct TripCountdownWidget: Widget {
         }
         .configurationDisplayName("Trip countdown")
         .description("Days to go until your next trip, then the flight itself on the day.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
 
-/// The big number until travel day, then the Next flight widget's own layout for the flight.
+/// The big number until travel day, then the Next flight widget's own layout for the flight (on the Lock Screen too,
+/// where the Next flight widget has circular, rectangular and inline layouts of its own).
 struct TripCountdownView: View {
     var entry: TripCountdownEntry
+    @Environment(\.widgetFamily) private var family
 
     var body: some View {
         if let s = entry.state {
             switch s.mode {
             case .countdown(let days):
-                TripCountdownFamilyFace(state: s, days: days)
+                switch family {
+                case .accessoryCircular:
+                    ZStack {
+                        AccessoryWidgetBackground()
+                        CountdownCircularFace(state: s, days: days)
+                    }
+                case .accessoryRectangular:
+                    CountdownRectangularFace(state: s, days: days)
+                case .accessoryInline:
+                    CountdownInlineFace(state: s, days: days)
+                default:
+                    TripCountdownFamilyFace(state: s, days: days)
+                }
             case .live:
                 NextFlightView(entry: FlightEntry(date: entry.date, flight: s.flight))
             }
+        } else if family == .accessoryCircular || family == .accessoryRectangular || family == .accessoryInline {
+            TripAccessoryEmptyView(symbol: "calendar")
         } else {
             VStack(alignment: .leading, spacing: 4) {
                 Image(systemName: "calendar").foregroundStyle(WTheme.route).widgetAccentable()
