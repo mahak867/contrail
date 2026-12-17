@@ -197,6 +197,16 @@ final class FlightFileTests: XCTestCase {
         XCTAssertFalse(text.contains("31K"))
         XCTAssertFalse(text.contains("QXZ9PL"))
     }
+
+    /// The model's first save runs inside `AppModel.shared`'s own initializer, so the Spotlight snapshot it builds has
+    /// to come from the flights handed in (reading `AppModel.shared` there crashed the app at launch).
+    @MainActor func testSnapshotFromHandedInFlights() {
+        let flights = [trip(inHours: 5), trip("AF 11", from: Paris, to: NewYork, inHours: 30)]
+        let store = FlightIntentStore.snapshot(flights: flights, sharedBy: "Ana", now: Noon)
+        let entities = flights.map(store.entity(for:))
+        XCTAssertEqual(entities.map(\.id), flights.map(\.id))
+        XCTAssertEqual(entities.map(\.flightFile.by), ["Ana", "Ana"])
+    }
 }
 
 // MARK: - Handoff
