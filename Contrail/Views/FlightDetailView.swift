@@ -223,7 +223,7 @@ struct FlightDetailView: View {
         case .aircraft: AircraftCard(flight: f, now: now)
         case .windowSide: WindowSideCard(flight: f)
         case .history: HistoryCard(flight: f)
-        case .arrival: ArrivalCard(flight: f)
+        case .arrival: ArrivalCard(flight: f).phrasebookSlot(f)
         case .footprint: FootprintCard(flight: f, miles: model.settings.usesMiles)
         case .events: EventsCard(flight: f)
         case .personal: PersonalCard(flight: f) { editing = true }

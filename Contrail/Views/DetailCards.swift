@@ -956,7 +956,7 @@ struct PersonalCard: View {
                 KeyValue(key: String(localized: "Cabin"), value: flight.cabin.map { Fmt.cabinName($0) } ?? String(localized: "Not set"))
                 KeyValue(key: String(localized: "Booking code"), value: flight.bookingCode ?? String(localized: "Not set"), mono: flight.bookingCode != nil)
             }
-            if let n = flight.notes, !n.isEmpty { Text(n).font(.footnote) }
+            if let n = flight.notes, !n.isEmpty { Text(n).font(.footnote).offersTranslation(n) }
             Button("Edit", action: onEdit).font(.footnote.weight(.semibold)).frame(minHeight: 44)
             Text("Seat and booking code stay on this device and are never included when you share.").font(.caption2).foregroundStyle(Theme.muted)
         }

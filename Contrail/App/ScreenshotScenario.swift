@@ -49,6 +49,12 @@ enum ScreenshotScenario {
         return UserDefaults.standard.string(forKey: "contrail.shot.card").flatMap(DetailCardKind.init(rawValue:))
     }
 
+    /// `-contrail.shot.phrasebook large`: open the arrival phrasebook's full-screen view (with `-contrail.shot.card arrival`).
+    static var phrasebook: String? {
+        guard isActive else { return nil }
+        return UserDefaults.standard.string(forKey: "contrail.shot.phrasebook")
+    }
+
     /// IATA code of an airport screen to open, e.g. "DEL".
     static var airportCode: String? {
         guard isActive else { return nil }

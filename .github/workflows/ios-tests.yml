@@ -58,11 +58,18 @@ jobs:
             -project Contrail.xcodeproj \
             -scheme Contrail \
             -destination "id=${{ steps.sim.outputs.udid }}" \
+            -resultBundlePath UnitTests.xcresult \
             CODE_SIGNING_ALLOWED=NO > xcodebuild.log 2>&1 || status=$?
           grep -E 'error:|Test Case .* failed|Executed [0-9]+ test|TEST (SUCCEEDED|FAILED)' xcodebuild.log || tail -n 50 xcodebuild.log
           if [ $status -ne 0 ]; then
             echo "---- failing tests ----"
             grep -E 'failed|XCTAssert|recorded an issue|✘' xcodebuild.log | grep -v 'warning:' | tail -n 60 || true
+            # Tests run in parallel simulator clones, whose assertion messages don't reach xcodebuild.log.
+            # The result bundle keeps them, so print each failure's message too.
+            echo "---- failure messages ----"
+            xcrun xcresulttool get test-results summary --path UnitTests.xcresult 2>/dev/null \
+              | python3 -c 'import json,sys; [print(f.get("testIdentifierString") or f.get("testName"), "::", f.get("failureText")) for f in json.load(sys.stdin).get("testFailures", [])]' \
+              || true
           fi
           exit $status
       # The watch app and its complications are not part of the Contrail scheme, so build them here too: they
