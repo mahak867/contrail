@@ -25,6 +25,7 @@ struct FlightDetailView: View {
             TimelineView(.periodic(from: .now, by: 15)) { ctx in
                 content(f, now: ctx.date)
             }
+            .flightHandoff(f)
             .navigationTitle(f.number)
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
@@ -73,7 +74,7 @@ struct FlightDetailView: View {
                 .accessibilityAddTraits(.isHeader)
         }
         ToolbarItem(placement: .primaryAction) {
-            ShareLink(item: f.shareText() + "\n\n" + String(localized: "Track it in Contrail: ") + model.shareURL(for: f, from: model.settings.displayName).absoluteString) {
+            FlightShareButton(flight: f) {
                 Image(systemName: "square.and.arrow.up")
                     .frame(minWidth: 44, minHeight: 44)
                     .accessibilityLabel("Share flight")
