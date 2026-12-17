@@ -237,12 +237,17 @@ struct FlightIntentStore {
     func entity(id: UUID) -> FlightEntity? { flights.first { $0.id == id }.map(entity(for:)) }
 
     @MainActor static func snapshot(now: Date = .now) -> FlightIntentStore {
-        let flights = AppModel.shared.flights
+        snapshot(flights: AppModel.shared.flights, sharedBy: AppModel.shared.settings.displayName, now: now)
+    }
+
+    /// The same, from flights handed in. The model's own save uses this: it runs while `AppModel.shared` is still
+    /// being created at launch, and reading `AppModel.shared` there would wait on itself and crash.
+    @MainActor static func snapshot(flights: [Flight], sharedBy: String, now: Date = .now) -> FlightIntentStore {
         var pages: [UUID: URL] = [:]
         for f in flights {
             if let link = LiveShareManager.shared.record(for: f.id, now: now)?.link { pages[f.id] = link }
         }
-        return FlightIntentStore(flights: flights, now: now, sharedBy: AppModel.shared.settings.displayName, livePages: pages)
+        return FlightIntentStore(flights: flights, now: now, sharedBy: sharedBy, livePages: pages)
     }
 
     /// The snapshot, from any context.

@@ -86,22 +86,24 @@ enum FlightSpotlight {
     /// Set once the hand-built items of earlier versions have been cleared, so a flight isn't listed twice.
     private static let migratedKey = "spotlight.entities.v1"
 
-    static func sync(_ flights: [Flight], now: Date = .now) {
+    /// `sharedBy` is the name the shared flight files carry. Takes everything it needs as arguments: the model calls it
+    /// from its own initializer, before `AppModel.shared` exists.
+    static func sync(_ flights: [Flight], sharedBy: String, now: Date = .now) {
         if #available(iOS 18.0, *) {
-            syncEntities(flights, now: now)
+            syncEntities(flights, sharedBy: sharedBy, now: now)
         } else {
             Spotlight.sync(flights, now: now)
         }
     }
 
     @available(iOS 18.0, *)
-    private static func syncEntities(_ flights: [Flight], now: Date) {
+    private static func syncEntities(_ flights: [Flight], sharedBy: String, now: Date) {
         let change = EfficiencyPolicy.spotlightChanges(flights, indexed: indexed, now: now)
         indexed = change.digests
         let migrate = !SharedStore.defaults.bool(forKey: migratedKey)
         guard migrate || !change.index.isEmpty || !change.remove.isEmpty else { return }
         if migrate { SharedStore.defaults.set(true, forKey: migratedKey) }
-        let store = FlightIntentStore.snapshot(now: now)
+        let store = FlightIntentStore.snapshot(flights: flights, sharedBy: sharedBy, now: now)
         let entities = change.index.map(store.entity(for:))
         let remove = change.remove
         let previous = queue
