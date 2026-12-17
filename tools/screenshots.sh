@@ -28,7 +28,18 @@ shot() {
   # weather and other data load.
   local waited=0
   while [ ! -f "$READY" ] && [ "$waited" -lt 180 ]; do sleep 1; waited=$((waited + 1)); done
-  [ -f "$READY" ] || echo "warning: $name did not report ready within 180 s"
+  if [ ! -f "$READY" ]; then
+    echo "warning: $name did not report ready within 180 s"
+    if [ -z "${DIAG_DONE:-}" ]; then
+      DIAG_DONE=1
+      echo "---- is the app running? ----"
+      xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -i contrail || echo "not running"
+      echo "---- crash reports ----"
+      for f in $(ls -t ~/Library/Logs/DiagnosticReports/Contrail* 2>/dev/null | head -n 2); do echo "== $f"; head -c 6000 "$f"; echo; done
+      echo "---- app log (last 2 min) ----"
+      xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'process == "Contrail"' 2>/dev/null | tail -n 60 || true
+    fi
+  fi
   sleep "${WAIT:-12}"
   xcrun simctl io "$UDID" screenshot --type=png "$OUT/$name.png" >/dev/null
   echo "captured $name"
