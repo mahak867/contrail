@@ -215,7 +215,7 @@ final class AppModel: ObservableObject {
             // Widgets read the file, so they reload only after it is on disk.
             if reloadWidgets { Widgets.reload() }
         }
-        FlightSpotlight.sync(snapshot, now: now)
+        FlightSpotlight.sync(snapshot, sharedBy: settings.displayName, now: now)
         WatchBridge.shared.send(snapshot, citizenship: settings.citizenship)
     }
 
