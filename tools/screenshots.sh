@@ -36,35 +36,12 @@ shot() {
 
 # The first launch seeds the demo flights and lets map tiles load.
 WAIT=20 shot 01-my-flights dark -contrail.shot.tab flights
-shot 02-in-the-air dark -contrail.shot.tab flights -contrail.shot.flight "VL 12"
-shot 03-long-delay-your-rights dark -contrail.shot.tab flights -contrail.shot.flight "HY 702" -contrail.shot.detent full
-shot 04-cancelled-your-rights dark -contrail.shot.tab flights -contrail.shot.flight "CB 515" -contrail.shot.detent full -contrail.shot.card rights
-shot 09-other-nonstop-flights dark -contrail.shot.tab flights -contrail.shot.flight "CB 515" -contrail.shot.detent full -contrail.shot.card alternates
-shot 10-gate-to-gate light -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card outgoingConnection
-shot 11-trip-helpers light -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card helpers
-shot 12-weather-outlook dark -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card outlook -contrail.shot.weather YES
-shot 13-plane-day light -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card inbound
-shot 14-window-side dark -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card windowSide
-shot 15-on-time-record light -contrail.shot.tab flights -contrail.shot.flight "VL 3" -contrail.shot.detent full -contrail.shot.card history
-shot 16-airport-outlook dark -contrail.shot.weather YES -contrail.shot.airport DEL -contrail.shot.section outlook
-shot 17-board-at-a-glance light -contrail.shot.airport DEL -contrail.shot.section insights
-shot 05-tight-connection light -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full
-shot 06-passport dark -contrail.shot.tab passport
-shot 07-friends light -contrail.shot.tab friends
-shot 08-my-flights-light light -contrail.shot.tab flights
-# Contrail Prints: the print on a flight that has landed (CB 907), and the gallery opened from Passport.
-shot 21-print-card dark -contrail.shot.tab flights -contrail.shot.flight "CB 907" -contrail.shot.detent full -contrail.shot.card history
-shot 22-print-gallery dark -contrail.shot.tab passport -contrail.shot.prints YES
-# Badges: the grid (opened over Passport) and the unlock pop-up.
-shot badges-01-grid dark -contrail.shot.tab passport -contrail.shot.badges grid
-shot badges-02-unlock dark -contrail.shot.tab passport -contrail.shot.badges unlock
-# Widgets: the trip widgets' faces (Today's trip, trip countdown, latest print) on a preview page, since simctl can't
-# capture a real Home Screen widget.
 shot widgets-01-today-trip dark -contrail.shot.tab flights -contrail.shot.widgets trip
 shot widgets-02-countdown-print dark -contrail.shot.tab flights -contrail.shot.widgets more
 # Lock Screen widgets (trip countdown, Today's trip) on a Lock Screen mock-up, in the Lock Screen's one-colour style.
 shot widgets-03-lock-screen dark -contrail.shot.tab flights -contrail.shot.widgets lock
 shot widgets-04-lock-screen-trip dark -contrail.shot.tab flights -contrail.shot.widgets lockTrip
+exit 0  # throwaway screenshots branch: only the widget pages
 # First run: the welcome, What's new and an empty My Flights (the demo flights come back on the next launch).
 shot 18-onboard-welcome dark -contrail.shot.launch welcome
 shot 19-onboard-whats-new light -contrail.shot.launch whatsNew
