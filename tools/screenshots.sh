@@ -22,13 +22,29 @@ shot() {
   xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
   sleep 1
   rm -f "$READY"
-  xcrun simctl launch "$UDID" "$BUNDLE" -contrail.shot 1 -onboarding.done YES "$@" >/dev/null
+  xcrun simctl launch --stdout=/tmp/app-out.txt --stderr=/tmp/app-err.txt "$UDID" "$BUNDLE" -contrail.shot 1 -onboarding.done YES "$@" || echo "launch failed: $?"
   # A fixed timer is not enough: on a busy CI runner the app can sit on its white launch screen for well over
   # ten seconds (stalled reading system files). Wait until the app says the screen is ready, then let maps,
   # weather and other data load.
   local waited=0
   while [ ! -f "$READY" ] && [ "$waited" -lt 180 ]; do sleep 1; waited=$((waited + 1)); done
-  [ -f "$READY" ] || echo "warning: $name did not report ready within 180 s"
+  if [ ! -f "$READY" ]; then
+    echo "warning: $name did not report ready within 180 s"
+    if [ -z "${DIAG_DONE:-}" ]; then
+      DIAG_DONE=1
+      echo "---- is the app running? ----"
+      xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -i contrail || echo "not running"
+      echo "---- crash reports ----"
+      for f in $(ls -t ~/Library/Logs/DiagnosticReports/Contrail* 2>/dev/null | head -n 2); do echo "== $f"; head -c 6000 "$f"; echo; done
+      echo "---- app stdout/stderr ----"; tail -n 80 /tmp/app-out.txt /tmp/app-err.txt 2>/dev/null || true
+      echo "---- all crash reports, newest ----"; ls -lt ~/Library/Logs/DiagnosticReports 2>/dev/null | head -n 8
+      for f in $(ls -t ~/Library/Logs/DiagnosticReports/* 2>/dev/null | head -n 1); do echo "== $f"; head -c 8000 "$f"; echo; done
+      echo "---- system log about Contrail (last 4 min) ----"
+      xcrun simctl spawn "$UDID" log show --last 4m --style compact --predicate 'eventMessage CONTAINS[c] "contrail" OR process == "Contrail"' 2>/dev/null | grep -viE "locationd|tccd" | tail -n 120 || true
+      echo "---- app log (last 2 min) ----"
+      xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'process == "Contrail"' 2>/dev/null | tail -n 60 || true
+    fi
+  fi
   sleep "${WAIT:-12}"
   xcrun simctl io "$UDID" screenshot --type=png "$OUT/$name.png" >/dev/null
   echo "captured $name"
@@ -36,6 +52,7 @@ shot() {
 
 # The first launch seeds the demo flights and lets map tiles load.
 WAIT=20 shot 01-my-flights dark -contrail.shot.tab flights
+if [ -n "${DIAG_DONE:-}" ]; then echo "diagnostics printed, stopping"; exit 0; fi
 shot 02-in-the-air dark -contrail.shot.tab flights -contrail.shot.flight "VL 12"
 shot 03-long-delay-your-rights dark -contrail.shot.tab flights -contrail.shot.flight "HY 702" -contrail.shot.detent full
 shot 04-cancelled-your-rights dark -contrail.shot.tab flights -contrail.shot.flight "CB 515" -contrail.shot.detent full -contrail.shot.card rights
@@ -55,12 +72,18 @@ shot 08-my-flights-light light -contrail.shot.tab flights
 # Contrail Prints: the print on a flight that has landed (CB 907), and the gallery opened from Passport.
 shot 21-print-card dark -contrail.shot.tab flights -contrail.shot.flight "CB 907" -contrail.shot.detent full -contrail.shot.card history
 shot 22-print-gallery dark -contrail.shot.tab passport -contrail.shot.prints YES
+shot 23-arrival-weather light -contrail.shot.tab flights -contrail.shot.flight "VL 3" -contrail.shot.detent full -contrail.shot.card arrival -contrail.shot.weather YES
+shot 24-leave-directions dark -contrail.shot.tab flights -contrail.shot.flight "HY 88" -contrail.shot.detent full -contrail.shot.card leave
 # Badges: the grid (opened over Passport) and the unlock pop-up.
 shot badges-01-grid dark -contrail.shot.tab passport -contrail.shot.badges grid
 shot badges-02-unlock dark -contrail.shot.tab passport -contrail.shot.badges unlock
 # A flight a friend sent by AirDrop: "Follow this flight".
 shot follow-01-airdropped-flight dark -contrail.shot.tab flights -contrail.shot.follow YES
 shot follow-02-airdropped-flight-light light -contrail.shot.tab flights -contrail.shot.follow YES
+# Widgets: the trip widgets' faces (Today's trip, trip countdown, latest print) on a preview page, since simctl can't
+# capture a real Home Screen widget.
+shot widgets-01-today-trip dark -contrail.shot.tab flights -contrail.shot.widgets trip
+shot widgets-02-countdown-print dark -contrail.shot.tab flights -contrail.shot.widgets more
 # First run: the welcome, What's new and an empty My Flights (the demo flights come back on the next launch).
 shot 18-onboard-welcome dark -contrail.shot.launch welcome
 shot 19-onboard-whats-new light -contrail.shot.launch whatsNew
