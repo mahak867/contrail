@@ -63,6 +63,10 @@ shot badges-02-unlock dark -contrail.shot.tab passport -contrail.shot.badges unl
 # A flight a friend sent by AirDrop: "Follow this flight".
 shot follow-01-airdropped-flight dark -contrail.shot.tab flights -contrail.shot.follow YES
 shot follow-02-airdropped-flight-light light -contrail.shot.tab flights -contrail.shot.follow YES
+# Widgets: the trip widgets' faces (Today's trip, trip countdown, latest print) on a preview page, since simctl can't
+# capture a real Home Screen widget.
+shot widgets-01-today-trip dark -contrail.shot.tab flights -contrail.shot.widgets trip
+shot widgets-02-countdown-print dark -contrail.shot.tab flights -contrail.shot.widgets more
 # First run: the welcome, What's new and an empty My Flights (the demo flights come back on the next launch).
 shot 18-onboard-welcome dark -contrail.shot.launch welcome
 shot 19-onboard-whats-new light -contrail.shot.launch whatsNew
