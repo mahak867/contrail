@@ -62,6 +62,9 @@ shot badges-02-unlock dark -contrail.shot.tab passport -contrail.shot.badges unl
 # capture a real Home Screen widget.
 shot widgets-01-today-trip dark -contrail.shot.tab flights -contrail.shot.widgets trip
 shot widgets-02-countdown-print dark -contrail.shot.tab flights -contrail.shot.widgets more
+# Lock Screen widgets (trip countdown, Today's trip) on a Lock Screen mock-up, in the Lock Screen's one-colour style.
+shot widgets-03-lock-screen dark -contrail.shot.tab flights -contrail.shot.widgets lock
+shot widgets-04-lock-screen-trip dark -contrail.shot.tab flights -contrail.shot.widgets lockTrip
 # First run: the welcome, What's new and an empty My Flights (the demo flights come back on the next launch).
 shot 18-onboard-welcome dark -contrail.shot.launch welcome
 shot 19-onboard-whats-new light -contrail.shot.launch whatsNew
