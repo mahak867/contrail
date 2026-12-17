@@ -306,4 +306,155 @@ struct PrintSketchFace: View {
         return s.points[min(s.points.count - 1, Int(f * Double(s.points.count - 1)))]
     }
 }
+// MARK: - Lock Screen (accessory) faces
+
+// The Lock Screen draws accessory widgets in one colour (vibrant, from the wallpaper), so these faces use the primary
+// and secondary styles rather than the palette, and mark the key text `widgetAccentable()`. The widget adds
+// `AccessoryWidgetBackground()` behind the circular countdown; the app's preview draws its own.
+
+/// Trip countdown, circular: the day count under a small plane, with a ring that fills over the last week.
+struct CountdownCircularFace: View {
+    var state: TripCountdown.State
+    var days: Int
+
+    var body: some View {
+        ZStack {
+            if let fill = LockScreenLines.weekRing(days: days) {
+                Circle().stroke(lineWidth: 3).opacity(0.25)
+                Circle().trim(from: 0, to: CGFloat(fill))
+                    .stroke(style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .widgetAccentable()
+            }
+            VStack(spacing: -1) {
+                Image(systemName: "airplane").font(.system(size: 10, weight: .semibold))
+                Text(LockScreenLines.circularNumber(days: days))
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.5)
+                    .widgetAccentable()
+                Text(LockScreenLines.dayUnit(days: days))
+                    .font(.system(size: 9, weight: .semibold))
+                    .textCase(.uppercase)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .padding(7)
+        }
+        .padding(1.5)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(TripCountdown.spoken(days: days, destination: state.destination, flight: state.flight))
+    }
+}
+
+/// Trip countdown, rectangular: "1 day to Tokyo", the first flight and its day, then the route and time.
+struct CountdownRectangularFace: View {
+    var state: TripCountdown.State
+    var days: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 4) {
+                Image(systemName: "airplane.departure").font(.caption.weight(.semibold))
+                ViewThatFits(in: .horizontal) {
+                    Text(LockScreenLines.countdown(days: days, destination: state.destination))
+                    Text(LockScreenLines.countdown(days: days, destination: state.destinationCode))
+                }
+                .font(.headline)
+            }
+            .widgetAccentable()
+            Text(LockScreenLines.countdownDetail(state)).font(.caption)
+            Text(LockScreenLines.countdownRoute(state)).font(.caption).foregroundStyle(.secondary)
+        }
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(TripCountdown.spoken(days: days, destination: state.destination, flight: state.flight))
+    }
+}
+
+/// Trip countdown, inline: "1 day to Tokyo", or with the airport code when the city doesn't fit.
+struct CountdownInlineFace: View {
+    var state: TripCountdown.State
+    var days: Int
+
+    var body: some View {
+        ViewThatFits {
+            Label(LockScreenLines.countdown(days: days, destination: state.destination), systemImage: "airplane.departure")
+            Label(LockScreenLines.countdown(days: days, destination: state.destinationCode), systemImage: "airplane.departure")
+        }
+    }
+}
+
+/// Today's trip, rectangular: the current leg, its time and gate (or landing time), then when to leave or how the
+/// next connection looks.
+struct TodayTripRectangularFace: View {
+    var day: TodayTrip.Day
+    var now: Date
+
+    var body: some View {
+        let f = day.legs[day.currentIndex]
+        VStack(alignment: .leading, spacing: 1) {
+            Text(LockScreenLines.legTitle(f)).font(.headline).widgetAccentable()
+            Text(LockScreenLines.legDetail(f, now: now)).font(.caption.monospacedDigit())
+            if let note = LockScreenLines.note(day, now: now) {
+                noteLine(note).font(.caption)
+            } else if day.legs.count > 1 {
+                Text(day.route).font(.caption).foregroundStyle(.secondary).minimumScaleFactor(0.8)
+            }
+        }
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private func noteLine(_ note: LockScreenLines.TripNote) -> some View {
+        switch note {
+        case .leaveBy(let leave):
+            HStack(spacing: 3) {
+                Image(systemName: "car.fill")
+                Text(LockScreenLines.leaveBy(leave)).monospacedDigit()
+            }
+            .widgetAccentable()
+        case .connection(let c):
+            HStack(spacing: 3) {
+                Image(systemName: c.rating == .ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                ViewThatFits(in: .horizontal) {
+                    Text(TodayTrip.summary(c))
+                    Text(LockScreenLines.connectionShort(c))
+                }
+            }
+            .widgetAccentable(c.rating != .ok)
+        }
+    }
+}
+
+/// Today's trip, inline: "HY 431 · Gate D14 · 2:30 AM".
+struct TodayTripInlineFace: View {
+    var day: TodayTrip.Day
+    var now: Date
+
+    var body: some View {
+        ViewThatFits {
+            Label(LockScreenLines.inline(day, now: now), systemImage: "airplane")
+            Label(LockScreenLines.inline(day, now: now, compact: true), systemImage: "airplane")
+        }
+    }
+}
+
+/// Today's trip, circular: how much of the day's journey is done, with the leg you're on ("1/2").
+struct TodayTripCircularFace: View {
+    var day: TodayTrip.Day
+    var now: Date
+
+    var body: some View {
+        Gauge(value: LockScreenLines.tripProgress(day, now: now)) {
+            Image(systemName: "airplane")
+        } currentValueLabel: {
+            Text(LockScreenLines.legCounter(day)).font(.system(.body, design: .rounded).weight(.bold)).monospacedDigit()
+        }
+        .gaugeStyle(.accessoryCircularCapacity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(LockScreenLines.legCounterSpoken(day))
+    }
+}
 #endif
