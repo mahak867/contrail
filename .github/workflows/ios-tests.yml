@@ -66,6 +66,12 @@ jobs:
               break
           EOF
           cat "$GITHUB_OUTPUT"
+      # A simulator's first boot keeps it busy for minutes (setting up the new device, indexing). Booting both now lets
+      # that finish while the app builds; otherwise the first UI tests drive an app that can't answer in time.
+      - name: Boot the simulators
+        run: |
+          xcrun simctl boot "${{ steps.sim.outputs.udid }}" || true
+          if [ -n "${{ steps.sim.outputs.ipad }}" ]; then xcrun simctl boot "${{ steps.sim.outputs.ipad }}" || true; fi
       # One build serves the unit tests and the UI tests (ContrailUITests) on both simulators.
       - name: Build for testing
         id: build
