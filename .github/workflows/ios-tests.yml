@@ -91,6 +91,7 @@ jobs:
             -only-testing:ContrailTests \
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 120 \
+            -resultBundlePath UnitTests.xcresult \
             CODE_SIGNING_ALLOWED=NO > xcodebuild.log 2>&1 || status=$?
           grep -E 'error:|Test [Cc]ase .* failed|Executed [0-9]+ test|TEST (EXECUTE )?(SUCCEEDED|FAILED)' xcodebuild.log || tail -n 50 xcodebuild.log
           echo "---- slowest tests ----"
@@ -98,6 +99,12 @@ jobs:
           if [ $status -ne 0 ]; then
             echo "---- failing tests ----"
             grep -E 'failed|XCTAssert|recorded an issue|✘|error|crash|Restarting|exceeded|timed out' xcodebuild.log | grep -v 'warning:' | tail -n 80 || true
+            # Tests run in parallel simulator clones, whose assertion messages don't reach xcodebuild.log.
+            # The result bundle keeps them, so print each failure's message too.
+            echo "---- failure messages ----"
+            xcrun xcresulttool get test-results summary --path UnitTests.xcresult 2>/dev/null \
+              | python3 -c 'import json,sys; [print(f.get("testIdentifierString") or f.get("testName"), "::", f.get("failureText")) for f in json.load(sys.stdin).get("testFailures", [])]' \
+              || true
           fi
           exit $status
       # UI tests drive the app with demo data (DEBUG launch arguments in Contrail/App/ScreenshotScenario.swift), one

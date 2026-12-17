@@ -23,6 +23,17 @@ struct ContrailWidgetBundle: WidgetBundle {
         NextFlightWidget()
         FlightLiveActivity()
         DesktopWidget()
+        ContrailTripWidgets().body
+    }
+}
+
+/// Today's trip, the trip countdown and the latest print, in every OS's bundle. A bundle takes at most ten widgets,
+/// so they come in as a group of their own.
+struct ContrailTripWidgets: WidgetBundle {
+    var body: some Widget {
+        TodaysTripWidget()
+        TripCountdownWidget()
+        LatestPrintWidget()
     }
 }
 
@@ -32,9 +43,11 @@ struct ContrailWidgetBundle18: WidgetBundle {
         NextFlightWidget()
         FlightLiveActivitySmartStack()
         NextFlightControl()
+        ShowGateControl()
         RefreshFlightsControl()
         LiveActivityControl()
         DesktopWidget()
+        ContrailTripWidgets().body
     }
 }
 
@@ -44,10 +57,12 @@ struct ContrailWidgetBundle26: WidgetBundle {
         NextFlightWidget()
         FlightLiveActivitySmartStack()
         NextFlightControl()
+        ShowGateControl()
         RefreshFlightsControl()
         LiveActivityControl()
         WakeAlarmLiveActivity()
         DesktopWidget()
+        ContrailTripWidgets().body
     }
 }
 
@@ -78,40 +93,24 @@ struct FlightEntry: TimelineEntry {
     let flight: Flight?
     /// Smart Stack ranking, so the widget rotates to the top around boarding and while in the air.
     var relevance: TimelineEntryRelevance? = nil
-}
-
-struct FlightTimeline: TimelineProvider {
-    func placeholder(in context: Context) -> FlightEntry { FlightEntry(date: .now, flight: nil) }
-
-    func getSnapshot(in context: Context, completion: @escaping (FlightEntry) -> Void) {
-        let now = Date()
-        completion(FlightEntry(date: now, flight: SharedStore.featuredFlight(in: SharedStore.loadFlights(), now: now)))
-    }
-
-    /// Around a flight, one entry every 5 minutes for the next 2 hours, so progress and countdowns move without the
-    /// app running. With nothing close, hourly entries and a later rebuild (see `WidgetSchedule`).
-    func getTimeline(in context: Context, completion: @escaping (Timeline<FlightEntry>) -> Void) {
-        let timeline = WidgetSchedule.timeline(SharedStore.loadFlights(), now: Date())
-        let entries = timeline.slots.map { slot in
-            FlightEntry(date: slot.date, flight: slot.flight,
-                        relevance: TimelineEntryRelevance(score: slot.score, duration: slot.duration))
-        }
-        completion(Timeline(entries: entries, policy: .after(timeline.reloadAfter)))
-    }
+    /// What the widget says when there is no flight to show (depends on what it was set to follow).
+    var emptyText: String? = nil
 }
 
 /// systemSmall and systemMedium also appear in StandBy (iPhone on its side, charging). StandBy removes the
 /// container background in Night mode and scales the widget up, so the layout keeps the default content margins,
 /// uses `.containerBackground(for: .widget)` for the fill and `.widgetAccentable()` on the key text.
+/// Touch and hold › Edit Widget picks what it follows: your next flight (the default), one flight, or a friend's next
+/// flight (`FlightWidgetIntent`). The kind is unchanged, so widgets already on a Home Screen keep working as "next".
 struct NextFlightWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NextFlight", provider: FlightTimeline()) { entry in
+        AppIntentConfiguration(kind: "NextFlight", intent: FlightWidgetIntent.self, provider: ConfigurableFlightTimeline()) { entry in
             NextFlightView(entry: entry)
                 .containerBackground(for: .widget) { WTheme.bg }
                 .widgetURL(entry.flight.map { URL(string: "contrail://open?id=\($0.id.uuidString)")! })
         }
         .configurationDisplayName("Next flight")
-        .description("Your current or next flight: gate, times, delay and progress.")
+        .description("Your next flight, one you pick or a friend's: gate, times, delay and progress.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular, .accessoryInline])
     }
 }
@@ -121,6 +120,9 @@ struct NextFlightView: View {
     /// False in StandBy (and wherever the system removes the background): the layout then drops the small print and
     /// lets the countdown and gate fill the space, since StandBy is read from across a room.
     @Environment(\.showsWidgetContainerBackground) var showsBackground
+    /// Accented on a tinted or clear Home Screen (and in StandBy's red Night mode): colours are replaced by the tint, so
+    /// status words stay in the accent group and the progress track gets stronger.
+    @Environment(\.widgetRenderingMode) var renderingMode
     var entry: FlightEntry
 
     var body: some View {
@@ -142,12 +144,13 @@ struct NextFlightView: View {
                 if family == .systemMedium { WidgetRefreshButton() }
             }
         } else {
+            let empty = entry.emptyText ?? String(localized: "No upcoming flights")
             VStack(alignment: .leading, spacing: 4) {
-                Image(systemName: "airplane").foregroundStyle(WTheme.route)
-                Text("No upcoming flights").font(.caption).foregroundStyle(.secondary)
+                Image(systemName: "airplane").foregroundStyle(WTheme.route).widgetAccentable()
+                Text(empty).font(.caption).foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Contrail. No upcoming flights.")
+            .accessibilityLabel(Text("Contrail. \(empty)"))
         }
     }
 
@@ -246,6 +249,7 @@ struct NextFlightView: View {
                 Text("\(f.number) · \(f.airlineName)").font(.caption.weight(.semibold)).lineLimit(1)
                 Spacer()
                 Text(s).font(.caption.weight(.semibold)).foregroundStyle(c)
+                    .widgetAccentable()
             }
             HStack(alignment: .firstTextBaseline) {
                 end(f.departure, label: f.departure.gate.map { String(localized: "Gate \($0)") } ?? f.departure.terminal.map { String(localized: "Terminal \($0)") } ?? "")
@@ -254,10 +258,13 @@ struct NextFlightView: View {
             }
             GeometryReader { g in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(.white.opacity(0.18)).frame(height: 3)
-                    Capsule().fill(WTheme.route).frame(width: g.size.width * p, height: 3)
-                    Image(systemName: "airplane").font(.caption2).foregroundStyle(WTheme.route)
-                        .offset(x: min(max(0, g.size.width * p - 6), g.size.width - 12))
+                    Capsule().fill(.white.opacity(renderingMode == .fullColor ? 0.18 : 0.35)).frame(height: 3)
+                    Group {
+                        Capsule().fill(WTheme.route).frame(width: g.size.width * p, height: 3)
+                        Image(systemName: "airplane").font(.caption2).foregroundStyle(WTheme.route)
+                            .offset(x: min(max(0, g.size.width * p - 6), g.size.width - 12))
+                    }
+                    .widgetAccentable()
                 }.frame(maxHeight: .infinity)
             }.frame(height: 12)
             let k = keyTime(f)
@@ -276,6 +283,7 @@ struct NextFlightView: View {
     func end(_ e: FlightEndpoint, label: String, trailing: Bool = false) -> some View {
         VStack(alignment: trailing ? .trailing : .leading, spacing: 1) {
             Text(e.airport.code).font(.title2.weight(.bold))
+                .widgetAccentable()
             Text(Fmt.time(e.best, tz: e.airport.timeZone)).font(.subheadline.monospacedDigit().weight(.semibold))
                 .foregroundStyle(e.delayMinutes >= 15 ? WTheme.warn : .white)
             Text(label).font(.caption2).foregroundStyle(WTheme.sky)

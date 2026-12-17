@@ -51,6 +51,55 @@ enum ArrivalWeather {
         return Forecast(time: Date(timeIntervalSince1970: h.time[i]), tempC: t, precipitationChance: rain, code: code)
     }
 
+    /// Every hour of the forecast that has a temperature and a weather code, earliest first.
+    static func parseHours(_ data: Data) -> [Forecast] {
+        guard let r = try? JSONDecoder().decode(Response.self, from: data) else { return [] }
+        let h = r.hourly
+        let n = min(h.time.count, h.temperature_2m.count, h.weather_code.count)
+        var out: [Forecast] = []
+        for i in 0..<n {
+            guard let t = h.temperature_2m[i], let code = h.weather_code[i] else { continue }
+            let rain = h.precipitation_probability.flatMap { i < $0.count ? $0[i] : nil }
+            out.append(Forecast(time: Date(timeIntervalSince1970: h.time[i]), tempC: t, precipitationChance: rain, code: code))
+        }
+        return out.sorted { $0.time < $1.time }
+    }
+
+    /// The hours around landing for the strip: `before` hours ahead of the hour closest to `landing` and `after` hours
+    /// following it. Empty when no hour is within 90 minutes of landing (the forecast doesn't reach that far).
+    static func window(_ hours: [Forecast], around landing: Date, before: Int = 1, after: Int = 4) -> [Forecast] {
+        let sorted = hours.sorted { $0.time < $1.time }
+        guard let i = closestIndex(sorted, to: landing) else { return [] }
+        let lo = max(0, i - max(0, before)), hi = min(sorted.count - 1, i + max(0, after))
+        return Array(sorted[lo...hi])
+    }
+
+    /// The hour closest to `date`, when one is within 90 minutes of it.
+    static func closestIndex(_ hours: [Forecast], to date: Date) -> Int? {
+        guard let i = hours.indices.min(by: { abs(hours[$0].time.timeIntervalSince(date)) < abs(hours[$1].time.timeIntervalSince(date)) }),
+              abs(hours[i].time.timeIntervalSince(date)) <= 90 * 60 else { return nil }
+        return i
+    }
+
+    /// The hours around landing at the arrival airport. Shares its request (and the HTTP cache) with `fetch`.
+    static func fetchStrip(for a: AirportRef, landing: Date) async -> [Forecast] {
+        guard a.lat != 0 || a.lon != 0, let u = url(lat: a.lat, lon: a.lon),
+              landing.timeIntervalSinceNow < 15 * 86400, landing.timeIntervalSinceNow > -3 * 3600 else { return [] }
+        guard let data = try? await HTTP.get(u, ttl: 1800) else { return [] }
+        return window(parseHours(data), around: landing)
+    }
+
+    /// Made-up hours for screenshot runs (`-contrail.shot.weather`): a shower passing through around landing.
+    static func demoStrip(landing: Date) -> [Forecast] {
+        let hour = (landing.timeIntervalSince1970 / 3600).rounded() * 3600
+        let temps: [Double] = [17.6, 16.4, 15.2, 15.8, 17.1, 18.3]
+        let rain: [Int] = [10, 35, 70, 45, 15, 5]
+        let codes: [Int] = [2, 3, 61, 80, 2, 1]
+        return (0..<6).map { k in
+            Forecast(time: Date(timeIntervalSince1970: hour + Double(k - 1) * 3600), tempC: temps[k], precipitationChance: rain[k], code: codes[k])
+        }
+    }
+
     static func fetch(for a: AirportRef, at: Date) async -> Forecast? {
         guard a.lat != 0 || a.lon != 0, let u = url(lat: a.lat, lon: a.lon),
               at.timeIntervalSinceNow < 15 * 86400, at.timeIntervalSinceNow > -3 * 3600 else { return nil }

@@ -1,47 +1,74 @@
+import AppIntents
 import WidgetKit
 import SwiftUI
 
+/// WidgetBundleBuilder has no `if #available ... else`, so each watchOS gets its own bundle and `main` picks one.
+/// watchOS 26 adds controls (the "Refresh flights" button in Control Center and on the Action button).
 @main
+struct ContrailWatchWidgetsMain {
+    static func main() {
+        if #available(watchOS 26.0, *) {
+            ContrailWatchWidgetBundle26.main()
+        } else {
+            ContrailWatchWidgetBundle.main()
+        }
+    }
+}
+
 struct ContrailWatchWidgetBundle: WidgetBundle {
     var body: some Widget {
         NextFlightComplication()
+        GateComplication()
+    }
+}
+
+@available(watchOS 26.0, *)
+struct ContrailWatchWidgetBundle26: WidgetBundle {
+    var body: some Widget {
+        NextFlightComplication()
+        GateComplication()
+        WatchRefreshControl()
     }
 }
 
 private enum CTheme {
     static let route = Color(red: 0.95, green: 0.31, blue: 0.72)
     static let sky = Color(red: 0.31, green: 0.82, blue: 1.0)
+
+    static func color(_ t: WatchFace.Tone) -> Color {
+        switch t {
+        case .calm: return route
+        case .attention: return .orange
+        case .alert: return .red
+        case .done: return .green
+        }
+    }
 }
 
 /// Smart Stack window: relevant from this long before departure until landing.
 private let relevanceLead: TimeInterval = WatchRelevance.lead
-
-/// Same rule as the watch app's WatchGate (the iOS-only FlightActivityAttributes is not compiled for watchOS):
-/// a departure gate that moved from one gate to another within the last 30 minutes.
-private func gateRecentlyChanged(_ f: Flight, now: Date) -> Bool {
-    guard let d = f.lastDepartureGateMove else { return false }
-    return now.timeIntervalSince(d) < 30 * 60
-}
 
 // MARK: - Timeline
 
 struct ComplicationEntry: TimelineEntry {
     let date: Date
     let flight: Flight?
-    /// Watch Smart Stack ranking (watchOS 9+ TimelineEntryRelevance; works on watchOS 10 and 11).
+    let face: WatchFace?
+    /// Watch Smart Stack ranking (watchOS 9+ TimelineEntryRelevance; works on watchOS 10 and later).
     let relevance: TimelineEntryRelevance?
 }
 
 /// Reads the same flights.json the watch app caches, from the shared App Group container.
 struct ComplicationTimeline: TimelineProvider {
-    func placeholder(in context: Context) -> ComplicationEntry { ComplicationEntry(date: .now, flight: nil, relevance: nil) }
+    func placeholder(in context: Context) -> ComplicationEntry { ComplicationEntry(date: .now, flight: nil, face: nil, relevance: nil) }
 
     func getSnapshot(in context: Context, completion: @escaping (ComplicationEntry) -> Void) {
         completion(Self.entry(SharedStore.loadFlights(), info: SharedStore.loadWatchInfo(), at: Date()))
     }
 
-    /// Every 5 minutes for 3 hours, then every 30 minutes to 12 hours, plus the milestones and the moment the
-    /// Smart Stack window opens, so the widget rises on time. The app reloads timelines whenever the phone sends data.
+    /// Every 5 minutes for 3 hours, then every 30 minutes to 12 hours, plus the milestones, the moment the Smart
+    /// Stack window opens and the moment a gate-change flag runs out, so the face changes on time. The app reloads
+    /// timelines whenever the iPhone sends data (including a complication wake-up).
     func getTimeline(in context: Context, completion: @escaping (Timeline<ComplicationEntry>) -> Void) {
         let flights = SharedStore.loadFlights()
         let info = SharedStore.loadWatchInfo()
@@ -50,8 +77,9 @@ struct ComplicationTimeline: TimelineProvider {
         dates += (1...18).map { now.addingTimeInterval(3 * 3600 + Double($0) * 1800) }
         let horizon = now.addingTimeInterval(12 * 3600)
         for f in flights where !f.isFriend {
-            let marks = [f.departure.best.addingTimeInterval(-relevanceLead), FlightClock.boardingStart(f), FlightClock.doorsClose(f),
-                         f.departure.best, FlightClock.takeoff(f), FlightClock.landing(f), f.arrival.best]
+            var marks = [f.departure.best.addingTimeInterval(-relevanceLead), FlightClock.boardingStart(f), FlightClock.doorsClose(f),
+                         f.departure.best.addingTimeInterval(-3600), f.departure.best, FlightClock.takeoff(f), FlightClock.landing(f), f.arrival.best]
+            if let moved = f.lastDepartureGateMove { marks.append(moved.addingTimeInterval(WatchFace.gateWindow)) }
             dates += marks.filter { $0 > now && $0 < horizon }
         }
         let entries = Array(Set(dates)).sorted().map { Self.entry(flights, info: info, at: $0) }
@@ -60,7 +88,9 @@ struct ComplicationTimeline: TimelineProvider {
 
     static func entry(_ flights: [Flight], info: [String: WatchFlightInfo], at d: Date) -> ComplicationEntry {
         let f = SharedStore.featuredFlight(in: flights, now: d)
-        return ComplicationEntry(date: d, flight: f, relevance: f.map { relevance(for: $0, info: info[$0.id.uuidString], at: d) })
+        let i = f.flatMap { info[$0.id.uuidString] }
+        return ComplicationEntry(date: d, flight: f, face: f.map { WatchFace.make($0, info: i, at: d) },
+                                 relevance: f.map { relevance(for: $0, info: i, at: d) })
     }
 
     /// Smart Stack: high from 3 h before departure until landing, highest when a gate moved, the connection is
@@ -71,7 +101,7 @@ struct ComplicationTimeline: TimelineProvider {
     }
 }
 
-// MARK: - Widget
+// MARK: - Widgets
 
 struct NextFlightComplication: Widget {
     var body: some WidgetConfiguration {
@@ -85,6 +115,21 @@ struct NextFlightComplication: Widget {
     }
 }
 
+/// The gate, as big as the face allows, with the time to boarding; the arrival gate or belt once you've flown.
+struct GateComplication: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "GateComplication", provider: ComplicationTimeline()) { entry in
+            GateComplicationView(entry: entry)
+                .containerBackground(for: .widget) { Color.clear }
+        }
+        .configurationDisplayName("Gate")
+        .description("Your gate in big type, with the time to boarding. Turns orange when it moves.")
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .accessoryCorner])
+    }
+}
+
+// MARK: - Next flight views
+
 struct ComplicationView: View {
     @Environment(\.widgetFamily) private var family
     @Environment(\.isLuminanceReduced) private var dimmed
@@ -93,17 +138,17 @@ struct ComplicationView: View {
     private var now: Date { entry.date }
 
     var body: some View {
-        if let f = entry.flight {
+        if let f = entry.flight, let face = entry.face {
             Group {
                 switch family {
-                case .accessoryCorner: corner(f)
-                case .accessoryInline: inline(f)
-                case .accessoryRectangular: rectangular(f)
-                default: circular(f)
+                case .accessoryCorner: corner(face)
+                case .accessoryInline: inline(f, face)
+                case .accessoryRectangular: rectangular(f, face)
+                default: circular(face)
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spoken(f))
+            .accessibilityLabel(spoken(f, face))
         } else {
             empty
                 .accessibilityElement(children: .ignore)
@@ -112,7 +157,7 @@ struct ComplicationView: View {
     }
 
     /// "BA 117 to New York. On time. Departs in 42 minutes from gate B32." The countdown stays live.
-    private func spoken(_ f: Flight) -> Text {
+    private func spoken(_ f: Flight, _ face: WatchFace) -> Text {
         let ph = FlightClock.phase(f, at: now)
         let d = ph.hasDeparted ? f.arrival.delayMinutes : f.departure.delayMinutes
         let city = f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city
@@ -120,7 +165,7 @@ struct ComplicationView: View {
         if !ph.hasDeparted, f.departure.best > now {
             t = t + Text("Departs in ") + Text(f.departure.best, style: .relative)
             if let g = f.departure.gate { t = t + Text(" from gate \(g)") }
-            if gateRecentlyChanged(f, now: now) { t = t + Text(". Gate changed recently") }
+            if face.gateChanged { t = t + Text(". Gate changed recently") }
         } else if ph.hasDeparted, !ph.isFinished {
             let land = FlightClock.landing(f)
             if land > now { t = t + Text("Lands in ") + Text(land, style: .relative) }
@@ -128,7 +173,7 @@ struct ComplicationView: View {
         } else {
             t = t + Text("Arrival \(Fmt.time(f.arrival.best, tz: f.arrival.airport.timeZone)) local")
         }
-        if ph.hasDeparted && !ph.isFinished { t = t + Text(". \(Int((progress(f) * 100).rounded())) percent of the way") }
+        if ph.hasDeparted && !ph.isFinished { t = t + Text(". \(Int((face.progress * 100).rounded())) percent of the way") }
         return t + Text(".")
     }
 
@@ -140,132 +185,297 @@ struct ComplicationView: View {
                 Label("Contrail", systemImage: "airplane").font(.headline).widgetAccentable()
                 Text("No upcoming flights").font(.caption)
             }
-        default: Image(systemName: "airplane").widgetAccentable()
+        case .accessoryCorner:
+            Image(systemName: "airplane").font(.title3).widgetAccentable()
+                .widgetLabel { Text("No flights") }
+        default:
+            ZStack {
+                AccessoryWidgetBackground()
+                Image(systemName: "airplane").widgetAccentable()
+            }
         }
     }
 
-    // MARK: Progress
+    // MARK: Pieces
 
-    // Departure countdown before takeoff (the 3 h window), air progress in flight.
-    private func progress(_ f: Flight) -> Double {
-        let ph = FlightClock.phase(f, at: now)
-        if ph.hasDeparted { return FlightClock.gateProgress(f, at: now) }
-        let remaining = f.departure.best.timeIntervalSince(now)
-        return 1 - min(1, max(0, remaining / relevanceLead))
-    }
-
-    /// The span a self-advancing ProgressView(timerInterval:) can cover right now, if any.
-    private func timerRange(_ f: Flight) -> ClosedRange<Date>? {
-        let ph = FlightClock.phase(f, at: now)
-        let r: ClosedRange<Date>
-        if ph == .enRoute { r = FlightClock.takeoff(f)...FlightClock.landing(f) }
-        else if !ph.hasDeparted { r = f.departure.best.addingTimeInterval(-relevanceLead)...f.departure.best }
-        else { return nil }
-        return r.lowerBound < r.upperBound && r.contains(now) ? r : nil
-    }
-
-    private func minutesToDeparture(_ f: Flight) -> Int {
-        max(0, Int(f.departure.best.timeIntervalSince(now) / 60))
-    }
-
-    private func shortCountdown(_ f: Flight) -> String {
-        let m = minutesToDeparture(f)
-        return m >= 60 ? String(localized: "\(m / 60)h") : String(localized: "\(m)m")
-    }
-
-    @ViewBuilder private func bar(_ f: Flight) -> some View {
-        if !dimmed, let r = timerRange(f) {
-            ProgressView(timerInterval: r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-        } else {
-            ProgressView(value: progress(f))
+    @ViewBuilder private func centerView(_ face: WatchFace, compact: Bool) -> some View {
+        switch face.center {
+        case .countdown(let d):
+            if dimmed {
+                Text(WatchFace.shortCountdown(d.timeIntervalSince(now)))
+                    .font(.system(compact ? .caption2 : .body, design: .rounded).weight(.bold)).monospacedDigit()
+            } else {
+                // Under an hour: a self-advancing mm:ss, no need to wait for the next entry.
+                Text(timerInterval: now...max(now, d), countsDown: true, showsHours: false)
+                    .font(.system(.caption2, design: .rounded).weight(.bold)).monospacedDigit().minimumScaleFactor(0.6)
+                    .multilineTextAlignment(.center)
+            }
+        case .text(let s):
+            Text(s).font(.system(compact ? .caption2 : .body, design: .rounded).weight(.bold)).monospacedDigit()
+                .minimumScaleFactor(0.6)
+        case .destination(let code):
+            VStack(spacing: 0) {
+                Image(systemName: face.stage == .diverted ? "arrow.triangle.branch" : "airplane").font(.caption2)
+                Text(code).font(.system(.caption2, design: .rounded).weight(.bold)).minimumScaleFactor(0.6)
+            }
+        case .check:
+            Image(systemName: "checkmark").font(.body.weight(.bold))
+        case .cross:
+            Image(systemName: "xmark").font(.body.weight(.bold))
         }
+    }
+
+    /// A progress track with the plane riding on it (static between entries, so Always On is never stale-looking).
+    private func track(_ face: WatchFace) -> some View {
+        GeometryReader { g in
+            let w = g.size.width
+            let x = max(0, min(1, face.progress)) * w
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.25)).frame(height: 3)
+                Capsule().fill(CTheme.color(face.tone)).frame(width: x, height: 3).widgetAccentable()
+                Image(systemName: "airplane")
+                    .font(.system(size: 9, weight: .bold))
+                    .position(x: min(max(x, 5), max(5, w - 5)), y: g.size.height / 2)
+                    .widgetAccentable()
+            }
+        }
+        .frame(height: 10)
     }
 
     // MARK: Families
 
-    private func circular(_ f: Flight) -> some View {
-        let ph = FlightClock.phase(f, at: now)
-        let left = f.departure.best.timeIntervalSince(now)
-        return Gauge(value: progress(f)) {
-            Text(f.number)
+    /// The progress ring: the three hours before departure fill it, then the flight. Orange when the gate moved or
+    /// the delay is 15 minutes or more, red when cancelled or diverted, green once landed.
+    private func circular(_ face: WatchFace) -> some View {
+        Gauge(value: face.progress) {
+            Text(face.number)
         } currentValueLabel: {
-            if ph.hasDeparted {
-                VStack(spacing: 0) {
-                    Image(systemName: "airplane").font(.caption2)
-                    Text(f.arrival.airport.code).font(.system(.caption2, design: .rounded).weight(.bold))
-                }
-            } else if !dimmed, left > 0, left < 3600 {
-                // Under an hour: a self-advancing mm:ss, no need to wait for the next entry.
-                Text(timerInterval: now...f.departure.best, countsDown: true, showsHours: false)
-                    .font(.system(.caption2, design: .rounded).weight(.bold)).monospacedDigit().minimumScaleFactor(0.6)
-            } else {
-                Text(shortCountdown(f)).font(.system(.body, design: .rounded).weight(.bold)).monospacedDigit()
-            }
+            centerView(face, compact: true)
         }
         .gaugeStyle(.accessoryCircularCapacity)
-        .tint(gateRecentlyChanged(f, now: now) ? Color.orange : CTheme.route)
+        .tint(CTheme.color(face.tone))
         .widgetAccentable()
     }
 
-    private func rectangular(_ f: Flight) -> some View {
-        let ph = FlightClock.phase(f, at: now)
-        let tz = ph.hasDeparted ? f.arrival.airport.timeZone : f.departure.airport.timeZone
-        let t = ph.hasDeparted ? f.arrival.best : f.departure.best
-        let changed = gateRecentlyChanged(f, now: now)
+    private func rectangular(_ f: Flight, _ face: WatchFace) -> some View {
+        let tz = face.stage >= .departed ? f.arrival.airport.timeZone : f.departure.airport.timeZone
         return VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
-                Text("\(f.departure.airport.code) → \(f.arrival.airport.code)").font(.headline).widgetAccentable()
+                Image(systemName: face.symbol).font(.caption.weight(.bold)).foregroundStyle(CTheme.color(face.tone))
+                Text("\(face.from) → \(face.to)").font(.headline).widgetAccentable()
                     .lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 0)
-                if let g = f.departure.gate, !ph.hasDeparted {
+                if let g = face.gate {
                     HStack(spacing: 2) {
-                        if changed { Image(systemName: "exclamationmark.triangle.fill") }
-                        Text("Gate \(g)")
+                        if face.gateChanged { Image(systemName: "exclamationmark.triangle.fill") }
+                        else if face.gateStale { Image(systemName: "clock") }
+                        Text(g)
                     }
                     .font(.caption.weight(.heavy)).lineLimit(1).minimumScaleFactor(0.7)
+                    .padding(.horizontal, 4).padding(.vertical, 1)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(face.gateStale ? Color.gray.opacity(0.35) : CTheme.color(face.tone).opacity(0.35)))
                 }
             }
-            bar(f).tint(CTheme.route).widgetAccentable()
+            if !dimmed, let r = face.timerRange {
+                ProgressView(timerInterval: r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+                    .tint(CTheme.color(face.tone)).widgetAccentable()
+            } else {
+                track(face)
+            }
             HStack(spacing: 4) {
                 Text(f.number).foregroundStyle(.secondary)
                 Spacer(minLength: 0)
-                Text(ph.hasDeparted ? String(localized: "Lands") : String(localized: "Departs")).foregroundStyle(.secondary)
-                Text(Fmt.time(t, tz: tz)).monospacedDigit()
+                if let l = face.nextLabel, let d = face.nextDate {
+                    Text(l).foregroundStyle(.secondary)
+                    Text(Fmt.time(d, tz: l == String(localized: "Lands") || l == String(localized: "At gate") ? f.arrival.airport.timeZone : tz)).monospacedDigit()
+                } else {
+                    Text(f.statusLine(now: now)).lineLimit(1)
+                }
             }
             .font(.caption).lineLimit(1)
         }
     }
 
-    private func inline(_ f: Flight) -> some View {
-        let ph = FlightClock.phase(f, at: now)
-        if !ph.hasDeparted, f.departure.best > now {
-            return Text("\(f.number) \(f.departure.airport.code)→\(f.arrival.airport.code) in \(shortCountdown(f))")
-        }
-        return Text("\(f.number) \(f.departure.airport.code)→\(f.arrival.airport.code)")
+    private func inline(_ f: Flight, _ face: WatchFace) -> some View {
+        let tz = face.stage >= .departed ? f.arrival.airport.timeZone : f.departure.airport.timeZone
+        return Text(Image(systemName: face.symbol)) + Text(" " + face.inlineText(now: now, tz: tz))
     }
 
-    private func corner(_ f: Flight) -> some View {
-        let ph = FlightClock.phase(f, at: now)
-        return Group {
-            if ph.hasDeparted {
-                Image(systemName: "airplane").font(.title3)
+    private func corner(_ face: WatchFace) -> some View {
+        Group {
+            if face.stage < .departed, let g = face.gate {
+                Text(g).font(.system(.title3, design: .rounded).weight(.heavy)).minimumScaleFactor(0.5)
             } else {
-                Text(shortCountdown(f)).font(.system(.title3, design: .rounded).weight(.bold)).monospacedDigit().minimumScaleFactor(0.6)
+                switch face.center {
+                case .text(let s): Text(s).font(.system(.title3, design: .rounded).weight(.bold)).monospacedDigit().minimumScaleFactor(0.6)
+                case .countdown(let d): Text(WatchFace.shortCountdown(d.timeIntervalSince(now))).font(.system(.title3, design: .rounded).weight(.bold)).monospacedDigit()
+                case .check: Image(systemName: "checkmark").font(.title3)
+                case .cross: Image(systemName: "xmark").font(.title3)
+                case .destination: Image(systemName: "airplane").font(.title3)
+                }
             }
         }
         .widgetAccentable()
         .widgetLabel {
-            if !dimmed, let r = timerRange(f) {
+            // The curved progress gauge along the corner, from origin to destination.
+            if !dimmed, let r = face.timerRange {
                 ProgressView(timerInterval: r, countsDown: false) {
-                    Text("\(f.departure.airport.code) → \(f.arrival.airport.code)")
+                    Text("\(face.from) → \(face.to)")
                 } currentValueLabel: { EmptyView() }
-                .tint(CTheme.route)
+                .tint(CTheme.color(face.tone))
             } else {
-                ProgressView(value: progress(f)) {
-                    Text("\(f.departure.airport.code) → \(f.arrival.airport.code)")
+                Gauge(value: face.progress) {
+                    Text(face.number)
+                } currentValueLabel: {
+                    EmptyView()
+                } minimumValueLabel: {
+                    Text(face.from)
+                } maximumValueLabel: {
+                    Text(face.to)
                 }
-                .tint(CTheme.route)
+                .tint(CTheme.color(face.tone))
             }
         }
+    }
+}
+
+// MARK: - Gate views
+
+struct GateComplicationView: View {
+    @Environment(\.widgetFamily) private var family
+    @Environment(\.isLuminanceReduced) private var dimmed
+    var entry: ComplicationEntry
+
+    private var now: Date { entry.date }
+
+    var body: some View {
+        if let face = entry.face {
+            Group {
+                switch family {
+                case .accessoryCorner: corner(face)
+                case .accessoryInline: inline(face)
+                case .accessoryRectangular: rectangular(face)
+                default: circular(face)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spoken(face))
+        } else {
+            Group {
+                switch family {
+                case .accessoryInline: Text("No flights")
+                case .accessoryRectangular: Label("No upcoming flights", systemImage: "airplane").font(.caption)
+                default: Image(systemName: "airplane").widgetAccentable()
+                }
+            }
+            .accessibilityLabel("Contrail. No upcoming flights.")
+        }
+    }
+
+    private func spoken(_ face: WatchFace) -> String {
+        guard let g = face.gate else { return String(localized: "\(face.number), gate not assigned yet") }
+        var s = "\(face.number), \(face.gateLabel ?? "") \(g)"
+        if face.gateChanged { s += ". " + String(localized: "Gate changed recently") }
+        else if face.gateStale { s += ". " + String(localized: "Not confirmed in the last hour") }
+        if let l = face.nextLabel, let d = face.nextDate, d > now { s += ". \(l) \(Fmt.relative(d, now: now))" }
+        return s
+    }
+
+    private var minutesToNext: String? {
+        guard let face = entry.face, let d = face.nextDate, d > now else { return nil }
+        return WatchFace.shortCountdown(d.timeIntervalSince(now))
+    }
+
+    private func circular(_ face: WatchFace) -> some View {
+        ZStack {
+            AccessoryWidgetBackground()
+            VStack(spacing: -2) {
+                HStack(spacing: 1) {
+                    if face.gateChanged { Image(systemName: "exclamationmark.triangle.fill") }
+                    Text(face.gateLabel ?? String(localized: "GATE"))
+                }
+                .font(.system(size: 9, weight: .bold))
+                Text(face.gate ?? "–")
+                    .font(.system(size: 24, weight: .heavy, design: .rounded))
+                    .minimumScaleFactor(0.4).lineLimit(1)
+                    .widgetAccentable()
+                    .opacity(face.gateStale ? 0.55 : 1)
+                if let m = minutesToNext {
+                    Text(m).font(.system(size: 10, weight: .semibold, design: .rounded)).monospacedDigit()
+                }
+            }
+            .padding(4)
+        }
+    }
+
+    private func rectangular(_ face: WatchFace) -> some View {
+        HStack(spacing: 8) {
+            VStack(spacing: 0) {
+                Text(face.gateLabel ?? String(localized: "GATE")).font(.system(size: 10, weight: .bold))
+                Text(face.gate ?? "–")
+                    .font(.system(size: 30, weight: .heavy, design: .rounded))
+                    .minimumScaleFactor(0.4).lineLimit(1)
+                    .widgetAccentable()
+            }
+            .frame(minWidth: 54)
+            .padding(.vertical, 2)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill((face.gateStale ? Color.gray : CTheme.color(face.tone)).opacity(0.35)))
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 3) {
+                    if face.gateChanged { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                    Text(face.number).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                Text("\(face.from) → \(face.to)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                if let l = face.nextLabel, let m = minutesToNext {
+                    Text("\(l) in \(m)").font(.caption.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                } else if face.gateStale {
+                    Text("Not confirmed in the last hour").font(.caption2).lineLimit(2)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func inline(_ face: WatchFace) -> some View {
+        let g = face.gate ?? "–"
+        if let m = minutesToNext {
+            return Text(Image(systemName: face.gateChanged ? "exclamationmark.triangle.fill" : "door.left.hand.open"))
+                + Text(" " + String(localized: "Gate \(g) · \(m)", comment: "Inline complication: gate and time to the next milestone"))
+        }
+        return Text(Image(systemName: "door.left.hand.open")) + Text(" " + String(localized: "Gate \(g)"))
+    }
+
+    private func corner(_ face: WatchFace) -> some View {
+        Text(face.gate ?? "–")
+            .font(.system(.title2, design: .rounded).weight(.heavy))
+            .minimumScaleFactor(0.4)
+            .widgetAccentable()
+            .widgetLabel {
+                if let l = face.nextLabel, let m = minutesToNext {
+                    Text("\(l) \(m)")
+                } else {
+                    Text(face.gateLabel ?? String(localized: "GATE"))
+                }
+            }
+    }
+}
+
+// MARK: - Control (watchOS 26)
+
+/// "Refresh flights" for Control Center, the Smart Stack and the Action button: opens Contrail on the watch, which
+/// asks the iPhone to check every flight now.
+@available(watchOS 26.0, *)
+struct WatchRefreshControl: ControlWidget {
+    static let kind = "app.contrail.watch.control.refresh"
+
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: Self.kind) {
+            ControlWidgetButton(action: WatchRefreshIntent()) {
+                Label("Refresh flights", systemImage: "arrow.clockwise")
+            }
+        }
+        .displayName("Refresh flights")
+        .description("Asks Contrail on your iPhone to check your flights now.")
     }
 }

@@ -41,6 +41,9 @@ struct AppSettings: Codable, Equatable {
     var useRoutine = false
     var routine = AirportRoutine()
 
+    /// Also add one all-day "Trip to ..." event spanning a multi-leg trip when you add a flight to your calendar.
+    var calendarTripEvent = false
+
     /// iCal feed URLs (TripIt, airline or travel-agent calendars) that are re-read on refresh.
     var calendarFeeds: [String] = []
     /// Alternate app icon name; nil is the default icon.

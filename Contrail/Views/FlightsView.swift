@@ -125,7 +125,7 @@ struct FlightsView: View {
     private var rowInsets: EdgeInsets { EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16) }
 
     private func list(now: Date) -> some View {
-        let upcoming = model.active(now: now)
+        let upcoming = model.focusFilter.visibleOwnFlights(model.active(now: now), now: now)
         let filtering = !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let active = FlightFilter.apply(upcoming, query: query)
         let featured = SharedStore.featuredFlight(in: model.flights, now: now)
@@ -150,6 +150,10 @@ struct FlightsView: View {
                     .listRowBackground(Color.clear)
             }
             firstRunRows(now: now)
+            if model.focusFilter.onlyToday {
+                FocusTodayRow()
+                    .listRowInsets(rowInsets).listRowSeparator(.hidden).listRowBackground(Color.clear)
+            }
             if let err = model.lastError {
                 Label(err, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Theme.warn)
                     .listRowInsets(rowInsets).listRowSeparator(.hidden).listRowBackground(Color.clear)
@@ -204,7 +208,7 @@ struct FlightsView: View {
                     }
                 }
             }
-            let past = model.past(now: now)
+            let past = model.focusFilter.showsPastFlights ? model.past(now: now) : []
             if !past.isEmpty {
                 NavigationLink {
                     PastFlightsView()

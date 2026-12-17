@@ -112,19 +112,40 @@ struct WatchFlightPage: View {
     var info: WatchFlightInfo? = nil
     var now: Date
     var localGateChange: Date?
+    var alert: WatchAlertEvent? = nil
+    var lastSync: Date? = nil
     var openDetails: () -> Void
     @Environment(\.isLuminanceReduced) private var dimmed
 
     var body: some View {
         let ph = FlightClock.phase(flight, at: now)
         let style = WatchStyle.state(flight, phase: ph)
-        // Largest layout first; ViewThatFits falls through to a scrolling page at big text sizes / small cases.
-        ViewThatFits(in: .vertical) {
-            content(ph, style, withMilestone: true)
-            content(ph, style, withMilestone: false)
-            ScrollView { content(ph, style, withMilestone: true) }
+        Group {
+            if dimmed {
+                // Always On: just the gate and the minutes to the next milestone, no seconds, no fills.
+                WatchAlwaysOnPage(face: WatchFace.make(flight, info: info, localGateChange: localGateChange, at: now),
+                                  status: flight.statusLine(now: now), now: now,
+                                  offline: WatchFreshness.offlineText(lastSync: lastSync, now: now))
+            } else {
+                // Largest layout first; ViewThatFits falls through to a scrolling page at big text sizes / small cases.
+                ViewThatFits(in: .vertical) {
+                    content(ph, style, withMilestone: true)
+                    content(ph, style, withMilestone: false)
+                    ScrollView { content(ph, style, withMilestone: true) }
+                }
+            }
         }
+        .overlay(alignment: .top) {
+            if let a = recentAlert { WatchAlertBanner(kind: a.kind).transition(.move(edge: .top).combined(with: .opacity)) }
+        }
+        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: recentAlert)
         .containerBackground(style.color.opacity(dimmed ? 0 : 0.35).gradient, for: .tabView)
+    }
+
+    /// News shown as a banner for the first 8 seconds after it arrived (the minute timeline redraws it away).
+    private var recentAlert: WatchAlertEvent? {
+        guard !dimmed, let a = alert, Date().timeIntervalSince(a.at) < 8 else { return nil }
+        return a
     }
 
     @ViewBuilder
@@ -143,6 +164,9 @@ struct WatchFlightPage: View {
             HStack(spacing: 8) {
                 ring(ph, style.color)
                 gateTile(ph)
+            }
+            if ph.hasDeparted && !ph.isFinished {
+                WatchRouteTrack(progress: WatchStyle.progress(f, phase: ph, now: now), color: style.color)
             }
             if withMilestone && !dimmed, let m = WatchStyle.nextMilestone(f, phase: ph, now: now) {
                 HStack {
@@ -165,6 +189,7 @@ struct WatchFlightPage: View {
             if let info, !info.isEmpty, !f.isFriend {
                 WatchExtrasView(info: info)
             }
+            WatchFreshnessLine(flight: f, now: now, lastSync: lastSync)
             Button(action: openDetails) { Text("Details").frame(maxWidth: .infinity) }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
@@ -206,6 +231,7 @@ struct WatchFlightPage: View {
         }
         .gaugeStyle(.accessoryCircularCapacity)
         .tint(color)
+        .animation(.easeInOut(duration: 0.8), value: p)
         .frame(width: 64, height: 64)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(before ? Text("Time until departure") : Text("Flight progress"))
@@ -217,7 +243,8 @@ struct WatchFlightPage: View {
         let f = flight
         if !ph.hasDeparted {
             WatchGateTile(title: String(localized: "GATE"), gate: f.departure.gate, terminal: f.departure.terminal,
-                          changed: WatchGate.recentlyChanged(f, local: localGateChange, now: now))
+                          changed: WatchGate.recentlyChanged(f, local: localGateChange, now: now),
+                          stale: WatchFreshness.gateIsStale(f, now: now))
         } else if let g = f.arrival.gate {
             WatchGateTile(title: String(localized: "ARR GATE"), gate: g, terminal: f.arrival.terminal)
         } else if let b = f.arrival.baggageBelt {
@@ -352,6 +379,10 @@ struct WatchFlightDetail: View {
                         }
                         Text(Fmt.distance(f.distanceKm, miles: store.usesMiles) + " · " + Fmt.duration(f.bestDuration))
                             .font(.caption2).foregroundStyle(.secondary)
+                        WatchFreshnessLine(flight: f, now: now, lastSync: store.lastSync)
+                        if !dimmed && !f.isFriend {
+                            WatchRefreshButton()
+                        }
                     }
                     .padding(.horizontal, 2)
                 }
@@ -400,5 +431,140 @@ struct WatchFlightDetail: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(label), \(e.airport.code), \(WatchStyle.cityOrCode(e.airport))")
         .accessibilityValue(changed ? String(localized: "\(best) local, was scheduled \(sched)") : String(localized: "\(best) local"))
+    }
+}
+
+// MARK: - Always On, news banner, route track, freshness, refresh
+
+/// The flight page with the wrist down: the gate and the minutes to the next milestone, outlines only, no seconds.
+struct WatchAlwaysOnPage: View {
+    var face: WatchFace
+    var status: String
+    var now: Date
+    var offline: String?
+
+    var body: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 4) {
+                Text(face.number).font(.caption.weight(.semibold))
+                Spacer(minLength: 2)
+                Text("\(face.from) → \(face.to)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            if let label = face.gateLabel {
+                WatchGateTile(title: label, gate: face.gate, changed: face.gateChanged, stale: face.gateStale)
+            }
+            if let l = face.nextLabel, let d = face.nextDate {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(l).foregroundStyle(.secondary)
+                    Spacer(minLength: 4)
+                    Text(d.timeIntervalSince(now) >= 24 * 3600 ? Fmt.day(d, tz: .current) : Fmt.duration(d.timeIntervalSince(now)))
+                        .monospacedDigit()
+                }
+                .font(.body.weight(.semibold))
+                .accessibilityElement(children: .combine)
+            } else {
+                Label(status, systemImage: face.symbol).font(.footnote.weight(.semibold))
+            }
+            if let offline {
+                Text(offline).font(.caption2).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+/// A short banner for news that just arrived while the app is open, with the same glyph its tap pattern stands for.
+struct WatchAlertBanner: View {
+    var kind: WatchAlertKind
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var bounce = 0
+
+    private var fill: Color {
+        switch kind {
+        case .cancelled, .diverted: return .red
+        case .gateChange, .delayWorse: return .orange
+        case .boarding: return .yellow
+        case .landed, .delayBetter: return .green
+        case .departed, .belt: return WatchStyle.sky
+        }
+    }
+
+    var body: some View {
+        Label(kind.title, systemImage: kind.symbol)
+            .font(.caption.weight(.bold))
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .foregroundStyle(Color.black)
+            .background(Capsule().fill(fill))
+            .symbolEffect(.bounce, value: bounce)
+            .onAppear { if !reduceMotion { bounce += 1 } }
+            .accessibilityElement(children: .combine)
+    }
+}
+
+/// A thin route line with the plane riding along it, for flights in the air. It glides to each new position.
+struct WatchRouteTrack: View {
+    var progress: Double
+    var color: Color
+
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width
+            let x = max(0, min(1, progress)) * w
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.18)).frame(height: 3)
+                Capsule().fill(color).frame(width: x, height: 3)
+                Image(systemName: "airplane")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(color)
+                    .position(x: min(max(x, 6), max(6, w - 6)), y: g.size.height / 2)
+            }
+        }
+        .frame(height: 14)
+        .animation(.easeInOut(duration: 1.0), value: progress)
+        .accessibilityHidden(true)
+    }
+}
+
+/// "Checked 25m ago" when the flight's data is getting old, or "Last known · 14:05" when the iPhone has been out of
+/// reach for a while. Nothing while everything is fresh.
+struct WatchFreshnessLine: View {
+    var flight: Flight
+    var now: Date
+    var lastSync: Date?
+
+    var body: some View {
+        if let t = WatchFreshness.offlineText(lastSync: lastSync, now: now) {
+            Label(t, systemImage: "iphone.slash")
+                .font(.caption2).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else if let t = WatchFreshness.checkedText(flight, now: now) {
+            Label(t, systemImage: "clock.arrow.circlepath")
+                .font(.caption2).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// Asks the iPhone to check the flights now. Double Tap (Series 9 / Ultra 2) presses it on the detail page.
+struct WatchRefreshButton: View {
+    @EnvironmentObject var store: WatchStore
+
+    var body: some View {
+        Button {
+            store.requestRefresh()
+        } label: {
+            Label {
+                if store.refreshing { Text("Checking…") } else { Text("Refresh") }
+            } icon: {
+                Image(systemName: "arrow.clockwise")
+                    .symbolEffect(.pulse, isActive: store.refreshing)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .disabled(store.refreshing || !store.canRefresh)
+        .doubleTapPrimaryAction()
+        .accessibilityHint(Text("Asks Contrail on your iPhone to check this flight now"))
     }
 }

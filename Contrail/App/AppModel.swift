@@ -21,6 +21,8 @@ final class AppModel: ObservableObject {
     @Published var pendingFriendImport: Flight?
     /// Flights found in a file shared to Contrail, waiting for you to pick which to add.
     @Published var pendingSharedImport: SharedImport?
+    /// A flight someone sent as a `.contrailflight` file (AirDrop), waiting for "Follow this flight".
+    @Published var pendingFlightOffer: FlightOffer?
     /// When the last refresh finished without an error, foreground or background.
     @Published var lastCheck: Date?
     /// When iOS may next run our background refresh (earliest, not a promise).
@@ -213,7 +215,7 @@ final class AppModel: ObservableObject {
             // Widgets read the file, so they reload only after it is on disk.
             if reloadWidgets { Widgets.reload() }
         }
-        Spotlight.sync(snapshot, now: now)
+        FlightSpotlight.sync(snapshot, now: now)
         WatchBridge.shared.send(snapshot, citizenship: settings.citizenship)
     }
 
@@ -274,6 +276,7 @@ final class AppModel: ObservableObject {
                 checkAirportDisruptions()
             }
             await LiveActivities.autoManage(flights, enabled: settings.autoLiveActivities, manualOnly: samples)
+            startFocusLiveActivity(now: now)   // a Travel Focus can ask for the next flight's activity
             CalendarSync.keepCurrent(flights)
             persist()
         }
@@ -281,6 +284,8 @@ final class AppModel: ObservableObject {
         // Live web pages: send the fresh times to the pages still running.
         await LiveShareManager.shared.syncAll(flights)
         recordCheck(success: lastError == nil, at: now)
+        // Travel day: offer "Next flight" and "What's my gate" as Siri suggestions (the demo trip doesn't count).
+        SiriSuggestions.donateIfTravelDay(flights.filter { !isSample($0) })
     }
 
     /// Notes a finished refresh for the "alerts armed" status, and reads when iOS may next wake us.
@@ -563,6 +568,11 @@ final class AppModel: ObservableObject {
 
     func handle(url: URL) {
         if url.isFileURL {
+            // A flight sent from another Contrail: offer to follow it. One that can't be read falls through to the import.
+            if FlightFile.isFlightFile(url), let offer = FlightFile.read(url)?.offer(isDemo: provider.isDemo) {
+                pendingFlightOffer = offer
+                return
+            }
             pendingSharedImport = SharedFileImport.read(url) ?? SharedImport(fileName: url.lastPathComponent, candidates: [])
             return
         }

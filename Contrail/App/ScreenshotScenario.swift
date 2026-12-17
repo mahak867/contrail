@@ -49,6 +49,12 @@ enum ScreenshotScenario {
         return UserDefaults.standard.string(forKey: "contrail.shot.card").flatMap(DetailCardKind.init(rawValue:))
     }
 
+    /// `-contrail.shot.phrasebook large`: open the arrival phrasebook's full-screen view (with `-contrail.shot.card arrival`).
+    static var phrasebook: String? {
+        guard isActive else { return nil }
+        return UserDefaults.standard.string(forKey: "contrail.shot.phrasebook")
+    }
+
     /// IATA code of an airport screen to open, e.g. "DEL".
     static var airportCode: String? {
         guard isActive else { return nil }
@@ -88,6 +94,21 @@ enum ScreenshotScenario {
         case "whatsNew": return .whatsNew
         default: return nil
         }
+    }
+
+    /// `-contrail.shot.follow YES`: show "Follow this flight" for a made-up flight a friend sent by AirDrop.
+    static var showsFollowOffer: Bool {
+        guard isActive else { return false }
+        return UserDefaults.standard.bool(forKey: "contrail.shot.follow")
+    }
+
+    /// The made-up flight for the "Follow this flight" shot: Vela Airlines from London to Delhi tomorrow, sent by Sam,
+    /// with a live page.
+    static func sampleFollowOffer(now: Date = .now) -> FlightOffer? {
+        let dep = (now.addingTimeInterval(26 * 3600).timeIntervalSince1970 / 300).rounded() * 300
+        let file = FlightFile(number: "VL 88", airline: "Vela Airlines", from: "LHR", to: "DEL", dep: dep, arr: dep + 9 * 3600,
+                              by: "Sam", page: "https://contrail.example/f/demo")
+        return file.offer(isDemo: true)
     }
 
     /// Start with no flights at all, to capture the empty states. The demo flights come back on the next shot.
@@ -179,6 +200,11 @@ enum ScreenshotScenario {
         }
         guard let number = flightNumber else {
             try? await Task.sleep(nanoseconds: 1_000_000_000)
+            // The "Follow this flight" sheet says it's ready itself, once it is on screen.
+            if showsFollowOffer, let offer = sampleFollowOffer() {
+                model.pendingFlightOffer = offer
+                return
+            }
             markReady()
             return
         }

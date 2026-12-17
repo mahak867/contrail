@@ -95,7 +95,8 @@ enum Notifier {
 
     /// Fires now. Used for changes we detect on refresh (gate change, delay, landing, belt...). One per flight per refresh.
     static func post(_ m: NotificationPolicy.Message, flight: Flight) {
-        guard NotificationPolicy.allows(m, level: alertLevel(flight.id)) else { return }
+        // A Focus with "Quiet routine updates" turns All alerts into Urgent only.
+        guard NotificationPolicy.allows(m, level: FocusFilterState.load().effectiveAlertLevel(alertLevel(flight.id))) else { return }
         let c = content(m.title, m.body, thread: flight.id.uuidString, level: m.level, relevance: m.relevance, category: m.category, flightID: flight.id)
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "\(flight.id.uuidString)-\(UUID().uuidString)", content: c, trigger: nil))
     }
@@ -114,7 +115,7 @@ enum Notifier {
         let center = UNUserNotificationCenter.current()
         let prefix = "sched-\(f.id.uuidString)-"
         center.removePendingNotificationRequests(withIdentifiers: reminderKeys.map { prefix + $0 })
-        let flightLevel = alertLevel(f.id)
+        let flightLevel = FocusFilterState.load().effectiveAlertLevel(alertLevel(f.id))
         guard !f.isFriend, f.phase != .cancelled, flightLevel != .muted else { return }
         // Only boarding is time-sensitive; check-in, time to leave and the morning brief are quieter.
         func add(_ key: String, _ date: Date, _ title: String, _ body: String) {
@@ -146,10 +147,31 @@ enum Notifier {
             let depTime = Fmt.time(f.departure.best, tz: dTZ)
             add("boarding", FlightClock.boardingStart(f), String(localized: "Boarding soon: \(f.number)"), String(localized: "Gate \(gate). Departs \(depTime)."))
         }
-        if settings.alertMorningBrief, let when = morningBriefTime(f) {
-            let dest = f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city
-            add("brief", when, String(localized: "Today: \(f.number) to \(dest)"), morningBriefBody(f, leaveAt: leave, holiday: plan?.holidayName))
+        // Not again once it went out when a Sleep Focus ended this morning.
+        if settings.alertMorningBrief, !SleepBrief.deliveredToday(f), let when = morningBriefTime(f) {
+            add("brief", when, morningBriefTitle(f), morningBriefBody(f, leaveAt: leave, holiday: plan?.holidayName))
         }
+    }
+
+    static func morningBriefTitle(_ f: Flight) -> String {
+        let dest = f.arrival.airport.city.isEmpty ? f.arrival.airport.code : f.arrival.airport.city
+        return String(localized: "Today: \(f.number) to \(dest)")
+    }
+
+    /// A Sleep Focus that holds the brief has ended: sends it now under the scheduled brief's identifier, so it takes the
+    /// place of one that arrived during the night, and drops the one still waiting. False when nothing was sent.
+    @discardableResult
+    static func deliverBriefNow(for f: Flight, leaveAt: Date?, plan: LeavePlan?) -> Bool {
+        let level = FocusFilterState.load().effectiveAlertLevel(alertLevel(f.id))
+        guard !f.isFriend, f.phase != .cancelled, NotificationPolicy.allowsReminder("brief", level: level) else { return false }
+        let id = "sched-\(f.id.uuidString)-brief"
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [id])
+        let c = content(morningBriefTitle(f), morningBriefBody(f, leaveAt: leaveAt ?? plan?.leaveAt, holiday: plan?.holidayName),
+                        thread: f.id.uuidString, level: .active, relevance: NotificationPolicy.relevance(level: .active, flight: f),
+                        category: .general, flightID: f.id)
+        center.add(UNNotificationRequest(identifier: id, content: c, trigger: nil))
+        return true
     }
 
     /// 07:00 local to the departure airport on departure day, or 3 hours before departure when that is earlier and still ahead.
@@ -269,7 +291,7 @@ enum LiveActivities {
         let state = await makeState(f, now: now)
         let (level, switches, sample) = await MainActor.run { () -> (NotificationPolicy.FlightLevel, ActivityAlertSwitches, Bool) in
             let m = AppModel.shared
-            return (Notifier.alertLevel(f.id), ActivityAlertSwitches(settings: m.settings), m.isSample(f))
+            return (m.focusFilter.effectiveAlertLevel(Notifier.alertLevel(f.id)), ActivityAlertSwitches(settings: m.settings), m.isSample(f))
         }
         // The demo trip never alerts, as with its notifications.
         let alert = sample ? nil : ActivityAlertPolicy.alert(attributes: a.attributes, old: a.content.state, new: state, level: level,
@@ -387,17 +409,62 @@ enum CalendarSync {
 
     static func add(_ f: Flight) async throws {
         guard try await store.requestWriteOnlyAccessToEvents() else { throw NSError(domain: "Contrail", code: 1, userInfo: [NSLocalizedDescriptionKey: String(localized: "Calendar access was not allowed. You can turn it on in Settings › Privacy › Calendars.")]) }
+        let (spec, trip) = await MainActor.run { () -> (CalendarEvents.Spec, [Flight]) in
+            let i = WakeAlarms.inputs(f)
+            let m = AppModel.shared
+            let legs = m.settings.calendarTripEvent ? CalendarEvents.tripLegs(around: f, in: m.flights) : []
+            return (CalendarEvents.flight(f, leaveBy: i.leaveBy, bufferMinutes: i.buffer), legs)
+        }
         let e = EKEvent(eventStore: store)
-        e.title = "✈︎ \(f.number) \(f.departure.airport.code) → \(f.arrival.airport.code)"
-        e.startDate = f.departure.best
-        e.endDate = f.arrival.best
-        e.timeZone = f.departure.airport.timeZone
-        e.location = f.departure.airport.name
-        e.notes = f.shareText()
+        apply(spec, to: e)
         e.calendar = store.defaultCalendarForNewEvents
-        e.addAlarm(EKAlarm(relativeOffset: -3 * 3600))
         try store.save(e, span: .thisEvent)
         if let id = e.eventIdentifier { eventIDs[f.id.uuidString] = id }
+        addTrip(trip)
+    }
+
+    /// Copies the event's fields onto a calendar event: the airport as a place on the map (Calendar can then offer its
+    /// own time-to-leave alert), a link back to the flight, and the alert at your leave-by time.
+    static func apply(_ spec: CalendarEvents.Spec, to e: EKEvent) {
+        e.title = spec.title
+        e.isAllDay = spec.isAllDay
+        e.startDate = spec.start
+        e.endDate = spec.end
+        e.timeZone = spec.timeZone
+        e.location = spec.location
+        if let c = spec.coordinate {
+            let place = EKStructuredLocation(title: spec.location)
+            place.geoLocation = CLLocation(latitude: c.lat, longitude: c.lon)
+            e.structuredLocation = place
+        } else {
+            e.structuredLocation = nil
+        }
+        e.url = spec.url
+        e.notes = spec.notes
+        e.alarms = spec.alarmOffset.map { [EKAlarm(relativeOffset: $0)] }
+    }
+
+    /// The all-day "Trip to ..." event (a setting, off by default), added once per trip. An app can only read its events
+    /// back with full calendar access, so without it a trip that already has an event isn't added again or changed.
+    static func addTrip(_ legs: [Flight]) {
+        guard let spec = CalendarEvents.trip(legs) else { return }
+        var ids = tripEventIDs
+        if let known = legs.lazy.compactMap({ ids[$0.id.uuidString] }).first {
+            guard hasFullAccess else { return }
+            if let e = store.event(withIdentifier: known) {
+                apply(spec, to: e)
+                try? store.save(e, span: .thisEvent)
+                for leg in legs { ids[leg.id.uuidString] = known }
+                tripEventIDs = ids
+                return
+            }
+        }
+        let e = EKEvent(eventStore: store)
+        apply(spec, to: e)
+        e.calendar = store.defaultCalendarForNewEvents
+        guard (try? store.save(e, span: .thisEvent)) != nil, let id = e.eventIdentifier else { return }
+        for leg in legs { ids[leg.id.uuidString] = id }
+        tripEventIDs = ids
     }
 
     static var hasFullAccess: Bool { EKEventStore.authorizationStatus(for: .event) == .fullAccess }
@@ -413,6 +480,12 @@ enum CalendarSync {
         set { SharedStore.defaults.set(newValue, forKey: "calendarEventIDs") }
     }
 
+    /// The all-day trip events Contrail made, by each leg of the trip.
+    static var tripEventIDs: [String: String] {
+        get { SharedStore.defaults.dictionary(forKey: "calendarTripEventIDs") as? [String: String] ?? [:] }
+        set { SharedStore.defaults.set(newValue, forKey: "calendarTripEventIDs") }
+    }
+
     /// True when an event's times are more than a minute away from the flight's best-known times.
     static func needsUpdate(start: Date, end: Date, flight f: Flight) -> Bool {
         abs(start.timeIntervalSince(f.departure.best)) > 60 || abs(end.timeIntervalSince(f.arrival.best)) > 60
@@ -421,24 +494,54 @@ enum CalendarSync {
     /// Moves the events Contrail added when a flight's times change. iOS lets an app read back its events only with full
     /// calendar access, so this does nothing until you allow that (the calendar scan asks for it). An event you deleted is
     /// forgotten. With a Google account in iOS Calendar, the change reaches Google Calendar too.
-    static func keepCurrent(_ flights: [Flight]) {
+    /// The alert follows your leave-by time too.
+    @MainActor static func keepCurrent(_ flights: [Flight]) {
         guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { return }
         var ids = eventIDs
-        guard !ids.isEmpty else { return }
+        let trips = tripEventIDs
+        guard !ids.isEmpty || !trips.isEmpty else { return }
         var changed = false
         for f in flights {
             guard let id = ids[f.id.uuidString] else { continue }
             guard let e = store.event(withIdentifier: id) else { ids[f.id.uuidString] = nil; continue }
-            guard needsUpdate(start: e.startDate, end: e.endDate, flight: f) else { continue }
-            e.startDate = f.departure.best
-            e.endDate = f.arrival.best
-            e.notes = f.shareText()
+            let i = WakeAlarms.inputs(f)
+            let spec = CalendarEvents.flight(f, leaveBy: i.leaveBy, bufferMinutes: i.buffer)
+            guard CalendarEvents.needsUpdate(start: e.startDate, end: e.endDate, alarmOffset: e.alarms?.first?.relativeOffset, spec: spec) else { continue }
+            e.startDate = spec.start
+            e.endDate = spec.end
+            e.notes = spec.notes
+            e.alarms = spec.alarmOffset.map { [EKAlarm(relativeOffset: $0)] }
             if (try? store.save(e, span: .thisEvent, commit: false)) != nil { changed = true }
         }
         let known = Set(flights.map { $0.id.uuidString })
         ids = ids.filter { known.contains($0.key) }
         eventIDs = ids
+        if keepTripsCurrent(flights, trips: trips) { changed = true }
         if changed { try? store.commit() }
+    }
+
+    /// Moves the all-day trip events when a leg's day changes. True when one was saved (not yet committed).
+    private static func keepTripsCurrent(_ flights: [Flight], trips: [String: String]) -> Bool {
+        guard !trips.isEmpty else { return false }
+        var changed = false
+        var kept: [String: String] = [:]
+        var done = Set<String>(), gone = Set<String>()
+        for f in flights {
+            guard let id = trips[f.id.uuidString] else { continue }
+            kept[f.id.uuidString] = id
+            guard !done.contains(id) else { continue }
+            done.insert(id)
+            guard let e = store.event(withIdentifier: id) else { gone.insert(id); continue }
+            let legs = CalendarEvents.tripLegs(around: f, in: flights).filter { trips[$0.id.uuidString] == id }
+            guard let spec = CalendarEvents.trip(legs) else { continue }
+            guard abs(e.startDate.timeIntervalSince(spec.start)) > 60 || abs(e.endDate.timeIntervalSince(spec.end)) > 60 else { continue }
+            e.startDate = spec.start
+            e.endDate = spec.end
+            e.notes = spec.notes
+            if (try? store.save(e, span: .thisEvent, commit: false)) != nil { changed = true }
+        }
+        tripEventIDs = kept.filter { !gone.contains($0.value) }
+        return changed
     }
 
     /// Flight numbers found in upcoming calendar events (travel agency invites, airline emails added to Calendar...).
