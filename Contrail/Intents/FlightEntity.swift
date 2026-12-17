@@ -17,6 +17,10 @@ struct FlightEntity: AppEntity, Identifiable {
     var shareMessage: String
     /// The live web page when one is running for this flight (PR 21), otherwise the `contrail://flight` follow link.
     var shareLink: URL
+    /// The same flight as a `.contrailflight` file for AirDrop: no seat or booking code, like the text.
+    var flightFile: FlightFile
+    /// What Spotlight indexes for this flight (iOS 18 and later, `FlightEntity+Spotlight.swift`).
+    var spotlightCard: FlightSpotlightCard
 
     @Property(title: "Flight number") var number: String
     @Property(title: "Airline") var airline: String
@@ -58,6 +62,8 @@ struct FlightEntity: AppEntity, Identifiable {
         id = f.id
         shareLink = livePage ?? follow
         shareMessage = Self.shareMessage(for: f, now: now, link: livePage ?? follow, isLivePage: livePage != nil)
+        flightFile = FlightFile(flight: f, sharedBy: sharedBy, livePage: livePage)
+        spotlightCard = FlightSpotlightCard.make(f, now: now)
 
         let ph = FlightClock.phase(f, at: now)
         let landedAt = FlightLanding.landedAt(f, now: now)
@@ -132,7 +138,9 @@ struct FlightEntity: AppEntity, Identifiable {
 }
 
 extension FlightEntity: Transferable {
-    /// As text first (Messages, Mail, Notes get a readable message with the link), then as the link alone.
+    /// As text first (Messages, Mail, Notes get a readable message with the link), then as the link alone. The
+    /// `.contrailflight` file is `flightFile` (its own `Transferable`): the App Intents metadata step only accepts system
+    /// content types on an entity, so the custom type can't be listed here.
     static var transferRepresentation: some TransferRepresentation {
         ProxyRepresentation(exporting: { (entity: FlightEntity) in entity.shareMessage })
         ProxyRepresentation(exporting: { (entity: FlightEntity) in entity.shareLink })
