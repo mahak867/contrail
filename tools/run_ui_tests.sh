@@ -11,8 +11,21 @@ RESULT="ui-$LABEL.xcresult"
 LOG="ui-$LABEL.log"
 rm -rf "$RESULT"
 
-# Wait until the simulator has fully booted (the workflow boots it early); boots it if it isn't yet.
+# Only this simulator runs: the runner is small, and a second booted simulator (or the unit tests' clones) leaves too
+# little for the app under test, so every UI query waits out its timeout. Booting it here, rather than before the build,
+# also keeps it out of the way of the unit tests, which clone the simulator and need it shut down.
+xcrun simctl shutdown all >/dev/null 2>&1 || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null 2>&1 || true
+
+# A fresh simulator does a lot of one-time work on an app's first launch (MapKit's resources, font and shader caches).
+# Launching the app once now, before the tests, keeps that out of the first test's time.
+APP_PATH="build/Build/Products/Debug-iphonesimulator/Contrail.app"
+BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP_PATH/Info.plist" 2>/dev/null || echo com.example.contrail)
+if xcrun simctl install "$UDID" "$APP_PATH" >/dev/null 2>&1; then
+  xcrun simctl launch "$UDID" "$BUNDLE_ID" -contrail.uitest 1 -contrail.shot 1 -onboarding.done YES -map.style standard >/dev/null 2>&1 || true
+  sleep 45
+  xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+fi
 
 # Progress is printed as it happens, so a run that is stopped still shows how far it got. A test that hangs is
 # stopped after 5 minutes.

@@ -555,7 +555,8 @@ def scheme(name, target, product_file, tests=()):
       buildConfiguration = "Debug"
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
-      shouldUseLaunchSchemeArgsEnv = "YES">{testables}
+      shouldUseLaunchSchemeArgsEnv = "YES"
+      screenCaptureFormat = "screenshots">{testables}
    </TestAction>
    <LaunchAction
       buildConfiguration = "Debug"
