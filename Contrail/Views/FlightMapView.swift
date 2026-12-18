@@ -97,7 +97,7 @@ struct FlightMapView: View {
     /// Falls back to the old once-a-second tick under Reduce Motion, Low Power Mode, a backgrounded app, an off-screen map,
     /// or a non-interactive (thumbnail) map.
     private var smoothMotion: Bool {
-        interactive && onScreen && scenePhase == .active && !reduceMotion && !lowPower && planeIsMoving
+        interactive && onScreen && scenePhase == .active && !reduceMotion && !lowPower && planeIsMoving && !ScreenshotScenario.calmMotion
     }
 
     private var schedule: PlaneTimelineSchedule {
@@ -472,7 +472,8 @@ struct FlightMapView: View {
             MapScaleView()
         }
         // Linear easing to the next tick so the plane glides instead of hopping (one frame at 15 Hz, one second otherwise).
-        .animation(reduceMotion ? nil : .linear(duration: smooth ? 1.0 / 15.0 : 1), value: frame.coord)
+        // In UI tests the plane hops: a one-second glide started every second never ends, so the app would never be idle.
+        .animation(reduceMotion || ScreenshotScenario.calmMotion ? nil : .linear(duration: smooth ? 1.0 / 15.0 : 1), value: frame.coord)
     }
 }
 

@@ -177,6 +177,7 @@ struct AirportsView: View {
                     }
                     ForEach(tracked) { a in
                         NavigationLink { AirportDetailView(airport: a) } label: { AirportRow(airport: a) }
+                            .accessibilityIdentifier("airport.\(a.code)")
                     }
                 } header: { Text("Your airports").accessibilityAddTraits(.isHeader) } footer: {
                     VStack(alignment: .leading, spacing: 2) {

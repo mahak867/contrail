@@ -421,6 +421,7 @@ struct PasteImport: View {
             Section {
                 TextField("Paste a confirmation email, itinerary or message", text: $text, axis: .vertical)
                     .lineLimit(6...14)
+                    .accessibilityIdentifier("paste.text")
                 Button("Find flights") {
                     found = ImportParser.parseText(String(text.prefix(50_000))); searched = true
                     AccessibilityNotification.Announcement(found.isEmpty ? String(localized: "No flights found") : String(localized: "\(found.count) flights found")).post()

@@ -33926,37 +33926,37 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para %1$@ a las %2$@, sal a las %3$@. Incluye el tráfico y tu tiempo en el aeropuerto."
+            "value" : "Para %1$@ a las %2$@, sal a las %3$@. Eso incluye el tráfico y tu tiempo en el aeropuerto."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour %1$@ à %2$@, partez à %3$@. Cela tient compte du trafic et de votre temps à l'aéroport."
+            "value" : "Pour %1$@ à %2$@, partez à %3$@. Cela tient compte de la circulation et de votre temps à l’aéroport."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Für %1$@ um %2$@ fahr um %3$@ los. Das umfasst den Verkehr und deine Zeit am Flughafen."
+            "value" : "Für %1$@ um %2$@ brechen Sie um %3$@ auf. Darin sind der Verkehr und Ihre Zeit am Flughafen enthalten."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%2$@発の%1$@なら、%3$@に出発してください。交通状況と空港での時間を含みます。"
+            "value" : "%1$@（%2$@）には%3$@に出発してください。交通状況と空港で過ごす時間を含めています。"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%2$@ बजे की %1$@ के लिए %3$@ बजे निकलें। इसमें ट्रैफ़िक और हवाई अड्डे पर लगने वाला समय शामिल है।"
+            "value" : "%2$@ पर %1$@ के लिए %3$@ बजे निकलें। इसमें ट्रैफ़िक और हवाई अड्डे पर आपका समय शामिल है।"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%2$@ 的 %1$@，请在 %3$@ 出发。已包含路况和你在机场的时间。"
+            "value" : "%1$@在%2$@，请在%3$@出发。这已包括路况和您在机场所需的时间。"
           }
         }
       }
