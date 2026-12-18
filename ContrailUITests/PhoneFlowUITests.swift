@@ -229,6 +229,8 @@ final class PhoneFlowUITests: ContrailUITestCase {
 
     /// The largest accessibility text size: the main screens still open and their controls can still be reached.
     func testLargestAccessibilityTextSize() {
+        // Every step is slower at this text size, so give it more than the default 5 minutes.
+        executionTimeAllowance = 600
         launchWithDemoFlights(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
                                "-contrail.shot.flight", "HY 431", "-contrail.shot.detent", "full"])
         waitFor(card("header"), "HY 431's details", timeout: launchTimeout)
@@ -265,7 +267,9 @@ final class PhoneFlowUITests: ContrailUITestCase {
                 return c.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", title)).firstMatch.exists
             }
             let end = card(last)
-            if pending.isEmpty && end.exists && end.isHittable { break }
+            // A card taller than the screen may never have its centre on screen, so once every card has been seen
+            // with its title, the last one existing is enough.
+            if pending.isEmpty && end.exists { break }
             drag(from: dragFrom, to: dragTo)
         }
         XCTAssertTrue(pending.isEmpty, "Cards missing or without their title: \(pending.map(\.kind))", file: file, line: line)
