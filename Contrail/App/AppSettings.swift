@@ -28,6 +28,10 @@ struct AppSettings: Codable, Equatable {
     var bufferInternational = 150
     var leaveByTransit = false
     var useOpenSky = true
+    /// adsb.fi open data, asked first for live positions (no key; credited in Settings and on every fix).
+    var useADSBFi = true
+    /// adsb.lol, asked after adsb.fi. Off until you switch it on: its terms for this use aren't confirmed.
+    var useADSBLol = false
     var useFAA = true
     var useWeather = true
 
@@ -58,6 +62,11 @@ struct AppSettings: Codable, Equatable {
     var sampleTripIDs: [UUID] = []
 
     static let key = "settings.v1"
+
+    /// Live-position networks to ask, in order (adsb.fi, adsb.lol, OpenSky), as switched on.
+    var liveNetworks: [ADSBNetwork] { ADSBNetwork.order(adsbFi: useADSBFi, adsbLol: useADSBLol, openSky: useOpenSky) }
+    /// True when any live-position network is switched on.
+    var usesLivePositions: Bool { !liveNetworks.isEmpty }
 
     /// Saved values laid over the defaults, so settings saved by an older version (missing newer keys) still load.
     static func load() -> AppSettings {
