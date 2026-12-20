@@ -217,6 +217,7 @@ struct FlightDetailView: View {
         case .gate: GateCard(flight: f, history: model.histories[f.id] ?? [], now: now)
         case .conditions: ConditionsCard(flight: f)
         case .outlook: OutlookCard(flight: f, now: now)
+        case .hazards: RouteHazardsCard(flight: f, now: now)
         case .leave: LeaveCard(flight: f)
         case .pickup: PickupCard(flight: f)
         case .helpers: TripHelpersCard(flight: f, phase: ph, now: now)
