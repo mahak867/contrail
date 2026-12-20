@@ -3,7 +3,8 @@ import WidgetKit
 import SwiftUI
 
 /// WidgetBundleBuilder has no `if #available ... else`, so each watchOS gets its own bundle and `main` picks one.
-/// watchOS 26 adds controls (the "Refresh flights" button in Control Center and on the Action button).
+/// watchOS 26 adds controls (the "Refresh flights" button in Control Center and on the Action button) and the
+/// "At the airport" Smart Stack card.
 @main
 struct ContrailWatchWidgetsMain {
     static func main() {
@@ -27,6 +28,7 @@ struct ContrailWatchWidgetBundle26: WidgetBundle {
     var body: some Widget {
         NextFlightComplication()
         GateComplication()
+        FlightSmartStackWidget()
         WatchRefreshControl()
     }
 }
@@ -73,21 +75,30 @@ struct ComplicationTimeline: TimelineProvider {
         let flights = SharedStore.loadFlights()
         let info = SharedStore.loadWatchInfo()
         let now = Date()
+        let entries = Self.dates(around: flights.filter { !$0.isFriend }, now: now).map { Self.entry(flights, info: info, at: $0) }
+        completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(3 * 3600))))
+    }
+
+    /// The entry dates for a timeline that can show any of `flights`, sorted and each once.
+    static func dates(around flights: [Flight], now: Date) -> [Date] {
         var dates = (0..<36).map { now.addingTimeInterval(Double($0) * 300) }
         dates += (1...18).map { now.addingTimeInterval(3 * 3600 + Double($0) * 1800) }
         let horizon = now.addingTimeInterval(12 * 3600)
-        for f in flights where !f.isFriend {
+        for f in flights {
             var marks = [f.departure.best.addingTimeInterval(-relevanceLead), FlightClock.boardingStart(f), FlightClock.doorsClose(f),
                          f.departure.best.addingTimeInterval(-3600), f.departure.best, FlightClock.takeoff(f), FlightClock.landing(f), f.arrival.best]
             if let moved = f.lastDepartureGateMove { marks.append(moved.addingTimeInterval(WatchFace.gateWindow)) }
             dates += marks.filter { $0 > now && $0 < horizon }
         }
-        let entries = Array(Set(dates)).sorted().map { Self.entry(flights, info: info, at: $0) }
-        completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(3 * 3600))))
+        return Array(Set(dates)).sorted()
     }
 
     static func entry(_ flights: [Flight], info: [String: WatchFlightInfo], at d: Date) -> ComplicationEntry {
-        let f = SharedStore.featuredFlight(in: flights, now: d)
+        entry(for: SharedStore.featuredFlight(in: flights, now: d), info: info, at: d)
+    }
+
+    /// The entry for one flight (or none) at `d`.
+    static func entry(for f: Flight?, info: [String: WatchFlightInfo], at d: Date) -> ComplicationEntry {
         let i = f.flatMap { info[$0.id.uuidString] }
         return ComplicationEntry(date: d, flight: f, face: f.map { WatchFace.make($0, info: i, at: d) },
                                  relevance: f.map { relevance(for: $0, info: i, at: d) })
@@ -103,14 +114,17 @@ struct ComplicationTimeline: TimelineProvider {
 
 // MARK: - Widgets
 
+/// Your next flight by default, or one flight you pick (`WatchFlightIntent`; edit the face on watchOS 26).
 struct NextFlightComplication: Widget {
+    static let kind = "NextFlightComplication"
+
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NextFlightComplication", provider: ComplicationTimeline()) { entry in
+        AppIntentConfiguration(kind: Self.kind, intent: WatchFlightIntent.self, provider: ConfigurableComplicationTimeline()) { entry in
             ComplicationView(entry: entry)
                 .containerBackground(for: .widget) { Color.clear }
         }
         .configurationDisplayName("Next flight")
-        .description("Your current or next flight: progress, route, gate and time.")
+        .description("Your current or next flight, or one you pick: progress, route, gate and time.")
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .accessoryCorner])
     }
 }
