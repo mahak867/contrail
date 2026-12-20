@@ -76,6 +76,8 @@ struct ForecastCard: View {
                     bucketRow(index: index, label: pair.0, p: pair.1)
                 }
             }
+            // One element with every bucket in its value, and an Audio Graph of the five bars.
+            .chartAudio(ChartAudio.forecast(fo))
             VStack(alignment: .leading, spacing: 6) {
                 Text("Why").font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
                 ForEach(fo.reasons, id: \.self) { r in
@@ -788,15 +790,7 @@ struct HistoryCard: View {
         return y.cancelled > 0 ? base + ", " + String(localized: "\(y.cancelled) cancelled") + "." : base + "."
     }
 
-    static func spokenDay(_ x: Flight) -> String {
-        let day = Fmt.day(x.departure.scheduled, tz: x.departure.airport.timeZone)
-        let d = max(0, x.arrival.delayMinutes)
-        let status: String
-        if x.phase == .cancelled { status = String(localized: "cancelled") }
-        else if d >= 5 { status = String(localized: "\(Fmt.spokenDuration(Double(d) * 60)) late") }
-        else { status = String(localized: "on time") }
-        return "\(day): \(status)"
-    }
+    static func spokenDay(_ x: Flight) -> String { ChartAudio.spokenDay(x) }
 
     var body: some View {
         let h = (model.histories[flight.id] ?? []).sorted { $0.departure.scheduled < $1.departure.scheduled }
@@ -844,8 +838,9 @@ struct HistoryCard: View {
                     }
                 }
                 .frame(height: chartHeight)
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel(String(localized: "Arrival delay on each of the last \(h.count) days", comment: "VoiceOver: the on-time record bar chart"))
+                // One element that reads every day, plus an Audio Graph of the minutes late.
+                .chartAudio(ChartAudio.history(h),
+                            label: String(localized: "Arrival delay on each of the last \(h.count) days", comment: "VoiceOver: the on-time record bar chart"))
                 Text("Bar height is minutes late on arrival. Check: on time. Clock with dashes: 15 min or more late. Cross: cancelled.").font(.caption2).foregroundStyle(Theme.muted)
             }
         }
@@ -926,6 +921,8 @@ struct FootprintCard: View {
 
 struct EventsCard: View {
     var flight: Flight
+    /// Where the panel's Alerts rotor finds each alert.
+    var rotorSpace: Namespace.ID? = nil
 
     var body: some View {
         DetailCard(title: String(localized: "Alert history"), systemImage: "bell.badge") {
@@ -939,6 +936,7 @@ struct EventsCard: View {
                         Text(Fmt.relative(e.date)).font(.caption).foregroundStyle(Theme.muted)
                     }
                     .accessibilityElement(children: .combine)
+                    .rotorEntry(AccessibilityRotors.alertID(e), in: rotorSpace)
                 }
             }
         }

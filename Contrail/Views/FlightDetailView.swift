@@ -19,6 +19,8 @@ struct FlightDetailView: View {
     @State private var stripHeight: CGFloat = 150
     @State private var livePageOpen = false
     @ObservedObject private var liveShares = LiveShareManager.shared
+    /// Where the panel's Cards, Flight day and Alerts rotors find their stops.
+    @Namespace private var rotorSpace
 
     var body: some View {
         if let f = model.flight(flightID) {
@@ -80,6 +82,7 @@ struct FlightDetailView: View {
                     .accessibilityLabel("Share flight")
                     .modifier(FloatingControl(shape: Circle()))
             }
+            .accessibilityShowsLargeContentViewer { Label("Share flight", systemImage: "square.and.arrow.up") }
         }
         ToolbarItem(placement: .primaryAction) {
             Menu {
@@ -124,11 +127,13 @@ struct FlightDetailView: View {
                 Divider()
                 Button(role: .destructive) { confirmDelete = true } label: { Label("Delete flight", systemImage: "trash") }
             } label: { Image(systemName: "ellipsis.circle").accessibilityLabel("Flight actions").modifier(FloatingControl(shape: Circle())) }
+            .accessibilityShowsLargeContentViewer { Label("Flight actions", systemImage: "ellipsis.circle") }
         }
         if model.selectedFlightID != nil {
             ToolbarItem(placement: .cancellationAction) { Button { model.selectedFlightID = nil } label: {
                 Image(systemName: "xmark").frame(minWidth: 44, minHeight: 44).accessibilityLabel("Done")
-            }.modifier(FloatingControl(shape: Circle())) }
+            }.modifier(FloatingControl(shape: Circle()))
+             .accessibilityShowsLargeContentViewer { Label("Done", systemImage: "xmark") } }
         }
     }
 
@@ -192,13 +197,39 @@ struct FlightDetailView: View {
             ForEach(kinds, id: \.self) { kind in
                 card(kind, f, now: now, ph: ph, before: before, after: after)
                     .id(kind)
+                    .accessibilityRotorEntry(id: AccessibilityRotors.cardID(kind), in: rotorSpace)
             }
             AlertsArmedLine().padding(.top, 4)
             Text(sourceLine(f)).font(.caption2).foregroundStyle(Theme.muted).multilineTextAlignment(.center).padding(.top, 4)
         }
+        // VoiceOver rotors: jump straight to a card, a flight-day step or an alert instead of swiping line by line.
+        .accessibilityRotor(Text("Cards")) {
+            ForEach(AccessibilityRotors.cards(kinds)) { e in
+                AccessibilityRotorEntry(Text(e.label), id: e.id, in: rotorSpace)
+            }
+        }
+        .accessibilityRotor(Text("Flight day")) {
+            ForEach(milestoneEntries(f, now: now, shown: kinds.contains(.milestones))) { e in
+                AccessibilityRotorEntry(Text(e.label), id: e.id, in: rotorSpace)
+            }
+        }
+        .accessibilityRotor(Text("Alerts")) {
+            ForEach(alertEntries(f, shown: kinds.contains(.events))) { e in
+                AccessibilityRotorEntry(Text(e.label), id: e.id, in: rotorSpace)
+            }
+        }
         .padding(.horizontal, 16)
         .padding(.top, 14)
         .padding(.bottom, 24 + bottomInset)
+    }
+
+    private func alertEntries(_ f: Flight, shown: Bool) -> [AccessibilityRotors.Entry] {
+        shown ? AccessibilityRotors.alerts(f.events) : []
+    }
+
+    private func milestoneEntries(_ f: Flight, now: Date, shown: Bool) -> [AccessibilityRotors.Entry] {
+        guard shown else { return [] }
+        return AccessibilityRotors.milestones(MilestonesCard(flight: f, now: now).items.map { (title: $0.title, time: $0.time, tz: $0.tz) })
     }
 
     @ViewBuilder
@@ -213,7 +244,8 @@ struct FlightDetailView: View {
         case .arrivalForecast: ArrivalForecastCard(flight: f)
         case .inbound: InboundCard(flight: f, now: now)
         case .outgoingConnection: if let c = after { ConnectionCard(plan: c, now: now, incoming: false) }
-        case .milestones: MilestonesCard(flight: f, now: now, pulse: !(ph == .enRoute || ph == .taxiOut || ph == .boarding || ph == .gateClosed))
+        case .milestones: MilestonesCard(flight: f, now: now, pulse: !(ph == .enRoute || ph == .taxiOut || ph == .boarding || ph == .gateClosed),
+                                         rotorSpace: rotorSpace)
         case .gate: GateCard(flight: f, history: model.histories[f.id] ?? [], now: now)
         case .conditions: ConditionsCard(flight: f)
         case .outlook: OutlookCard(flight: f, now: now)
@@ -226,7 +258,7 @@ struct FlightDetailView: View {
         case .history: HistoryCard(flight: f)
         case .arrival: ArrivalCard(flight: f).phrasebookSlot(f)
         case .footprint: FootprintCard(flight: f, miles: model.settings.usesMiles)
-        case .events: EventsCard(flight: f)
+        case .events: EventsCard(flight: f, rotorSpace: rotorSpace)
         case .personal: PersonalCard(flight: f) { editing = true }
         }
     }
@@ -435,6 +467,8 @@ struct MilestonesCard: View {
     var now: Date
     /// False while another looping effect (map ring, boarding pulse) is on screen.
     var pulse = true
+    /// Where the panel's Flight day rotor finds each step.
+    var rotorSpace: Namespace.ID? = nil
     @State var lineIn = false
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
 
@@ -531,6 +565,7 @@ struct MilestonesCard: View {
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel(spoken(it, passed: i < nextIndex, current: i == nextIndex))
+                    .rotorEntry(AccessibilityRotors.milestoneID(it.title), in: rotorSpace)
                 }
             }
             .onAppear { lineIn = true }

@@ -378,6 +378,7 @@ struct SheetHeader: View {
                         .buttonStyle(.plain)   // independent tap targets inside List rows
                         .contrailGlass(in: Circle(), interactive: true)
                         .accessibilityLabel("Share")
+                        .accessibilityShowsLargeContentViewer { Label("Share", systemImage: "square.and.arrow.up") }
                     }
                     if let onProfile {
                         Button(action: onProfile) {
@@ -388,6 +389,7 @@ struct SheetHeader: View {
                         .buttonStyle(.plain)
                         .contrailGlass(in: Circle(), interactive: true)
                         .accessibilityLabel("Profile and settings")
+                        .accessibilityShowsLargeContentViewer { Label("Profile and settings", systemImage: "person.crop.circle.fill") }
                     }
                 }
             }
