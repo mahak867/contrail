@@ -33,6 +33,8 @@ struct FlightMapView: View {
     @State private var onScreen = true
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     @EnvironmentObject private var model: AppModel
+    /// Recorded ADS-B tracks, for the line the plane actually flew.
+    @ObservedObject private var trackStore = TrackStore.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
@@ -387,6 +389,7 @@ struct FlightMapView: View {
             let togo = Fmt.distance(left, miles: model.settings.usesMiles)
             parts.append(String(localized: "\(pct) percent of the way, about \(togo) to go."))
             parts.append(isEstimated(at: t) ? estimateText(at: t) + "." : String(localized: "Live position."))
+            if !flownLine(at: t).isEmpty { parts.append(String(localized: "The solid line is the path the plane actually flew, from ADS-B.")) }
             if following { parts.append(String(localized: "Camera is following the plane.")) }
         } else if ph.hasDeparted {
             parts.append(String(localized: "The flight has landed or finished."))
@@ -394,6 +397,13 @@ struct FlightMapView: View {
             parts.append(String(localized: "The flight has not departed yet."))
         }
         return parts.joined(separator: " ")
+    }
+
+    /// The recorded ADS-B track to draw once the flight has left, or nothing when there are fewer than two points.
+    private func flownLine(at t: Date) -> [Coord] {
+        guard FlightClock.phase(flight, at: t).hasDeparted, let track = trackStore.track(flight.id) else { return [] }
+        let pts = track.drawable()
+        return pts.count >= 2 ? pts : []
     }
 
     private func mapContent(at t: Date) -> some View {
@@ -410,6 +420,12 @@ struct FlightMapView: View {
         let diverted = f.divertedTo
         let originCoord = fix ?? frame.coord
         let heading = frame.heading
+        // With a recorded track, the flown part is the real path, not the great circle.
+        let flown = flownLine(at: t)
+        let flownEnd = flown.last ?? a
+        let finished = ph == .landed || ph == .arrived
+        let closesToArrival = finished && GeoMath.distanceKm(flownEnd, b) > 5
+        let bridgesToPlane = !finished && GeoMath.distanceKm(flownEnd, frame.coord) > 2
 
         return Map(position: $camera, interactionModes: interactive ? .all : []) {
             if showNight {
@@ -432,10 +448,25 @@ struct FlightMapView: View {
                     }
                 }
             }
-            GlowRoute(from: a, to: b, progress: progress, dimmed: diverted != nil)
-            if let fix, estimated {
-                MapPolyline(coordinates: GeoMath.greatCircle(fix, frame.coord, segments: 16).map(\.cl))
-                    .stroke(Theme.muted, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [3, 5]))
+            if flown.isEmpty {
+                GlowRoute(from: a, to: b, progress: progress, dimmed: diverted != nil)
+                if let fix, estimated {
+                    MapPolyline(coordinates: GeoMath.greatCircle(fix, frame.coord, segments: 16).map(\.cl))
+                        .stroke(Theme.muted, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [3, 5]))
+                }
+            } else {
+                FlownTrackLine(points: flown, dimmed: diverted != nil)
+                if closesToArrival {
+                    GlowRoute(from: flownEnd, to: b, progress: .complete, dimmed: diverted != nil)
+                }
+                if bridgesToPlane {
+                    // From the last recorded fix to where the plane is drawn now (live or estimated).
+                    MapPolyline(coordinates: GeoMath.greatCircle(flownEnd, frame.coord, segments: 16).map(\.cl))
+                        .stroke(Theme.muted, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [3, 5]))
+                }
+                if !finished {
+                    GlowRoute(from: frame.coord, to: b, progress: .planned, dimmed: diverted != nil)
+                }
             }
             if let div = diverted {
                 GlowRoute(from: originCoord, to: div.coordinate, progress: .complete, tint: Theme.warn)
@@ -473,6 +504,21 @@ struct FlightMapView: View {
         }
         // Linear easing to the next tick so the plane glides instead of hopping (one frame at 15 Hz, one second otherwise).
         .animation(reduceMotion ? nil : .linear(duration: smooth ? 1.0 / 15.0 : 1), value: frame.coord)
+    }
+}
+
+/// The path the plane actually flew, from its recorded ADS-B track, drawn in the route's solid style with its glow.
+private struct FlownTrackLine: MapContent {
+    var points: [Coord]
+    var dimmed = false
+
+    private var coordinates: [CLLocationCoordinate2D] { points.map(\.cl) }
+
+    var body: some MapContent {
+        MapPolyline(coordinates: coordinates)
+            .stroke(Theme.route.opacity(dimmed ? 0.10 : 0.25), style: StrokeStyle(lineWidth: 10, lineCap: .round, lineJoin: .round))
+        MapPolyline(coordinates: coordinates)
+            .stroke(Theme.route.opacity(dimmed ? 0.5 : 1), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
     }
 }
 

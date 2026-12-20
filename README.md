@@ -7,7 +7,11 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 **Tracking**
 - Add flights by number and date, by route, by pasting a confirmation email, by scanning a boarding pass (camera or screenshot), from your calendar, or by hand.
 - Every milestone: check-in, boarding, gate closed, gate departure, takeoff, landing, gate arrival, bags on belt, with scheduled vs. actual times in each airport's local time.
-- Live map: geodesic route, flown part in magenta, live ADS-B position (OpenSky), day/night terminator, satellite view.
+- Live map: geodesic route, flown part in magenta, live ADS-B position, day/night terminator, satellite view. Once a flight has a recorded track, the flown part is the path the plane actually took, not the great circle.
+- Live positions from several free ADS-B networks with fallback: [adsb.fi](https://adsb.fi) open data first, then adsb.lol (off unless you switch it on), then OpenSky. The freshest fix wins, and the caption names the network ("as of 9:42 · adsb.fi").
+- A thinned track (about one point every 30 to 60 seconds) for your flights and friends' shared flights, kept on the device in its own file: 30 days, or for good for flights in your Passport.
+- ADS-B observed takeoff and landing: the first fix in the air after a takeoff roll of 60 kt or more, and the first fix on the ground within 5 km of the airport. They fill in when the schedule feed is late or silent, are labelled "ADS-B observed", and never replace a time the airline confirmed: both are shown.
+- An independent landing estimate from the plane's own distance and ground speed, shown under the arrival forecast. When it and the schedule feed are more than 10 minutes apart, Contrail says "Sources disagree" and which one is newer.
 - Altitude, speed and time remaining; aircraft type, registration, age and seats.
 - On-time history for the same flight over the past week, plus your own record on the route (flights, on time, average and worst delay).
 - Window side: which side of the cabin gets the sun, when you'll see sunrise or sunset, and whether your seat is on the sunny side.
@@ -125,7 +129,9 @@ Demo mode works with no key. For live data, get a free AeroDataBox key on RapidA
 ## Data sources & credits
 
 - AeroDataBox via RapidAPI (your own key).
-- OpenSky Network (ADS-B positions; non-commercial terms).
+- [adsb.fi](https://adsb.fi) open data (ADS-B positions from community receivers; free for personal, non-commercial use, credited with a link as its terms ask). API: https://github.com/adsbfi/opendata
+- [adsb.lol](https://adsb.lol) (ADS-B positions, same format; off by default because its terms for this use aren't confirmed yet).
+- OpenSky Network (ADS-B positions, last fallback; non-commercial terms).
 - aviationweather.gov (METAR/TAF).
 - FAA NAS Status.
 - Gate positions from OpenStreetMap via the Overpass API (ODbL).

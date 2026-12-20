@@ -680,6 +680,8 @@ struct ArrivalForecastCard: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+            // A second signal from the plane itself, once ADS-B has it in the air.
+            ADSBArrivalSignal(flight: f, now: Date())
             Text("Estimated from the airline's times, our delay forecast and typical taxi times. It updates as the flight progresses.")
                 .font(.caption2).foregroundStyle(Theme.muted)
         }

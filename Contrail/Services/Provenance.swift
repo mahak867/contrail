@@ -46,4 +46,7 @@ enum Provenance {
 
     /// Sources that publish the schedule. Once one has set a scheduled time, nothing else overwrites it.
     static let scheduleSources: Set<String> = ["AeroDataBox", "Demo"]
+
+    /// Label for a takeoff or landing time worked out from the ADS-B track rather than reported by the airline.
+    static var adsbObserved: String { String(localized: "ADS-B observed") }
 }

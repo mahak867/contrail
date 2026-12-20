@@ -93,6 +93,10 @@ final class AppModel: ObservableObject {
             flights = DemoProvider.sampleFlights()
             persist()
         }
+        // ADS-B tracks: drop the ones past their 30 days, and give screenshot runs a flown line to draw.
+        TrackStore.shared.prune(flights: flights)
+        if ScreenshotScenario.isActive { TrackStore.shared.seedForScreenshots(flights) }
+        Task { await TrackStore.shared.save() }
     }
 
     // MARK: Collections
@@ -184,7 +188,9 @@ final class AppModel: ObservableObject {
         Notifier.setAlertLevel(.everything, id: f.id)
         Spotlight.remove(f.id)
         Task { await LiveActivities.stop(f) }
+        TrackStore.shared.remove(f.id)
         persist()
+        Task { await TrackStore.shared.save() }
     }
 
     // MARK: Saving
@@ -345,15 +351,22 @@ final class AppModel: ObservableObject {
             inboundFetchedAt[id] = Date()
             if let inb = try? await p.inbound(for: f) {
                 var inb = inb
-                if inb.position == nil, settings.useOpenSky, let hex = f.aircraft?.icao24 { inb.position = await OpenSky.position(icao24: hex) }
+                if inb.position == nil, settings.usesLivePositions, let hex = f.aircraft?.icao24 {
+                    inb.position = await LivePositions.fix(hex: hex, settings: settings)?.position
+                }
                 f.inbound = inb
             }
         }
-        // Live position from ADS-B while airborne.
-        if settings.useOpenSky, FlightClock.phase(f) == .enRoute || FlightClock.phase(f) == .taxiOut, let hex = f.aircraft?.icao24,
-           let pos = await OpenSky.position(icao24: hex) {
-            OpenSky.apply(pos, to: &f)
+        // Live position from ADS-B (adsb.fi, then adsb.lol, then OpenSky, as switched on) from just before departure until
+        // the landing is seen. Each fix also goes into the flight's thinned track, and the track's takeoff and landing
+        // fill the runway times the schedule feed hasn't given yet.
+        let landingSeen = ADSBMilestones.observe(TrackStore.shared.track(id), flight: f).landing != nil
+        if settings.usesLivePositions, LivePositions.shouldPoll(f, now: .now, landingSeen: landingSeen), let hex = f.aircraft?.icao24,
+           let fix = await LivePositions.fix(hex: hex, settings: settings) {
+            OpenSky.apply(fix.position, to: &f)
             detectDiversion(&f)
+            TrackStore.shared.record(fix, for: id)
+            FlightReconciler.applyADSB(ADSBMilestones.observe(TrackStore.shared.track(id), flight: f), to: &f)
         }
         // Airport conditions for the next 24 hours.
         if hoursToDep < 24 && !FlightClock.phase(f).isFinished {
@@ -384,6 +397,7 @@ final class AppModel: ObservableObject {
         }
         await LiveActivities.update(f)
         persist()
+        await TrackStore.shared.save()
     }
 
     /// Applies a status the sync server fetched as if this device had refreshed: merged, diffed and alerted the same way.

@@ -32,4 +32,15 @@ enum AccuracyBridge {
 
     /// True when the plane is drawn where we estimate it is, not where a receiver saw it.
     static func isDeadReckoned(_ f: Flight, now: Date) -> Bool { FlightClock.isDeadReckoned(f, at: now) }
+
+    /// Takeoff and landing as the recorded ADS-B track shows them ("ADS-B observed").
+    @MainActor static func adsbObservation(_ f: Flight) -> ADSBObservation {
+        ADSBMilestones.observe(TrackStore.shared.track(f.id), flight: f)
+    }
+
+    /// The independent landing estimate from the latest ADS-B fix.
+    static func adsbArrival(_ f: Flight, now: Date) -> ADSBArrivalEstimate? { ADSBMilestones.arrivalEstimate(f, now: now) }
+
+    /// Set when the ADS-B estimate and the schedule feed's landing time are more than 10 minutes apart.
+    static func sourcesDisagree(_ f: Flight, now: Date) -> SourceDisagreement? { ADSBMilestones.disagreement(f, now: now) }
 }
