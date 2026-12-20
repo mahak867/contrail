@@ -84824,6 +84824,926 @@
           }
         }
       }
+    },
+    "ADS-B observed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Observado por ADS-B"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Observé par ADS-B"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per ADS-B beobachtet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-Bで観測"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B से देखा गया"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B 观测"
+          }
+        }
+      }
+    },
+    "Sources disagree: ADS-B points to landing at %@, %lld min later than the schedule's %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las fuentes no coinciden: ADS-B indica el aterrizaje a las %1$@, %2$lld min más tarde que las %3$@ del horario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les sources divergent : l’ADS-B indique un atterrissage à %1$@, %2$lld min plus tard que %3$@ selon l’horaire."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quellen widersprechen sich: ADS-B deutet auf eine Landung um %1$@ hin, %2$lld Min. später als %3$@ laut Flugplan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "情報源が一致しません：ADS-Bでは着陸は%1$@で、スケジュールの%3$@より%2$lld分遅れです。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्रोत मेल नहीं खाते: ADS-B के अनुसार लैंडिंग %1$@ पर होगी, जो शेड्यूल के %3$@ से %2$lld मिनट बाद है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据来源不一致：ADS-B 显示将于 %1$@ 着陆，比时刻表的 %3$@ 晚 %2$lld 分钟。"
+          }
+        }
+      }
+    },
+    "Sources disagree: ADS-B points to landing at %@, %lld min earlier than the schedule's %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las fuentes no coinciden: ADS-B indica el aterrizaje a las %1$@, %2$lld min antes que las %3$@ del horario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les sources divergent : l’ADS-B indique un atterrissage à %1$@, %2$lld min plus tôt que %3$@ selon l’horaire."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quellen widersprechen sich: ADS-B deutet auf eine Landung um %1$@ hin, %2$lld Min. früher als %3$@ laut Flugplan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "情報源が一致しません：ADS-Bでは着陸は%1$@で、スケジュールの%3$@より%2$lld分早まります。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्रोत मेल नहीं खाते: ADS-B के अनुसार लैंडिंग %1$@ पर होगी, जो शेड्यूल के %3$@ से %2$lld मिनट पहले है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据来源不一致：ADS-B 显示将于 %1$@ 着陆，比时刻表的 %3$@ 早 %2$lld 分钟。"
+          }
+        }
+      }
+    },
+    "The ADS-B estimate is newer." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La estimación ADS-B es más reciente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’estimation ADS-B est plus récente."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die ADS-B-Schätzung ist neuer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-Bの推定の方が新しい情報です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B अनुमान ज़्यादा नया है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B 估计更新。"
+          }
+        }
+      }
+    },
+    "The schedule is newer." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El horario es más reciente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’horaire est plus récent."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Flugplan ist neuer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スケジュールの方が新しい情報です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शेड्यूल ज़्यादा नया है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时刻表更新。"
+          }
+        }
+      }
+    },
+    "ADS-B landing estimate" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimación de aterrizaje ADS-B"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimation d’atterrissage ADS-B"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B-Landeschätzung"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-Bによる着陸予測"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B लैंडिंग अनुमान"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B 着陆估计"
+          }
+        }
+      }
+    },
+    "From %lld kt ground speed with %@ to go · %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con %1$lld kt de velocidad respecto al suelo y %2$@ por recorrer · %3$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À %1$lld kt de vitesse sol, %2$@ restants · %3$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei %1$lld kt über Grund und noch %2$@ · %3$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対地速度%1$lldノット、残り%2$@ · %3$@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld kt ज़मीनी गति, %2$@ बाकी · %3$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地速 %1$lld 节，剩余 %2$@ · %3$@"
+          }
+        }
+      }
+    },
+    "Within %lld min" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con un margen de %lld min"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À %lld min près"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf %lld Min. genau"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "誤差%lld分以内"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld मिनट के भीतर"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "误差在 %lld 分钟内"
+          }
+        }
+      }
+    },
+    "Airline: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aerolínea: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compagnie : %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Airline: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "航空会社：%@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एयरलाइन: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "航空公司：%@"
+          }
+        }
+      }
+    },
+    "The airline hasn't reported this time yet." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La aerolínea aún no ha informado esta hora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La compagnie n’a pas encore communiqué cette heure."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Airline hat diese Zeit noch nicht gemeldet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "航空会社はまだこの時刻を発表していません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एयरलाइन ने अभी यह समय नहीं बताया है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "航空公司尚未公布此时间。"
+          }
+        }
+      }
+    },
+    "Seen by ADS-B receivers" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visto por receptores ADS-B"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vu par les récepteurs ADS-B"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von ADS-B-Empfängern gesehen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B受信機の観測"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B रिसीवर से देखा गया"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B 接收机所见"
+          }
+        }
+      }
+    },
+    "Takeoff is the first fix in the air after a takeoff roll of 60 kt or more. Landing is the first fix on the ground within 5 km of the airport. Each time is as exact as the gap between two fixes. The landing estimate is the distance left at the current ground speed, plus time to slow down for the approach." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El despegue es la primera posición en el aire tras una carrera de despegue de 60 kt o más. El aterrizaje es la primera posición en tierra a menos de 5 km del aeropuerto. Cada hora es tan exacta como el intervalo entre dos posiciones. La estimación de aterrizaje es la distancia restante a la velocidad actual respecto al suelo, más el tiempo para reducir la velocidad en la aproximación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le décollage est la première position en vol après une course au décollage d’au moins 60 kt. L’atterrissage est la première position au sol à moins de 5 km de l’aéroport. Chaque heure est aussi précise que l’écart entre deux positions. L’estimation d’atterrissage est la distance restante à la vitesse sol actuelle, plus le temps de ralentir pour l’approche."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Start ist die erste Position in der Luft nach einem Startlauf mit 60 kt oder mehr. Die Landung ist die erste Position am Boden innerhalb von 5 km um den Flughafen. Jede Zeit ist so genau wie der Abstand zwischen zwei Positionen. Die Landeschätzung ist die Reststrecke bei der aktuellen Geschwindigkeit über Grund plus Zeit zum Verlangsamen im Anflug."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "離陸は、60ノット以上の離陸滑走の後で最初に空中で受信した位置です。着陸は、空港から5 km以内で最初に地上で受信した位置です。各時刻の精度は2つの位置の間隔と同じです。着陸予測は、残りの距離を現在の対地速度で割り、進入で減速する時間を加えたものです。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टेकऑफ़ 60 kt या उससे ज़्यादा के टेकऑफ़ रोल के बाद हवा में मिली पहली स्थिति है। लैंडिंग हवाई अड्डे से 5 km के भीतर ज़मीन पर मिली पहली स्थिति है। हर समय उतना ही सटीक है जितना दो स्थितियों के बीच का अंतर। लैंडिंग अनुमान मौजूदा ज़मीनी गति पर बची दूरी है, साथ में अप्रोच के लिए धीमा होने का समय।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起飞时间是起飞滑跑达到 60 节或以上后首次在空中的位置。着陆时间是距机场 5 公里内首次在地面的位置。每个时间的精度取决于两次定位之间的间隔。着陆估计按当前地速计算剩余距离，再加上进近减速的时间。"
+          }
+        }
+      }
+    },
+    "Positions from %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posiciones de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Positions de %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Positionen von %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@の位置情報"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ से स्थितियाँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置来自 %@"
+          }
+        }
+      }
+    },
+    "Community ADS-B receivers, shared as open data for personal, non-commercial use." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receptores ADS-B de la comunidad, compartidos como datos abiertos para uso personal y no comercial."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Récepteurs ADS-B communautaires, partagés en données ouvertes pour un usage personnel et non commercial."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B-Empfänger der Community, als offene Daten für den privaten, nicht kommerziellen Gebrauch geteilt."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コミュニティのADS-B受信機のデータで、個人的・非商用の利用に限りオープンデータとして共有されています。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "समुदाय के ADS-B रिसीवर, निजी और गैर-व्यावसायिक उपयोग के लिए ओपन डेटा के रूप में साझा।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "社区 ADS-B 接收机，以开放数据形式共享，仅供个人非商业用途。"
+          }
+        }
+      }
+    },
+    "The solid line is the path the plane actually flew, from ADS-B." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La línea continua es la ruta que el avión voló realmente, según ADS-B."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ligne pleine est le trajet réellement suivi par l’avion, d’après l’ADS-B."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die durchgezogene Linie ist der tatsächlich geflogene Weg laut ADS-B."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "実線はADS-Bによる、機体が実際に飛行した経路です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ठोस रेखा वह रास्ता है जिस पर विमान ने ADS-B के अनुसार असल में उड़ान भरी।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实线是根据 ADS-B 得到的飞机实际飞行路径。"
+          }
+        }
+      }
+    },
+    "Live positions from adsb.fi" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posiciones en vivo de adsb.fi"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Positions en direct d’adsb.fi"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-Positionen von adsb.fi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.fiのライブ位置"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.fi से लाइव स्थितियाँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自 adsb.fi 的实时位置"
+          }
+        }
+      }
+    },
+    "Also ask adsb.lol" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consultar también adsb.lol"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interroger aussi adsb.lol"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auch adsb.lol fragen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.lolにも問い合わせる"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.lol से भी पूछें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同时查询 adsb.lol"
+          }
+        }
+      }
+    },
+    "adsb.fi open data" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datos abiertos de adsb.fi"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Données ouvertes adsb.fi"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offene Daten von adsb.fi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.fiのオープンデータ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.fi ओपन डेटा"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.fi 开放数据"
+          }
+        }
+      }
+    },
+    "Opens the adsb.fi website in your browser" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre el sitio web de adsb.fi en tu navegador"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre le site d’adsb.fi dans votre navigateur"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet die Website von adsb.fi im Browser"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブラウザでadsb.fiのウェブサイトを開きます"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके ब्राउज़र में adsb.fi वेबसाइट खोलता है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在浏览器中打开 adsb.fi 网站"
+          }
+        }
+      }
+    },
+    "Live positions" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posiciones en vivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Positions en direct"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-Positionen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブ位置"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लाइव स्थितियाँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时位置"
+          }
+        }
+      }
+    },
+    "Contrail asks adsb.fi first, then adsb.lol, then OpenSky, and keeps the freshest fix. adsb.fi shares its community receivers' data free for personal, non-commercial use. adsb.lol is off unless you switch it on, because its terms for apps like this aren't confirmed yet. Fixes for your flights and friends' shared flights are kept on this device as a track for 30 days, or for good for flights in your Passport." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail consulta primero adsb.fi, luego adsb.lol y luego OpenSky, y se queda con la posición más reciente. adsb.fi comparte gratis los datos de sus receptores comunitarios para uso personal y no comercial. adsb.lol está desactivado salvo que lo actives, porque aún no se han confirmado sus condiciones para apps como esta. Las posiciones de tus vuelos y de los vuelos que te comparten tus amigos se guardan en este dispositivo como una trayectoria durante 30 días, o para siempre en los vuelos de tu Pasaporte."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail interroge d’abord adsb.fi, puis adsb.lol, puis OpenSky, et garde la position la plus récente. adsb.fi partage gratuitement les données de ses récepteurs communautaires pour un usage personnel et non commercial. adsb.lol reste désactivé tant que vous ne l’activez pas, car ses conditions pour ce type d’app ne sont pas encore confirmées. Les positions de vos vols et des vols partagés par vos amis sont conservées sur cet appareil sous forme de trace pendant 30 jours, ou définitivement pour les vols de votre Passeport."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail fragt zuerst adsb.fi, dann adsb.lol, dann OpenSky und behält die aktuellste Position. adsb.fi teilt die Daten seiner Community-Empfänger kostenlos für den privaten, nicht kommerziellen Gebrauch. adsb.lol bleibt aus, bis du es einschaltest, weil seine Bedingungen für Apps wie diese noch nicht bestätigt sind. Positionen deiner Flüge und der von Freunden geteilten Flüge werden 30 Tage lang als Track auf diesem Gerät gespeichert, für Flüge in deinem Pass dauerhaft."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailはまずadsb.fi、次にadsb.lol、最後にOpenSkyに問い合わせ、最も新しい位置を使います。adsb.fiはコミュニティの受信機のデータを個人的・非商用の利用に限り無料で共有しています。adsb.lolは、このようなアプリでの利用条件がまだ確認できていないため、オンにしない限りオフのままです。自分のフライトと友達が共有したフライトの位置は、航跡としてこのデバイスに30日間、パスポートのフライトは無期限に保存されます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail पहले adsb.fi, फिर adsb.lol, फिर OpenSky से पूछता है और सबसे ताज़ा स्थिति रखता है। adsb.fi अपने समुदाय के रिसीवरों का डेटा निजी, गैर-व्यावसायिक उपयोग के लिए मुफ़्त साझा करता है। adsb.lol तब तक बंद रहता है जब तक आप इसे चालू न करें, क्योंकि ऐसे ऐप के लिए इसकी शर्तें अभी पक्की नहीं हैं। आपकी उड़ानों और दोस्तों की साझा की गई उड़ानों की स्थितियाँ इस डिवाइस पर ट्रैक के रूप में 30 दिन तक रखी जाती हैं, और आपके पासपोर्ट की उड़ानों के लिए हमेशा।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail 先查询 adsb.fi，再查询 adsb.lol，最后查询 OpenSky，并保留最新的位置。adsb.fi 将其社区接收机的数据免费共享，仅供个人非商业用途。adsb.lol 默认关闭，除非你手动开启，因为其对此类 App 的使用条款尚未确认。你的航班和朋友共享的航班的位置会作为航迹在本设备上保存 30 天，护照中的航班则永久保存。"
+          }
+        }
+      }
+    },
+    "Live positions also come from adsb.fi open data and, when you switch it on, adsb.lol. Both are volunteer networks of ADS-B receivers." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las posiciones en vivo también proceden de los datos abiertos de adsb.fi y, si lo activas, de adsb.lol. Ambas son redes de voluntarios con receptores ADS-B."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les positions en direct proviennent aussi des données ouvertes d’adsb.fi et, si vous l’activez, d’adsb.lol. Ce sont deux réseaux bénévoles de récepteurs ADS-B."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-Positionen kommen auch aus den offenen Daten von adsb.fi und, wenn du es einschaltest, von adsb.lol. Beide sind ehrenamtliche Netze von ADS-B-Empfängern."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブ位置はadsb.fiのオープンデータからも取得し、オンにした場合はadsb.lolからも取得します。どちらもボランティアによるADS-B受信機のネットワークです。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लाइव स्थितियाँ adsb.fi के ओपन डेटा से भी आती हैं, और चालू करने पर adsb.lol से भी। दोनों ADS-B रिसीवरों के स्वयंसेवी नेटवर्क हैं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时位置也来自 adsb.fi 开放数据，开启后还来自 adsb.lol。两者都是由志愿者运营的 ADS-B 接收机网络。"
+          }
+        }
+      }
+    },
+    "adsb.fi" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.fi"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.fi"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.fi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.fi"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.fi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.fi"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
