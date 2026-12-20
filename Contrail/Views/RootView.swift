@@ -346,19 +346,46 @@ struct FriendImportSheet: View {
 struct SharedImportSheet: View {
     @Environment(\.dismiss) private var dismiss
     var found: SharedImport
+    /// The rule-based results with the on-device model's checked suggestions merged in, once it has read the file.
+    @State private var read: [ImportCandidate]?
+    /// The rule-based list `read` was built from; forwarded emails can add to the sheet while it is open.
+    @State private var readBase: [UUID] = []
+    @State private var reading = false
+
+    private var candidates: [ImportCandidate] {
+        guard let read, readBase == found.candidates.map(\.id) else { return found.candidates }
+        return read
+    }
 
     var body: some View {
         NavigationStack {
             List {
-                if found.candidates.isEmpty {
+                if reading {
+                    LookupSkeleton(label: String(localized: "Reading the text on this device"))
+                } else if candidates.isEmpty {
                     Text("No flights found in \(found.fileName).").foregroundStyle(Theme.muted)
                 } else {
                     Section {
-                        CandidateList(candidates: found.candidates)
+                        CandidateList(candidates: candidates)
                     } header: {
-                        Text("Found \(found.candidates.count) in \(found.fileName)").accessibilityAddTraits(.isHeader)
+                        Text("Found \(candidates.count) in \(found.fileName)").accessibilityAddTraits(.isHeader)
+                    } footer: {
+                        if candidates.contains(where: { !$0.suggested.isEmpty }) {
+                            Text("Suggested details were read by the on-device model. Check them before you add a flight.")
+                        }
                     }
                 }
+            }
+            .task(id: found.candidates.map(\.id)) {
+                // Only when the rules missed something and the model runs on this phone; otherwise nothing changes.
+                let base = found.candidates
+                guard !found.text.isEmpty, OnDeviceFlightReader.shouldRead(after: base) else { return }
+                reading = true
+                let merged = await OnDeviceFlightReader.candidates(in: found.text, source: found.fileName, rule: base)
+                reading = false
+                guard !Task.isCancelled else { return }
+                read = merged
+                readBase = base.map(\.id)
             }
             .navigationTitle("Add from file")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
