@@ -23,7 +23,7 @@ enum DetailDetent: Int, CaseIterable, Comparable {
 /// Every block the detail panel can show, declared in the order the old single-column screen used.
 enum DetailCardKind: String, CaseIterable, Hashable {
     case header, rights, alternates, telemetry, incomingConnection, forecast, arrivalForecast, inbound, outgoingConnection
-    case milestones, gate, conditions, outlook, leave, pickup, helpers, aircraft, windowSide, history, arrival, footprint, events, personal
+    case milestones, gate, conditions, outlook, hazards, leave, pickup, helpers, aircraft, windowSide, history, arrival, footprint, events, personal
 }
 
 /// Where the Contrail print goes, next to one of the cards.
@@ -47,7 +47,7 @@ enum DetailLayout {
     static func eligible(phase ph: FlightPhase, flight f: Flight, hasIncomingConnection: Bool, hasOutgoingConnection: Bool) -> Set<DetailCardKind> {
         var s: Set<DetailCardKind> = [.header, .arrivalForecast, .milestones, .gate, .aircraft, .history, .arrival, .footprint, .events, .inbound, .conditions,
                                       .telemetry, .incomingConnection, .forecast, .outgoingConnection, .leave, .pickup, .helpers, .personal,
-                                      .outlook, .windowSide]
+                                      .outlook, .hazards, .windowSide]
         if !(ph == .enRoute || ph == .taxiOut) { s.remove(.telemetry) }
         if !hasIncomingConnection { s.remove(.incomingConnection) }
         if ph.hasDeparted || ph.isFinished || f.forecast == nil { s.remove(.forecast) }
@@ -60,6 +60,7 @@ enum DetailLayout {
         if f.isFriend { s.remove(.personal) }
         if ph.isFinished { s.remove(.helpers) }
         if ph.isFinished || ph == .landed { s.remove(.outlook) }
+        if ph.isFinished || ph == .landed { s.remove(.hazards) }
         if ph.isFinished || ph == .landed || f.isFriend { s.remove(.windowSide) }
         if !PassengerRights.assess(f).isEmpty { s.insert(.rights) }
         if AlternateFlights.applies(to: f, phase: ph) { s.insert(.alternates) }
@@ -70,11 +71,11 @@ enum DetailLayout {
     static func priority(for ph: FlightPhase) -> [DetailCardKind] {
         switch ph {
         case .scheduled, .checkIn, .unknown:
-            return [.leave, .rights, .alternates, .forecast, .inbound, .gate, .header, .incomingConnection]
+            return [.leave, .rights, .alternates, .forecast, .inbound, .gate, .hazards, .header, .incomingConnection]
         case .boarding, .gateClosed:
-            return [.gate, .milestones, .rights, .alternates, .header, .incomingConnection]
+            return [.gate, .milestones, .rights, .alternates, .hazards, .header, .incomingConnection]
         case .taxiOut, .enRoute:
-            return [.telemetry, .arrivalForecast, .outgoingConnection, .rights, .header]
+            return [.telemetry, .arrivalForecast, .outgoingConnection, .hazards, .rights, .header]
         case .landed:
             return [.arrival, .gate, .outgoingConnection, .rights, .pickup, .helpers, .header, .milestones]
         case .arrived:
