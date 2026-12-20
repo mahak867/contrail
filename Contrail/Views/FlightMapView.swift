@@ -202,7 +202,8 @@ struct FlightMapView: View {
         }
         .overlay(alignment: .bottomLeading) {
             if hazardsOn {
-                HazardLegend(overlays: hazardOverlays, state: hazardState, opacity: $hazardOpacity)
+                HazardLegend(overlays: hazardOverlays, state: hazardState, opacity: $hazardOpacity,
+                             startsExpanded: ScreenshotScenario.showsHazardLegend)
                     .padding(10)
                     .transition(.opacity)
             }

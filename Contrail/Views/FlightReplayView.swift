@@ -169,6 +169,9 @@ struct FlightReplayView: View {
             }
             .navigationTitle(String(localized: "Replay of \(flight.number)"))
             .navigationBarTitleDisplayMode(.inline)
+            // A solid bar, so the title stays readable over a dark satellite map in light mode.
+            .toolbarBackground(Theme.sheet, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { dismiss() }
@@ -279,6 +282,8 @@ struct FlightReplayView: View {
     }
 
     private var minutesSpan: Double { max(1, span / 60) }
+    /// Both charts' value labels take the same width, so their plot areas (and the scrubbed line) line up.
+    private static let axisLabelWidth: CGFloat = 52
     private var currentMinutes: Double { elapsed / 60 }
 
     private var altitudeChart: some View {
@@ -305,12 +310,16 @@ struct FlightReplayView: View {
                 .lineStyle(StrokeStyle(lineWidth: 2))
         }
         .chartXScale(domain: 0...minutesSpan)
+        .chartYScale(domain: 0...max(10_000, stats.maxAltitudeFt * 1.15))
         .chartXAxis(.hidden)
         .chartYAxis {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
                 AxisGridLine()
                 AxisValueLabel {
-                    if let v = value.as(Double.self) { Text(verbatim: "\(Fmt.number(v / 1000))k ft").font(.caption2.monospacedDigit()) }
+                    if let v = value.as(Double.self) {
+                        Text(verbatim: v < 1 ? "0 ft" : "\(Fmt.number(v / 1000))k ft").font(.caption2.monospacedDigit())
+                            .frame(width: Self.axisLabelWidth, alignment: .trailing)
+                    }
                 }
             }
         }
@@ -335,11 +344,15 @@ struct FlightReplayView: View {
                     .lineStyle(StrokeStyle(lineWidth: 2))
             }
             .chartXScale(domain: 0...minutesSpan)
+            .chartYScale(domain: 0...max(100, (stats.maxGroundSpeedKt ?? 0) * 1.2))
             .chartYAxis {
                 AxisMarks(position: .leading, values: .automatic(desiredCount: 2)) { value in
                     AxisGridLine()
                     AxisValueLabel {
-                        if let v = value.as(Double.self) { Text(verbatim: "\(Int(v)) kt").font(.caption2.monospacedDigit()) }
+                        if let v = value.as(Double.self) {
+                            Text(verbatim: "\(Int(v)) kt").font(.caption2.monospacedDigit())
+                                .frame(width: Self.axisLabelWidth, alignment: .trailing)
+                        }
                     }
                 }
             }

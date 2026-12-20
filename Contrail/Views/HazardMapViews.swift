@@ -93,21 +93,30 @@ private struct LegendStroke: Shape {
 }
 
 /// The hazard layer's legend: what each shape means, the severities on the map in words, bars and outline patterns,
-/// the layer's opacity, and where the data comes from. Folds away to one line.
+/// the layer's opacity, and where the data comes from. Starts folded to one line, so the map stays clear.
 struct HazardLegend: View {
     var overlays: [HazardMapLayer.Overlay]
     var state: HazardLayerState
     @Binding var opacity: Double
-    @State private var expanded = true
+    var startsExpanded = false
+    @State private var unfolded: Bool?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let expanded = unfolded ?? startsExpanded
+        VStack(alignment: .leading, spacing: 6) {
             Button {
-                withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) { expanded.toggle() }
+                withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) { unfolded = !expanded }
             } label: {
                 HStack(spacing: 6) {
                     Label("Hazards", systemImage: "wind").font(.footnote.weight(.semibold))
+                    if state == .ready && !overlays.isEmpty {
+                        Text(verbatim: "\(overlays.count)")
+                            .font(.caption2.weight(.bold).monospacedDigit())
+                            .padding(.horizontal, 6).padding(.vertical, 1)
+                            .background(Theme.muted.opacity(0.2), in: Capsule())
+                            .accessibilityHidden(true)
+                    }
                     Spacer(minLength: 4)
                     Image(systemName: expanded ? "chevron.down" : "chevron.up")
                         .font(.caption2.weight(.bold))
@@ -125,20 +134,21 @@ struct HazardLegend: View {
             if expanded {
                 status
                 ForEach(HazardMapLayer.legend(overlays), id: \.self) { item in row(item) }
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 0) {
                     Text("Layer opacity").font(.caption2).foregroundStyle(Theme.muted)
                     Slider(value: Binding(get: { opacity }, set: { opacity = HazardMapLayer.clampedOpacity($0) }), in: 0.25...1)
                         .tint(Theme.sky)
                         .accessibilityLabel(Text("Hazard layer opacity"))
                         .accessibilityValue(Text("\(Int((opacity * 100).rounded())) percent"))
+                        .controlSize(.small)
                 }
                 Text("Forecasts and pilot reports from aviationweather.gov. Not a promise of a smooth ride.")
                     .font(.caption2).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(10)
-        .frame(maxWidth: 250, alignment: .leading)
+        .padding(.horizontal, 10).padding(.vertical, 8)
+        .frame(maxWidth: expanded ? 220 : 150, alignment: .leading)
         .contrailGlass(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityElement(children: .contain)
     }
@@ -183,9 +193,9 @@ struct HazardLegend: View {
                     }
                 }
             }
-            .frame(width: 32)
+            .frame(width: 30)
             .accessibilityHidden(true)
-            Text(text(item)).font(.caption).fixedSize(horizontal: false, vertical: true)
+            Text(text(item)).font(.caption2).fixedSize(horizontal: false, vertical: true)
         }
     }
 

@@ -131,6 +131,12 @@ enum ScreenshotScenario {
         return UserDefaults.standard.bool(forKey: "contrail.shot.hazardmap")
     }
 
+    /// `-contrail.shot.hazardlegend YES`: open the hazard layer's legend, which starts folded.
+    static var showsHazardLegend: Bool {
+        guard isActive else { return false }
+        return UserDefaults.standard.bool(forKey: "contrail.shot.hazardlegend")
+    }
+
     /// Start with no flights at all, to capture the empty states. The demo flights come back on the next shot.
     static var startsEmpty: Bool {
         guard isActive else { return false }
