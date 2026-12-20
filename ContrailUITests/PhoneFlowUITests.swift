@@ -267,14 +267,21 @@ final class PhoneFlowUITests: ContrailUITestCase {
                 return c.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", title)).firstMatch.exists
             }
             let end = card(last)
-            // A card taller than the screen may never have its centre on screen, so once every card has been seen
-            // with its title, the last one existing is enough.
-            if pending.isEmpty && end.exists { break }
+            if pending.isEmpty && onScreen(end) { break }
             drag(from: dragFrom, to: dragTo)
         }
         XCTAssertTrue(pending.isEmpty, "Cards missing or without their title: \(pending.map(\.kind))", file: file, line: line)
         let end = card(last)
-        XCTAssertTrue(end.exists && end.isHittable, "Couldn't scroll to the \(last) card", file: file, line: line)
+        XCTAssertTrue(onScreen(end), "Couldn't scroll to the \(last) card", file: file, line: line)
+    }
+
+    /// Hittable, or (for a card taller than the screen, whose centre may never be on screen) at least 44 points of it
+    /// inside the window.
+    func onScreen(_ e: XCUIElement) -> Bool {
+        guard e.exists else { return false }
+        if e.isHittable { return true }
+        let visible = e.frame.intersection(app.windows.firstMatch.frame)
+        return !visible.isNull && visible.height >= 44
     }
 
     /// Opens a page from Settings, checks its title (and anything else in `check`), and goes back.
