@@ -43,6 +43,7 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 
 **Import / export**
 - CSV import from other flight logs (myFlightradar24, OpenFlights and similar), CSV export, add flights to your calendar.
+- On-device reading (iOS 26 with Apple Intelligence): when a pasted email or a shared PDF trips up the built-in rules, Apple's on-device model suggests the missing flights, airports or dates. Every suggestion is checked against the airport list and marked as suggested, and nothing is added until you tap Add. Other phones keep the rule-based import.
 
 **Platforms**
 - Live Activities and Dynamic Island (countdown to departure or landing, gate, belt).
