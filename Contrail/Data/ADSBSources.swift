@@ -354,6 +354,16 @@ final class TrackStore: ObservableObject {
             tracks[f.id] = DemoTrack.track(for: f, now: now)
         }
     }
+
+    /// Screenshot runs only (`-contrail.shot.replay`, `-contrail.shot.replays`): a whole made-up recorded flight for each
+    /// finished demo flight, so the replay can be captured.
+    func seedReplaysForScreenshots(_ flights: [Flight], now: Date = .now) {
+        for f in flights where f.source == .demo && !f.isFriend && tracks[f.id] == nil {
+            let ph = FlightClock.phase(f, at: now)
+            guard ph == .landed || ph == .arrived else { continue }
+            tracks[f.id] = FlightReplay.demoTrack(for: f)
+        }
+    }
 }
 
 /// A made-up but plausible track for a demo flight: a takeoff roll, a departure that swings off the great circle and

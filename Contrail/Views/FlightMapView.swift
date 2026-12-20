@@ -32,6 +32,11 @@ struct FlightMapView: View {
     @State private var smoother = PlaneSmoother()
     @State private var onScreen = true
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+    /// The hazard layer (SIGMETs, G-AIRMETs and pilot reports near the route) and how strongly it is drawn.
+    @AppStorage("map.hazardLayer") private var showHazards = false
+    @AppStorage("map.hazardOpacity") private var hazardOpacity = 0.8
+    @State private var hazardOverlays: [HazardMapLayer.Overlay] = []
+    @State private var hazardState: HazardLayerState = .loading
     @EnvironmentObject private var model: AppModel
     /// Recorded ADS-B tracks, for the line the plane actually flew.
     @ObservedObject private var trackStore = TrackStore.shared
@@ -125,6 +130,16 @@ struct FlightMapView: View {
         .onAppear {
             onScreen = true
             if wasLanded == nil { wasLanded = isLanded }
+            // Screenshot runs set the layer per shot, so one shot that turns it on doesn't leave it on for the next.
+            if interactive && ScreenshotScenario.isActive { showHazards = ScreenshotScenario.showsHazardLayer }
+        }
+        // Loads the hazard layer while it is on, and again every 30 minutes (the feeds' own cache time).
+        .task(id: hazardTaskID) {
+            guard hazardsOn else { return }
+            while !Task.isCancelled {
+                await loadHazards()
+                try? await Task.sleep(nanoseconds: UInt64(HazardFeed.ttl * 1_000_000_000))
+            }
         }
         .onDisappear { onScreen = false }
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
@@ -161,6 +176,9 @@ struct FlightMapView: View {
                 VStack(spacing: 8) {
                     MapStyleMenu(size: 44)
                     MapButton(icon: showNight ? "sun.max" : "moon.stars", label: showNight ? String(localized: "Hide night") : String(localized: "Show night")) { showNight.toggle() }
+                    if HazardMapLayer.isAvailable(flight, now: now) {
+                        MapButton(icon: "wind", label: String(localized: "Hazard layer"), active: showHazards) { toggleHazards() }
+                    }
                     if model.settings.useOpenSky {
                         MapButton(icon: "dot.radiowaves.left.and.right", label: String(localized: "Nearby traffic"), active: showTraffic) {
                             showTraffic.toggle()
@@ -182,6 +200,13 @@ struct FlightMapView: View {
                 .padding(10)
             }
         }
+        .overlay(alignment: .bottomLeading) {
+            if hazardsOn {
+                HazardLegend(overlays: hazardOverlays, state: hazardState, opacity: $hazardOpacity)
+                    .padding(10)
+                    .transition(.opacity)
+            }
+        }
         .overlay(alignment: .bottom) {
             if let m = gateMessage {
                 Label(m, systemImage: "mappin.slash")
@@ -192,6 +217,44 @@ struct FlightMapView: View {
                     .transition(.opacity)
             }
         }
+    }
+
+    // MARK: Hazard layer
+
+    /// The layer is drawn on an interactive map, while it is switched on and the flight is within 30 hours or in the air.
+    private var hazardsOn: Bool { interactive && showHazards && HazardMapLayer.isAvailable(flight, now: now) }
+
+    private var hazardTaskID: String { "\(flight.id)-\(hazardsOn)" }
+
+    private func toggleHazards() {
+        withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) { showHazards.toggle() }
+        if !showHazards { hazardOverlays = [] }
+        AccessibilityNotification.Announcement(showHazards ? String(localized: "Hazard layer on") : String(localized: "Hazard layer off")).post()
+    }
+
+    private func loadHazards() async {
+        // `-contrail.shot.hazards YES`: the same made-up reports the hazards card uses, for screenshots.
+        let demo = ScreenshotScenario.isActive && UserDefaults.standard.bool(forKey: "contrail.shot.hazards")
+        guard demo || model.settings.useWeather else {
+            hazardOverlays = []
+            hazardState = .weatherOff
+            return
+        }
+        if hazardOverlays.isEmpty { hazardState = .loading }
+        let at = Date.now
+        var reports: [RouteHazards.Report] = []
+        var failed = false
+        if demo {
+            reports = RouteHazards.demoReports(for: flight, now: at)
+        } else {
+            let r = await HazardFeed.load(for: flight, now: at)
+            reports = r.reports
+            failed = r.failed.contains(.sigmet)
+        }
+        guard !Task.isCancelled else { return }
+        let list = HazardMapLayer.overlays(reports, for: flight, now: at)
+        withAnimation(Theme.Motion.resolve(Theme.Motion.smooth, reduceMotion: reduceMotion)) { hazardOverlays = list }
+        hazardState = failed && list.isEmpty ? .failed : .ready
     }
 
     // MARK: Follow plane
@@ -396,6 +459,7 @@ struct FlightMapView: View {
         } else {
             parts.append(String(localized: "The flight has not departed yet."))
         }
+        if hazardsOn && hazardState == .ready { parts.append(HazardMapLayer.spokenSummary(hazardOverlays)) }
         return parts.joined(separator: " ")
     }
 
@@ -436,6 +500,10 @@ struct FlightMapView: View {
                             .foregroundStyle(Color.black.opacity(e == 0 ? 0.14 : 0.1))
                     }
                 }
+            }
+            if hazardsOn {
+                // Under the route, so the route stays readable through the layer.
+                HazardLayerContent(overlays: hazardOverlays, opacity: HazardMapLayer.clampedOpacity(hazardOpacity))
             }
             if let inb = f.inbound, !ph.hasDeparted {
                 MapPolyline(coordinates: GeoMath.greatCircle(inb.from.coordinate, a, segments: 48).map(\.cl))
