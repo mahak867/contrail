@@ -49,7 +49,4 @@ enum Provenance {
 
     /// Label for a takeoff or landing time worked out from the ADS-B track rather than reported by the airline.
     static var adsbObserved: String { String(localized: "ADS-B observed") }
-
-    /// True for a position source that is one of the ADS-B networks.
-    static func isADSB(_ source: String) -> Bool { ADSBNetwork.isADSB(source) }
 }

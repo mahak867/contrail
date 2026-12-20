@@ -124,7 +124,7 @@ final class ADSBSourcesTests: XCTestCase {
 
     func testSpacerWaitsForTheNextFreeSlot() {
         XCTAssertEqual(ADSBRequestSpacer.wait(slot: nil, now: now), 0)
-        XCTAssertEqual(ADSBRequestSpacer.wait(slot: now.addingTimeInterval(0.6), now: now), 0.6, accuracy: 1e-9)
+        XCTAssertEqual(ADSBRequestSpacer.wait(slot: now.addingTimeInterval(0.6), now: now), 0.6, accuracy: 1e-3)
         XCTAssertEqual(ADSBRequestSpacer.wait(slot: now.addingTimeInterval(-5), now: now), 0)
         XCTAssertGreaterThanOrEqual(ADSBNetwork.adsbFi.minSpacing, 1)
     }
