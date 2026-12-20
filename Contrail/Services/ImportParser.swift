@@ -19,6 +19,8 @@ struct ImportCandidate: Identifiable, Hashable {
     /// Read from a Reason / Flight reason column when the file has one.
     var travelReason: TravelReason?
     var source: String
+    /// Fields the on-device model filled in (see `SmartImport`); the review list marks them as suggested.
+    var suggested: Set<SuggestedField> = []
 
     var summary: String {
         var s = number

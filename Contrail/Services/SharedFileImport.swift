@@ -8,6 +8,9 @@ struct SharedImport: Identifiable {
     let id = UUID()
     var fileName: String
     var candidates: [ImportCandidate]
+    /// The start of a PDF's or text file's text, kept so the on-device model can read it when the rules miss flights.
+    /// Empty for calendars and CSV files, which are structured.
+    var text: String = ""
 }
 
 enum SharedFileImport {
@@ -53,6 +56,8 @@ enum SharedFileImport {
         }
         guard let text else { return nil }
         let name = url.lastPathComponent
-        return SharedImport(fileName: name, candidates: candidates(fromText: text, kind: kind, fileName: name))
+        var found = SharedImport(fileName: name, candidates: candidates(fromText: text, kind: kind, fileName: name))
+        if kind == .pdf || kind == .text { found.text = String(text.prefix(SmartImport.maxInputCharacters)) }
+        return found
     }
 }
