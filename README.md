@@ -46,12 +46,15 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 
 **Platforms**
 - Live Activities and Dynamic Island (countdown to departure or landing, gate, belt).
-- Home Screen, Lock Screen and StandBy widgets, with a refresh button on the medium widget and Smart Stack ranking around boarding and in the air.
+- Home Screen, Lock Screen and StandBy widgets, with a refresh button on the medium widget and Smart Stack ranking around boarding and in the air. Edit the "Next flight" widget to follow your next flight, one flight you pick, or a friend's next flight.
+- Trip widgets: Today's trip (every leg of the day with gates and the time to the next step), a trip countdown, and your latest Contrail Print. Both trip widgets also come in Lock Screen sizes (circular, rectangular and inline).
 - A "Next flight" control for Control Center, the Lock Screen and the Action button (iOS 18) that shows the gate or time and opens the flight.
 - A Focus filter that hides friends' flights or silences their alerts while a Focus is on. A Travel Focus can show only today's flights, start the next flight's Live Activity and keep alerts to urgent ones; a Sleep Focus can hold the morning-of brief until you wake up.
 - Arrival phrasebook (iOS 18): six phrases for the first hour in another country (baggage claim, a taxi to your hotel, the train into town, a connection, a missing bag, thank you), translated on the iPhone into the arrival country's main language and shown full screen to hand to someone. Long-press your flight notes to translate a pasted airline message.
 - Apple Watch app with a gate tile, countdown and double-tap to open the next flight (watchOS 11), plus your connection's risk, time to spare and gate-to-gate walk, and what the airline may owe you when a flight is cancelled or badly delayed. The complication rises in the Smart Stack from 3 hours before departure, and to the top when a gate moves, a connection is tight or you have passenger rights.
-- Siri and Shortcuts ("What's my next flight", "Flight status", "When should I leave", "Refresh my flights"), plus Spotlight search.
+- Siri and Shortcuts ("What's my next flight", "Flight status", "When should I leave", "Refresh my flights"), plus Spotlight search and Siri suggestions for the flight you're about to take.
+- Handoff: the flight open on your iPhone shows up on your iPad or Mac, and the other way round. AirDrop a flight to a friend and it opens as "Follow this flight".
+- Calendar events for each flight (and an all-day event for a multi-leg trip) with the terminal as the place, directions to the right terminal in Apple Maps, and the weather forecast for when you land (Open-Meteo, no key needed).
 
 **Accuracy you can check**
 - Every gate, time, terminal, belt and position shows where it came from and when it was last confirmed ("as of 9:42 · AeroDataBox"). Tap it to see every field's source.
