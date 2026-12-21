@@ -678,6 +678,7 @@ struct SettingsView: View {
             Section {
                 Toggle("Live positions from adsb.fi", isOn: $model.settings.useADSBFi)
                 Toggle("Also ask adsb.lol", isOn: $model.settings.useADSBLol)
+                Toggle("Heads-up when a plane is about to pass over you", isOn: $model.settings.skyHeadsUp)
                 Link("adsb.fi open data", destination: ADSBNetwork.adsbFi.homepage)
                     .accessibilityHint("Opens the adsb.fi website in your browser")
             } header: { Text("Live positions").accessibilityAddTraits(.isHeader) } footer: {

@@ -32,6 +32,8 @@ struct AppSettings: Codable, Equatable {
     var useADSBFi = true
     /// adsb.lol, asked after adsb.fi. Off until you switch it on: its terms for this use aren't confirmed.
     var useADSBLol = false
+    /// "What's that plane?": a banner and a light tap when a plane is about to pass nearly over you.
+    var skyHeadsUp = true
     var useFAA = true
     var useWeather = true
 

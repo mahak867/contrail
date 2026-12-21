@@ -21,6 +21,8 @@ struct SkyPlane: Identifiable, Hashable {
     var onGround: Bool
     /// When the position was taken.
     var reportedAt: Date
+    /// Climb (positive) or descent in feet a minute, when the feed sends it.
+    var verticalRateFpm: Double? = nil
 }
 
 /// Where a plane is going, when its callsign matches one of the flights Contrail knows (yours or a friend's).
