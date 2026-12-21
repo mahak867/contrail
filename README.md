@@ -12,6 +12,8 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - A thinned track (about one point every 30 to 60 seconds) for your flights and friends' shared flights, kept on the device in its own file: 30 days, or for good for flights in your Passport.
 - ADS-B observed takeoff and landing: the first fix in the air after a takeoff roll of 60 kt or more, and the first fix on the ground within 5 km of the airport. They fill in when the schedule feed is late or silent, are labelled "ADS-B observed", and never replace a time the airline confirmed: both are shown.
 - An independent landing estimate from the plane's own distance and ground speed, shown under the arrival forecast. When it and the schedule feed are more than 10 minutes apart, Contrail says "Sources disagree" and which one is newer.
+- Holding, go-arounds and slow stretches near the arrival, read from the recorded track: a full circle of turning near the destination (or, with sparse fixes, a long way flown without getting closer), a climb of 1,000 ft or more after a low approach, and long stretches well below cruise speed above 10,000 ft. The arrival forecast explains them in plain words, moves the landing estimate when the airline hasn't caught up, and an optional alert says so once.
+- Schedule watch: flights 3 to 120 days out are checked every 12 to 24 hours (with your own data key) against the schedule first saved. A retime of 15 minutes or more, a new number, a new airport or a cancellation gets one alert and a "Your flight changed" card with before and after, plus what the US DOT refund rule and EU261 or UK261 may offer, worded as "may".
 - Altitude, speed and time remaining; aircraft type, registration, age and seats.
 - On-time history for the same flight over the past week, plus your own record on the route (flights, on time, average and worst delay).
 - Window side: which side of the cabin gets the sun, when you'll see sunrise or sunset, and whether your seat is on the sunny side.
@@ -156,6 +158,8 @@ The script downloads `airports.csv` and `countries.csv`, keeps airports with an 
 - Mac and Vision Pro run the iPad app (Designed for iPad); no Android.
 - Translations were machine-assisted; native-speaker review welcome.
 - Gate zoom only works where OpenStreetMap has the airport's gates mapped with gate numbers.
+- Schedule watch looks the flight up by number and date: a flight renumbered under a different number, or moved to another day, shows up as not found rather than as a change. Notice is measured from when Contrail saw the change; the airline may have told you sooner.
+- Holding and go-around detection needs fixes every minute or so near the arrival, which mostly means the app is open; background refresh is too infrequent to see a hold.
 
 ## Privacy
 

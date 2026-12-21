@@ -114,7 +114,7 @@ enum NotificationPolicy {
             raw = leaving && hours <= 6 && f.departure.delayMinutes >= 30 ? .timeSensitive : .active
         case .earlier:
             raw = leaving && hours <= 6 ? .active : .passive
-        case .inboundLate, .aircraftChange, .baggageBelt, .checkInOpen, .landed, .arrived:
+        case .inboundLate, .aircraftChange, .baggageBelt, .checkInOpen, .landed, .arrived, .scheduleChange, .arrivalPattern:
             raw = .active
         case .tailAssigned, .departed, .takeoff, .added, .note, .morningBrief, .airportDisruption:
             raw = .passive
@@ -165,7 +165,10 @@ enum NotificationPolicy {
         for ev in events {
             if ev.kind == .gateChange, GateNormalizer.flipBack(f.gateLog, side: "dep") != nil { continue }
             if out.contains(where: { $0.kind == ev.kind }) { continue }
-            let k = key(f, ev.kind), v = value(ev.kind, flight: f)
+            // A schedule change or an arrival pattern carries its own fact in its short line (the new times, or what the
+            // track showed), so the same change or the same kind of pattern is said once, however often it is seen again.
+            let k = key(f, ev.kind)
+            let v = ev.kind == .scheduleChange || ev.kind == .arrivalPattern ? (ev.short ?? ev.message) : value(ev.kind, flight: f)
             if lastSent[k] == v { continue }
             lastSent[k] = v
             out.append(ev)
@@ -229,6 +232,8 @@ enum NotificationPolicy {
         case .inboundLate: return String(localized: "\(n) plane running late")
         case .checkInOpen: return String(localized: "\(n) check-in is open")
         case .boarding: return String(localized: "\(n) boarding now")
+        case .scheduleChange: return String(localized: "\(n) schedule changed")
+        case .arrivalPattern: return ev.short.map { "\(n) \($0)" } ?? String(localized: "\(n) update")
         default: return String(localized: "\(n) update")
         }
     }

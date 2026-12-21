@@ -19,6 +19,7 @@ struct FlightDetailView: View {
     @State private var stripHeight: CGFloat = 150
     @State private var livePageOpen = false
     @ObservedObject private var liveShares = LiveShareManager.shared
+    @ObservedObject private var schedules = ScheduleStore.shared
     /// Where the panel's Cards, Flight day and Alerts rotors find their stops.
     @Namespace private var rotorSpace
 
@@ -193,6 +194,10 @@ struct FlightDetailView: View {
         return VStack(spacing: 14) {
             if let mins = AccuracyBridge.unconfirmedMinutes(f, now: now) {
                 UnconfirmedBanner(minutes: mins)
+            }
+            // The airline changed the schedule against what was booked: first, until the flight leaves.
+            if !f.isFriend, !ph.hasDeparted, let change = ScheduleWatch.change(in: schedules.record(f.id)) {
+                ScheduleChangeCard(flight: f, change: change)
             }
             ForEach(kinds, id: \.self) { kind in
                 card(kind, f, now: now, ph: ph, before: before, after: after)
