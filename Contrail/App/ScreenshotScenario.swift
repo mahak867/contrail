@@ -11,6 +11,7 @@ import UIKit
 ///     -contrail.shot 1 -onboarding.done YES -contrail.shot.launch welcome        (or whatsNew)
 ///     -contrail.shot 1 -onboarding.done YES -contrail.shot.empty YES -contrail.shot.tab flights
 ///     -contrail.shot 1 -onboarding.done YES -contrail.shot.tab flights -contrail.shot.sky YES   (sky view, sample planes)
+///     -contrail.shot 1 -onboarding.done YES -contrail.shot.tab friends -contrail.shot.feed list   (flight feed, sample posts)
 ///
 /// Screenshot runs never show the welcome, What's new or the alerts ask unless `-contrail.shot.launch` asks for one.
 enum ScreenshotScenario {
@@ -125,6 +126,13 @@ enum ScreenshotScenario {
         return UserDefaults.standard.bool(forKey: "contrail.shot.replays")
     }
 
+    /// `-contrail.shot.feed list|compose|comments`: open the flight feed from Friends with made-up posts (use with
+    /// `-contrail.shot.tab friends`), and the composer or the first post's comments over it. The feed says when it's ready.
+    static var feedScreen: String? {
+        guard isActive else { return nil }
+        return UserDefaults.standard.string(forKey: "contrail.shot.feed")
+    }
+
     /// `-contrail.shot.hazardmap YES`: switch on the flight map's hazard layer (with `-contrail.shot.hazards YES` for
     /// made-up reports).
     static var showsHazardLayer: Bool {
@@ -233,6 +241,8 @@ enum ScreenshotScenario {
                 model.pendingFlightOffer = offer
                 return
             }
+            // The flight feed says it's ready itself, once its posts (and any sheet) are on screen.
+            if feedScreen != nil { return }
             markReady()
             return
         }

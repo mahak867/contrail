@@ -86,6 +86,16 @@ describe("accounts", () => {
     expect(keys.results.map((k) => k.key_id)).not.toContain(t);
   });
 
+  it("files a feed key under the same id the app expects", async () => {
+    // ContrailTests/FlightFeedTests.swift checks the same key and id.
+    const t = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
+    const made = await j(call("PUT", "/v1/social/me", { token: t, body: { displayName: "Vector" } }));
+    const row = await E.DB.prepare("SELECT account_id FROM account_keys WHERE key_id = ?1")
+      .bind("630dcd2966c4336691125448bbb25b4ff412a49c732db2c8abc1b8581bd710dd")
+      .first<{ account_id: string }>();
+    expect(row?.account_id).toBe(made.account.id);
+  });
+
   it("refuses names with swear words, slurs, links or nothing in them", async () => {
     for (const displayName of ["Fuuuck", "x", "", "visit spam.com", "a\nb", "n1gger", "a".repeat(31)]) {
       expect((await call("PUT", "/v1/social/me", { token: token(), body: { displayName } })).status).toBe(400);

@@ -2,12 +2,13 @@ import SwiftUI
 import MapKit
 import UIKit
 
-/// Long-press menu for a flight row: Share, Copy flight number, Open in Maps, Add to Calendar, Delete.
+/// Long-press menu for a flight row: Share, Copy flight number, Open in Maps, Add to Calendar, Post to flight feed, Delete.
 struct FlightRowActions: ViewModifier {
     @EnvironmentObject var model: AppModel
     var flight: Flight
     var onDelete: (Flight) -> Void
     @State private var message: String?
+    @State private var postingToFeed = false
 
     private func openInMaps(_ a: AirportRef) {
         let item = MKMapItem(placemark: MKPlacemark(coordinate: a.coordinate.cl))
@@ -36,8 +37,14 @@ struct FlightRowActions: ViewModifier {
                         catch { message = error.localizedDescription }
                     }
                 } label: { Label("Add to Calendar", systemImage: "calendar.badge.plus") }
+                if !flight.isFriend {
+                    Button { postingToFeed = true } label: { Label("Post to flight feed", systemImage: "photo.stack") }
+                }
                 Divider()
                 Button(role: .destructive) { onDelete(flight) } label: { Label("Delete", systemImage: "trash") }
+            }
+            .sheet(isPresented: $postingToFeed) {
+                FeedComposer(initialFlightID: flight.id).environmentObject(model)
             }
             .alert("Calendar", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                 Button("OK") {}

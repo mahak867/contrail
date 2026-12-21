@@ -193,6 +193,30 @@ final class PhoneFlowUITests: ContrailUITestCase {
         waitFor(element("nextUp"), "My Flights again")
     }
 
+    /// The flight feed from Friends, on its made-up local feed (UI tests never reach a server): a post, its comments,
+    /// and the composer asking for a display name first.
+    func testFlightFeed() {
+        launchWithDemoFlights()
+        waitFor(element("nextUp"), "My Flights", timeout: launchTimeout)
+        tap(element("tab.friends"), "the Friends tab")
+        tap(element("friends.feed"), "Flight feed in Friends")
+        let post = element("feed.post.localpost0000000000001")
+        waitFor(post, "a sample post in the feed")
+        attachScreenshot("Flight feed")
+        let comments = element("feed.comments.localpost0000000000001")
+        XCTAssertTrue(reveal(comments), "The post's comments button can't be reached")
+        comments.tap()
+        waitFor(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Left side, heading east")).firstMatch,
+                "a comment on the post")
+        attachScreenshot("Comments")
+        tap(button("Done"), "Done on the comments")
+        tap(element("feed.compose"), "New post")
+        waitFor(element("feed.composer.name"), "the composer's display name field (no feed account yet)")
+        attachScreenshot("New post")
+        tap(button("Cancel"), "Cancel the new post")
+        waitFor(post, "the feed again")
+    }
+
     func testSettingsSectionsAndPages() {
         launchWithDemoFlights(["-contrail.uitest.server", "https://contrail.invalid"])
         tap(element("header.settings"), "Profile and settings", timeout: launchTimeout)
