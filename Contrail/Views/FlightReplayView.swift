@@ -23,8 +23,40 @@ extension ReplayMarker.Kind {
     }
 }
 
+extension ReplayPhase {
+    var label: String {
+        switch self {
+        case .beforeTakeoff: return String(localized: "Taxiing")
+        case .climbing: return String(localized: "Climbing")
+        case .cruising: return String(localized: "Cruising")
+        case .descending: return String(localized: "Descending")
+        case .landed: return String(localized: "Landed")
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .beforeTakeoff: return "road.lanes"
+        case .climbing: return "arrow.up.right"
+        case .cruising: return "arrow.right"
+        case .descending: return "arrow.down.right"
+        case .landed: return "airplane.arrival"
+        }
+    }
+}
+
 /// Words for the replay. Kept apart from the views so they are easy to test.
 enum ReplayText {
+    /// The big number and its unit, apart, so the unit can be drawn smaller: ("35,000", "ft"), or ("On the ground", nil).
+    static func altitudeParts(_ ft: Double) -> (value: String, unit: String?) {
+        ft < 50 ? (String(localized: "On the ground"), nil) : (Fmt.number((ft / 100).rounded() * 100), "ft")
+    }
+
+    static func speedParts(_ kt: Double?) -> (value: String, unit: String?, secondary: String?) {
+        guard let kt else { return (String(localized: "Not reported"), nil, nil) }
+        return ("\(Int(kt.rounded()))", "kt", "\(Int((kt * 1.852).rounded())) km/h")
+    }
+
     static func altitude(_ ft: Double) -> String {
         ft < 50 ? String(localized: "On the ground") : "\(Fmt.number((ft / 100).rounded() * 100)) ft"
     }
@@ -263,22 +295,70 @@ struct FlightReplayView: View {
     }
 
     private func readout(_ fr: ReplayFrame) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(ReplayText.elapsed(fr, takeoff: takeoffMarker))
-                .font(.headline.monospacedDigit())
-                .contentTransition(.numericText())
-            AdaptiveRow {
-                KeyValue(key: String(localized: "Time"), value: "\(Fmt.time(fr.time, tz: tz)) \(Fmt.tzAbbrev(fr.time, tz: tz))", mono: true,
-                         spoken: Fmt.spokenTime(fr.time, tz: tz))
-                KeyValue(key: String(localized: "Altitude"), value: ReplayText.altitude(fr.altitudeFt), mono: true,
-                         spoken: fr.altitudeFt < 50 ? nil : Fmt.spokenMeasurement((fr.altitudeFt / 100).rounded() * 100, UnitLength.feet))
-                KeyValue(key: String(localized: "Ground speed"), value: ReplayText.speed(fr.groundSpeedKt), mono: true,
-                         spoken: fr.groundSpeedKt.map { Fmt.spokenMeasurement($0.rounded(), UnitSpeed.knots) })
+        let phase = ReplayPhase.at(fr.elapsed, markers: markers)
+        let alt = ReplayText.altitudeParts(fr.altitudeFt)
+        let spd = ReplayText.speedParts(fr.groundSpeedKt)
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Label(phase.label, systemImage: phase.systemImage)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.sky)
+                    .padding(.horizontal, 10).padding(.vertical, 5)
+                    .background(Theme.sky.opacity(0.14), in: Capsule())
+                    .contentTransition(.opacity)
+                Spacer(minLength: 8)
+                Text(ReplayText.elapsed(fr, takeoff: takeoffMarker))
+                    .font(.subheadline.weight(.medium).monospacedDigit())
+                    .foregroundStyle(Theme.muted)
+                    .contentTransition(.numericText())
+                    .lineLimit(1).minimumScaleFactor(0.8)
             }
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 0) {
+                GridRow(alignment: .top) {
+                    statTile(String(localized: "Local time"), value: Fmt.time(fr.time, tz: tz), unit: nil,
+                             secondary: Fmt.tzAbbrev(fr.time, tz: tz), spoken: Fmt.spokenTime(fr.time, tz: tz))
+                    statTile(String(localized: "Altitude"), value: alt.value, unit: alt.unit, secondary: nil,
+                             spoken: fr.altitudeFt < 50 ? nil : Fmt.spokenMeasurement((fr.altitudeFt / 100).rounded() * 100, UnitLength.feet))
+                    statTile(String(localized: "Ground speed"), value: spd.value, unit: spd.unit, secondary: spd.secondary,
+                             spoken: fr.groundSpeedKt.map { Fmt.spokenMeasurement($0.rounded(), UnitSpeed.knots) })
+                }
+            }
+            ProgressView(value: fr.fraction)
+                .tint(Theme.route)
+                .accessibilityHidden(true)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    /// One number in the readout: a small label, the value large with its unit smaller beside it, and an optional
+    /// second line (the time zone, the speed in km/h). Each stays on one line and shrinks a little before it wraps.
+    private func statTile(_ label: String, value: String, unit: String?, secondary: String?, spoken: String?) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label.uppercased())
+                .font(.caption2.weight(.semibold))
+                .tracking(0.6)
+                .foregroundStyle(Theme.muted)
+                .lineLimit(1).minimumScaleFactor(0.7)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(value)
+                    .font(.title3.weight(.semibold).monospacedDigit())
+                    .contentTransition(.numericText())
+                if let unit {
+                    Text(unit).font(.caption.weight(.medium)).foregroundStyle(Theme.muted)
+                }
+            }
+            .lineLimit(1).minimumScaleFactor(0.6)
+            Text(secondary ?? " ")
+                .font(.caption2.monospacedDigit())
+                .foregroundStyle(Theme.muted)
+                .lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(label))
+        .accessibilityValue(Text(spoken ?? ([value, unit, secondary].compactMap { $0 }.joined(separator: " "))))
     }
 
     private var minutesSpan: Double { max(1, span / 60) }
@@ -300,10 +380,7 @@ struct FlightReplayView: View {
             ForEach(markers) { m in
                 RuleMark(x: .value("Minutes", m.minutes))
                     .foregroundStyle(Theme.muted.opacity(0.5))
-                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                    .annotation(position: .top, spacing: 2) {
-                        Image(systemName: m.kind.systemImage).font(.caption2).foregroundStyle(Theme.muted)
-                    }
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 4]))
             }
             RuleMark(x: .value("Minutes", currentMinutes))
                 .foregroundStyle(Theme.route)
@@ -334,10 +411,13 @@ struct FlightReplayView: View {
         if !speedSamples.isEmpty {
             Chart {
                 ForEach(speedSamples) { s in
+                    AreaMark(x: .value("Minutes", s.minutes), y: .value("Ground speed", s.groundSpeedKt ?? 0))
+                        .interpolationMethod(.monotone)
+                        .foregroundStyle(LinearGradient(colors: [Theme.route.opacity(0.22), Theme.route.opacity(0.02)], startPoint: .top, endPoint: .bottom))
                     LineMark(x: .value("Minutes", s.minutes), y: .value("Ground speed", s.groundSpeedKt ?? 0))
                         .interpolationMethod(.monotone)
                         .foregroundStyle(Theme.route)
-                        .lineStyle(StrokeStyle(lineWidth: 2, dash: [5, 3]))
+                        .lineStyle(StrokeStyle(lineWidth: 1.5))
                 }
                 RuleMark(x: .value("Minutes", currentMinutes))
                     .foregroundStyle(Theme.route)
@@ -357,21 +437,24 @@ struct FlightReplayView: View {
                 }
             }
             .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 4)) { value in
+                AxisMarks(values: .stride(by: FlightReplay.axisStepMinutes(span: span))) { value in
                     AxisGridLine()
+                    AxisTick()
                     AxisValueLabel {
-                        if let v = value.as(Double.self) { Text(Fmt.duration(v * 60)).font(.caption2.monospacedDigit()) }
+                        if let v = value.as(Double.self) {
+                            Text(verbatim: v < 1 ? "0" : Fmt.duration(v * 60)).font(.caption2.monospacedDigit())
+                        }
                     }
                 }
             }
             .chartXSelection(value: $selection)
-            .frame(height: 90)
+            .frame(height: 100)
             .accessibilityChartDescriptor(ReplayAudioGraph(series: .speed, samples: speedSamples, summary: ReplayText.summary(stats)))
             .accessibilityLabel(Text("Ground speed profile"))
         }
         HStack(spacing: 14) {
             Label("Altitude", systemImage: "square.fill").foregroundStyle(Theme.sky)
-            Label("Ground speed (dashed)", systemImage: "line.diagonal").foregroundStyle(Theme.route)
+            Label("Ground speed", systemImage: "square.fill").foregroundStyle(Theme.route)
         }
         .font(.caption2)
         .accessibilityHidden(true)

@@ -197,4 +197,33 @@ final class FlightReplayTests: XCTestCase {
         XCTAssertTrue(ReplayText.spoken(frame, tz: TimeZone(identifier: "UTC")!).contains("percent of the recording"))
         XCTAssertTrue(ReplayText.summary(FlightReplay.summary(track.points)).hasPrefix("Recorded for"))
     }
+
+    func testPhaseFollowsTheMilestones() {
+        let m = [ReplayMarker(kind: .takeoff, elapsed: 600), ReplayMarker(kind: .topOfClimb, elapsed: 1800),
+                 ReplayMarker(kind: .topOfDescent, elapsed: 9000), ReplayMarker(kind: .landing, elapsed: 10800)]
+        XCTAssertEqual(ReplayPhase.at(100, markers: m), .beforeTakeoff)
+        XCTAssertEqual(ReplayPhase.at(900, markers: m), .climbing)
+        XCTAssertEqual(ReplayPhase.at(5000, markers: m), .cruising)
+        XCTAssertEqual(ReplayPhase.at(9500, markers: m), .descending)
+        XCTAssertEqual(ReplayPhase.at(10800, markers: m), .landed)
+        // A recording that starts in the air has no takeoff: cruising until the descent.
+        XCTAssertEqual(ReplayPhase.at(0, markers: []), .cruising)
+        XCTAssertEqual(ReplayPhase.at(0, markers: [ReplayMarker(kind: .topOfDescent, elapsed: 0)]), .descending)
+    }
+
+    func testAxisStepKeepsAboutFiveLabels() {
+        XCTAssertEqual(FlightReplay.axisStepMinutes(span: 50 * 60), 15)
+        XCTAssertEqual(FlightReplay.axisStepMinutes(span: 2 * 3600), 30)
+        XCTAssertEqual(FlightReplay.axisStepMinutes(span: 4.5 * 3600), 60)
+        XCTAssertEqual(FlightReplay.axisStepMinutes(span: 8 * 3600), 120)
+        XCTAssertEqual(FlightReplay.axisStepMinutes(span: 30 * 3600), 360)
+    }
+
+    func testReadoutSplitsTheUnitFromTheNumber() {
+        XCTAssertEqual(ReplayText.altitudeParts(35_020).unit, "ft")
+        XCTAssertNil(ReplayText.altitudeParts(10).unit)
+        let s = ReplayText.speedParts(495)
+        XCTAssertEqual(s.value, "495"); XCTAssertEqual(s.unit, "kt"); XCTAssertEqual(s.secondary, "917 km/h")
+        XCTAssertNil(ReplayText.speedParts(nil).unit)
+    }
 }

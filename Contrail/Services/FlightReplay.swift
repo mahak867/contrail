@@ -53,6 +53,22 @@ struct ReplaySummary: Equatable {
     var distanceKm: Double
 }
 
+/// What the plane is doing at a moment of the replay, from the milestones around it.
+enum ReplayPhase: Equatable {
+    case beforeTakeoff, climbing, cruising, descending, landed
+
+    /// Worked out from the markers alone, so it never flickers with a noisy altitude. Without a takeoff marker the
+    /// recording started in the air, so the plane counts as cruising until a top of descent or a landing says otherwise.
+    static func at(_ elapsed: TimeInterval, markers: [ReplayMarker]) -> ReplayPhase {
+        func t(_ k: ReplayMarker.Kind) -> TimeInterval? { markers.first { $0.kind == k }?.elapsed }
+        if let land = t(.landing), elapsed >= land { return .landed }
+        if let tod = t(.topOfDescent), elapsed >= tod { return .descending }
+        if let off = t(.takeoff), elapsed < off { return .beforeTakeoff }
+        if let toc = t(.topOfClimb) { return elapsed < toc ? .climbing : .cruising }
+        return t(.takeoff) != nil ? .climbing : .cruising
+    }
+}
+
 enum FlightReplay {
     /// A replay needs at least this much recorded time.
     static let minSpan: TimeInterval = 120
@@ -287,5 +303,15 @@ enum FlightReplay {
         fix(air + 3 * 60, b, alt: nil, gs: 18, trk: bearing, gnd: true)
         fix(air + 7 * 60, b, alt: nil, gs: 0, trk: bearing, gnd: true)
         return t
+    }
+}
+
+extension FlightReplay {
+    /// A tidy step for the chart's time axis: whole hours on long flights, half or quarter hours on short ones,
+    /// so there are at most about five labels.
+    static func axisStepMinutes(span: TimeInterval) -> Double {
+        let minutes = span / 60
+        for step in [15.0, 30, 60, 120, 180, 240] where minutes / step <= 5 { return step }
+        return 360
     }
 }
