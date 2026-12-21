@@ -19,10 +19,11 @@ xcrun simctl bootstatus "$UDID" -b >/dev/null 2>&1 || true
 
 # A fresh simulator does a lot of one-time work on an app's first launch (MapKit's resources, font and shader caches).
 # Launching the app once now, before the tests, keeps that out of the first test's time.
+# It starts empty so it saves no flights: a test that wants the empty list would otherwise find the demo flights.
 APP_PATH="build/Build/Products/Debug-iphonesimulator/Contrail.app"
 BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP_PATH/Info.plist" 2>/dev/null || echo com.example.contrail)
 if xcrun simctl install "$UDID" "$APP_PATH" >/dev/null 2>&1; then
-  xcrun simctl launch "$UDID" "$BUNDLE_ID" -contrail.uitest 1 -contrail.shot 1 -onboarding.done YES -map.style standard >/dev/null 2>&1 || true
+  xcrun simctl launch "$UDID" "$BUNDLE_ID" -contrail.uitest 1 -contrail.shot 1 -contrail.shot.empty YES -onboarding.done YES -map.style standard >/dev/null 2>&1 || true
   sleep 45
   xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
 fi
