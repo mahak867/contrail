@@ -23,6 +23,8 @@ struct MonthlyChartCard: View {
     var body: some View {
         let buckets = stats.buckets(year: year)
         let top = max(1, buckets.map { value($0) }.max() ?? 1)
+        // What VoiceOver reads and plays: the final values, never the mid-reveal bar heights.
+        let audio = ChartAudio.passport(buckets, hours: metric == .hours, perYear: year == nil)
         Card(title: year == nil ? String(localized: "\(metric.title) per year") : String(localized: "\(metric.title) per month"), systemImage: "chart.bar.fill") {
             Picker("Measure", selection: $metric) {
                 ForEach(Metric.allCases) { Text($0.title).tag($0) }
@@ -56,19 +58,12 @@ struct MonthlyChartCard: View {
                 // One spoken summary of the whole chart (final values, never the mid-reveal bar heights).
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(year == nil ? String(localized: "\(metric.title) per year chart") : String(localized: "\(metric.title) per month chart"))
-                .accessibilityValue(summary(buckets))
+                .accessibilityValue(audio.spokenValue)
+                // Swift Charts makes its own Audio Graph, but from the animated heights; this one uses the final values.
+                .accessibilityChartDescriptor(ChartAudioDescriptor(chart: audio))
                 .task(id: "\(year ?? 0)-\(buckets.count)-\(stats.flights.count)") { reveal(buckets.map(\.id)) }
             }
         }
-    }
-
-    private func summary(_ buckets: [PassportBucket]) -> String {
-        func spoken(_ b: PassportBucket) -> String {
-            metric == .flights ? "\(b.label): " + Fmt.flights(b.flights) : String(localized: "\(b.label): \(Fmt.number(b.hours, digits: 1)) hours")
-        }
-        let nonEmpty = buckets.filter { value($0) > 0 }
-        guard let best = nonEmpty.max(by: { value($0) < value($1) }) else { return String(localized: "No data") }
-        return String(localized: "Highest: \(spoken(best)).") + " " + buckets.map(spoken).joined(separator: ". ")
     }
 
     private func reveal(_ ids: [Int]) {
@@ -135,26 +130,30 @@ struct ReasonsCard: View {
         let rows = stats.reasonBreakdown
         let maxFlights = max(1, rows.map(\.flights).max() ?? 1)
         Card(title: String(localized: "Why you fly"), systemImage: "briefcase") {
-            ForEach(rows) { r in
-                let stacked = typeSize.isAccessibilitySize
-                let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 10))
-                layout {
-                    HStack(spacing: 10) {
-                        Image(systemName: Self.icon(r.reason)).frame(width: iconWidth).foregroundStyle(Theme.route)
-                        Text(r.reason.label).font(.subheadline.weight(.semibold)).frame(width: stacked ? nil : labelWidth, alignment: .leading)
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(rows) { r in
+                    let stacked = typeSize.isAccessibilitySize
+                    let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 10))
+                    layout {
+                        HStack(spacing: 10) {
+                            Image(systemName: Self.icon(r.reason)).frame(width: iconWidth).foregroundStyle(Theme.route)
+                            Text(r.reason.label).font(.subheadline.weight(.semibold)).frame(width: stacked ? nil : labelWidth, alignment: .leading)
+                        }
+                        GeometryReader { g in
+                            Capsule().fill(Theme.route.opacity(0.75))
+                                .frame(width: r.flights == 0 ? 0 : max(4, g.size.width * CGFloat(r.flights) / CGFloat(maxFlights)))
+                        }.frame(height: 6)
+                        VStack(alignment: stacked ? .leading : .trailing, spacing: 0) {
+                            Text("\(r.flights)").font(.subheadline.monospacedDigit())
+                            Text(Fmt.hours(r.hours)).font(.caption2.monospacedDigit()).foregroundStyle(Theme.muted)
+                        }.frame(minWidth: stacked ? nil : countWidth, alignment: stacked ? .leading : .trailing)
                     }
-                    GeometryReader { g in
-                        Capsule().fill(Theme.route.opacity(0.75))
-                            .frame(width: r.flights == 0 ? 0 : max(4, g.size.width * CGFloat(r.flights) / CGFloat(maxFlights)))
-                    }.frame(height: 6)
-                    VStack(alignment: stacked ? .leading : .trailing, spacing: 0) {
-                        Text("\(r.flights)").font(.subheadline.monospacedDigit())
-                        Text(Fmt.hours(r.hours)).font(.caption2.monospacedDigit()).foregroundStyle(Theme.muted)
-                    }.frame(minWidth: stacked ? nil : countWidth, alignment: stacked ? .leading : .trailing)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(String(localized: "\(r.reason.label): \(Fmt.flights(r.flights)), \(Fmt.number(r.hours)) hours"))
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(String(localized: "\(r.reason.label): \(Fmt.flights(r.flights)), \(Fmt.number(r.hours)) hours"))
             }
+            // The three bars as one chart element with an Audio Graph; each reason is still read in the value.
+            .chartAudio(ChartAudio.reasons(rows))
             Text("Flights without a reason count as Personal. Set one on a flight's detail page.").font(.caption).foregroundStyle(Theme.muted)
         }
     }

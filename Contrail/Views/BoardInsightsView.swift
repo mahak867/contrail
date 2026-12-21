@@ -57,6 +57,7 @@ struct BoardInsightsView: View {
                 }
             }
             .frame(height: 110, alignment: .bottom)
+            .chartAudio(ChartAudio.board(hours, headline: Self.headline(s, arrivals: arrivals), hourLabel: { Self.hourLabel($0, tz: tz) }))
             Text("Each bar is one hour's flights; the amber part is running 15+ min late. The number above is the median delay in minutes.")
                 .font(.caption2).foregroundStyle(Theme.muted)
             if !airlines.isEmpty {
