@@ -252,6 +252,8 @@ struct YearStory {
     /// Airports first visited this year, in the order you reached them.
     var newAirports: [AirportRef]
     var newCountries: [String]
+    /// Airlines first flown this year (names, or codes where the name is unknown).
+    var newAirlines: [String] = []
     /// False for the first year with data, where everything would count as new.
     var hasEarlierFlights: Bool
     var onTime: PassportStats.OnTimeScore?
@@ -277,9 +279,93 @@ struct YearStory {
         }
         newAirports = airports
         newCountries = countries.sorted()
+        let seenAirlines = Set(earlier.map(Self.airlineName))
+        var airlines: [String] = []
+        for f in mine.sorted(by: { $0.departure.best < $1.departure.best }) {
+            let a = Self.airlineName(f)
+            if !a.isEmpty, !seenAirlines.contains(a), !airlines.contains(a) { airlines.append(a) }
+        }
+        newAirlines = airlines
     }
 
+    private static func airlineName(_ f: Flight) -> String { f.airlineName.isEmpty ? f.airlineIATA : f.airlineName }
+
     var isEmpty: Bool { stats.flights.isEmpty }
+
+    /// The flight that got in latest against its schedule, 15 minutes or more, among flights with live data (imported
+    /// and hand-entered flights have no real arrival time). Nil when every flight was on time.
+    var mostDelayed: Flight? {
+        stats.flights.filter { $0.source != .imported && $0.source != .manual && $0.arrival.delayMinutes >= 15 }
+            .max { a, b in
+                a.arrival.delayMinutes != b.arrival.delayMinutes ? a.arrival.delayMinutes < b.arrival.delayMinutes
+                    : a.departure.scheduled > b.departure.scheduled
+            }
+    }
+
+    /// The most-flown routes, at most `limit`, most flights first (ties by name), as "LHR ⇄ JFK".
+    func topRoutes(limit: Int = 3) -> [(route: String, count: Int)] {
+        stats.routes.prefix(limit).map { r -> (route: String, count: Int) in
+            let codes = r.name.components(separatedBy: "\u{2013}")
+            return (codes.count == 2 ? "\(codes[0]) \u{21C4} \(codes[1])" : r.name, r.count)
+        }
+    }
+
+    /// The year on one card: the totals, the records, the top routes and what was new. Nil for a year with no flights.
+    func recap(miles: Bool) -> YearRecap? {
+        guard !stats.flights.isEmpty else { return nil }
+        typealias Stat = YearRecap.Stat
+        var totals = [Stat(label: String(localized: "Flights"), value: Fmt.number(Double(stats.flights.count))),
+                      Stat(label: String(localized: "Distance"), value: Fmt.distance(stats.totalKm, miles: miles)),
+                      Stat(label: String(localized: "Hours"), value: Fmt.hours(stats.airborneHours)),
+                      Stat(label: String(localized: "Airports"), value: Fmt.number(Double(stats.airports.count))),
+                      Stat(label: String(localized: "Countries"), value: Fmt.number(Double(stats.countries.count)))]
+        if let o = onTime { totals.append(Stat(label: String(localized: "On time"), value: "\(o.percent)%")) }
+        var records: [Stat] = []
+        if let l = stats.longest {
+            records.append(Stat(label: String(localized: "Longest flight"),
+                                value: "\(l.departure.airport.code) \u{2192} \(l.arrival.airport.code) \u{00B7} \(Fmt.distance(l.distanceKm, miles: miles))"))
+        }
+        if let d = mostDelayed {
+            records.append(Stat(label: String(localized: "Most delayed"),
+                                value: "\(d.departure.airport.code) \u{2192} \(d.arrival.airport.code) \u{00B7} \(Fmt.delay(d.arrival.delayMinutes))"))
+        }
+        let routes = topRoutes().map { "\($0.route) \u{00B7} \(Fmt.flights($0.count))" }
+        var fresh: [String] = []
+        if hasEarlierFlights {
+            if !newAirports.isEmpty { fresh.append(String(localized: "\(newAirports.count) new airports")) }
+            if !newCountries.isEmpty { fresh.append(String(localized: "\(newCountries.count) new countries")) }
+            if !newAirlines.isEmpty { fresh.append(String(localized: "\(newAirlines.count) new airlines")) }
+        }
+        let newLine = fresh.isEmpty ? nil : fresh.joined(separator: ", ")
+        var spoken = (totals + records).map { "\($0.label): \($0.value)" }
+        if !routes.isEmpty { spoken.append(String(localized: "Top routes") + ": " + routes.joined(separator: "; ")) }
+        if let newLine { spoken.append(String(localized: "New this year") + ": " + newLine) }
+        return YearRecap(totals: totals, records: records, topRoutes: routes, newThisYear: newLine,
+                         speech: String(localized: "\(String(year)) in review.") + " " + spoken.joined(separator: ". ") + ".")
+    }
+}
+
+/// One card that sums up a year, for the story's last card and its share image. Pure, so it is unit-tested.
+struct YearRecap: Equatable {
+    struct Stat: Equatable, Identifiable {
+        var id: String { label }
+        var label: String
+        var value: String
+    }
+
+    /// Flights, distance, hours, airports, countries and (with live data) the on-time share.
+    var totals: [Stat]
+    /// Longest flight and most delayed flight.
+    var records: [Stat]
+    /// Up to three, "LHR ⇄ JFK · 4 flights".
+    var topRoutes: [String]
+    /// "3 new airports, 1 new country", only after a year with earlier flights.
+    var newThisYear: String?
+    /// What VoiceOver reads.
+    var speech: String
+}
+
+extension YearStory {
     var daysAloft: Double { stats.airborneHours / 24 }
 }
 

@@ -71,10 +71,12 @@ struct HasMyFlightLandedIntent: AppIntent {
 
     static var parameterSummary: some ParameterSummary { Summary("Has \(\.$flight) landed") }
 
-    func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<Bool> {
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView & ReturnsValue<Bool> {
         let store = await FlightIntentStore.load()
         let answer = LandingAnswer.answer(flights: store.flights, now: store.now, chosen: flight?.id)
-        return .result(value: answer.landed, dialog: IntentDialog(stringLiteral: answer.line))
+        let f = answer.flightID.flatMap { id in store.flights.first { $0.id == id } }
+        return .result(value: answer.landed, dialog: IntentDialog(stringLiteral: answer.line),
+                       view: FlightSnippetView(snippet: f.map { FlightSnippet.make($0, now: store.now, focus: .landing) }))
     }
 }
 
@@ -98,7 +100,7 @@ struct TrackFlightIntent: AppIntent {
         Summary("Track \(\.$number) on \(\.$date)") { \.$from }
     }
 
-    func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<FlightEntity> {
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView & ReturnsValue<FlightEntity> {
         let now = Date()
         let request: TrackFlightRequest
         switch TrackFlightRequest.make(number: number, date: date, from: from, now: now) {
@@ -111,7 +113,8 @@ struct TrackFlightIntent: AppIntent {
         // Already in Contrail: hand it back instead of looking it up again.
         let before = await FlightIntentStore.load()
         if let existing = request.existing(in: before.flights, now: now) {
-            return .result(value: before.entity(for: existing), dialog: IntentDialog(stringLiteral: TrackFlightRequest.alreadyTrackingLine(existing)))
+            return .result(value: before.entity(for: existing), dialog: IntentDialog(stringLiteral: TrackFlightRequest.alreadyTrackingLine(existing)),
+                           view: FlightSnippetView(snippet: FlightSnippet.make(existing, now: now, focus: .status)))
         }
 
         var legs: [Flight] = []
@@ -142,7 +145,8 @@ struct TrackFlightIntent: AppIntent {
         let after = await FlightIntentStore.load()
         guard let added = savedID.flatMap(after.entity(id:)) else { throw FlightIntentError(request.notFoundLine(now: now)) }
         let demo = await FlightIntentStore.isDemo
-        return .result(value: added, dialog: IntentDialog(stringLiteral: FlightAnswers.trackedLine(leg, demo: demo)))
+        return .result(value: added, dialog: IntentDialog(stringLiteral: FlightAnswers.trackedLine(leg, demo: demo)),
+                       view: FlightSnippetView(snippet: FlightSnippet.make(leg, now: now, focus: .status)))
     }
 }
 
@@ -199,6 +203,15 @@ struct LandingAnswer: Equatable {
         return FlightLanding.upcoming(flights, now: now, includeFriends: false, limit: 1).first
     }
 
+    /// "It arrives at terminal 4, gate B22." (or "It's at …" once landed) when the arrival gate is known.
+    static func arrivalGate(_ f: Flight, landed: Bool = false) -> String? {
+        guard f.divertedTo == nil, let g = f.arrival.gate else { return nil }
+        if landed {
+            return f.arrival.terminal.map { String(localized: "It's at terminal \($0), gate \(g).") } ?? String(localized: "It's at gate \(g).")
+        }
+        return f.arrival.terminal.map { String(localized: "It arrives at terminal \($0), gate \(g).") } ?? String(localized: "It arrives at gate \(g).")
+    }
+
     static func answer(flights: [Flight], now: Date, chosen: UUID? = nil) -> LandingAnswer {
         answer(for: pick(flights, now: now, chosen: chosen), now: now)
     }
@@ -222,6 +235,8 @@ struct LandingAnswer: Equatable {
             let time = Fmt.time(landed, tz: dest.timeZone)
             var line = String(localized: "Yes. \(who) landed in \(city) \(ago), at \(time) local time.")
             line += " " + String(localized: "It got in \(Fmt.spokenDelay(f.arrival.delayMinutes)).")
+            if let gate = arrivalGate(f, landed: true) { line += " " + gate }
+            if let belt = f.arrival.baggageBelt { line += " " + String(localized: "Bags come out on belt \(belt).") }
             return LandingAnswer(landed: true, flightID: f.id, line: line)
         }
         if ph == .diverted {
@@ -233,8 +248,14 @@ struct LandingAnswer: Equatable {
         let time = Fmt.time(landing, tz: f.arrival.airport.timeZone)
         if ph.hasDeparted {
             let when = Fmt.spokenRelative(landing, now: now)
-            return LandingAnswer(landed: false, flightID: f.id,
-                                 line: String(localized: "Not yet. \(who) is on its way to \(city) and should land \(when), around \(time) local time."))
+            var line = String(localized: "Not yet. \(who) is on its way to \(city) and should land \(when), around \(time) local time.")
+            // The plane's own speed and distance, when they say something different from the airline.
+            if let d = ADSBMilestones.disagreement(f, now: now) {
+                let adsb = Fmt.time(d.adsbLanding, tz: f.arrival.airport.timeZone)
+                line += " " + String(localized: "Its live position points to about \(adsb).", comment: "Siri: a landing time worked out from the plane's position, e.g. about 4:22 PM")
+            }
+            if let gate = arrivalGate(f) { line += " " + gate }
+            return LandingAnswer(landed: false, flightID: f.id, line: line)
         }
         let from = FlightSpeech.place(f.departure.airport)
         return LandingAnswer(landed: false, flightID: f.id,

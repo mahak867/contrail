@@ -81,6 +81,13 @@ shot follow-02-airdropped-flight-light light -contrail.shot.tab flights -contrai
 # "What's that plane?": the planes over you on the sky chart and the list, with made-up planes over San Francisco.
 shot sky-01-whats-that-plane dark -contrail.shot.tab flights -contrail.shot.sky YES
 shot sky-02-whats-that-plane-light light -contrail.shot.tab flights -contrail.shot.sky YES
+# Live page, year recap and Siri: the Live page sheet for the flight in the air with a made-up page (nothing is sent),
+# the Year in review story on its last card (the year on one card), and what Siri says and shows for the demo trip.
+shot share-01-live-page-sheet dark -contrail.shot.tab flights -contrail.shot.livepage YES
+shot share-02-live-page-sheet-light light -contrail.shot.tab flights -contrail.shot.livepage YES
+shot recap-01-year-in-review dark -contrail.shot.tab passport -contrail.shot.story recap
+shot siri-01-answers dark -contrail.shot.tab flights -contrail.shot.siri YES
+shot siri-02-answers-light light -contrail.shot.tab flights -contrail.shot.siri YES
 # Widgets: the trip widgets' faces (Today's trip, trip countdown, latest print) on a preview page, since simctl can't
 # capture a real Home Screen widget.
 shot widgets-01-today-trip dark -contrail.shot.tab flights -contrail.shot.widgets trip

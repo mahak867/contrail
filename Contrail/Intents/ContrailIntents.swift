@@ -7,11 +7,12 @@ struct NextFlightIntent: AppIntent {
     static var title: LocalizedStringResource = "Next flight"
     static var description = IntentDescription("Tells you about your next or current flight, and hands it to the next action.")
 
-    func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<FlightEntity?> {
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView & ReturnsValue<FlightEntity?> {
         let store = await FlightIntentStore.load()
-        let entity = SharedStore.featuredFlight(in: store.flights, now: store.now).map(store.entity(for:))
+        let featured = SharedStore.featuredFlight(in: store.flights, now: store.now)
         let dialog = Self.reply(flights: store.flights, now: store.now).dialog
-        return .result(value: entity, dialog: IntentDialog(stringLiteral: dialog))
+        return .result(value: featured.map(store.entity(for:)), dialog: IntentDialog(stringLiteral: dialog),
+                       view: FlightSnippetView(snippet: featured.map { FlightSnippet.make($0, now: store.now, focus: .status) }))
     }
 
     /// What Siri says (`dialog`) and the same line as text (`value`). Pure, so it is unit-tested.
@@ -34,11 +35,12 @@ struct FlightStatusIntent: AppIntent {
 
     static var parameterSummary: some ParameterSummary { Summary("Status of \(\.$number)") }
 
-    func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<FlightEntity?> {
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView & ReturnsValue<FlightEntity?> {
         let store = await FlightIntentStore.load()
-        let entity = Self.match(number: number, flights: store.flights, now: store.now).map(store.entity(for:))
+        let found = Self.match(number: number, flights: store.flights, now: store.now)
         let line = Self.answer(number: number, flights: store.flights, now: store.now)
-        return .result(value: entity, dialog: IntentDialog(stringLiteral: line))
+        return .result(value: found.map(store.entity(for:)), dialog: IntentDialog(stringLiteral: line),
+                       view: FlightSnippetView(snippet: found.map { FlightSnippet.make($0, now: store.now, focus: .status) }))
     }
 
     /// The flight with this number: the next one still to land, else the latest one. Pure.
@@ -113,15 +115,17 @@ struct NextGateIntent: AppIntent {
     static var title: LocalizedStringResource = "What's my gate"
     static var description = IntentDescription("Tells you the terminal and gate of your next flight.")
 
-    func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView & ReturnsValue<String> {
         let now = Date()
         let flights = SharedStore.loadFlights()
         var history: [Flight] = []
-        if let f = flightForQuestion(flights, now: now) {
+        let f = flightForQuestion(flights, now: now)
+        if let f {
             history = await MainActor.run { AppModel.shared.histories[f.id] ?? [] }
         }
         let line = Self.answer(flights: flights, now: now, history: history)
-        return .result(value: line, dialog: IntentDialog(stringLiteral: line))
+        return .result(value: line, dialog: IntentDialog(stringLiteral: line),
+                       view: FlightSnippetView(snippet: f.map { FlightSnippet.make($0, now: now, focus: .gate) }))
     }
 
     /// The gate of the flight `flightForQuestion` picks; `history` is the on-time history loaded for it in the app. Pure.
@@ -153,9 +157,13 @@ struct IsMyFlightDelayedIntent: AppIntent {
     static var title: LocalizedStringResource = "Is my flight delayed"
     static var description = IntentDescription("Says whether the airline shows a delay, and what Contrail's forecast expects.")
 
-    func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
-        let line = Self.answer(flights: SharedStore.loadFlights(), now: .now)
-        return .result(value: line, dialog: IntentDialog(stringLiteral: line))
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView & ReturnsValue<String> {
+        let now = Date()
+        let flights = SharedStore.loadFlights()
+        let line = Self.answer(flights: flights, now: now)
+        let f = flightForQuestion(flights, now: now, includeCancelled: true)
+        return .result(value: line, dialog: IntentDialog(stringLiteral: line),
+                       view: FlightSnippetView(snippet: f.map { FlightSnippet.make($0, now: now, focus: .delay) }))
     }
 
     /// Delay of the next flight, a cancelled one included (then the answer is that it's cancelled). Pure.
@@ -167,6 +175,20 @@ struct IsMyFlightDelayedIntent: AppIntent {
         var line: String
         if ph == .cancelled {
             line = String(localized: "\(f.number) is cancelled.")
+        } else if ph.hasDeparted {
+            // Once it has left, the question is about the arrival.
+            let dest = f.divertedTo ?? f.arrival.airport
+            let arrT = Fmt.time(f.arrival.best, tz: dest.timeZone)
+            let state = Fmt.spokenDelay(f.arrival.delayMinutes)
+            if ph == .diverted {
+                line = f.divertedTo != nil ? String(localized: "\(f.number) has been diverted to \(FlightSpeech.place(dest)).")
+                                           : String(localized: "\(f.number) has been diverted to another airport.")
+            } else if FlightLanding.landedAt(f, now: now) != nil {
+                line = String(localized: "\(f.number) has landed at \(dest.code), \(state).", comment: "e.g. BA 117 has landed at JFK, 20 minutes late.")
+            } else {
+                line = String(localized: "\(f.number) is in the air, due at \(dest.code) at \(arrT), \(state).",
+                              comment: "e.g. BA 117 is in the air, due at JFK at 12:58 PM, 20 minutes late.")
+            }
         } else {
             let tz = f.departure.airport.timeZone
             let d = f.departure.delayMinutes
@@ -177,14 +199,10 @@ struct IsMyFlightDelayedIntent: AppIntent {
             } else {
                 line = String(localized: "\(f.number) shows no delay from the airline, leaving \(code) at \(depT).")
             }
-            if !ph.hasDeparted, let fo = f.forecast {
+            if let fo = f.forecast {
                 line += " " + (fo.expectedMinutes >= 10
                     ? String(localized: "Contrail's forecast expects about \(fo.expectedMinutes) minutes of delay.")
                     : String(localized: "Contrail's forecast expects it to leave on time."))
-            }
-            if ph.hasDeparted, f.arrival.delayMinutes >= 5 {
-                let due = Fmt.delay(f.arrival.delayMinutes)
-                line += " " + String(localized: "It is due \(due) at \(f.arrival.airport.code).")
             }
         }
         return line
@@ -277,13 +295,14 @@ struct ContrailShortcuts: AppShortcutsProvider {
         AppShortcut(intent: NextFlightIntent(), phrases: [
             "What's my next flight in \(.applicationName)",
             "Next flight in \(.applicationName)",
-            "When's my flight in \(.applicationName)",
-            "Is my flight on time in \(.applicationName)"
+            "When's my flight in \(.applicationName)"
         ], shortTitle: "Next flight", systemImageName: "airplane")
         AppShortcut(intent: HasMyFlightLandedIntent(), phrases: [
             "Has my flight landed in \(.applicationName)",
             "Did my flight land in \(.applicationName)",
-            "When do I land in \(.applicationName)"
+            "When do I land in \(.applicationName)",
+            "When does my flight land in \(.applicationName)",
+            "When will my flight land in \(.applicationName)"
         ], shortTitle: "Has it landed?", systemImageName: "airplane.arrival")
         AppShortcut(intent: FlightStatusIntent(), phrases: [
             "Flight status in \(.applicationName)",
@@ -292,19 +311,24 @@ struct ContrailShortcuts: AppShortcutsProvider {
         AppShortcut(intent: NextGateIntent(), phrases: [
             "What's my gate in \(.applicationName)",
             "Which gate in \(.applicationName)",
-            "What's my terminal in \(.applicationName)"
+            "What's my terminal in \(.applicationName)",
+            "What gate is my flight in \(.applicationName)"
         ], shortTitle: "My gate", systemImageName: "door.right.hand.open")
         AppShortcut(intent: WhenToLeaveIntent(), phrases: [
             "When should I leave for the airport in \(.applicationName)"
         ], shortTitle: "When to leave", systemImageName: "car")
         AppShortcut(intent: IsMyFlightDelayedIntent(), phrases: [
-            "Is my flight delayed in \(.applicationName)"
+            "Is my flight delayed in \(.applicationName)",
+            "Is my flight on time in \(.applicationName)",
+            "Is my flight late in \(.applicationName)"
         ], shortTitle: "Delayed?", systemImageName: "clock.badge.exclamationmark")
         AppShortcut(intent: WheresMyPlaneIntent(), phrases: [
             "Where's my plane in \(.applicationName)"
         ], shortTitle: "Where's my plane", systemImageName: "airplane.departure")
         AppShortcut(intent: TrackFlightIntent(), phrases: [
             "Track a flight in \(.applicationName)",
+            "Track flight in \(.applicationName)",
+            "Follow a flight in \(.applicationName)",
             "Add a flight to \(.applicationName)"
         ], shortTitle: "Track a flight", systemImageName: "plus.circle")
         AppShortcut(intent: RefreshFlightsIntent(), phrases: [

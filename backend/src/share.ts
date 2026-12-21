@@ -9,11 +9,13 @@
 //   DELETE /v1/share/<id>   stop sharing (same token)
 //   GET    /s/<id>          the page: static HTML, inline CSS and JS, strict CSP, no cookies
 //   GET    /s/<id>/data     the ciphertext, until landing + 6 hours
+//   GET    /s/map/land-v1.json  the coastline the page draws under its map (shareMap.ts), the same for every page
 
 import { fromBase64 } from "./crypto";
 import type { Env } from "./env";
 import { HttpError, json } from "./http";
 import { LIMITS, allow } from "./ratelimit";
+import { handleMapAsset } from "./shareMap";
 import { pageHeaders, pageHTML } from "./sharePage";
 
 /** 16 random bytes, base64url without padding. */
@@ -74,6 +76,8 @@ export async function deleteShare(env: Env, sid: string, owner: string): Promise
 /** GET /s/<id> and GET /s/<id>/data, with no auth: the page and its ciphertext. */
 export async function handleShareRead(req: Request, env: Env, url: URL, now: number): Promise<Response> {
   if (req.method !== "GET" && req.method !== "HEAD") throw new HttpError(405, "method_not_allowed");
+  const asset = handleMapAsset(req, url);
+  if (asset) return asset;
   const m = /^\/s\/([^/]+)(\/data)?\/?$/.exec(url.pathname);
   if (!m || !SHARE_ID.test(m[1])) throw new HttpError(404, "not_found");
   if (!m[2]) {

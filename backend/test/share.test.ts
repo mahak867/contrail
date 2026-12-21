@@ -5,6 +5,7 @@ import { aesOpen, aesSeal, fromBase64, idForToken, toBase64 } from "../src/crypt
 import type { Env } from "../src/env";
 import { cleanup } from "../src/poller";
 import { MAX_ACTIVE_SHARES, MAX_SHARE_BLOB } from "../src/share";
+import { LAND_PATH } from "../src/shareMap";
 import { contentSecurityPolicy, pageHTML } from "../src/sharePage";
 
 const BASE = "https://contrail.example.workers.dev";
@@ -186,6 +187,46 @@ describe("the page", () => {
     let last = 0;
     for (let i = 0; i < 121; i++) last = (await call("GET", `/s/${SID}`, { ip: "203.0.113.50" })).status;
     expect(last).toBe(429);
+  });
+});
+
+describe("the live page's map", () => {
+  it("serves the coastline from the same server, cacheable and same-origin only", async () => {
+    const r = await call("GET", LAND_PATH);
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-type")).toContain("application/json");
+    expect(r.headers.get("cache-control")).toContain("immutable");
+    expect(r.headers.get("cross-origin-resource-policy")).toBe("same-origin");
+    expect(r.headers.get("set-cookie")).toBeNull();
+    const land = (await r.json()) as { v: number; unit: number; rings: number[][] };
+    expect(land.v).toBe(1);
+    expect(land.unit).toBeGreaterThan(0);
+    expect(land.rings.length).toBeGreaterThan(500);
+    // Each ring is an even list: a starting point, then steps. Decoded, every point is a real longitude and latitude.
+    for (const ring of land.rings) {
+      expect(ring.length % 2).toBe(0);
+      let x = 0, y = 0;
+      for (let i = 0; i < ring.length; i += 2) {
+        x += ring[i]; y += ring[i + 1];
+        expect(Math.abs(x * land.unit)).toBeLessThanOrEqual(180.001);
+        expect(Math.abs(y * land.unit)).toBeLessThanOrEqual(90.001);
+      }
+    }
+    expect((await call("HEAD", LAND_PATH)).status).toBe(200);
+    expect((await call("POST", LAND_PATH)).status).toBe(405);
+    // Another site can't read it either.
+    expect((await call("GET", LAND_PATH, { headers: { origin: "https://evil.example" } })).status).toBe(403);
+    // Any other path under /s/map is not a page.
+    expect((await call("GET", "/s/map/land-v2.json")).status).toBe(404);
+  });
+
+  it("asks only its own server for the coastline, and draws on a canvas with a text alternative", () => {
+    const script = /<script>([\s\S]*)<\/script>/.exec(pageHTML)![1];
+    expect(script).toContain(`"${LAND_PATH}"`);
+    expect(pageHTML).toMatch(/<canvas id="map" role="img" aria-label="[^"]+">/);
+    // The legend and the note say in words what the map shows, so colour and the picture are never the only cue.
+    for (const id of ["lgFlown", "lgPlan", "lgLive", "lgEst", "mapNote", "eta", "count", "stale"]) expect(pageHTML).toContain(`id="${id}"`);
+    expect(pageHTML).toContain("Map: Natural Earth.");
   });
 });
 
