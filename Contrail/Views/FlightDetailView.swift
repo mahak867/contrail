@@ -19,6 +19,9 @@ struct FlightDetailView: View {
     @State private var stripHeight: CGFloat = 150
     @State private var livePageOpen = false
     @ObservedObject private var liveShares = LiveShareManager.shared
+    /// Recorded ADS-B tracks, for the replay.
+    @ObservedObject private var trackStore = TrackStore.shared
+    @State private var replayOpen = false
     /// Where the panel's Cards, Flight day and Alerts rotors find their stops.
     @Namespace private var rotorSpace
 
@@ -52,6 +55,17 @@ struct FlightDetailView: View {
             }
             .sheet(isPresented: $editing) { EditFlightSheet(flight: f) }
             .sheet(isPresented: $livePageOpen) { LivePageSheet(flightID: f.id) }
+            .sheet(isPresented: $replayOpen) {
+                if let t = trackStore.track(f.id), FlightReplay.isReplayable(t) {
+                    FlightReplayView(flight: f, track: t, startFraction: ScreenshotScenario.opensReplay ? 0.42 : 0)
+                }
+            }
+            .task {
+                // Screenshot runs: open the replay once the flight is on screen.
+                guard ScreenshotScenario.opensReplay else { return }
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                if FlightReplay.isReplayable(trackStore.track(f.id)) { replayOpen = true }
+            }
             .sensoryFeedback(trigger: editing) { _, opened in
                 opened ? SensoryFeedback.impact(weight: .light) : nil
             }
@@ -82,6 +96,7 @@ struct FlightDetailView: View {
                     .accessibilityLabel("Share flight")
                     .modifier(FloatingControl(shape: Circle()))
             }
+            .accessibilityIdentifier("detail.share")
             .accessibilityShowsLargeContentViewer { Label("Share flight", systemImage: "square.and.arrow.up") }
         }
         ToolbarItem(placement: .primaryAction) {
@@ -110,6 +125,10 @@ struct FlightDetailView: View {
                         catch { calendarMessage = error.localizedDescription }
                     }
                 } label: { Label("Add to Calendar", systemImage: "calendar.badge.plus") }
+                // Replay: once the flight has left and Contrail recorded enough of its track.
+                if FlightClock.phase(f).hasDeparted, FlightReplay.isReplayable(trackStore.track(f.id)) {
+                    Button { replayOpen = true } label: { Label("Replay flight", systemImage: "play.circle") }
+                }
                 // Live web page: only with a Contrail server set (or a page still running from before).
                 if liveShares.isAvailable || liveShares.record(for: f.id) != nil {
                     Button { livePageOpen = true } label: {
@@ -127,12 +146,13 @@ struct FlightDetailView: View {
                 Divider()
                 Button(role: .destructive) { confirmDelete = true } label: { Label("Delete flight", systemImage: "trash") }
             } label: { Image(systemName: "ellipsis.circle").accessibilityLabel("Flight actions").modifier(FloatingControl(shape: Circle())) }
+            .accessibilityIdentifier("detail.actions")
             .accessibilityShowsLargeContentViewer { Label("Flight actions", systemImage: "ellipsis.circle") }
         }
         if model.selectedFlightID != nil {
             ToolbarItem(placement: .cancellationAction) { Button { model.selectedFlightID = nil } label: {
                 Image(systemName: "xmark").frame(minWidth: 44, minHeight: 44).accessibilityLabel("Done")
-            }.modifier(FloatingControl(shape: Circle()))
+            }.modifier(FloatingControl(shape: Circle())).accessibilityIdentifier("detail.done")
              .accessibilityShowsLargeContentViewer { Label("Done", systemImage: "xmark") } }
         }
     }
@@ -196,6 +216,9 @@ struct FlightDetailView: View {
             }
             ForEach(kinds, id: \.self) { kind in
                 card(kind, f, now: now, ph: ph, before: before, after: after)
+                    // One container per card, so UI tests (and VoiceOver's rotor) can find each card as a whole.
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("card.\(kind.rawValue)")
                     .id(kind)
                     .accessibilityRotorEntry(id: AccessibilityRotors.cardID(kind), in: rotorSpace)
             }

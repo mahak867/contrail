@@ -801,12 +801,19 @@ struct SettingsView: View {
                         Label("Sync and email import", systemImage: "arrow.triangle.2.circlepath")
                     }
                 }
+                .accessibilityIdentifier("settings.sync")
             } header: { Text("Your devices").accessibilityAddTraits(.isHeader) } footer: {
                 Text("Optional: your own free Cloudflare server keeps your iPhone and iPad in step, checks flights on a schedule and reads booking emails you forward to it.")
             }
 
             Section {
-                NavigationLink("App icon") { AppIconPicker() }
+                NavigationLink("App icon") {
+                    // The picker is a bare grid: give it a list row and a title of its own, so the screen isn't a
+                    // block of icons floating mid-screen with no heading.
+                    Form { AppIconPicker() }
+                        .navigationTitle("App icon")
+                        .navigationBarTitleDisplayMode(.inline)
+                }
             } header: { Text("Appearance").accessibilityAddTraits(.isHeader) }
 
             Section {
@@ -840,6 +847,7 @@ struct SettingsView: View {
             }
         }
         .readableList(background: Color(.systemGroupedBackground))
+        .accessibilityIdentifier("settings.form")
         .navigationTitle("Settings")
         .onAppear {
             key = model.apiKey ?? ""

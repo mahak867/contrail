@@ -11,6 +11,8 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - Live positions from several free ADS-B networks with fallback: [adsb.fi](https://adsb.fi) open data first, then adsb.lol (off unless you switch it on), then OpenSky. The freshest fix wins, and the caption names the network ("as of 9:42 · adsb.fi").
 - A thinned track (about one point every 30 to 60 seconds) for your flights and friends' shared flights, kept on the device in its own file: 30 days, or for good for flights in your Passport.
 - ADS-B observed takeoff and landing: the first fix in the air after a takeoff roll of 60 kt or more, and the first fix on the ground within 5 km of the airport. They fill in when the schedule feed is late or silent, are labelled "ADS-B observed", and never replace a time the airline confirmed: both are shown.
+- Flight replay: any flight with a recorded track (open it from the flight's actions menu, or from Flight replays in Passport) plays back on a scrubbable timeline. The plane moves along the path it flew, with an altitude and ground-speed profile (Swift Charts, with an Audio Graph for VoiceOver) marking takeoff, top of climb, top of descent and landing, and the replay can be shared as an image. Under Reduce Motion the plane jumps to each point instead of gliding.
+- Hazard layer on the flight map: SIGMET and G-AIRMET areas near the route and recent pilot reports beside it, from the same Aviation Weather Center data as the turbulence card, from 30 hours before takeoff until landing. Severity shows as words, a three-bar mark and the outline's dash pattern and width, not colour alone; a legend explains each shape, and its own opacity slider keeps the route readable.
 - An independent landing estimate from the plane's own distance and ground speed, shown under the arrival forecast. When it and the schedule feed are more than 10 minutes apart, Contrail says "Sources disagree" and which one is newer.
 - Altitude, speed and time remaining; aircraft type, registration, age and seats.
 - On-time history for the same flight over the past week, plus your own record on the route (flights, on time, average and worst delay).
@@ -106,13 +108,15 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 
 `ContrailTests` covers geodesy, gate normalisation, sanity checks, merge rules, codeshares, diversions, DST, dead-reckoning, boarding-pass parsing, notification policy, gate lookup, panel layout, airport delays, passport story, the forecast ledger and passenger rights. Run with ⌘U in Xcode.
 
+`ContrailUITests` drives the app the way a person would, on demo data from the debug launch arguments in `Contrail/App/ScreenshotScenario.swift` (`-contrail.uitest 1 -contrail.uitest.reset YES` starts from a clean install): the welcome and demo trip, every card on a flight's details, adding a flight by number and from pasted text, Airports, Passport, Friends, each Settings page, the share sheet, the largest text size and, on iPad, the split view. CI runs them after the unit tests, on an iPhone and an iPad simulator.
+
 ## Screenshots
 
 GitHub Actions also builds the app for an iPhone simulator, opens the main screens with demo data and saves them as the `contrail-screens` artifact on each run (`tools/screenshots.sh`). The launch arguments it uses (`ScreenshotScenario`) only work in Debug builds.
 
 ## Run it
 
-Requirements: Xcode 26+ to build (the app uses iOS 26 APIs behind availability checks), iOS 17+ to run. GitHub Actions builds it and runs `ContrailTests` on an iPhone simulator for every push and pull request.
+Requirements: Xcode 26+ to build (the app uses iOS 26 APIs behind availability checks), iOS 17+ to run. GitHub Actions builds it and runs `ContrailTests` and `ContrailUITests` on simulators for pull requests that are ready for review.
 
 1. Open `Contrail.xcodeproj`.
 2. Edit `Config/Base.xcconfig`: set `BUNDLE_PREFIX` to something unique (e.g. `com.yourname`) and set `DEVELOPMENT_TEAM`, or pick a team in Signing & Capabilities.

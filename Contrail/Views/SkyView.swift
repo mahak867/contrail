@@ -75,9 +75,9 @@ final class SkySensors: NSObject, ObservableObject, CLLocationManagerDelegate {
 
 struct SkyView: View {
     /// Screenshot runs and previews: made-up planes over San Francisco, no location and no network.
-    var sample = false
+    var sample: Bool
 
-    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var sensors = SkySensors()
@@ -87,6 +87,10 @@ struct SkyView: View {
     @State private var failed = false
     @State private var updatedAt: Date?
     @State private var selectedID: String?
+
+    init(sample: Bool = false) {
+        self.sample = sample
+    }
 
     private var miles: Bool { model.settings.usesMiles }
 
@@ -425,8 +429,10 @@ private struct SkyFocusCard: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-            .stroke((sighting.route?.isYours ?? false) ? Theme.route.opacity(0.6) : Theme.line, lineWidth: 1))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke((sighting.route?.isYours ?? false) ? Theme.route.opacity(0.6) : Theme.line, lineWidth: 1)
+        }
         .accessibilityElement(children: .combine)
     }
 

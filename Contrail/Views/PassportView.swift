@@ -69,6 +69,7 @@ struct PassportView: View {
                     NavigationLink { BadgesView() } label: { BadgesEntryCard(flights: model.flights) }
                         .buttonStyle(.plain)
                     TripsEntryLink()
+                    ReplaysEntryLink()
 
                     PastFlightsSection(flights: stats.flights)
                         .padding(.top, 8)
@@ -83,6 +84,7 @@ struct PassportView: View {
             .padding(16)
             .readableWidth()
         }
+        .accessibilityIdentifier("passport.screen")
         .background(shell.isShell ? Color.clear : Theme.ground)
         .modifier(PassportChrome(isShell: shell.isShell, query: $query))
         .sensoryFeedback(.selection, trigger: year)

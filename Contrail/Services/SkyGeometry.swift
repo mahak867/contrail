@@ -106,13 +106,13 @@ enum SkyGeometry {
     /// The planes in the air within `radiusNm` of you with a fresh position, nearest first (along the ground; a tie goes
     /// to the higher one in your sky, then to the address so the order never flickers).
     static func overhead(_ planes: [SkyPlane], from observer: Coord, observerAltitudeM: Double = 0,
-                         radiusNm: Double = radiusNm, now: Date) -> [SkySighting] {
+                         radiusNm: Double = SkyGeometry.radiusNm, now: Date) -> [SkySighting] {
         let limitKm = radiusNm * kmPerNm
         let seen = planes
             .filter { !$0.onGround && now.timeIntervalSince($0.reportedAt) <= maxAge }
             .map { sighting(of: $0, from: observer, observerAltitudeM: observerAltitudeM) }
             .filter { $0.groundKm <= limitKm }
-        return sorted(seen)
+        return Self.sorted(seen)
     }
 
     static func sorted(_ s: [SkySighting]) -> [SkySighting] {
@@ -141,7 +141,7 @@ enum SkyGeometry {
     }
 
     /// The plane you're facing: the one closest to straight ahead within `tolerance` degrees, the nearer one on a tie.
-    static func ahead(_ s: [SkySighting], heading: Double, tolerance: Double = aheadToleranceDeg) -> SkySighting? {
+    static func ahead(_ s: [SkySighting], heading: Double, tolerance: Double = SkyGeometry.aheadToleranceDeg) -> SkySighting? {
         s.filter { abs(relativeBearing($0.bearingDeg, heading: heading)) <= tolerance }
             .min { a, b in
                 let da = abs(relativeBearing(a.bearingDeg, heading: heading))

@@ -218,6 +218,7 @@ struct RootView: View {
         List(selection: $section) {
             ForEach(AppSection.allCases) { s in
                 NavigationLink(value: s) { Label(s.title, systemImage: s.symbol) }
+                    .accessibilityIdentifier("sidebar.\(s.rawValue)")
             }
         }
         .navigationTitle("Contrail")

@@ -63,7 +63,7 @@ def add(name, isa, body, comment=None):
 
 
 # ---------- file references / groups ----------
-SYNCED = ["Contrail", "Shared", "ContrailWidgets", "ContrailWatch", "ContrailTests"] + (["ContrailWatchWidgets"] if WITH_WATCH else [])
+SYNCED = ["Contrail", "Shared", "ContrailWidgets", "ContrailWatch", "ContrailTests", "ContrailUITests"] + (["ContrailWatchWidgets"] if WITH_WATCH else [])
 if WITH_MAC:
     SYNCED += ["ContrailMac", "ContrailMacWidgets", "ContrailMacTests"]
 sync = {n: add("sync:" + n, "PBXFileSystemSynchronizedRootGroup",
@@ -100,12 +100,16 @@ for n, t in PRODUCTS:
 prod["ContrailTests"] = add("product:ContrailTests", "PBXFileReference",
                             {"explicitFileType": "wrapper.cfbundle", "includeInIndex": 0, "path": "ContrailTests.xctest",
                              "sourceTree": "BUILT_PRODUCTS_DIR"}, "ContrailTests.xctest")
+# UI-test bundle product (XCUITest, runs the app in its own process).
+prod["ContrailUITests"] = add("product:ContrailUITests", "PBXFileReference",
+                              {"explicitFileType": "wrapper.cfbundle", "includeInIndex": 0, "path": "ContrailUITests.xctest",
+                               "sourceTree": "BUILT_PRODUCTS_DIR"}, "ContrailUITests.xctest")
 if WITH_MAC:
     prod["ContrailMacTests"] = add("product:ContrailMacTests", "PBXFileReference",
                                    {"explicitFileType": "wrapper.cfbundle", "includeInIndex": 0, "path": "ContrailMacTests.xctest",
                                     "sourceTree": "BUILT_PRODUCTS_DIR"}, "ContrailMacTests.xctest")
 products_group = add("group:Products", "PBXGroup",
-                     {"children": [prod[n] for n, _ in PRODUCTS] + [prod["ContrailTests"]]
+                     {"children": [prod[n] for n, _ in PRODUCTS] + [prod["ContrailTests"], prod["ContrailUITests"]]
                       + ([prod["ContrailMacTests"]] if WITH_MAC else []),
                       "name": "Products", "sourceTree": "<group>"}, "Products")
 
@@ -293,6 +297,14 @@ tests_s = dict(VERS, **{
     "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/Frameworks @loader_path/Frameworks",
 })
 
+uitests_s = dict(VERS, **{
+    "SDKROOT": "iphoneos", "IPHONEOS_DEPLOYMENT_TARGET": "17.0", "TARGETED_DEVICE_FAMILY": "1,2",
+    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).contrail.uitests", "PRODUCT_NAME": "$(TARGET_NAME)",
+    "TEST_TARGET_NAME": "Contrail",
+    "CODE_SIGN_STYLE": "Automatic",
+    "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/Frameworks @loader_path/Frameworks",
+})
+
 base_ref = cfg_ref["Base.xcconfig"]
 
 
@@ -396,6 +408,16 @@ tests_t = add("target:ContrailTests", "PBXNativeTarget", {
     "name": "ContrailTests", "productName": "ContrailTests", "productReference": prod["ContrailTests"],
     "productType": "com.apple.product-type.bundle.unit-test"}, "ContrailTests")
 
+# UI tests (XCUITest): drive the built app from a separate runner process, with the DEBUG launch arguments in
+# Contrail/App/ScreenshotScenario.swift for fixed demo data.
+us, uf, ur = phases("ContrailUITests")
+uitests_t = add("target:ContrailUITests", "PBXNativeTarget", {
+    "buildConfigurationList": cfglist("ContrailUITests", "PBXNativeTarget", uitests_s, uitests_s),
+    "buildPhases": [us, uf, ur], "buildRules": [], "dependencies": [dependency("ContrailUITests", "Contrail")],
+    "fileSystemSynchronizedGroups": [sync["ContrailUITests"]],
+    "name": "ContrailUITests", "productName": "ContrailUITests", "productReference": prod["ContrailUITests"],
+    "productType": "com.apple.product-type.bundle.ui-testing"}, "ContrailUITests")
+
 # Mac app, its widget extension and its unit tests, only with --with-mac
 mac_targets = []
 if WITH_MAC:
@@ -446,6 +468,7 @@ objs[project_id] = ("PBXProject", {
                              widgets_t: {"CreatedOnToolsVersion": "16.0"},
                              watch_t: {"CreatedOnToolsVersion": "16.0"},
                              tests_t: {"CreatedOnToolsVersion": "16.0", "TestTargetID": app_t},
+                             uitests_t: {"CreatedOnToolsVersion": "16.0", "TestTargetID": app_t},
                              **({watchwidgets_t: {"CreatedOnToolsVersion": "16.0"}} if WITH_WATCH else {}),
                              **({mac_t: {"CreatedOnToolsVersion": "16.0"},
                                  macwidgets_t: {"CreatedOnToolsVersion": "16.0"},
@@ -453,7 +476,7 @@ objs[project_id] = ("PBXProject", {
     "buildConfigurationList": proj_cfg, "developmentRegion": "en", "hasScannedForEncodings": 0,
     "knownRegions": ["en", "Base", "es", "fr", "de", "ja", "hi", "zh-Hans"], "mainGroup": main_group, "preferredProjectObjectVersion": 77,
     "productRefGroup": products_group, "projectDirPath": "", "projectRoot": "",
-    "targets": [app_t, widgets_t, watch_t, tests_t] + ([watchwidgets_t] if WITH_WATCH else []) + mac_targets},
+    "targets": [app_t, widgets_t, watch_t, tests_t, uitests_t] + ([watchwidgets_t] if WITH_WATCH else []) + mac_targets},
     "Project object")
 
 # ---------- write pbxproj ----------
@@ -481,35 +504,35 @@ open(os.path.join(xp, "project.xcworkspace", "contents.xcworkspacedata"), "w").w
     '<?xml version="1.0" encoding="UTF-8"?>\n<Workspace\n   version = "1.0">\n   <FileRef\n      location = "self:">\n   </FileRef>\n</Workspace>\n')
 
 
-def scheme(name, target, product_file, tests=None, tests_name="ContrailTests"):
-    ref = (f'BuildableIdentifier = "primary"\n               BlueprintIdentifier = "{target}"\n'
-           f'               BuildableName = "{product_file}"\n               BlueprintName = "{name}"\n'
-           f'               ReferencedContainer = "container:Contrail.xcodeproj"')
-    tref = ""
-    if tests:
-        tref = (f'BuildableIdentifier = "primary"\n               BlueprintIdentifier = "{tests}"\n'
-                f'               BuildableName = "{tests_name}.xctest"\n               BlueprintName = "{tests_name}"\n'
-                f'               ReferencedContainer = "container:Contrail.xcodeproj"')
-        tref = f'<BuildableReference\n               {tref}>\n            </BuildableReference>'
-    br = f'<BuildableReference\n               {ref}>\n            </BuildableReference>'
-    test_entry = f'''
+def scheme(name, target, product_file, tests=()):
+    """`tests`: (blueprint id, bundle name, parallelizable) for each test bundle the scheme's Test action runs."""
+    def bref(ident, bname, blueprint):
+        return (f'<BuildableReference\n               BuildableIdentifier = "primary"\n'
+                f'               BlueprintIdentifier = "{ident}"\n'
+                f'               BuildableName = "{bname}"\n               BlueprintName = "{blueprint}"\n'
+                f'               ReferencedContainer = "container:Contrail.xcodeproj">\n            </BuildableReference>')
+    br = bref(target, product_file, name)
+    test_entry = "".join(f'''
          <BuildActionEntry
             buildForTesting = "YES"
             buildForRunning = "NO"
             buildForProfiling = "NO"
             buildForArchiving = "NO"
             buildForAnalyzing = "NO">
-            {tref}
-         </BuildActionEntry>''' if tests else ""
-    testables = f'''
-      <Testables>
+            {bref(t, n + ".xctest", n)}
+         </BuildActionEntry>''' for t, n, _ in tests)
+    testables = ""
+    if tests:
+        rows = "".join(f'''
          <TestableReference
             skipped = "NO"
-            parallelizable = "YES">
-            {tref}
-         </TestableReference>
+            parallelizable = "{'YES' if par else 'NO'}">
+            {bref(t, n + ".xctest", n)}
+         </TestableReference>''' for t, n, par in tests)
+        testables = f'''
+      <Testables>{rows}
       </Testables>
-   ''' if tests else ""
+   '''
     return f'''<?xml version="1.0" encoding="UTF-8"?>
 <Scheme
    LastUpgradeVersion = "1600"
@@ -532,7 +555,8 @@ def scheme(name, target, product_file, tests=None, tests_name="ContrailTests"):
       buildConfiguration = "Debug"
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
-      shouldUseLaunchSchemeArgsEnv = "YES">{testables}
+      shouldUseLaunchSchemeArgsEnv = "YES"
+      screenCaptureFormat = "screenshots">{testables}
    </TestAction>
    <LaunchAction
       buildConfiguration = "Debug"
@@ -572,11 +596,14 @@ def scheme(name, target, product_file, tests=None, tests_name="ContrailTests"):
 
 
 sd = os.path.join(xp, "xcshareddata", "xcschemes")
-open(os.path.join(sd, "Contrail.xcscheme"), "w").write(scheme("Contrail", app_t, "Contrail.app", tests=tests_t))
+# UI tests launch the app over and over, so they don't run in parallel simulator clones.
+open(os.path.join(sd, "Contrail.xcscheme"), "w").write(scheme("Contrail", app_t, "Contrail.app",
+                                                             tests=[(tests_t, "ContrailTests", True),
+                                                                    (uitests_t, "ContrailUITests", False)]))
 open(os.path.join(sd, "ContrailWatch.xcscheme"), "w").write(scheme("ContrailWatch", watch_t, "ContrailWatch.app"))
 if WITH_MAC:
     open(os.path.join(sd, "ContrailMac.xcscheme"), "w").write(
-        scheme("ContrailMac", mac_t, "ContrailMac.app", tests=mactests_t, tests_name="ContrailMacTests"))
+        scheme("ContrailMac", mac_t, "ContrailMac.app", tests=[(mactests_t, "ContrailMacTests", True)]))
 print("wrote", xp, "(with watch)" if WITH_WATCH else "(default, watch not embedded)", *(["(with Mac)"] if WITH_MAC else []))
 if FREE_ID:
     print("free Apple ID signing:", "no entitlements (no App Group)" if NO_GROUP else APP_ENTITLEMENTS)

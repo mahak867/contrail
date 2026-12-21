@@ -426,6 +426,7 @@ struct PasteImport: View {
             Section {
                 TextField("Paste a confirmation email, itinerary or message", text: $text, axis: .vertical)
                     .lineLimit(6...14)
+                    .accessibilityIdentifier("paste.text")
                 Button("Find flights") { find(String(text.prefix(50_000))) }
                     .disabled(text.isEmpty || reading)
                 if text.isEmpty { InlineNotice(text: String(localized: "Paste text that contains a flight number, or tap Paste."), tone: .info) }

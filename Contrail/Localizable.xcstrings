@@ -281,6 +281,46 @@
         }
       }
     },
+    "%@ after takeoff" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ después del despegue"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ après le décollage"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nach dem Start"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "離陸から%@後"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टेकऑफ़ के %@ बाद"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起飞后 %@"
+          }
+        }
+      }
+    },
     "%@ ago" : {
       "localizations" : {
         "es" : {
@@ -801,6 +841,46 @@
         }
       }
     },
+    "%@ before takeoff" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ antes del despegue"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ avant le décollage"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ vor dem Start"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "離陸の%@前"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टेकऑफ़ से %@ पहले"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起飞前 %@"
+          }
+        }
+      }
+    },
     "%@ before yours" : {
       "localizations" : {
         "es" : {
@@ -917,6 +997,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@期间道路和排队可能较拥挤。"
+          }
+        }
+      }
+    },
+    "%@ chart" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gráfico de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Graphique %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagramm %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@のグラフ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ चार्ट"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@图表"
           }
         }
       }
@@ -1957,6 +2077,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@年回顾：%@ %@"
+          }
+        }
+      }
+    },
+    "%@ into the recording" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ desde el inicio de la grabación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ après le début de l’enregistrement"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nach Aufzeichnungsbeginn"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記録開始から%@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रिकॉर्डिंग शुरू होने के %@ बाद"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录开始后 %@"
           }
         }
       }
@@ -6039,6 +6199,46 @@
         }
       }
     },
+    "%@: %lld running late" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$lld con retraso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ : %2$lld en retard"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$lld verspätet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$lld便が遅延"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$lld देरी से"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@：%2$lld 班晚点"
+          }
+        }
+      }
+    },
     "%@: you flew %@. %@." : {
       "localizations" : {
         "es" : {
@@ -9015,6 +9215,46 @@
         }
       }
     },
+    "%lld percent of the recording" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld por ciento de la grabación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld pour cent de l’enregistrement"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Prozent der Aufzeichnung"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記録の%lldパーセント"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रिकॉर्डिंग का %lld प्रतिशत"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录的百分之 %lld"
+          }
+        }
+      }
+    },
     "%lld percent of the way" : {
       "localizations" : {
         "es" : {
@@ -10967,6 +11207,126 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "有一条滑行道关闭，飞机进出跑道可能需要更长时间"
+          }
+        }
+      }
+    },
+    "ADS-B" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B"
+          }
+        }
+      }
+    },
+    "ADS-B landing estimate" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimación de aterrizaje ADS-B"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimation d’atterrissage ADS-B"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B-Landeschätzung"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-Bによる着陸予測"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B लैंडिंग अनुमान"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B 着陆估计"
+          }
+        }
+      }
+    },
+    "ADS-B observed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Observado por ADS-B"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Observé par ADS-B"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per ADS-B beobachtet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-Bで観測"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B से देखा गया"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B 观测"
           }
         }
       }
@@ -14125,6 +14485,46 @@
         }
       }
     },
+    "Airline: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aerolínea: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compagnie : %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Airline: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "航空会社：%@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एयरलाइन: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "航空公司：%@"
+          }
+        }
+      }
+    },
     "Airlines" : {
       "localizations" : {
         "es" : {
@@ -15923,6 +16323,46 @@
         }
       }
     },
+    "Also ask adsb.lol" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consultar también adsb.lol"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interroger aussi adsb.lol"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auch adsb.lol fragen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.lolにも問い合わせる"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.lol से भी पूछें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同时查询 adsb.lol"
+          }
+        }
+      }
+    },
     "Also sold as %@" : {
       "localizations" : {
         "es" : {
@@ -16039,6 +16479,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "高度"
+          }
+        }
+      }
+    },
+    "Altitude and ground speed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altitud y velocidad sobre el suelo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altitude et vitesse sol"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höhe und Geschwindigkeit über Grund"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高度と対地速度"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऊँचाई और ज़मीनी गति"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高度和地速"
+          }
+        }
+      }
+    },
+    "Altitude profile" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perfil de altitud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil d’altitude"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höhenprofil"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高度プロファイル"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऊँचाई प्रोफ़ाइल"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高度剖面"
           }
         }
       }
@@ -16479,6 +16999,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "到达"
+          }
+        }
+      }
+    },
+    "Arrival delay" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retraso de llegada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retard à l’arrivée"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ankunftsverspätung"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到着の遅れ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आगमन में देरी"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到达延误"
           }
         }
       }
@@ -17919,6 +18479,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "到达登机口"
+          }
+        }
+      }
+    },
+    "At takeoff" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el despegue"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Au décollage"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Start"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "離陸時"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टेकऑफ़ पर"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起飞时"
           }
         }
       }
@@ -20803,6 +21403,46 @@
         }
       }
     },
+    "Cards" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarjetas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartes"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karten"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カード"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कार्ड"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "卡片"
+          }
+        }
+      }
+    },
     "Care while you wait" : {
       "localizations" : {
         "es" : {
@@ -20879,6 +21519,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不乘机可获现金退款"
+          }
+        }
+      }
+    },
+    "Chance" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probabilidad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probabilité"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wahrscheinlichkeit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確率"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "संभावना"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "概率"
           }
         }
       }
@@ -21559,6 +22239,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在检查航线上的预报和飞行员报告…"
+          }
+        }
+      }
+    },
+    "Checking forecasts and pilot reports…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consultando pronósticos y reportes de pilotos…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification des prévisions et des rapports de pilotes…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorhersagen und Pilotenmeldungen werden geprüft …"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予報とパイロット報告を確認中…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पूर्वानुमान और पायलट रिपोर्ट देखी जा रही हैं…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查看预报和飞行员报告…"
           }
         }
       }
@@ -22843,6 +23563,46 @@
         }
       }
     },
+    "Community ADS-B receivers, shared as open data for personal, non-commercial use." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receptores ADS-B de la comunidad, compartidos como datos abiertos para uso personal y no comercial."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Récepteurs ADS-B communautaires, partagés en données ouvertes pour un usage personnel et non commercial."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B-Empfänger der Community, als offene Daten für den privaten, nicht kommerziellen Gebrauch geteilt."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コミュニティのADS-B受信機のデータで、個人的・非商用の利用に限りオープンデータとして共有されています。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "समुदाय के ADS-B रिसीवर, निजी और गैर-व्यावसायिक उपयोग के लिए ओपन डेटा के रूप में साझा।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "社区 ADS-B 接收机，以开放数据形式共享，仅供个人非商业用途。"
+          }
+        }
+      }
+    },
     "Compact rows" : {
       "localizations" : {
         "es" : {
@@ -23999,6 +24759,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Contrail 印记，收藏中有 %lld 张"
+          }
+        }
+      }
+    },
+    "Contrail asks adsb.fi first, then adsb.lol, then OpenSky, and keeps the freshest fix. adsb.fi shares its community receivers' data free for personal, non-commercial use. adsb.lol is off unless you switch it on, because its terms for apps like this aren't confirmed yet. Fixes for your flights and friends' shared flights are kept on this device as a track for 30 days, or for good for flights in your Passport." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail consulta primero adsb.fi, luego adsb.lol y luego OpenSky, y se queda con la posición más reciente. adsb.fi comparte gratis los datos de sus receptores comunitarios para uso personal y no comercial. adsb.lol está desactivado salvo que lo actives, porque aún no se han confirmado sus condiciones para apps como esta. Las posiciones de tus vuelos y de los vuelos que te comparten tus amigos se guardan en este dispositivo como una trayectoria durante 30 días, o para siempre en los vuelos de tu Pasaporte."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail interroge d’abord adsb.fi, puis adsb.lol, puis OpenSky, et garde la position la plus récente. adsb.fi partage gratuitement les données de ses récepteurs communautaires pour un usage personnel et non commercial. adsb.lol reste désactivé tant que vous ne l’activez pas, car ses conditions pour ce type d’app ne sont pas encore confirmées. Les positions de vos vols et des vols partagés par vos amis sont conservées sur cet appareil sous forme de trace pendant 30 jours, ou définitivement pour les vols de votre Passeport."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail fragt zuerst adsb.fi, dann adsb.lol, dann OpenSky und behält die aktuellste Position. adsb.fi teilt die Daten seiner Community-Empfänger kostenlos für den privaten, nicht kommerziellen Gebrauch. adsb.lol bleibt aus, bis du es einschaltest, weil seine Bedingungen für Apps wie diese noch nicht bestätigt sind. Positionen deiner Flüge und der von Freunden geteilten Flüge werden 30 Tage lang als Track auf diesem Gerät gespeichert, für Flüge in deinem Pass dauerhaft."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailはまずadsb.fi、次にadsb.lol、最後にOpenSkyに問い合わせ、最も新しい位置を使います。adsb.fiはコミュニティの受信機のデータを個人的・非商用の利用に限り無料で共有しています。adsb.lolは、このようなアプリでの利用条件がまだ確認できていないため、オンにしない限りオフのままです。自分のフライトと友達が共有したフライトの位置は、航跡としてこのデバイスに30日間、パスポートのフライトは無期限に保存されます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail पहले adsb.fi, फिर adsb.lol, फिर OpenSky से पूछता है और सबसे ताज़ा स्थिति रखता है। adsb.fi अपने समुदाय के रिसीवरों का डेटा निजी, गैर-व्यावसायिक उपयोग के लिए मुफ़्त साझा करता है। adsb.lol तब तक बंद रहता है जब तक आप इसे चालू न करें, क्योंकि ऐसे ऐप के लिए इसकी शर्तें अभी पक्की नहीं हैं। आपकी उड़ानों और दोस्तों की साझा की गई उड़ानों की स्थितियाँ इस डिवाइस पर ट्रैक के रूप में 30 दिन तक रखी जाती हैं, और आपके पासपोर्ट की उड़ानों के लिए हमेशा।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail 先查询 adsb.fi，再查询 adsb.lol，最后查询 OpenSky，并保留最新的位置。adsb.fi 将其社区接收机的数据免费共享，仅供个人非商业用途。adsb.lol 默认关闭，除非你手动开启，因为其对此类 App 的使用条款尚未确认。你的航班和朋友共享的航班的位置会作为航迹在本设备上保存 30 天，护照中的航班则永久保存。"
           }
         }
       }
@@ -28123,6 +28923,46 @@
         }
       }
     },
+    "Departure delay" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retraso de salida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retard au départ"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abflugverspätung"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出発の遅れ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रस्थान में देरी"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起飞延误"
+          }
+        }
+      }
+    },
     "Departure delay in minutes" : {
       "localizations" : {
         "es" : {
@@ -29239,6 +30079,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "距离与碳足迹"
+          }
+        }
+      }
+    },
+    "Distance flown" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distancia volada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distance parcourue"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geflogene Strecke"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "飛行距離"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उड़ान की दूरी"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "飞行距离"
           }
         }
       }
@@ -32441,6 +33321,86 @@
         }
       }
     },
+    "Fastest" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más rápido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vitesse max."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnellste"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高速度"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सबसे तेज़"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最快"
+          }
+        }
+      }
+    },
+    "Fastest %@ over the ground." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máximo %@ sobre el suelo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Au plus rapide %@ par rapport au sol."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höchstens %@ über Grund."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対地速度の最高は%@。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ज़मीन के सापेक्ष सबसे तेज़ %@।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最快地速 %@。"
+          }
+        }
+      }
+    },
     "Favourite aircraft: %@" : {
       "localizations" : {
         "es" : {
@@ -33921,6 +34881,46 @@
         }
       }
     },
+    "Flight replays" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeticiones de vuelos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rediffusions de vols"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flugwiedergaben"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フライトのリプレイ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उड़ानों के रीप्ले"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "航班回放"
+          }
+        }
+      }
+    },
     "Flight schedules and status: AeroDataBox via RapidAPI. Live positions: the OpenSky Network. Air traffic programs: FAA National Airspace System Status. Weather: NOAA Aviation Weather Center (METAR and TAF)." : {
       "localizations" : {
         "es" : {
@@ -33997,6 +34997,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "航班状态"
+          }
+        }
+      }
+    },
+    "Flight summary" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resumen del vuelo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résumé du vol"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flugübersicht"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フライトの概要"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उड़ान सारांश"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "航班摘要"
           }
         }
       }
@@ -34197,6 +35237,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "航班"
+          }
+        }
+      }
+    },
+    "Flights Contrail tracked live keep the path they actually flew. Play one back with its altitude and speed." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los vuelos que Contrail siguió en directo guardan el recorrido real. Reproduce uno con su altitud y velocidad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les vols suivis en direct par Contrail gardent leur tracé réel. Rejouez-en un avec son altitude et sa vitesse."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flüge, die Contrail live verfolgt hat, behalten ihren tatsächlichen Weg. Spiel einen mit Höhe und Geschwindigkeit ab."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail がライブで追跡したフライトは実際の経路を保存しています。高度と速度とともに再生できます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail ने जिन उड़ानों को लाइव ट्रैक किया, उनका असली रास्ता सहेजा रहता है। ऊँचाई और गति के साथ कोई एक चलाकर देखें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail 实时跟踪过的航班会保留实际航迹。可连同高度和速度一起回放。"
           }
         }
       }
@@ -35086,37 +36166,37 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para %1$@ a las %2$@, sal a las %3$@. Incluye el tráfico y tu tiempo en el aeropuerto."
+            "value" : "Para %1$@ a las %2$@, sal a las %3$@. Eso incluye el tráfico y tu tiempo en el aeropuerto."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour %1$@ à %2$@, partez à %3$@. Cela tient compte du trafic et de votre temps à l'aéroport."
+            "value" : "Pour %1$@ à %2$@, partez à %3$@. Cela tient compte de la circulation et de votre temps à l’aéroport."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Für %1$@ um %2$@ fahr um %3$@ los. Das umfasst den Verkehr und deine Zeit am Flughafen."
+            "value" : "Für %1$@ um %2$@ brechen Sie um %3$@ auf. Darin sind der Verkehr und Ihre Zeit am Flughafen enthalten."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%2$@発の%1$@なら、%3$@に出発してください。交通状況と空港での時間を含みます。"
+            "value" : "%1$@（%2$@）には%3$@に出発してください。交通状況と空港で過ごす時間を含めています。"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%2$@ बजे की %1$@ के लिए %3$@ बजे निकलें। इसमें ट्रैफ़िक और हवाई अड्डे पर लगने वाला समय शामिल है।"
+            "value" : "%2$@ पर %1$@ के लिए %3$@ बजे निकलें। इसमें ट्रैफ़िक और हवाई अड्डे पर आपका समय शामिल है।"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%2$@ 的 %1$@，请在 %3$@ 出发。已包含路况和你在机场的时间。"
+            "value" : "%1$@在%2$@，请在%3$@出发。这已包括路况和您在机场所需的时间。"
           }
         }
       }
@@ -35321,6 +36401,46 @@
         }
       }
     },
+    "Forecast area (SIGMET or G-AIRMET)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Área prevista (SIGMET o G-AIRMET)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zone prévue (SIGMET ou G-AIRMET)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorhersagegebiet (SIGMET oder G-AIRMET)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予報エリア（SIGMET または G-AIRMET）"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पूर्वानुमान क्षेत्र (SIGMET या G-AIRMET)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预报区域（SIGMET 或 G-AIRMET）"
+          }
+        }
+      }
+    },
     "Forecast delay about %lld min." : {
       "localizations" : {
         "es" : {
@@ -35437,6 +36557,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "预测：延误约 %lld 分钟"
+          }
+        }
+      }
+    },
+    "Forecasts and pilot reports from aviationweather.gov. Not a promise of a smooth ride." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pronósticos y reportes de pilotos de aviationweather.gov. No garantizan un vuelo tranquilo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prévisions et rapports de pilotes d’aviationweather.gov. Ce n’est pas une promesse de vol calme."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorhersagen und Pilotenmeldungen von aviationweather.gov. Keine Garantie für einen ruhigen Flug."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aviationweather.gov の予報とパイロット報告です。揺れのない飛行を約束するものではありません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aviationweather.gov से पूर्वानुमान और पायलट रिपोर्ट। यह आरामदायक उड़ान का वादा नहीं है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自 aviationweather.gov 的预报和飞行员报告。不保证飞行平稳。"
           }
         }
       }
@@ -36435,6 +37595,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自 %@ 起，直至另行通知"
+          }
+        }
+      }
+    },
+    "From %lld kt ground speed with %@ to go · %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con %1$lld kt de velocidad respecto al suelo y %2$@ por recorrer · %3$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À %1$lld kt de vitesse sol, %2$@ restants · %3$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei %1$lld kt über Grund und noch %2$@ · %3$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対地速度%1$lldノット、残り%2$@ · %3$@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld kt ज़मीनी गति, %2$@ बाकी · %3$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地速 %1$lld 节，剩余 %2$@ · %3$@"
           }
         }
       }
@@ -38839,6 +40039,86 @@
         }
       }
     },
+    "Ground speed (dashed)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velocidad sobre el suelo (discontinua)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vitesse sol (pointillés)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geschwindigkeit über Grund (gestrichelt)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対地速度（破線）"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ज़मीनी गति (टूटी रेखा)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地速（虚线）"
+          }
+        }
+      }
+    },
+    "Ground speed profile" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perfil de velocidad sobre el suelo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil de vitesse sol"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil der Geschwindigkeit über Grund"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対地速度プロファイル"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ज़मीनी गति प्रोफ़ाइल"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地速剖面"
+          }
+        }
+      }
+    },
     "Ground stop" : {
       "localizations" : {
         "es" : {
@@ -39359,6 +40639,326 @@
         }
       }
     },
+    "Hazard layer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capa de riesgos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calque des dangers"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefahrenebene"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "危険レイヤー"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खतरा परत"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "危险图层"
+          }
+        }
+      }
+    },
+    "Hazard layer off" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capa de riesgos desactivada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calque des dangers désactivé"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefahrenebene aus"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "危険レイヤー：オフ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खतरा परत बंद"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "危险图层已关闭"
+          }
+        }
+      }
+    },
+    "Hazard layer on" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capa de riesgos activada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calque des dangers activé"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefahrenebene an"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "危険レイヤー：オン"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खतरा परत चालू"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "危险图层已开启"
+          }
+        }
+      }
+    },
+    "Hazard layer on. Forecast areas: %lld. Pilot reports: %lld." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capa de riesgos activada. Áreas previstas: %1$lld. Reportes de pilotos: %2$lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calque des dangers activé. Zones prévues : %1$lld. Rapports de pilotes : %2$lld."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefahrenebene an. Vorhersagegebiete: %1$lld. Pilotenmeldungen: %2$lld."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "危険レイヤーはオンです。予報エリア：%1$lld。パイロット報告：%2$lld。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खतरा परत चालू है। पूर्वानुमान क्षेत्र: %1$lld। पायलट रिपोर्ट: %2$lld।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "危险图层已开启。预报区域：%1$lld。飞行员报告：%2$lld。"
+          }
+        }
+      }
+    },
+    "Hazard layer on. Nothing reported near your route." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capa de riesgos activada. No hay nada reportado cerca de tu ruta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calque des dangers activé. Rien n’est signalé près de votre route."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefahrenebene an. In der Nähe deiner Route ist nichts gemeldet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "危険レイヤーはオンです。ルート付近に報告はありません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खतरा परत चालू है। आपके मार्ग के पास कुछ भी रिपोर्ट नहीं हुआ।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "危险图层已开启。你的航线附近没有报告。"
+          }
+        }
+      }
+    },
+    "Hazard layer opacity" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opacidad de la capa de riesgos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opacité du calque des dangers"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deckkraft der Gefahrenebene"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "危険レイヤーの不透明度"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खतरा परत की अपारदर्शिता"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "危险图层不透明度"
+          }
+        }
+      }
+    },
+    "Hazard legend" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leyenda de riesgos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Légende des dangers"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefahrenlegende"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "危険の凡例"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खतरों की कुंजी"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "危险图例"
+          }
+        }
+      }
+    },
+    "Hazards" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riesgos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dangers"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefahren"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "危険"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खतरे"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "危险"
+          }
+        }
+      }
+    },
     "Haze or mist" : {
       "localizations" : {
         "es" : {
@@ -39599,6 +41199,46 @@
         }
       }
     },
+    "Hidden" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oculta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquée"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgeblendet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "非表示"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "छिपी हुई"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已隐藏"
+          }
+        }
+      }
+    },
     "Hide exact dates" : {
       "localizations" : {
         "es" : {
@@ -39759,6 +41399,86 @@
         }
       }
     },
+    "Highest" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máxima altitud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altitude max."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höchste Höhe"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高高度"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सबसे ऊँचा"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高"
+          }
+        }
+      }
+    },
+    "Highest %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máximo %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Au plus haut %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höchstens %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高 %@。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सबसे ऊँचा %@।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高 %@。"
+          }
+        }
+      }
+    },
     "Highest: %@." : {
       "localizations" : {
         "es" : {
@@ -39915,6 +41635,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打车要去的酒店或地址"
+          }
+        }
+      }
+    },
+    "Hour" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heure"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stunde"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間帯"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घंटा"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小时"
           }
         }
       }
@@ -40875,6 +42635,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "包括朋友的航班"
+          }
+        }
+      }
+    },
+    "Incoming connection" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conexión de llegada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correspondance à l’arrivée"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ankommender Anschluss"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到着便の乗り継ぎ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आने वाला कनेक्शन"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前序衔接航班"
           }
         }
       }
@@ -42879,6 +44679,46 @@
         }
       }
     },
+    "Layer opacity" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opacidad de la capa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opacité du calque"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deckkraft der Ebene"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レイヤーの不透明度"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "परत की अपारदर्शिता"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图层不透明度"
+          }
+        }
+      }
+    },
     "Layover at %@, %@, %@, %@" : {
       "localizations" : {
         "es" : {
@@ -44519,6 +46359,46 @@
         }
       }
     },
+    "Live position" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posición en directo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position en direct"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-Position"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在位置"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लाइव स्थिति"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时位置"
+          }
+        }
+      }
+    },
     "Live position." : {
       "localizations" : {
         "es" : {
@@ -44559,6 +46439,86 @@
         }
       }
     },
+    "Live positions" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posiciones en vivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Positions en direct"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-Positionen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブ位置"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लाइव स्थितियाँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时位置"
+          }
+        }
+      }
+    },
+    "Live positions also come from adsb.fi open data and, when you switch it on, adsb.lol. Both are volunteer networks of ADS-B receivers." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las posiciones en vivo también proceden de los datos abiertos de adsb.fi y, si lo activas, de adsb.lol. Ambas son redes de voluntarios con receptores ADS-B."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les positions en direct proviennent aussi des données ouvertes d’adsb.fi et, si vous l’activez, d’adsb.lol. Ce sont deux réseaux bénévoles de récepteurs ADS-B."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-Positionen kommen auch aus den offenen Daten von adsb.fi und, wenn du es einschaltest, von adsb.lol. Beide sind ehrenamtliche Netze von ADS-B-Empfängern."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブ位置はadsb.fiのオープンデータからも取得し、オンにした場合はadsb.lolからも取得します。どちらもボランティアによるADS-B受信機のネットワークです。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लाइव स्थितियाँ adsb.fi के ओपन डेटा से भी आती हैं, और चालू करने पर adsb.lol से भी। दोनों ADS-B रिसीवरों के स्वयंसेवी नेटवर्क हैं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时位置也来自 adsb.fi 开放数据，开启后还来自 adsb.lol。两者都是由志愿者运营的 ADS-B 接收机网络。"
+          }
+        }
+      }
+    },
     "Live positions from OpenSky (ADS-B)" : {
       "localizations" : {
         "es" : {
@@ -44595,6 +46555,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "来自 OpenSky（ADS-B）的实时位置"
+          }
+        }
+      }
+    },
+    "Live positions from adsb.fi" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posiciones en vivo de adsb.fi"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Positions en direct d’adsb.fi"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-Positionen von adsb.fi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.fiのライブ位置"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.fi से लाइव स्थितियाँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自 adsb.fi 的实时位置"
           }
         }
       }
@@ -46759,6 +48759,86 @@
         }
       }
     },
+    "Minutes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minutos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minutes"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minuten"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मिनट"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分钟"
+          }
+        }
+      }
+    },
+    "Minutes late on arrival" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minutos de retraso a la llegada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minutes de retard à l’arrivée"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minuten Verspätung bei Ankunft"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到着時の遅れ（分）"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आगमन पर देरी (मिनट)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到达晚点分钟数"
+          }
+        }
+      }
+    },
     "Minutes lost" : {
       "localizations" : {
         "es" : {
@@ -46879,6 +48959,46 @@
         }
       }
     },
+    "Moderate" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moderada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modérée"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mäßig"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中程度"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मध्यम"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中度"
+          }
+        }
+      }
+    },
     "Moderate delays" : {
       "localizations" : {
         "es" : {
@@ -46995,6 +49115,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中度颠簸"
+          }
+        }
+      }
+    },
+    "Month" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mois"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monat"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "महीना"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月份"
           }
         }
       }
@@ -47359,6 +49519,46 @@
         }
       }
     },
+    "Most likely: %@, %lld percent" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo más probable: %1$@, %2$lld por ciento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le plus probable : %1$@, %2$lld pour cent"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am wahrscheinlichsten: %1$@, %2$lld Prozent"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最も可能性が高い: %1$@、%2$lldパーセント"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सबसे संभावित: %1$@, %2$lld प्रतिशत"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最有可能：%1$@，%2$lld%%"
+          }
+        }
+      }
+    },
     "Most-flown route" : {
       "localizations" : {
         "es" : {
@@ -47475,6 +49675,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最多：%@（%lld）"
+          }
+        }
+      }
+    },
+    "Moves the replay to this moment" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lleva la repetición a este momento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Place la rediffusion à ce moment"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Springt in der Wiedergabe zu diesem Moment"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リプレイをこの時点に移動します"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रीप्ले को इस पल पर ले जाता है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将回放移到此刻"
           }
         }
       }
@@ -52159,6 +54399,46 @@
         }
       }
     },
+    "Nothing reported near your route right now." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora no hay nada reportado cerca de tu ruta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n’est signalé près de votre route pour le moment."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Derzeit ist in der Nähe deiner Route nichts gemeldet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在、ルート付近に報告はありません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी आपके मार्ग के पास कुछ भी रिपोर्ट नहीं हुआ है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前你的航线附近没有报告。"
+          }
+        }
+      }
+    },
     "Nothing reported on your route right now" : {
       "localizations" : {
         "es" : {
@@ -52879,6 +55159,46 @@
         }
       }
     },
+    "On the ground" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tierra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Au sol"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am Boden"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地上"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ज़मीन पर"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在地面"
+          }
+        }
+      }
+    },
     "On the way" : {
       "localizations" : {
         "es" : {
@@ -53035,6 +55355,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "现在就在你的航线上"
+          }
+        }
+      }
+    },
+    "On your route: %lld." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tu ruta: %lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur votre route : %lld."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf deiner Route: %lld."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ルート上：%lld。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके मार्ग पर: %lld।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你的航线上：%lld。"
           }
         }
       }
@@ -53435,6 +55795,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仅在降落时"
+          }
+        }
+      }
+    },
+    "Onward connection" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conexión siguiente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correspondance suivante"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiterer Anschluss"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次の乗り継ぎ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आगे का कनेक्शन"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "后续衔接航班"
           }
         }
       }
@@ -54395,6 +56795,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在浏览器中打开 FAA API 门户"
+          }
+        }
+      }
+    },
+    "Opens the adsb.fi website in your browser" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre el sitio web de adsb.fi en tu navegador"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre le site d’adsb.fi dans votre navigateur"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet die Website von adsb.fi im Browser"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブラウザでadsb.fiのウェブサイトを開きます"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके ब्राउज़र में adsb.fi वेबसाइट खोलता है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在浏览器中打开 adsb.fi 网站"
           }
         }
       }
@@ -55799,6 +58239,46 @@
         }
       }
     },
+    "Pause replay" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausar la repetición"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre la rediffusion en pause"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabe anhalten"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リプレイを一時停止"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रीप्ले रोकें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停回放"
+          }
+        }
+      }
+    },
     "People" : {
       "localizations" : {
         "es" : {
@@ -56359,6 +58839,86 @@
         }
       }
     },
+    "Pilot report, %@ ago" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reporte de piloto, hace %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rapport de pilote, il y a %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilotenmeldung, vor %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パイロット報告（%@前）"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पायलट रिपोर्ट, %@ पहले"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "飞行员报告，%@前"
+          }
+        }
+      }
+    },
+    "Pilot report, with its age" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reporte de piloto, con su antigüedad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rapport de pilote, avec son ancienneté"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilotenmeldung, mit ihrem Alter"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パイロット報告（経過時間つき）"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पायलट रिपोर्ट, कितनी पुरानी है उसके साथ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "飞行员报告（附发布时长）"
+          }
+        }
+      }
+    },
     "Pilot reports come mainly from the US and the North Atlantic, so this route has none to check." : {
       "localizations" : {
         "es" : {
@@ -56595,6 +59155,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "播放"
+          }
+        }
+      }
+    },
+    "Play replay" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproducir la repetición"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lancer la rediffusion"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabe abspielen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リプレイを再生"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रीप्ले चलाएँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放回放"
+          }
+        }
+      }
+    },
+    "Plays back the recorded flight" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproduce el vuelo grabado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rejoue le vol enregistré"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielt den aufgezeichneten Flug ab"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記録されたフライトを再生します"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रिकॉर्ड की गई उड़ान चलाता है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回放已记录的航班"
           }
         }
       }
@@ -56875,6 +59515,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "位置：%@"
+          }
+        }
+      }
+    },
+    "Positions as Contrail recorded them while tracking this flight, from %@. Gaps between fixes are drawn as straight lines, so the path is close to what was flown, not exact." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posiciones que Contrail grabó mientras seguía este vuelo, de %@. Los huecos entre posiciones se dibujan como líneas rectas, así que el recorrido se acerca a lo volado, pero no es exacto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Positions enregistrées par Contrail pendant le suivi de ce vol, depuis %@. Les écarts entre positions sont tracés en lignes droites : le tracé est proche du vol réel, sans être exact."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Positionen, die Contrail beim Verfolgen dieses Flugs aufgezeichnet hat, von %@. Lücken zwischen Positionen sind als gerade Linien gezeichnet, der Weg ist also nah am geflogenen, aber nicht genau."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このフライトの追跡中に Contrail が記録した位置（%@）です。位置の間は直線で描かれるため、経路は実際の飛行に近いものの正確ではありません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस उड़ान को ट्रैक करते समय Contrail ने जो स्थितियाँ रिकॉर्ड कीं, %@ से। स्थितियों के बीच के अंतर सीधी रेखाओं से बने हैं, इसलिए रास्ता असल उड़ान के क़रीब है, बिल्कुल सटीक नहीं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail 跟踪此航班时记录的位置，来自 %@。定位之间的空隙以直线绘制，因此航迹接近实际飞行，但不完全准确。"
+          }
+        }
+      }
+    },
+    "Positions from %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posiciones de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Positions de %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Positionen von %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@の位置情報"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ से स्थितियाँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置来自 %@"
           }
         }
       }
@@ -57759,6 +60479,46 @@
         }
       }
     },
+    "Reason" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motif"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grund"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "理由"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कारण"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原因"
+          }
+        }
+      }
+    },
     "Reason: %@" : {
       "localizations" : {
         "es" : {
@@ -57875,6 +60635,166 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最近搜索"
+          }
+        }
+      }
+    },
+    "Recorded" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistré"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufgezeichnet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記録時間"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रिकॉर्ड हुआ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录时长"
+          }
+        }
+      }
+    },
+    "Recorded flight" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelo grabado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vol enregistré"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufgezeichneter Flug"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記録されたフライト"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रिकॉर्ड की गई उड़ान"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已记录的航班"
+          }
+        }
+      }
+    },
+    "Recorded for %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabado durante %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistré pendant %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ lang aufgezeichnet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@記録されました。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ तक रिकॉर्ड हुआ।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录时长 %@。"
+          }
+        }
+      }
+    },
+    "Recorded with ADS-B" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabado con ADS-B"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistré par ADS-B"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit ADS-B aufgezeichnet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B で記録"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B से रिकॉर्ड किया गया"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 ADS-B 记录"
           }
         }
       }
@@ -58759,6 +61679,166 @@
         }
       }
     },
+    "Replay flight" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repetir el vuelo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rediffuser le vol"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flug wiedergeben"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フライトをリプレイ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उड़ान का रीप्ले"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回放航班"
+          }
+        }
+      }
+    },
+    "Replay map" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapa de la repetición"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carte de la rediffusion"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabekarte"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リプレイの地図"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रीप्ले का नक्शा"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回放地图"
+          }
+        }
+      }
+    },
+    "Replay of %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repetición de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rediffusion de %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabe von %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ のリプレイ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ का रीप्ले"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 回放"
+          }
+        }
+      }
+    },
+    "Replay position" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posición de la repetición"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position de la rediffusion"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabeposition"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リプレイの位置"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रीप्ले की स्थिति"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回放位置"
+          }
+        }
+      }
+    },
     "Restore sample flights" : {
       "localizations" : {
         "es" : {
@@ -59235,6 +62315,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "延误 %lld 分钟。"
+          }
+        }
+      }
+    },
+    "Running late" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con retraso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En retard"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verspätet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "遅延中"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "देरी से"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "晚点中"
           }
         }
       }
@@ -61999,6 +65119,46 @@
         }
       }
     },
+    "Seen by ADS-B receivers" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visto por receptores ADS-B"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vu par les récepteurs ADS-B"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von ADS-B-Empfängern gesehen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B受信機の観測"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B रिसीवर से देखा गया"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B 接收机所见"
+          }
+        }
+      }
+    },
     "Send test alert" : {
       "localizations" : {
         "es" : {
@@ -63119,6 +66279,46 @@
         }
       }
     },
+    "Share replay as an image" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir la repetición como imagen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager la rediffusion en image"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabe als Bild teilen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リプレイを画像で共有"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रीप्ले को छवि के रूप में साझा करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将回放分享为图片"
+          }
+        }
+      }
+    },
     "Share sticker (transparent PNG)" : {
       "localizations" : {
         "es" : {
@@ -64159,6 +67359,46 @@
         }
       }
     },
+    "Shown" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visible"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affichée"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingeblendet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示中"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दिख रही है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已显示"
+          }
+        }
+      }
+    },
     "Shows details" : {
       "localizations" : {
         "es" : {
@@ -64235,6 +67475,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示获得方法"
+          }
+        }
+      }
+    },
+    "Shows or hides the legend" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra u oculta la leyenda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche ou masque la légende"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blendet die Legende ein oder aus"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "凡例を表示または非表示にします"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कुंजी दिखाता या छिपाता है"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示或隐藏图例"
           }
         }
       }
@@ -64995,6 +68275,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "来源"
+          }
+        }
+      }
+    },
+    "Sources disagree: ADS-B points to landing at %@, %lld min earlier than the schedule's %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las fuentes no coinciden: ADS-B indica el aterrizaje a las %1$@, %2$lld min antes que las %3$@ del horario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les sources divergent : l’ADS-B indique un atterrissage à %1$@, %2$lld min plus tôt que %3$@ selon l’horaire."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quellen widersprechen sich: ADS-B deutet auf eine Landung um %1$@ hin, %2$lld Min. früher als %3$@ laut Flugplan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "情報源が一致しません：ADS-Bでは着陸は%1$@で、スケジュールの%3$@より%2$lld分早まります。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्रोत मेल नहीं खाते: ADS-B के अनुसार लैंडिंग %1$@ पर होगी, जो शेड्यूल के %3$@ से %2$lld मिनट पहले है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据来源不一致：ADS-B 显示将于 %1$@ 着陆，比时刻表的 %3$@ 早 %2$lld 分钟。"
+          }
+        }
+      }
+    },
+    "Sources disagree: ADS-B points to landing at %@, %lld min later than the schedule's %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las fuentes no coinciden: ADS-B indica el aterrizaje a las %1$@, %2$lld min más tarde que las %3$@ del horario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les sources divergent : l’ADS-B indique un atterrissage à %1$@, %2$lld min plus tard que %3$@ selon l’horaire."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quellen widersprechen sich: ADS-B deutet auf eine Landung um %1$@ hin, %2$lld Min. später als %3$@ laut Flugplan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "情報源が一致しません：ADS-Bでは着陸は%1$@で、スケジュールの%3$@より%2$lld分遅れです。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्रोत मेल नहीं खाते: ADS-B के अनुसार लैंडिंग %1$@ पर होगी, जो शेड्यूल के %3$@ से %2$lld मिनट बाद है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据来源不一致：ADS-B 显示将于 %1$@ 着陆，比时刻表的 %3$@ 晚 %2$lld 分钟。"
           }
         }
       }
@@ -67479,6 +70839,46 @@
         }
       }
     },
+    "Takeoff is the first fix in the air after a takeoff roll of 60 kt or more. Landing is the first fix on the ground within 5 km of the airport. Each time is as exact as the gap between two fixes. The landing estimate is the distance left at the current ground speed, plus time to slow down for the approach." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El despegue es la primera posición en el aire tras una carrera de despegue de 60 kt o más. El aterrizaje es la primera posición en tierra a menos de 5 km del aeropuerto. Cada hora es tan exacta como el intervalo entre dos posiciones. La estimación de aterrizaje es la distancia restante a la velocidad actual respecto al suelo, más el tiempo para reducir la velocidad en la aproximación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le décollage est la première position en vol après une course au décollage d’au moins 60 kt. L’atterrissage est la première position au sol à moins de 5 km de l’aéroport. Chaque heure est aussi précise que l’écart entre deux positions. L’estimation d’atterrissage est la distance restante à la vitesse sol actuelle, plus le temps de ralentir pour l’approche."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Start ist die erste Position in der Luft nach einem Startlauf mit 60 kt oder mehr. Die Landung ist die erste Position am Boden innerhalb von 5 km um den Flughafen. Jede Zeit ist so genau wie der Abstand zwischen zwei Positionen. Die Landeschätzung ist die Reststrecke bei der aktuellen Geschwindigkeit über Grund plus Zeit zum Verlangsamen im Anflug."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "離陸は、60ノット以上の離陸滑走の後で最初に空中で受信した位置です。着陸は、空港から5 km以内で最初に地上で受信した位置です。各時刻の精度は2つの位置の間隔と同じです。着陸予測は、残りの距離を現在の対地速度で割り、進入で減速する時間を加えたものです。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टेकऑफ़ 60 kt या उससे ज़्यादा के टेकऑफ़ रोल के बाद हवा में मिली पहली स्थिति है। लैंडिंग हवाई अड्डे से 5 km के भीतर ज़मीन पर मिली पहली स्थिति है। हर समय उतना ही सटीक है जितना दो स्थितियों के बीच का अंतर। लैंडिंग अनुमान मौजूदा ज़मीनी गति पर बची दूरी है, साथ में अप्रोच के लिए धीमा होने का समय।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起飞时间是起飞滑跑达到 60 节或以上后首次在空中的位置。着陆时间是距机场 5 公里内首次在地面的位置。每个时间的精度取决于两次定位之间的间隔。着陆估计按当前地速计算剩余距离，再加上进近减速的时间。"
+          }
+        }
+      }
+    },
     "Tap again to reverse the order" : {
       "localizations" : {
         "es" : {
@@ -69039,6 +72439,46 @@
         }
       }
     },
+    "The ADS-B estimate is newer." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La estimación ADS-B es más reciente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’estimation ADS-B est plus récente."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die ADS-B-Schätzung ist neuer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-Bの推定の方が新しい情報です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B अनुमान ज़्यादा नया है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADS-B 估计更新。"
+          }
+        }
+      }
+    },
     "The airline already shows %lld min late." : {
       "localizations" : {
         "es" : {
@@ -69115,6 +72555,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "航空公司尚未确认"
+          }
+        }
+      }
+    },
+    "The airline hasn't reported this time yet." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La aerolínea aún no ha informado esta hora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La compagnie n’a pas encore communiqué cette heure."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Airline hat diese Zeit noch nicht gemeldet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "航空会社はまだこの時刻を発表していません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एयरलाइन ने अभी यह समय नहीं बताया है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "航空公司尚未公布此时间。"
           }
         }
       }
@@ -70199,6 +73679,46 @@
         }
       }
     },
+    "The schedule is newer." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El horario es más reciente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’horaire est plus récent."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Flugplan ist neuer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スケジュールの方が新しい情報です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शेड्यूल ज़्यादा नया है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时刻表更新。"
+          }
+        }
+      }
+    },
     "The server answered %lld (%@)." : {
       "localizations" : {
         "es" : {
@@ -70315,6 +73835,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法读取服务器的响应。这是 Contrail 服务器吗?"
+          }
+        }
+      }
+    },
+    "The solid line is the path the plane actually flew, from ADS-B." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La línea continua es la ruta que el avión voló realmente, según ADS-B."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ligne pleine est le trajet réellement suivi par l’avion, d’après l’ADS-B."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die durchgezogene Linie ist der tatsächlich geflogene Weg laut ADS-B."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "実線はADS-Bによる、機体が実際に飛行した経路です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ठोस रेखा वह रास्ता है जिस पर विमान ने ADS-B के अनुसार असल में उड़ान भरी।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实线是根据 ADS-B 得到的飞机实际飞行路径。"
           }
         }
       }
@@ -71359,6 +74919,46 @@
         }
       }
     },
+    "Time since the first fix" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo desde la primera posición"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temps depuis la première position"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeit seit der ersten Position"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最初の位置からの時間"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पहली स्थिति से समय"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自首个定位起的时间"
+          }
+        }
+      }
+    },
     "Time to get ready: %lld min" : {
       "localizations" : {
         "es" : {
@@ -72155,6 +75755,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最常用机场，%@，%@"
+          }
+        }
+      }
+    },
+    "Top of climb" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fin del ascenso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fin de montée"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ende des Steigflugs"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上昇終了"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चढ़ाई का शीर्ष"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "爬升顶点"
+          }
+        }
+      }
+    },
+    "Top of descent" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicio del descenso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Début de descente"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beginn des Sinkflugs"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降下開始"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उतराई की शुरुआत"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下降起点"
           }
         }
       }
@@ -77239,6 +80919,46 @@
         }
       }
     },
+    "Within %lld min" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con un margen de %lld min"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À %lld min près"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf %lld Min. genau"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "誤差%lld分以内"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld मिनट के भीतर"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "误差在 %lld 分钟内"
+          }
+        }
+      }
+    },
     "Within 15 minutes on %lld of %lld forecasts." : {
       "localizations" : {
         "es" : {
@@ -77519,6 +81239,46 @@
         }
       }
     },
+    "Worst: %@ late" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peor: %@ de retraso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pire : %@ de retard"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am schlimmsten: %@ Verspätung"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大: %@の遅れ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सबसे खराब: %@ देर"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最晚：晚点%@"
+          }
+        }
+      }
+    },
     "Worth the Wait" : {
       "localizations" : {
         "es" : {
@@ -77555,6 +81315,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "值得等待"
+          }
+        }
+      }
+    },
+    "Year" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Año"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Année"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jahr"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वर्ष"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年份"
           }
         }
       }
@@ -80749,6 +84549,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "云端之上"
+          }
+        }
+      }
+    },
+    "adsb.fi" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.fi"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.fi"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.fi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.fi"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.fi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.fi"
+          }
+        }
+      }
+    },
+    "adsb.fi open data" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datos abiertos de adsb.fi"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Données ouvertes adsb.fi"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offene Daten von adsb.fi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.fiのオープンデータ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.fi ओपन डेटा"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adsb.fi 开放数据"
           }
         }
       }
@@ -84305,6 +88185,46 @@
         }
       }
     },
+    "sample data" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "datos de ejemplo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "données d’exemple"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beispieldaten"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サンプルデータ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नमूना डेटा"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "示例数据"
+          }
+        }
+      }
+    },
     "shortest" : {
       "localizations" : {
         "es" : {
@@ -84825,1642 +88745,82 @@
         }
       }
     },
-    "ADS-B observed" : {
+    "Climbing" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Observado por ADS-B"
+            "value" : "Ascendiendo"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Observé par ADS-B"
+            "value" : "En montée"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per ADS-B beobachtet"
+            "value" : "Im Steigflug"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ADS-Bで観測"
+            "value" : "上昇中"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ADS-B से देखा गया"
+            "value" : "चढ़ाई पर"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ADS-B 观测"
+            "value" : "爬升中"
           }
         }
       }
     },
-    "Sources disagree: ADS-B points to landing at %@, %lld min later than the schedule's %@." : {
+    "Cruising" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las fuentes no coinciden: ADS-B indica el aterrizaje a las %1$@, %2$lld min más tarde que las %3$@ del horario."
+            "value" : "En crucero"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les sources divergent : l’ADS-B indique un atterrissage à %1$@, %2$lld min plus tard que %3$@ selon l’horaire."
+            "value" : "En croisière"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quellen widersprechen sich: ADS-B deutet auf eine Landung um %1$@ hin, %2$lld Min. später als %3$@ laut Flugplan."
+            "value" : "Im Reiseflug"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "情報源が一致しません：ADS-Bでは着陸は%1$@で、スケジュールの%3$@より%2$lld分遅れです。"
+            "value" : "巡航中"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "स्रोत मेल नहीं खाते: ADS-B के अनुसार लैंडिंग %1$@ पर होगी, जो शेड्यूल के %3$@ से %2$lld मिनट बाद है।"
+            "value" : "क्रूज़ पर"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "数据来源不一致：ADS-B 显示将于 %1$@ 着陆，比时刻表的 %3$@ 晚 %2$lld 分钟。"
-          }
-        }
-      }
-    },
-    "Sources disagree: ADS-B points to landing at %@, %lld min earlier than the schedule's %@." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las fuentes no coinciden: ADS-B indica el aterrizaje a las %1$@, %2$lld min antes que las %3$@ del horario."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les sources divergent : l’ADS-B indique un atterrissage à %1$@, %2$lld min plus tôt que %3$@ selon l’horaire."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quellen widersprechen sich: ADS-B deutet auf eine Landung um %1$@ hin, %2$lld Min. früher als %3$@ laut Flugplan."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "情報源が一致しません：ADS-Bでは着陸は%1$@で、スケジュールの%3$@より%2$lld分早まります。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "स्रोत मेल नहीं खाते: ADS-B के अनुसार लैंडिंग %1$@ पर होगी, जो शेड्यूल के %3$@ से %2$lld मिनट पहले है।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "数据来源不一致：ADS-B 显示将于 %1$@ 着陆，比时刻表的 %3$@ 早 %2$lld 分钟。"
-          }
-        }
-      }
-    },
-    "The ADS-B estimate is newer." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La estimación ADS-B es más reciente."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’estimation ADS-B est plus récente."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die ADS-B-Schätzung ist neuer."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ADS-Bの推定の方が新しい情報です。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ADS-B अनुमान ज़्यादा नया है।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ADS-B 估计更新。"
-          }
-        }
-      }
-    },
-    "The schedule is newer." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El horario es más reciente."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’horaire est plus récent."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Flugplan ist neuer."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "スケジュールの方が新しい情報です。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "शेड्यूल ज़्यादा नया है।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "时刻表更新。"
-          }
-        }
-      }
-    },
-    "ADS-B landing estimate" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estimación de aterrizaje ADS-B"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estimation d’atterrissage ADS-B"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ADS-B-Landeschätzung"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ADS-Bによる着陸予測"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ADS-B लैंडिंग अनुमान"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ADS-B 着陆估计"
-          }
-        }
-      }
-    },
-    "From %lld kt ground speed with %@ to go · %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con %1$lld kt de velocidad respecto al suelo y %2$@ por recorrer · %3$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "À %1$lld kt de vitesse sol, %2$@ restants · %3$@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bei %1$lld kt über Grund und noch %2$@ · %3$@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "対地速度%1$lldノット、残り%2$@ · %3$@"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld kt ज़मीनी गति, %2$@ बाकी · %3$@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "地速 %1$lld 节，剩余 %2$@ · %3$@"
-          }
-        }
-      }
-    },
-    "Within %lld min" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con un margen de %lld min"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "À %lld min près"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auf %lld Min. genau"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "誤差%lld分以内"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld मिनट के भीतर"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "误差在 %lld 分钟内"
-          }
-        }
-      }
-    },
-    "Airline: %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aerolínea: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compagnie : %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Airline: %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "航空会社：%@"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "एयरलाइन: %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "航空公司：%@"
-          }
-        }
-      }
-    },
-    "The airline hasn't reported this time yet." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La aerolínea aún no ha informado esta hora."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La compagnie n’a pas encore communiqué cette heure."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Airline hat diese Zeit noch nicht gemeldet."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "航空会社はまだこの時刻を発表していません。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "एयरलाइन ने अभी यह समय नहीं बताया है।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "航空公司尚未公布此时间。"
-          }
-        }
-      }
-    },
-    "Seen by ADS-B receivers" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Visto por receptores ADS-B"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vu par les récepteurs ADS-B"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Von ADS-B-Empfängern gesehen"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ADS-B受信機の観測"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ADS-B रिसीवर से देखा गया"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ADS-B 接收机所见"
-          }
-        }
-      }
-    },
-    "Takeoff is the first fix in the air after a takeoff roll of 60 kt or more. Landing is the first fix on the ground within 5 km of the airport. Each time is as exact as the gap between two fixes. The landing estimate is the distance left at the current ground speed, plus time to slow down for the approach." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El despegue es la primera posición en el aire tras una carrera de despegue de 60 kt o más. El aterrizaje es la primera posición en tierra a menos de 5 km del aeropuerto. Cada hora es tan exacta como el intervalo entre dos posiciones. La estimación de aterrizaje es la distancia restante a la velocidad actual respecto al suelo, más el tiempo para reducir la velocidad en la aproximación."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le décollage est la première position en vol après une course au décollage d’au moins 60 kt. L’atterrissage est la première position au sol à moins de 5 km de l’aéroport. Chaque heure est aussi précise que l’écart entre deux positions. L’estimation d’atterrissage est la distance restante à la vitesse sol actuelle, plus le temps de ralentir pour l’approche."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Start ist die erste Position in der Luft nach einem Startlauf mit 60 kt oder mehr. Die Landung ist die erste Position am Boden innerhalb von 5 km um den Flughafen. Jede Zeit ist so genau wie der Abstand zwischen zwei Positionen. Die Landeschätzung ist die Reststrecke bei der aktuellen Geschwindigkeit über Grund plus Zeit zum Verlangsamen im Anflug."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "離陸は、60ノット以上の離陸滑走の後で最初に空中で受信した位置です。着陸は、空港から5 km以内で最初に地上で受信した位置です。各時刻の精度は2つの位置の間隔と同じです。着陸予測は、残りの距離を現在の対地速度で割り、進入で減速する時間を加えたものです。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "टेकऑफ़ 60 kt या उससे ज़्यादा के टेकऑफ़ रोल के बाद हवा में मिली पहली स्थिति है। लैंडिंग हवाई अड्डे से 5 km के भीतर ज़मीन पर मिली पहली स्थिति है। हर समय उतना ही सटीक है जितना दो स्थितियों के बीच का अंतर। लैंडिंग अनुमान मौजूदा ज़मीनी गति पर बची दूरी है, साथ में अप्रोच के लिए धीमा होने का समय।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "起飞时间是起飞滑跑达到 60 节或以上后首次在空中的位置。着陆时间是距机场 5 公里内首次在地面的位置。每个时间的精度取决于两次定位之间的间隔。着陆估计按当前地速计算剩余距离，再加上进近减速的时间。"
-          }
-        }
-      }
-    },
-    "Positions from %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Posiciones de %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Positions de %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Positionen von %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@の位置情報"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ से स्थितियाँ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "位置来自 %@"
-          }
-        }
-      }
-    },
-    "Community ADS-B receivers, shared as open data for personal, non-commercial use." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Receptores ADS-B de la comunidad, compartidos como datos abiertos para uso personal y no comercial."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Récepteurs ADS-B communautaires, partagés en données ouvertes pour un usage personnel et non commercial."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ADS-B-Empfänger der Community, als offene Daten für den privaten, nicht kommerziellen Gebrauch geteilt."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "コミュニティのADS-B受信機のデータで、個人的・非商用の利用に限りオープンデータとして共有されています。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "समुदाय के ADS-B रिसीवर, निजी और गैर-व्यावसायिक उपयोग के लिए ओपन डेटा के रूप में साझा।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "社区 ADS-B 接收机，以开放数据形式共享，仅供个人非商业用途。"
-          }
-        }
-      }
-    },
-    "The solid line is the path the plane actually flew, from ADS-B." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La línea continua es la ruta que el avión voló realmente, según ADS-B."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La ligne pleine est le trajet réellement suivi par l’avion, d’après l’ADS-B."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die durchgezogene Linie ist der tatsächlich geflogene Weg laut ADS-B."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "実線はADS-Bによる、機体が実際に飛行した経路です。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ठोस रेखा वह रास्ता है जिस पर विमान ने ADS-B के अनुसार असल में उड़ान भरी।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实线是根据 ADS-B 得到的飞机实际飞行路径。"
-          }
-        }
-      }
-    },
-    "Live positions from adsb.fi" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Posiciones en vivo de adsb.fi"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Positions en direct d’adsb.fi"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Live-Positionen von adsb.fi"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "adsb.fiのライブ位置"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "adsb.fi से लाइव स्थितियाँ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "来自 adsb.fi 的实时位置"
-          }
-        }
-      }
-    },
-    "Also ask adsb.lol" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Consultar también adsb.lol"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Interroger aussi adsb.lol"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auch adsb.lol fragen"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "adsb.lolにも問い合わせる"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "adsb.lol से भी पूछें"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "同时查询 adsb.lol"
-          }
-        }
-      }
-    },
-    "adsb.fi open data" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Datos abiertos de adsb.fi"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Données ouvertes adsb.fi"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Offene Daten von adsb.fi"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "adsb.fiのオープンデータ"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "adsb.fi ओपन डेटा"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "adsb.fi 开放数据"
-          }
-        }
-      }
-    },
-    "Opens the adsb.fi website in your browser" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre el sitio web de adsb.fi en tu navegador"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvre le site d’adsb.fi dans votre navigateur"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Öffnet die Website von adsb.fi im Browser"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ブラウザでadsb.fiのウェブサイトを開きます"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "आपके ब्राउज़र में adsb.fi वेबसाइट खोलता है"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在浏览器中打开 adsb.fi 网站"
-          }
-        }
-      }
-    },
-    "Live positions" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Posiciones en vivo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Positions en direct"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Live-Positionen"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライブ位置"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "लाइव स्थितियाँ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时位置"
-          }
-        }
-      }
-    },
-    "Contrail asks adsb.fi first, then adsb.lol, then OpenSky, and keeps the freshest fix. adsb.fi shares its community receivers' data free for personal, non-commercial use. adsb.lol is off unless you switch it on, because its terms for apps like this aren't confirmed yet. Fixes for your flights and friends' shared flights are kept on this device as a track for 30 days, or for good for flights in your Passport." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrail consulta primero adsb.fi, luego adsb.lol y luego OpenSky, y se queda con la posición más reciente. adsb.fi comparte gratis los datos de sus receptores comunitarios para uso personal y no comercial. adsb.lol está desactivado salvo que lo actives, porque aún no se han confirmado sus condiciones para apps como esta. Las posiciones de tus vuelos y de los vuelos que te comparten tus amigos se guardan en este dispositivo como una trayectoria durante 30 días, o para siempre en los vuelos de tu Pasaporte."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrail interroge d’abord adsb.fi, puis adsb.lol, puis OpenSky, et garde la position la plus récente. adsb.fi partage gratuitement les données de ses récepteurs communautaires pour un usage personnel et non commercial. adsb.lol reste désactivé tant que vous ne l’activez pas, car ses conditions pour ce type d’app ne sont pas encore confirmées. Les positions de vos vols et des vols partagés par vos amis sont conservées sur cet appareil sous forme de trace pendant 30 jours, ou définitivement pour les vols de votre Passeport."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrail fragt zuerst adsb.fi, dann adsb.lol, dann OpenSky und behält die aktuellste Position. adsb.fi teilt die Daten seiner Community-Empfänger kostenlos für den privaten, nicht kommerziellen Gebrauch. adsb.lol bleibt aus, bis du es einschaltest, weil seine Bedingungen für Apps wie diese noch nicht bestätigt sind. Positionen deiner Flüge und der von Freunden geteilten Flüge werden 30 Tage lang als Track auf diesem Gerät gespeichert, für Flüge in deinem Pass dauerhaft."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrailはまずadsb.fi、次にadsb.lol、最後にOpenSkyに問い合わせ、最も新しい位置を使います。adsb.fiはコミュニティの受信機のデータを個人的・非商用の利用に限り無料で共有しています。adsb.lolは、このようなアプリでの利用条件がまだ確認できていないため、オンにしない限りオフのままです。自分のフライトと友達が共有したフライトの位置は、航跡としてこのデバイスに30日間、パスポートのフライトは無期限に保存されます。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrail पहले adsb.fi, फिर adsb.lol, फिर OpenSky से पूछता है और सबसे ताज़ा स्थिति रखता है। adsb.fi अपने समुदाय के रिसीवरों का डेटा निजी, गैर-व्यावसायिक उपयोग के लिए मुफ़्त साझा करता है। adsb.lol तब तक बंद रहता है जब तक आप इसे चालू न करें, क्योंकि ऐसे ऐप के लिए इसकी शर्तें अभी पक्की नहीं हैं। आपकी उड़ानों और दोस्तों की साझा की गई उड़ानों की स्थितियाँ इस डिवाइस पर ट्रैक के रूप में 30 दिन तक रखी जाती हैं, और आपके पासपोर्ट की उड़ानों के लिए हमेशा।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrail 先查询 adsb.fi，再查询 adsb.lol，最后查询 OpenSky，并保留最新的位置。adsb.fi 将其社区接收机的数据免费共享，仅供个人非商业用途。adsb.lol 默认关闭，除非你手动开启，因为其对此类 App 的使用条款尚未确认。你的航班和朋友共享的航班的位置会作为航迹在本设备上保存 30 天，护照中的航班则永久保存。"
-          }
-        }
-      }
-    },
-    "Live positions also come from adsb.fi open data and, when you switch it on, adsb.lol. Both are volunteer networks of ADS-B receivers." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las posiciones en vivo también proceden de los datos abiertos de adsb.fi y, si lo activas, de adsb.lol. Ambas son redes de voluntarios con receptores ADS-B."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les positions en direct proviennent aussi des données ouvertes d’adsb.fi et, si vous l’activez, d’adsb.lol. Ce sont deux réseaux bénévoles de récepteurs ADS-B."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Live-Positionen kommen auch aus den offenen Daten von adsb.fi und, wenn du es einschaltest, von adsb.lol. Beide sind ehrenamtliche Netze von ADS-B-Empfängern."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライブ位置はadsb.fiのオープンデータからも取得し、オンにした場合はadsb.lolからも取得します。どちらもボランティアによるADS-B受信機のネットワークです。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "लाइव स्थितियाँ adsb.fi के ओपन डेटा से भी आती हैं, और चालू करने पर adsb.lol से भी। दोनों ADS-B रिसीवरों के स्वयंसेवी नेटवर्क हैं।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时位置也来自 adsb.fi 开放数据，开启后还来自 adsb.lol。两者都是由志愿者运营的 ADS-B 接收机网络。"
-          }
-        }
-      }
-    },
-    "adsb.fi" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "adsb.fi"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "adsb.fi"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "adsb.fi"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "adsb.fi"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "adsb.fi"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "adsb.fi"
-          }
-        }
-      }
-    },
-    "Most likely: %@, %lld percent" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo más probable: %1$@, %2$lld por ciento"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le plus probable : %1$@, %2$lld pour cent"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Am wahrscheinlichsten: %1$@, %2$lld Prozent"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最も可能性が高い: %1$@、%2$lldパーセント"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "सबसे संभावित: %1$@, %2$lld प्रतिशत"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最有可能：%1$@，%2$lld%%"
-          }
-        }
-      }
-    },
-    "Departure delay" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retraso de salida"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retard au départ"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abflugverspätung"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "出発の遅れ"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "प्रस्थान में देरी"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "起飞延误"
-          }
-        }
-      }
-    },
-    "Chance" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Probabilidad"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Probabilité"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wahrscheinlichkeit"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "確率"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "संभावना"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "概率"
-          }
-        }
-      }
-    },
-    "Worst: %@ late" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peor: %@ de retraso"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pire : %@ de retard"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Am schlimmsten: %@ Verspätung"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最大: %@の遅れ"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "सबसे खराब: %@ देर"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最晚：晚点%@"
-          }
-        }
-      }
-    },
-    "Minutes late on arrival" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minutos de retraso a la llegada"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minutes de retard à l’arrivée"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minuten Verspätung bei Ankunft"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "到着時の遅れ（分）"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "आगमन पर देरी (मिनट)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "到达晚点分钟数"
-          }
-        }
-      }
-    },
-    "Arrival delay" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retraso de llegada"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retard à l’arrivée"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ankunftsverspätung"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "到着の遅れ"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "आगमन में देरी"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "到达延误"
-          }
-        }
-      }
-    },
-    "Year" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Año"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Année"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jahr"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "年"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "वर्ष"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "年份"
-          }
-        }
-      }
-    },
-    "Month" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mes"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mois"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Monat"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "月"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "महीना"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "月份"
-          }
-        }
-      }
-    },
-    "Reason" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Motivo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Motif"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grund"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "理由"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "कारण"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "原因"
-          }
-        }
-      }
-    },
-    "Hour" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hora"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heure"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stunde"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "時間帯"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "घंटा"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "小时"
-          }
-        }
-      }
-    },
-    "%@: %lld running late" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@: %2$lld con retraso"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ : %2$lld en retard"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@: %2$lld verspätet"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@: %2$lld便が遅延"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@: %2$lld देरी से"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@：%2$lld 班晚点"
-          }
-        }
-      }
-    },
-    "Running late" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con retraso"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En retard"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verspätet"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "遅延中"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "देरी से"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "晚点中"
-          }
-        }
-      }
-    },
-    "%@ chart" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gráfico de %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Graphique %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diagramm %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@のグラフ"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ चार्ट"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@图表"
-          }
-        }
-      }
-    },
-    "Flight summary" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resumen del vuelo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Résumé du vol"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flugübersicht"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フライトの概要"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "उड़ान सारांश"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "航班摘要"
-          }
-        }
-      }
-    },
-    "Live position" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Posición en directo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Position en direct"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Live-Position"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "現在位置"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "लाइव स्थिति"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时位置"
-          }
-        }
-      }
-    },
-    "Incoming connection" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conexión de llegada"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Correspondance à l’arrivée"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ankommender Anschluss"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "到着便の乗り継ぎ"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "आने वाला कनेक्शन"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "前序衔接航班"
-          }
-        }
-      }
-    },
-    "Onward connection" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conexión siguiente"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Correspondance suivante"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Weiterer Anschluss"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "次の乗り継ぎ"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "आगे का कनेक्शन"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "后续衔接航班"
-          }
-        }
-      }
-    },
-    "Cards" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tarjetas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cartes"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Karten"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "カード"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "कार्ड"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "卡片"
+            "value" : "巡航中"
           }
         }
       }

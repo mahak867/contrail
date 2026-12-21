@@ -127,7 +127,7 @@ struct StatusPill: View {
             Image(systemName: StatusPill.symbol(for: ph, delay: d))
                 .font(.caption2.weight(.bold))
                 .contentTransition(.symbolEffect(.replace))
-                .symbolEffect(.pulse, isActive: boarding && !reduceMotion)
+                .symbolEffect(.pulse, isActive: boarding && !reduceMotion && !ScreenshotScenario.calmMotion)
                 // One bounce when the phase changes (boarding, departed, landed); never under Reduce Motion.
                 .symbolEffect(.bounce, value: MotionPlan.phaseEffectKey(ph, reduceMotion: reduceMotion))
             Text(text)
@@ -425,7 +425,7 @@ struct PulseRing: View {
 
     private func update(_ isActive: Bool) {
         // Callers already pass `active: ... && !reduceMotion`; this also stops a running loop when the setting changes.
-        if isActive && !reduceMotion {
+        if isActive && !reduceMotion && !ScreenshotScenario.calmMotion {
             withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) { on = true }
         } else {
             withAnimation(.easeOut(duration: 0.2)) { on = false }
@@ -446,7 +446,7 @@ struct EmptyStateView: View {
             Image(systemName: symbol)
                 .font(.system(size: symbolSize, weight: .regular))
                 .foregroundStyle(Theme.route)
-                .symbolEffect(.variableColor.iterative, isActive: !reduceMotion)
+                .symbolEffect(.variableColor.iterative, isActive: !reduceMotion && !ScreenshotScenario.calmMotion)
                 .accessibilityHidden(true)
             Text(title).font(.headline).accessibilityAddTraits(.isHeader)
             Text(message)
