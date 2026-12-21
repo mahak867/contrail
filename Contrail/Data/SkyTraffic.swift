@@ -1,0 +1,108 @@
+import Foundation
+
+// The planes around a point, from adsb.fi's open data area query (https://github.com/adsbfi/opendata):
+// GET https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{nautical miles}. No key, at most one request per
+// second (shared with the hex lookups through `ADSBRequestSpacer`), personal non-commercial use, and adsb.fi is credited
+// with a link to https://adsb.fi wherever the planes are shown.
+
+enum SkyTraffic {
+    /// adsb.fi answers up to 250 nm; the sky view asks for 25.
+    static let maxRadiusNm = 250.0
+    /// How often the sky view asks again while it is on screen.
+    static let refreshSeconds: UInt64 = 10
+
+    /// The area query for a point. Coordinates are rounded to four places (about 10 m), which is plenty for 25 nm.
+    static func url(center: Coord, radiusNm: Double) -> URL? {
+        guard (-90...90).contains(center.lat), (-180...180).contains(center.lon) else { return nil }
+        let dist = Int(min(maxRadiusNm, max(1, radiusNm)).rounded())
+        let s = String(format: "https://opendata.adsb.fi/api/v3/lat/%.4f/lon/%.4f/dist/%ld", locale: Locale(identifier: "en_US_POSIX"),
+                       center.lat, center.lon, dist)
+        return URL(string: s)
+    }
+
+    /// Asks adsb.fi for the planes within `radiusNm` of `center`. Nil when the request failed (offline, refused or
+    /// rate limited); an empty list when it worked and the sky is empty.
+    static func planes(around center: Coord, radiusNm: Double = SkyGeometry.radiusNm) async -> [SkyPlane]? {
+        guard let url = url(center: center, radiusNm: radiusNm) else { return nil }
+        if await HTTP.gate.fresh(HTTP.cacheKey(url, headers: [:])) == nil {
+            await ADSBRequestSpacer.shared.reserve(ADSBNetwork.adsbFi.rawValue, spacing: ADSBNetwork.adsbFi.minSpacing)
+        }
+        do {
+            let j = try await HTTP.json(url, ttl: 5)
+            return SkyParser.planes(from: j, received: .now)
+        } catch NetError.notFound {
+            return []
+        } catch {
+            return nil
+        }
+    }
+}
+
+/// Reads an ADSBexchange v2 style area answer ({"ac": [...], "now": ...}) into planes. Pure, for tests.
+enum SkyParser {
+    static func planes(from json: Any, received: Date) -> [SkyPlane] {
+        guard let root = json as? JSONDict else { return [] }
+        let list = (root["ac"] as? [JSONDict]) ?? (root["aircraft"] as? [JSONDict]) ?? []
+        let now = ADSBParser.answerTime(root, received: received)
+        var out: [SkyPlane] = []
+        var seen = Set<String>()
+        for e in list {
+            let hex = (e.str("hex") ?? "").lowercased().replacingOccurrences(of: "~", with: "")
+            guard !hex.isEmpty, let lat = e.num("lat"), let lon = e.num("lon"),
+                  (-90...90).contains(lat), (-180...180).contains(lon), !(lat == 0 && lon == 0) else { continue }
+            let age = e.num("seen_pos") ?? e.num("seen") ?? 0
+            guard age >= 0, age <= ADSBParser.maxAge, seen.insert(hex).inserted else { continue }
+            let onGround = (e["alt_baro"] as? String)?.lowercased() == "ground" || e.bool("gnd") == true
+            let call = e.str("flight")?.trimmingCharacters(in: .whitespaces).uppercased()
+            let reg = e.str("r")?.trimmingCharacters(in: .whitespaces)
+            let type = e.str("t")?.trimmingCharacters(in: .whitespaces).uppercased()
+            out.append(SkyPlane(id: hex,
+                                callsign: (call?.isEmpty ?? true) ? nil : call,
+                                registration: (reg?.isEmpty ?? true) ? nil : reg,
+                                typeCode: (type?.isEmpty ?? true) ? nil : type,
+                                coordinate: Coord(lat: lat, lon: lon),
+                                altitudeFt: onGround ? nil : (e.num("alt_geom") ?? e.num("alt_baro")),
+                                trackDeg: e.num("track") ?? e.num("true_heading"),
+                                groundSpeedKt: e.num("gs"),
+                                onGround: onGround,
+                                reportedAt: now.addingTimeInterval(-age)))
+        }
+        return out
+    }
+}
+
+/// Made-up planes over San Francisco for screenshot runs and previews: no network, no location.
+enum SkySample {
+    static let observer = Coord(lat: 37.7793, lon: -122.4193)
+    /// The way the sample observer faces, degrees from true north.
+    static let heading = 300.0
+
+    static func planes(now: Date) -> [SkyPlane] {
+        func at(_ bearing: Double, _ km: Double) -> Coord {
+            GeoMath.destination(from: observer, bearingDeg: bearing, distanceKm: km)
+        }
+        return [
+            SkyPlane(id: "a1c0d1", callsign: "VLA12", registration: "N812VL", typeCode: "B789", coordinate: at(296, 9),
+                     altitudeFt: 11_500, trackDeg: 275, groundSpeedKt: 310, onGround: false, reportedAt: now),
+            SkyPlane(id: "a2b3c4", callsign: "UAL1544", registration: "N37502", typeCode: "B38M", coordinate: at(40, 14),
+                     altitudeFt: 6_200, trackDeg: 120, groundSpeedKt: 240, onGround: false, reportedAt: now),
+            SkyPlane(id: "ab12ef", callsign: "ASA331", registration: "N928AK", typeCode: "B739", coordinate: at(155, 22),
+                     altitudeFt: 23_000, trackDeg: 330, groundSpeedKt: 420, onGround: false, reportedAt: now),
+            SkyPlane(id: "a7f001", callsign: "SWA2210", registration: "N8710M", typeCode: "B38M", coordinate: at(215, 31),
+                     altitudeFt: 35_000, trackDeg: 140, groundSpeedKt: 455, onGround: false, reportedAt: now),
+            SkyPlane(id: "a0c9e2", callsign: "N172SF", registration: "N172SF", typeCode: "C172", coordinate: at(340, 5),
+                     altitudeFt: 2_400, trackDeg: 20, groundSpeedKt: 105, onGround: false, reportedAt: now),
+            SkyPlane(id: "a4d5e6", callsign: "DAL481", registration: "N381DN", typeCode: "A321", coordinate: at(95, 40),
+                     altitudeFt: 29_000, trackDeg: 260, groundSpeedKt: 440, onGround: false, reportedAt: now),
+        ]
+    }
+
+    /// The first sample plane is drawn as one of your own flights, so the route line shows.
+    static let route = SkyRoute(from: "SFO", to: "NRT", flightNumber: "VL 12", friendName: nil)
+
+    static func sightings(now: Date) -> [SkySighting] {
+        var s = SkyGeometry.overhead(planes(now: now), from: observer, now: now)
+        if let i = s.firstIndex(where: { $0.plane.callsign == "VLA12" }) { s[i].route = route }
+        return s
+    }
+}

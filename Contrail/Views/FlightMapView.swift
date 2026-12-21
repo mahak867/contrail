@@ -22,6 +22,8 @@ struct FlightMapView: View {
     @State private var showNight = true
     @State private var camera: MapCameraPosition
     @State private var showTraffic = false
+    /// "What's that plane?": the planes over you, opened from the nearby-traffic button.
+    @State private var showSky = false
     @State private var traffic: [NearbyAircraft] = []
     @State private var following = false
     @State private var followHeadingUp = false
@@ -161,11 +163,8 @@ struct FlightMapView: View {
                 VStack(spacing: 8) {
                     MapStyleMenu(size: 44)
                     MapButton(icon: showNight ? "sun.max" : "moon.stars", label: showNight ? String(localized: "Hide night") : String(localized: "Show night")) { showNight.toggle() }
-                    if model.settings.useOpenSky {
-                        MapButton(icon: "dot.radiowaves.left.and.right", label: String(localized: "Nearby traffic"), active: showTraffic) {
-                            showTraffic.toggle()
-                            if !showTraffic { traffic = [] }
-                        }
+                    if model.settings.useOpenSky || model.settings.useADSBFi {
+                        trafficMenu
                     }
                     if planeOnMap {
                         MapButton(icon: following ? "location.fill" : "location", label: String(localized: "Follow plane"), active: following) { toggleFollow() }
@@ -182,6 +181,9 @@ struct FlightMapView: View {
                 .padding(10)
             }
         }
+        .sheet(isPresented: $showSky) {
+            SkyView().environmentObject(model)
+        }
         .overlay(alignment: .bottom) {
             if let m = gateMessage {
                 Label(m, systemImage: "mappin.slash")
@@ -192,6 +194,37 @@ struct FlightMapView: View {
                     .transition(.opacity)
             }
         }
+    }
+
+    // MARK: Nearby traffic
+
+    /// The nearby-traffic button: traffic around this flight on the map (OpenSky), and the planes over you (adsb.fi).
+    private var trafficMenu: some View {
+        Menu {
+            if model.settings.useOpenSky {
+                Button {
+                    showTraffic.toggle()
+                    if !showTraffic { traffic = [] }
+                } label: {
+                    Label(showTraffic ? String(localized: "Hide traffic on the map") : String(localized: "Show traffic on the map"),
+                          systemImage: "dot.radiowaves.left.and.right")
+                }
+            }
+            if model.settings.useADSBFi {
+                Button {
+                    showSky = true
+                } label: {
+                    Label(String(localized: "What's flying over me?"), systemImage: "binoculars")
+                }
+            }
+        } label: {
+            Image(systemName: "dot.radiowaves.left.and.right").font(.body.weight(.semibold)).frame(width: 44, height: 44)
+                .foregroundStyle(showTraffic ? Theme.sky : Color.primary)
+                .contrailGlass(in: RoundedRectangle(cornerRadius: 10, style: .continuous), interactive: true,
+                               tint: showTraffic ? Theme.sky.opacity(0.35) : nil)
+        }
+        .accessibilityLabel(String(localized: "Nearby traffic"))
+        .accessibilityAddTraits(showTraffic ? .isSelected : [])
     }
 
     // MARK: Follow plane

@@ -99,6 +99,8 @@ With Reduce Motion on, every token becomes `.easeInOut(duration: 0.2)` (opacity-
 16. **Lists appearing.** My Flights rows rise and fade in with `stagger` during the list's first moment on screen only; rows scrolled into view later just appear. Search suggestions in Add Flight do the same.
 17. **Waiting.** Flight lookups show placeholder rows in the shape of the answer with a soft light sweeping across. While flights refresh, a small plane takes off on repeat in the header instead of a spinner. Both loop only while there is something to wait for; under Reduce Motion the placeholders sit still and the plane is the standard spinner.
 
+18. **What's that plane?** Opened from the map's nearby-traffic button. A round sky chart: straight up in the middle, the horizon on the rim, rings at 30° and 60°, and the way the phone's top points at the top (a cyan wedge). Each plane sits where it is in your sky and points along its track; one of your flights is magenta, a friend's cyan. The plane you face (within 20°) or tap gets a card with its route when the callsign matches a known flight. The chart turns with the compass; under Reduce Motion it stays north up and only the wedge moves. VoiceOver reads the list below, nearest first. Positions come from adsb.fi's area query (one request per second at most, every 10 s while open), credited at the foot; location is asked for only when the screen opens.
+
 ## Rules
 
 - iOS 17 is the floor. Anything newer goes behind `if #available(iOS 18.0, *)`, wrapped in a small `ViewModifier` so call sites stay clean.
