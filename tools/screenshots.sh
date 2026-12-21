@@ -63,6 +63,12 @@ shot 24-leave-directions dark -contrail.shot.tab flights -contrail.shot.flight "
 # Badges: the grid (opened over Passport) and the unlock pop-up.
 shot badges-01-grid dark -contrail.shot.tab passport -contrail.shot.badges grid
 shot badges-02-unlock dark -contrail.shot.tab passport -contrail.shot.badges unlock
+# Trips: the Trips page in Passport and the trip groups in My Flights; route hazards on a flight in the air and one
+# before takeoff (made-up SIGMET, G-AIRMET and pilot report, since live hazards come and go).
+shot trips-01-passport-trips dark -contrail.shot.tab passport -contrail.shot.trips YES
+shot trips-02-my-flights light -contrail.shot.tab flights -contrail.shot.detent full
+shot hazards-01-in-the-air dark -contrail.shot.tab flights -contrail.shot.flight "VL 12" -contrail.shot.detent full -contrail.shot.card hazards -contrail.shot.hazards YES
+shot hazards-02-before-takeoff light -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card hazards -contrail.shot.hazards YES
 # A flight a friend sent by AirDrop: "Follow this flight".
 shot follow-01-airdropped-flight dark -contrail.shot.tab flights -contrail.shot.follow YES
 shot follow-02-airdropped-flight-light light -contrail.shot.tab flights -contrail.shot.follow YES

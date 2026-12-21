@@ -379,6 +379,7 @@ struct SheetHeader: View {
                         .contrailGlass(in: Circle(), interactive: true)
                         .accessibilityLabel("Share")
                         .accessibilityIdentifier("header.share")
+                        .accessibilityShowsLargeContentViewer { Label("Share", systemImage: "square.and.arrow.up") }
                     }
                     if let onProfile {
                         Button(action: onProfile) {
@@ -390,6 +391,7 @@ struct SheetHeader: View {
                         .contrailGlass(in: Circle(), interactive: true)
                         .accessibilityLabel("Profile and settings")
                         .accessibilityIdentifier("header.settings")
+                        .accessibilityShowsLargeContentViewer { Label("Profile and settings", systemImage: "person.crop.circle.fill") }
                     }
                 }
             }

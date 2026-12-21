@@ -21,6 +21,8 @@ struct FlightsView: View {
     @State private var removed: Flight?
     @State private var refreshTick = 0
     @State private var itinerary: ItineraryShare?
+    @ObservedObject private var tripStore = TripStore.shared
+    @State private var renamingTrip: TripGrouping.Trip?
     @Namespace private var zoomNS
     @Environment(\.flightPicker) private var picker
     /// Typed filter from the iPad list's search field; empty everywhere else.
@@ -83,6 +85,7 @@ struct FlightsView: View {
             }
         }
         .sheet(isPresented: $showAdd) { AddFlightView() }
+        .tripRenameAlert($renamingTrip)
         .sheet(item: $itinerary) { item in
             ActivitySheet(items: [item.text]).presentationDetents([.medium, .large])
         }
@@ -131,7 +134,10 @@ struct FlightsView: View {
         let featured = SharedStore.featuredFlight(in: model.flights, now: now)
         let card = filtering ? nil : featured.flatMap { showsNextUp($0, now: now) ? $0 : nil }
         let plans = model.connections
+        let trips = tripStore.trips(model.flights)
+        let sections = TripGrouping.sections(visible: active, trips: trips)
         let inset: CGFloat = typeSize.isAccessibilitySize ? 0 : FlightRow.separatorInset
+        let delayed = AccessibilityRotors.delayed(rowFlights(sections), now: now)
         return List {
             if shell.isShell {
                 SheetHeader(title: String(localized: "My Flights"),
@@ -180,31 +186,27 @@ struct FlightsView: View {
             } else {
                 TipView(RowActionsTip())
                     .listRowInsets(rowInsets).listRowSeparator(.hidden).listRowBackground(Color.clear)
-                ForEach(Array(active.enumerated()), id: \.element.id) { i, f in
-                    FlightLink(id: f.id) {
-                        FlightRow(flight: f, now: now)
-                    }
-                    .accessibilityIdentifier("flight.\(f.number)")
-                    .zoomSource(id: f.id, namespace: zoomNS, isEnabled: f.id != card?.id)
-                    .staggeredAppear(i + (card == nil ? 0 : 1), active: !introDone)
-                    .edgeFade()
-                    .transition(.push(from: .bottom).combined(with: .opacity))
-                    .swipeActions { Button("Delete", role: .destructive) { remove(f) } }
-                    .flightRowActions(f) { remove($0) }
-                    .listRowInsets(rowInsets)
-                    .listRowBackground(picker?.rowBackground(f.id) ?? Color.clear)
-                    .listRowSeparatorTint(Theme.hairline)
-                    .alignmentGuide(.listRowSeparatorLeading) { d in d[.leading] + inset }
-                    if let c = plans.first(where: { $0.first.id == f.id }) {
-                        // There is no deep link to the connection card, so this opens the next leg.
-                        FlightLink(id: c.next.id) {
-                            ConnectionRow(plan: c)
+                ForEach(Array(sections.enumerated()), id: \.element.id) { si, section in
+                    switch section {
+                    case .single(let f):
+                        flightRows(f, index: si + (card == nil ? 0 : 1), now: now, card: card, plans: plans, inset: inset, showConnection: true)
+                    case .trip(let t, let legs):
+                        let collapsed = tripStore.collapsed.contains(t.id)
+                        TripHeaderRow(trip: t, actions: TripActions.make(t, in: trips), collapsed: collapsed, now: now,
+                                      onToggle: {
+                                          withAnimation(Theme.Motion.resolve(Theme.Motion.smooth, reduceMotion: reduceMotion)) { tripStore.toggleCollapsed(t.id) }
+                                      },
+                                      onRename: { renamingTrip = t })
+                            .staggeredAppear(si + (card == nil ? 0 : 1), active: !introDone)
+                            .listRowInsets(rowInsets)
+                            .listRowBackground(Color.clear)
+                            .listRowSeparatorTint(Theme.hairline)
+                        if !collapsed {
+                            ForEach(legs) { f in
+                                flightRows(f, index: si + (card == nil ? 0 : 1), now: now, card: card, plans: plans, inset: inset,
+                                           showConnection: f.id != legs.last?.id)
+                            }
                         }
-                        .accessibilityIdentifier("connection.\(c.first.number)")
-                        .listRowInsets(rowInsets)
-                        .listRowBackground(Color.clear)
-                        .listRowSeparatorTint(Theme.hairline)
-                        .alignmentGuide(.listRowSeparatorLeading) { d in d[.leading] + inset }
                     }
                 }
             }
@@ -225,6 +227,12 @@ struct FlightsView: View {
                 .listRowInsets(rowInsets).listRowSeparator(.hidden).listRowBackground(Color.clear)
         }
         .listStyle(.plain)
+        // VoiceOver rotor: jump between the late, cancelled and diverted flights without swiping past the rest.
+        .accessibilityRotor(Text("Delayed flights")) {
+            ForEach(delayed) { f in
+                AccessibilityRotorEntry(Text(f.spokenSummary(now: now)), id: f.id)
+            }
+        }
         .scrollContentBackground(.hidden)
         .background(Theme.sheet)
         .contrailAnimation(Theme.Motion.smooth, value: active.map(\.id))
@@ -236,6 +244,48 @@ struct FlightsView: View {
         }
         .onAppear { shell.showOnMap(upcoming) }
         .onChange(of: upcoming.map(\.id)) { _, _ in shell.showOnMap(upcoming) }
+    }
+
+    /// The flights that have a row on screen, in list order (legs of a folded trip have none).
+    private func rowFlights(_ sections: [TripGrouping.Section]) -> [Flight] {
+        sections.flatMap { s -> [Flight] in
+            switch s {
+            case .single(let f): return [f]
+            case .trip(let t, let legs): return tripStore.collapsed.contains(t.id) ? [] : legs
+            }
+        }
+    }
+
+    /// One flight's row, and the connection check after it when it has one.
+    @ViewBuilder
+    private func flightRows(_ f: Flight, index: Int, now: Date, card: Flight?, plans: [ConnectionPlan], inset: CGFloat, showConnection: Bool) -> some View {
+        FlightLink(id: f.id) {
+            FlightRow(flight: f, now: now)
+        }
+        .accessibilityIdentifier("flight.\(f.number)")
+        // The Delayed flights rotor scrolls to the row with this id.
+        .id(f.id)
+        .zoomSource(id: f.id, namespace: zoomNS, isEnabled: f.id != card?.id)
+        .staggeredAppear(index, active: !introDone)
+        .edgeFade()
+        .transition(.push(from: .bottom).combined(with: .opacity))
+        .swipeActions { Button("Delete", role: .destructive) { remove(f) } }
+        .flightRowActions(f) { remove($0) }
+        .listRowInsets(rowInsets)
+        .listRowBackground(picker?.rowBackground(f.id) ?? Color.clear)
+        .listRowSeparatorTint(Theme.hairline)
+        .alignmentGuide(.listRowSeparatorLeading) { d in d[.leading] + inset }
+        if showConnection, let c = plans.first(where: { $0.first.id == f.id }) {
+            // There is no deep link to the connection card, so this opens the next leg.
+            FlightLink(id: c.next.id) {
+                ConnectionRow(plan: c)
+            }
+            .accessibilityIdentifier("connection.\(c.first.number)")
+            .listRowInsets(rowInsets)
+            .listRowBackground(Color.clear)
+            .listRowSeparatorTint(Theme.hairline)
+            .alignmentGuide(.listRowSeparatorLeading) { d in d[.leading] + inset }
+        }
     }
 
     /// The demo-data note, the sample trip banner and the one-time alerts ask, each only when it applies.

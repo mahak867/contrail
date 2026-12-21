@@ -68,6 +68,7 @@ struct PassportView: View {
 
                     NavigationLink { BadgesView() } label: { BadgesEntryCard(flights: model.flights) }
                         .buttonStyle(.plain)
+                    TripsEntryLink()
 
                     PastFlightsSection(flights: stats.flights)
                         .padding(.top, 8)

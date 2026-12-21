@@ -102,6 +102,30 @@ enum FlightReconciler {
         return m
     }
 
+    /// Fills the takeoff and landing (runway) times from what ADS-B observed, only where no source has given them and only
+    /// when the time is known to within five minutes. A time the airline later reports replaces it in `merge`, and the
+    /// ADS-B one stays visible next to it, worked out again from the track. Returns true when anything was filled.
+    @discardableResult
+    static func applyADSB(_ obs: ADSBObservation, to f: inout Flight) -> Bool {
+        var filled = false
+        if let off = obs.takeoff, off.bracket <= ADSBMilestones.maxBracket, f.departure.runway == nil {
+            f.departure.runway = off.time
+            filled = true
+        }
+        if let down = obs.landing, down.bracket <= ADSBMilestones.maxBracket, f.arrival.runway == nil,
+           down.airportCode == f.arrival.airport.code {
+            f.arrival.runway = down.time
+            filled = true
+        }
+        return filled
+    }
+
+    /// True when the runway time on this endpoint is the one ADS-B observed (filled by `applyADSB`), not a source's.
+    static func runwayIsADSB(_ e: FlightEndpoint, observed: ADSBMilestone?) -> Bool {
+        guard let r = e.runway, let o = observed else { return false }
+        return abs(r.timeIntervalSince(o.time)) < 1
+    }
+
     /// A hand-entered record can add what's missing but never replaces live data.
     private static func fillGaps(old: Flight, from new: Flight) -> Flight {
         var m = old

@@ -676,6 +676,15 @@ struct SettingsView: View {
             }
 
             Section {
+                Toggle("Live positions from adsb.fi", isOn: $model.settings.useADSBFi)
+                Toggle("Also ask adsb.lol", isOn: $model.settings.useADSBLol)
+                Link("adsb.fi open data", destination: ADSBNetwork.adsbFi.homepage)
+                    .accessibilityHint("Opens the adsb.fi website in your browser")
+            } header: { Text("Live positions").accessibilityAddTraits(.isHeader) } footer: {
+                Text("Contrail asks adsb.fi first, then adsb.lol, then OpenSky, and keeps the freshest fix. adsb.fi shares its community receivers' data free for personal, non-commercial use. adsb.lol is off unless you switch it on, because its terms for apps like this aren't confirmed yet. Fixes for your flights and friends' shared flights are kept on this device as a track for 30 days, or for good for flights in your Passport.")
+            }
+
+            Section {
                 TextField("FAA NOTAM client ID", text: $notamID)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                     .submitLabel(.done)
@@ -828,6 +837,10 @@ struct SettingsView: View {
                 Text("Flight schedules and status: AeroDataBox via RapidAPI. Live positions: the OpenSky Network. Air traffic programs: FAA National Airspace System Status. Weather: NOAA Aviation Weather Center (METAR and TAF).")
                     .font(.footnote)
                 Text("Airport data © OpenFlights contributors, used under the Open Database License (ODbL). Maps by Apple.")
+                    .font(.footnote)
+                Text("Live positions also come from adsb.fi open data and, when you switch it on, adsb.lol. Both are volunteer networks of ADS-B receivers.")
+                    .font(.footnote)
+                Link("adsb.fi", destination: ADSBNetwork.adsbFi.homepage)
                     .font(.footnote)
             } header: { Text("About").accessibilityAddTraits(.isHeader) } footer: {
                 Text("Contrail is independent and isn't affiliated with any airline or data provider. Estimates are a guide, so always follow your airline's own information.")

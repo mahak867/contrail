@@ -140,6 +140,9 @@ struct CandidateList: View {
                     if c.from == nil || c.to == nil {
                         Label("Airports missing: will look up by number", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(Theme.warn)
                     }
+                    if let note = SuggestedNote.text(for: c.suggested) {
+                        Label(note, systemImage: "wand.and.stars").font(.caption).foregroundStyle(Theme.sky)
+                    }
                 }
                 .accessibilityElement(children: .combine)
                 if !typeSize.isAccessibilitySize { Spacer() }
@@ -415,6 +418,8 @@ struct PasteImport: View {
     @State private var text = ""
     @State private var found: [ImportCandidate] = []
     @State private var searched = false
+    @State private var reading = false
+    @State private var readTask: Task<Void, Never>?
 
     var body: some View {
         Form {
@@ -422,28 +427,70 @@ struct PasteImport: View {
                 TextField("Paste a confirmation email, itinerary or message", text: $text, axis: .vertical)
                     .lineLimit(6...14)
                     .accessibilityIdentifier("paste.text")
-                Button("Find flights") {
-                    found = ImportParser.parseText(String(text.prefix(50_000))); searched = true
-                    AccessibilityNotification.Announcement(found.isEmpty ? String(localized: "No flights found") : String(localized: "\(found.count) flights found")).post()
-                }
-                .disabled(text.isEmpty)
+                Button("Find flights") { find(String(text.prefix(50_000))) }
+                    .disabled(text.isEmpty || reading)
                 if text.isEmpty { InlineNotice(text: String(localized: "Paste text that contains a flight number, or tap Paste."), tone: .info) }
                 PasteButton(payloadType: String.self) { s in
                     text = String(s.joined(separator: "\n").prefix(50_000))
-                    found = ImportParser.parseText(text); searched = true
-                    AccessibilityNotification.Announcement(found.isEmpty ? String(localized: "No flights found") : String(localized: "\(found.count) flights found")).post()
+                    find(text)
                 }
             } footer: { Text("Text is read on this device only. Works with airline and travel-agency emails, calendar invites and chats.") }
-            if searched {
+            if reading {
+                Section { LookupSkeleton(label: String(localized: "Reading the text on this device")) }
+            } else if searched {
                 Section {
                     CandidateList(candidates: found)
                 } header: {
                     Text(found.isEmpty ? String(localized: "No flights found") : String(localized: "Found \(found.count)")).accessibilityAddTraits(.isHeader)
                 } footer: {
-                    if found.isEmpty { Text("Try the Number tab, or paste the whole email including the flight number.") }
+                    if found.isEmpty {
+                        Text("Try the Number tab, or paste the whole email including the flight number.")
+                    } else if found.contains(where: { !$0.suggested.isEmpty }) {
+                        Text("Suggested details were read by the on-device model. Check them before you add a flight.")
+                    }
                 }
             }
         }
+        .onDisappear { readTask?.cancel() }
+    }
+
+    /// Rules first, at once; the on-device model only when they found nothing or left gaps, and only where it runs.
+    private func find(_ input: String) {
+        readTask?.cancel()
+        let rule = ImportParser.parseText(input)
+        guard OnDeviceFlightReader.shouldRead(after: rule) else { show(rule); return }
+        reading = true
+        readTask = Task {
+            let merged = await OnDeviceFlightReader.candidates(in: input, source: "Pasted text", rule: rule)
+            guard !Task.isCancelled else { return }
+            show(merged)
+        }
+    }
+
+    private func show(_ list: [ImportCandidate]) {
+        found = list; searched = true; reading = false
+        AccessibilityNotification.Announcement(found.isEmpty ? String(localized: "No flights found") : String(localized: "\(found.count) flights found")).post()
+    }
+}
+
+/// The caption under a flight whose details came from the on-device model.
+enum SuggestedNote {
+    static func names(for fields: Set<SuggestedField>) -> [String] {
+        SuggestedField.allCases.filter { fields.contains($0) }.map { f in
+            switch f {
+            case .number: return String(localized: "flight number")
+            case .date: return String(localized: "date")
+            case .route: return String(localized: "airports")
+            case .bookingCode: return String(localized: "booking reference")
+            }
+        }
+    }
+
+    static func text(for fields: Set<SuggestedField>) -> String? {
+        let list = names(for: fields)
+        guard !list.isEmpty else { return nil }
+        let joined = ListFormatter.localizedString(byJoining: list)
+        return String(localized: "Suggested: \(joined)", comment: "Flight details read by the on-device model; the user should check them")
     }
 }
 
