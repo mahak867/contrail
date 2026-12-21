@@ -101,6 +101,11 @@ struct SkyView: View {
     @State private var headsUpShownAt = Date.distantPast
     /// Planes already announced, so each gets one banner and one tap.
     @State private var announced: Set<String> = []
+    // Plane details and the camera view (SkyPlaneDetailView, SkyARView).
+    @State private var detail: SkySighting?
+    @State private var showAR = false
+    @State private var detailAfterAR: String?
+    @State private var trackAfterDetail: UUID?
 
     init(sample: Bool = false) {
         self.sample = sample
@@ -122,6 +127,9 @@ struct SkyView: View {
     private var heading: Double? { sample ? SkySample.heading : sensors.heading }
 
     private var active: Bool { scenePhase == .active }
+
+    /// The planes as the list shows them now (for the details sheet and the camera view).
+    private var currentSightings: [SkySighting] { sightings(at: listTime) }
 
     /// The planes as seen at `time`, each moved on from its last report by dead reckoning.
     private func sightings(at time: Date) -> [SkySighting] {
@@ -175,6 +183,12 @@ struct SkyView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(String(localized: "Done")) { dismiss() }
                 }
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { showAR = true } label: {
+                        Label(String(localized: "Camera view"), systemImage: "camera.viewfinder")
+                    }
+                    .accessibilityHint(String(localized: "Shows the planes over the live camera picture"))
+                }
             }
         }
         .task {
@@ -184,6 +198,10 @@ struct SkyView: View {
                     headsUpShownAt = sampleNow
                 }
                 try? await Task.sleep(nanoseconds: 800_000_000)
+                if let want = SkyDetailSample.callsign {
+                    detail = currentSightings.first { $0.plane.callsign == want }
+                    try? await Task.sleep(nanoseconds: 1_000_000_000)
+                }
                 ScreenshotScenario.markReady()
             } else {
                 sensors.start()
@@ -192,6 +210,33 @@ struct SkyView: View {
         .onDisappear { if !sample { sensors.stop() } }
         .task(id: refreshKey) { await refreshLoop() }
         .task(id: active) { await tickLoop() }
+        .sheet(item: $detail, onDismiss: openTrackedFlight) { d in
+            SkyPlaneDetailView(sighting: currentSightings.first { $0.id == d.id } ?? d, observer: observer, miles: miles,
+                               sample: sample) { id in
+                trackAfterDetail = id
+                detail = nil
+            }
+            .environmentObject(model)
+        }
+        .fullScreenCover(isPresented: $showAR, onDismiss: openDetailAfterAR) {
+            SkyARView(sightings: currentSightings, miles: miles) { id in detailAfterAR = id }
+        }
+    }
+
+    /// "Track this flight" in the details: open that flight and close the sky view.
+    private func openTrackedFlight() {
+        guard let id = trackAfterDetail else { return }
+        trackAfterDetail = nil
+        model.selectedFlightID = id
+        dismiss()
+    }
+
+    /// A plane tapped in the camera view: show its details once the camera view has closed.
+    private func openDetailAfterAR() {
+        guard let id = detailAfterAR else { return }
+        detailAfterAR = nil
+        selectedID = id
+        detail = currentSightings.first { $0.id == id }
     }
 
     // MARK: States
@@ -251,6 +296,7 @@ struct SkyView: View {
                     selectedID = selectedID == id ? nil : id
                 }
             }
+            detail = list.first { $0.id == id }
         }
         .frame(maxWidth: 420)
         .padding(.horizontal, 8)
@@ -284,6 +330,7 @@ struct SkyView: View {
                     withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) {
                         selectedID = selectedID == s.id ? nil : s.id
                     }
+                    detail = s
                 } label: {
                     SkyRow(sighting: s, heading: heading, selected: s.id == focus?.id, miles: miles)
                 }
