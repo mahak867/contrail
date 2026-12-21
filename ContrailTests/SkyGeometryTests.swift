@@ -212,4 +212,20 @@ final class SkyGeometryTests: XCTestCase {
         XCTAssertEqual(s, SkyGeometry.sorted(s))
         XCTAssertNotNil(SkyGeometry.ahead(s, heading: SkySample.heading))
     }
+
+    func testRingLabelMovesAwayFromPlanes() {
+        // Nothing in the way: the first spot, just right of the top.
+        let free = SkyGeometry.ringLabelPoint(ringRadius: 100, markers: [])!
+        XCTAssertEqual(free.x, 100 * sin(20 * .pi / 180), accuracy: 0.01)
+        // A plane sitting on that spot pushes the label on round the ring, clear of it and its callsign.
+        let blocked = SkyGeometry.ringLabelPoint(ringRadius: 100, markers: [free])!
+        XCTAssertGreaterThanOrEqual(hypot(blocked.x - free.x, blocked.y - free.y), 30)
+        XCTAssertGreaterThanOrEqual(hypot(blocked.x - free.x, blocked.y - free.y - 22), 30)
+        // Planes all round the ring: no label at all.
+        let ring = stride(from: 0.0, to: 360, by: 10).map { d -> SkyPoint in
+            let a = d * .pi / 180
+            return SkyPoint(x: 100 * sin(a), y: -100 * cos(a))
+        }
+        XCTAssertNil(SkyGeometry.ringLabelPoint(ringRadius: 100, markers: ring))
+    }
 }
