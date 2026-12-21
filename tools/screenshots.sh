@@ -73,9 +73,18 @@ shot hazards-02-before-takeoff light -contrail.shot.tab flights -contrail.shot.f
 # plus a go-around on the arrival forecast (made-up approach track).
 shot schedule-01-flight-changed dark -contrail.shot.tab flights -contrail.shot.flight "VL 3" -contrail.shot.detent full -contrail.shot.schedule YES
 shot holding-01-arrival-forecast light -contrail.shot.tab flights -contrail.shot.flight "VL 12" -contrail.shot.detent full -contrail.shot.card arrivalForecast -contrail.shot.holding YES
+# The hazard layer on the flight map (made-up reports), and the replay of a flown flight (made-up recorded track).
+shot hazardmap-01-in-the-air dark -contrail.shot.tab flights -contrail.shot.flight "VL 12" -contrail.shot.detent collapsed -contrail.shot.hazards YES -contrail.shot.hazardmap YES
+shot hazardmap-02-before-takeoff light -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent collapsed -contrail.shot.hazards YES -contrail.shot.hazardmap YES -contrail.shot.hazardlegend YES
+shot replay-01-flight-replay dark -contrail.shot.tab flights -contrail.shot.flight "CB 907" -contrail.shot.replay YES
+shot replay-02-flight-replay-light light -contrail.shot.tab flights -contrail.shot.flight "CB 907" -contrail.shot.replay YES
+shot replay-03-passport-replays light -contrail.shot.tab passport -contrail.shot.replays YES
 # A flight a friend sent by AirDrop: "Follow this flight".
 shot follow-01-airdropped-flight dark -contrail.shot.tab flights -contrail.shot.follow YES
 shot follow-02-airdropped-flight-light light -contrail.shot.tab flights -contrail.shot.follow YES
+# "What's that plane?": the planes over you on the sky chart and the list, with made-up planes over San Francisco.
+shot sky-01-whats-that-plane dark -contrail.shot.tab flights -contrail.shot.sky YES
+shot sky-02-whats-that-plane-light light -contrail.shot.tab flights -contrail.shot.sky YES
 # Widgets: the trip widgets' faces (Today's trip, trip countdown, latest print) on a preview page, since simctl can't
 # capture a real Home Screen widget.
 shot widgets-01-today-trip dark -contrail.shot.tab flights -contrail.shot.widgets trip

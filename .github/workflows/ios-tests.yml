@@ -9,6 +9,7 @@ on:
     paths:
       - 'Contrail/**'
       - 'ContrailTests/**'
+      - 'ContrailUITests/**'
       - 'ContrailWidgets/**'
       - 'ContrailWatch/**'
       - 'ContrailWatchWidgets/**'
@@ -40,30 +41,64 @@ jobs:
     # Draft pull requests are skipped; marking one ready for review runs it.
     if: (github.event_name == 'workflow_dispatch' && !inputs.screens_only) || (github.event_name == 'pull_request' && github.event.pull_request.draft == false)
     runs-on: macos-26
+    # A stuck simulator should not burn macOS minutes for hours.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: latest-stable
-      - name: Pick an iPhone simulator
+      - name: Pick an iPhone and an iPad simulator
         id: sim
         run: |
-          UDID=$(xcrun simctl list devices available -j \
-            | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for r,v in sorted(d.items(), reverse=True) if "iOS" in r for x in v if x["name"].startswith("iPhone")))')
-          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
-      - name: Run ContrailTests
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json, subprocess
+          d = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))["devices"]
+          for runtime, devices in sorted(d.items(), reverse=True):
+              if "iOS" not in runtime:
+                  continue
+              phones = [x for x in devices if x["name"].startswith("iPhone")]
+              if not phones:
+                  continue
+              pads = [x for x in devices if x["name"].startswith("iPad")]
+              print("udid=" + phones[0]["udid"])
+              print("ipad=" + (pads[0]["udid"] if pads else ""))
+              break
+          EOF
+          cat "$GITHUB_OUTPUT"
+      # One build serves the unit tests and the UI tests (ContrailUITests) on both simulators.
+      - name: Build for testing
+        id: build
         run: |
           status=0
-          xcodebuild test \
+          xcodebuild build-for-testing \
             -project Contrail.xcodeproj \
             -scheme Contrail \
             -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || status=$?
+          grep -E 'error:|TEST BUILD (SUCCEEDED|FAILED)' build.log || tail -n 50 build.log
+          exit $status
+      - name: Run ContrailTests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          status=0
+          xcodebuild test-without-building \
+            -project Contrail.xcodeproj \
+            -scheme Contrail \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build \
+            -only-testing:ContrailTests \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 120 \
             -resultBundlePath UnitTests.xcresult \
             CODE_SIGNING_ALLOWED=NO > xcodebuild.log 2>&1 || status=$?
-          grep -E 'error:|Test Case .* failed|Executed [0-9]+ test|TEST (SUCCEEDED|FAILED)' xcodebuild.log || tail -n 50 xcodebuild.log
+          grep -E 'error:|Test [Cc]ase .* failed|Executed [0-9]+ test|TEST (EXECUTE )?(SUCCEEDED|FAILED)' xcodebuild.log || tail -n 50 xcodebuild.log
+          echo "---- slowest tests ----"
+          grep -E "Test [Cc]ase .*\(([0-9.]+) seconds\)" xcodebuild.log | sed -E 's/.*Test [Cc]ase .(.*). (passed|failed).*\(([0-9.]+) seconds\).*/\3 \2 \1/' | sort -rn | head -n 12 || true
           if [ $status -ne 0 ]; then
             echo "---- failing tests ----"
-            grep -E 'failed|XCTAssert|recorded an issue|✘' xcodebuild.log | grep -v 'warning:' | tail -n 60 || true
+            grep -E 'failed|XCTAssert|recorded an issue|✘|error|crash|Restarting|exceeded|timed out' xcodebuild.log | grep -v 'warning:' | tail -n 80 || true
             # Tests run in parallel simulator clones, whose assertion messages don't reach xcodebuild.log.
             # The result bundle keeps them, so print each failure's message too.
             echo "---- failure messages ----"
@@ -72,6 +107,14 @@ jobs:
               || true
           fi
           exit $status
+      # UI tests drive the app with demo data (DEBUG launch arguments in Contrail/App/ScreenshotScenario.swift), one
+      # test at a time. A failing test prints the screen's accessibility tree; its screenshots are printed too.
+      - name: Run ContrailUITests on iPhone
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: tools/run_ui_tests.sh "${{ steps.sim.outputs.udid }}" iphone
+      - name: Run ContrailUITests on iPad
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.sim.outputs.ipad != '' }}
+        run: tools/run_ui_tests.sh "${{ steps.sim.outputs.ipad }}" ipad
       # The watch app and its complications are not part of the Contrail scheme, so build them here too: they
       # compile Shared/ as well, and a change there can break them without any test noticing. Runs even when a test
       # failed, so one run reports both. The project is regenerated with the watch targets in the runner's checkout

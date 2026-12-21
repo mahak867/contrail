@@ -46,6 +46,7 @@ struct SyncSettingsView: View {
                 .autocorrectionDisabled()
                 .submitLabel(.done)
                 .onSubmit(connect)
+                .accessibilityIdentifier("sync.url")
             Button(connecting ? String(localized: "Connecting…") : String(localized: "Connect"), action: connect)
                 .disabled(urlText.trimmingCharacters(in: .whitespaces).isEmpty || connecting)
             if let info = sync.info, sync.baseURL != nil {
