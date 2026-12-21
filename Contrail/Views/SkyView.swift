@@ -305,10 +305,18 @@ private struct SkyDome: View {
                         .frame(width: r * 2 * f, height: r * 2 * f)
                         .position(c)
                 }
-                Text(verbatim: "60°").font(.caption2.monospacedDigit()).foregroundStyle(Theme.muted)
-                    .position(x: c.x + 14, y: c.y - r / 3 + 8)
-                Text(verbatim: "30°").font(.caption2.monospacedDigit()).foregroundStyle(Theme.muted)
-                    .position(x: c.x + 14, y: c.y - r * 2 / 3 + 8)
+                // Ring labels move round their ring to a spot no plane or callsign covers, or stay out.
+                let markers = sightings.map {
+                    SkyGeometry.chartPoint(bearingDeg: $0.bearingDeg, elevationDeg: $0.elevationDeg, heading: chartHeading, radius: r)
+                }
+                ForEach([60, 30], id: \.self) { deg in
+                    if let p = SkyGeometry.ringLabelPoint(ringRadius: Double(r) * Double(90 - deg) / 90, markers: markers) {
+                        Text(verbatim: "\(deg)°").font(.caption2.monospacedDigit()).foregroundStyle(Theme.muted)
+                            .padding(.horizontal, 3)
+                            .background(Theme.card.opacity(0.85), in: Capsule())
+                            .position(x: c.x + p.x, y: c.y + p.y)
+                    }
+                }
                 Circle().fill(Theme.muted).frame(width: 4, height: 4).position(c)
 
                 ForEach(Array(cardinals.enumerated()), id: \.offset) { i, letter in
@@ -376,6 +384,8 @@ private struct SkyMarker: View {
                 .foregroundStyle(focused ? tint : Theme.muted)
                 .lineLimit(1)
                 .fixedSize()
+                .padding(.horizontal, 4).padding(.vertical, 1)
+                .background(Theme.card.opacity(0.85), in: Capsule())
         }
         .contentShape(Rectangle())
     }

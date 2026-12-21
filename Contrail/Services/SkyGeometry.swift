@@ -140,6 +140,22 @@ enum SkyGeometry {
         return SkyPoint(x: r * sin(a), y: -r * cos(a))
     }
 
+    /// Where to print a ring's label ("30°"): the first spot on the ring, tried clockwise from just right of the top,
+    /// that keeps at least `clearance` points from every plane marker (its icon and callsign). Nil when every spot is
+    /// taken, so the label is left out rather than drawn over a plane.
+    static func ringLabelPoint(ringRadius: Double, markers: [SkyPoint], clearance: Double = 30) -> SkyPoint? {
+        for deg in stride(from: 20.0, to: 360, by: 30) {
+            let a = GeoMath.rad(deg)
+            let p = SkyPoint(x: ringRadius * sin(a), y: -ringRadius * cos(a))
+            // A marker's callsign sits about 22 points under its centre, so measure to both.
+            let clear = markers.allSatisfy { m in
+                hypot(m.x - p.x, m.y - p.y) >= clearance && hypot(m.x - p.x, m.y + 22 - p.y) >= clearance
+            }
+            if clear { return p }
+        }
+        return nil
+    }
+
     /// The plane you're facing: the one closest to straight ahead within `tolerance` degrees, the nearer one on a tie.
     static func ahead(_ s: [SkySighting], heading: Double, tolerance: Double = SkyGeometry.aheadToleranceDeg) -> SkySighting? {
         s.filter { abs(relativeBearing($0.bearingDeg, heading: heading)) <= tolerance }
