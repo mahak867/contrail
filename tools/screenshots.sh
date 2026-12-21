@@ -78,6 +78,9 @@ shot replay-03-passport-replays light -contrail.shot.tab passport -contrail.shot
 # A flight a friend sent by AirDrop: "Follow this flight".
 shot follow-01-airdropped-flight dark -contrail.shot.tab flights -contrail.shot.follow YES
 shot follow-02-airdropped-flight-light light -contrail.shot.tab flights -contrail.shot.follow YES
+# "What's that plane?": the planes over you on the sky chart and the list, with made-up planes over San Francisco.
+shot sky-01-whats-that-plane dark -contrail.shot.tab flights -contrail.shot.sky YES
+shot sky-02-whats-that-plane-light light -contrail.shot.tab flights -contrail.shot.sky YES
 # Widgets: the trip widgets' faces (Today's trip, trip countdown, latest print) on a preview page, since simctl can't
 # capture a real Home Screen widget.
 shot widgets-01-today-trip dark -contrail.shot.tab flights -contrail.shot.widgets trip

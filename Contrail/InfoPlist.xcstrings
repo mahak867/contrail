@@ -210,41 +210,41 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrail usa tu ubicación para calcular cuándo salir hacia el aeropuerto."
+            "value" : "Contrail usa tu ubicación para calcular cuándo salir hacia el aeropuerto y mostrar los aviones que pasan sobre ti."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrail utilise votre position pour calculer l'heure à laquelle partir pour l'aéroport."
+            "value" : "Contrail utilise votre position pour calculer l'heure à laquelle partir pour l'aéroport et montrer les avions qui volent au-dessus de vous."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrail verwendet Ihren Standort, um zu berechnen, wann Sie zum Flughafen aufbrechen sollten."
+            "value" : "Contrail verwendet Ihren Standort, um zu berechnen, wann Sie zum Flughafen aufbrechen sollten, und um die Flugzeuge über Ihnen zu zeigen."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrailは位置情報を使って、空港へ出発するタイミングを算出します。"
+            "value" : "Contrailは位置情報を使って、空港へ出発するタイミングを算出し、頭上を飛ぶ飛行機を表示します。"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrail आपके स्थान का उपयोग यह निकालने के लिए करता है कि हवाई अड्डे के लिए कब निकलना है।"
+            "value" : "Contrail आपके स्थान का उपयोग यह निकालने के लिए करता है कि हवाई अड्डे के लिए कब निकलना है, और आपके ऊपर से उड़ते विमान दिखाने के लिए।"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrail 使用你的位置来计算何时出发前往机场。"
+            "value" : "Contrail 使用你的位置来计算何时出发前往机场，并显示从你头顶飞过的飞机。"
           }
         }
       },
-      "comment" : "English: Contrail uses your location to work out when to leave for the airport."
+      "comment" : "English: Contrail uses your location to work out when to leave for the airport and to show the planes flying over you."
     },
     "NSPhotoLibraryUsageDescription" : {
       "localizations" : {

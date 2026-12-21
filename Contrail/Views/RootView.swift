@@ -33,6 +33,7 @@ struct RootView: View {
         withFeedback
             .badgeCelebrations()
             .widgetGalleryShot()
+            .skyViewShot()
             .sheet(item: selectedFlight) { f in
                 NavigationStack { FlightDetailView(flightID: f.id) }
             }
