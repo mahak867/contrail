@@ -111,6 +111,32 @@ enum ScreenshotScenario {
         return file.offer(isDemo: true)
     }
 
+    /// `-contrail.shot.replay YES`: give finished demo flights a made-up recorded track and open the replay of the flight
+    /// shown (with `-contrail.shot.flight`), part-way through.
+    static var opensReplay: Bool {
+        guard isActive else { return false }
+        return UserDefaults.standard.bool(forKey: "contrail.shot.replay")
+    }
+
+    /// `-contrail.shot.replays YES`: the same recorded tracks, and Passport opens its list of flight replays.
+    static var opensReplayList: Bool {
+        guard isActive else { return false }
+        return UserDefaults.standard.bool(forKey: "contrail.shot.replays")
+    }
+
+    /// `-contrail.shot.hazardmap YES`: switch on the flight map's hazard layer (with `-contrail.shot.hazards YES` for
+    /// made-up reports).
+    static var showsHazardLayer: Bool {
+        guard isActive else { return false }
+        return UserDefaults.standard.bool(forKey: "contrail.shot.hazardmap")
+    }
+
+    /// `-contrail.shot.hazardlegend YES`: open the hazard layer's legend, which starts folded.
+    static var showsHazardLegend: Bool {
+        guard isActive else { return false }
+        return UserDefaults.standard.bool(forKey: "contrail.shot.hazardlegend")
+    }
+
     /// Start with no flights at all, to capture the empty states. The demo flights come back on the next shot.
     static var startsEmpty: Bool {
         guard isActive else { return false }
@@ -192,6 +218,7 @@ enum ScreenshotScenario {
             GateRecord(ref: "M11", terminal: "5", lat: 41.9741, lon: -87.8926),
         ])
         seedWeather(model)
+        if opensReplay || opensReplayList { TrackStore.shared.seedReplaysForScreenshots(model.flights) }
         // An airport screen says it's ready itself, once it has scrolled (AirportDetailView).
         guard airportCode == nil else {
             try? await Task.sleep(nanoseconds: 1_000_000_000)

@@ -19,6 +19,9 @@ struct FlightDetailView: View {
     @State private var stripHeight: CGFloat = 150
     @State private var livePageOpen = false
     @ObservedObject private var liveShares = LiveShareManager.shared
+    /// Recorded ADS-B tracks, for the replay.
+    @ObservedObject private var trackStore = TrackStore.shared
+    @State private var replayOpen = false
     /// Where the panel's Cards, Flight day and Alerts rotors find their stops.
     @Namespace private var rotorSpace
 
@@ -52,6 +55,17 @@ struct FlightDetailView: View {
             }
             .sheet(isPresented: $editing) { EditFlightSheet(flight: f) }
             .sheet(isPresented: $livePageOpen) { LivePageSheet(flightID: f.id) }
+            .sheet(isPresented: $replayOpen) {
+                if let t = trackStore.track(f.id), FlightReplay.isReplayable(t) {
+                    FlightReplayView(flight: f, track: t, startFraction: ScreenshotScenario.opensReplay ? 0.42 : 0)
+                }
+            }
+            .task {
+                // Screenshot runs: open the replay once the flight is on screen.
+                guard ScreenshotScenario.opensReplay else { return }
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                if FlightReplay.isReplayable(trackStore.track(f.id)) { replayOpen = true }
+            }
             .sensoryFeedback(trigger: editing) { _, opened in
                 opened ? SensoryFeedback.impact(weight: .light) : nil
             }
@@ -111,6 +125,10 @@ struct FlightDetailView: View {
                         catch { calendarMessage = error.localizedDescription }
                     }
                 } label: { Label("Add to Calendar", systemImage: "calendar.badge.plus") }
+                // Replay: once the flight has left and Contrail recorded enough of its track.
+                if FlightClock.phase(f).hasDeparted, FlightReplay.isReplayable(trackStore.track(f.id)) {
+                    Button { replayOpen = true } label: { Label("Replay flight", systemImage: "play.circle") }
+                }
                 // Live web page: only with a Contrail server set (or a page still running from before).
                 if liveShares.isAvailable || liveShares.record(for: f.id) != nil {
                     Button { livePageOpen = true } label: {
