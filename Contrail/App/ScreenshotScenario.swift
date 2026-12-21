@@ -11,6 +11,7 @@ import UIKit
 ///     -contrail.shot 1 -onboarding.done YES -contrail.shot.launch welcome        (or whatsNew)
 ///     -contrail.shot 1 -onboarding.done YES -contrail.shot.empty YES -contrail.shot.tab flights
 ///     -contrail.shot 1 -onboarding.done YES -contrail.shot.tab flights -contrail.shot.sky YES   (sky view, sample planes)
+///     ... -contrail.shot.sky YES -contrail.shot.skydetail VLA12   (that sample plane's details)
 ///
 /// Screenshot runs never show the welcome, What's new or the alerts ask unless `-contrail.shot.launch` asks for one.
 enum ScreenshotScenario {

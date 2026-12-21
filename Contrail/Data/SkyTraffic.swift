@@ -65,7 +65,8 @@ enum SkyParser {
                                 trackDeg: e.num("track") ?? e.num("true_heading"),
                                 groundSpeedKt: e.num("gs"),
                                 onGround: onGround,
-                                reportedAt: now.addingTimeInterval(-age)))
+                                reportedAt: now.addingTimeInterval(-age),
+                                verticalRateFpm: e.num("baro_rate") ?? e.num("geom_rate")))
         }
         return out
     }
@@ -83,7 +84,8 @@ enum SkySample {
         }
         return [
             SkyPlane(id: "a1c0d1", callsign: "VLA12", registration: "N812VL", typeCode: "B789", coordinate: at(296, 9),
-                     altitudeFt: 11_500, trackDeg: 275, groundSpeedKt: 310, onGround: false, reportedAt: now),
+                     altitudeFt: 11_500, trackDeg: 275, groundSpeedKt: 310, onGround: false, reportedAt: now,
+                     verticalRateFpm: 1_800),
             SkyPlane(id: "a2b3c4", callsign: "UAL1544", registration: "N37502", typeCode: "B38M", coordinate: at(40, 14),
                      altitudeFt: 6_200, trackDeg: 120, groundSpeedKt: 240, onGround: false, reportedAt: now),
             SkyPlane(id: "ab12ef", callsign: "ASA331", registration: "N928AK", typeCode: "B739", coordinate: at(155, 22),

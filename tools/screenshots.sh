@@ -81,6 +81,9 @@ shot follow-02-airdropped-flight-light light -contrail.shot.tab flights -contrai
 # "What's that plane?": the planes over you on the sky chart and the list, with made-up planes over San Francisco.
 shot sky-01-whats-that-plane dark -contrail.shot.tab flights -contrail.shot.sky YES
 shot sky-02-whats-that-plane-light light -contrail.shot.tab flights -contrail.shot.sky YES
+# A plane's details from the sky view (the camera view needs a real camera and motion sensors, so it isn't shot here).
+shot sky-03-plane-details dark -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail VLA12
+shot sky-04-plane-details-light light -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail VLA12
 # Widgets: the trip widgets' faces (Today's trip, trip countdown, latest print) on a preview page, since simctl can't
 # capture a real Home Screen widget.
 shot widgets-01-today-trip dark -contrail.shot.tab flights -contrail.shot.widgets trip
