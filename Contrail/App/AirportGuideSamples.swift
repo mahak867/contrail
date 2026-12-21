@@ -6,9 +6,12 @@ import Foundation
 enum AirportGuideSamples {
     static func seed() async {
         // HY 431 leaves from gate D14 in terminal 1 (DemoProvider). O'Hare's gates are seeded by ScreenshotScenario.
+        // No terminal tag on purpose: with one, the When to leave card would place its Look Around preview at these
+        // made-up gates, and an interactive street scene in the flight details swallows the UI tests' scrolling.
+        // The guide still finds terminal 1 from the sample terminal building below.
         await GateLocator.shared.seed(airportCode: "SFO", gates: [
-            GateRecord(ref: "D14", terminal: "1", lat: 37.6170, lon: -122.3832),
-            GateRecord(ref: "D12", terminal: "1", lat: 37.6173, lon: -122.3839),
+            GateRecord(ref: "D14", terminal: nil, lat: 37.6170, lon: -122.3832),
+            GateRecord(ref: "D12", terminal: nil, lat: 37.6173, lon: -122.3839),
         ])
         await AirportPlaces.shared.seed(airportCode: "SFO", data: sfo)
         await AirportPlaces.shared.seed(airportCode: "ORD", data: ord)
