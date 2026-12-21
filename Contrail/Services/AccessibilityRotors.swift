@@ -23,6 +23,7 @@ enum AccessibilityRotors {
         case .outgoingConnection: return String(localized: "Onward connection")
         case .milestones: return String(localized: "Flight day")
         case .gate: return String(localized: "Gates and bags")
+        case .airportGuide: return String(localized: "Airport guide")
         case .conditions: return String(localized: "Airport conditions")
         case .outlook: return String(localized: "Weather outlook")
         case .hazards: return String(localized: "Turbulence and hazards")

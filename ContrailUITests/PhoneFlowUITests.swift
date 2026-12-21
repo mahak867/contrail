@@ -48,6 +48,7 @@ final class PhoneFlowUITests: ContrailUITestCase {
         waitFor(card("header"), "HY 431's details", timeout: launchTimeout)
         assertCards([
             ("header", nil), ("leave", "When to leave"), ("inbound", "Where's my plane"), ("gate", "Gates and bags"),
+            ("airportGuide", "Airport guide"),
             ("outgoingConnection", "Connection at ORD"), ("arrivalForecast", "Arrival forecast"), ("milestones", "Flight day"),
             ("conditions", "Airport conditions"), ("outlook", "Weather outlook"), ("helpers", "Trip helpers"),
             ("aircraft", "Aircraft"), ("windowSide", "Window side"), ("history", "On-time record"), ("arrival", "On arrival"),

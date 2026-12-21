@@ -101,6 +101,8 @@ With Reduce Motion on, every token becomes `.easeInOut(duration: 0.2)` (opacity-
 
 18. **What's that plane?** Opened from the map's nearby-traffic button. A round sky chart: straight up in the middle, the horizon on the rim, rings at 30° and 60°, and the way the phone's top points at the top (a cyan wedge). Each plane sits where it is in your sky and points along its track; one of your flights is magenta, a friend's cyan. The plane you face (within 20°) or tap gets a card with its route when the callsign matches a known flight. The chart turns with the compass; under Reduce Motion it stays north up and only the wedge moves. VoiceOver reads the list below, nearest first. Positions come from adsb.fi's area query (one request per second at most, every 10 s while open), credited at the foot; location is asked for only when the screen opens.
 
+19. **Airport guide.** A card in the flight details with one block per airport (leaving from, connecting at, arriving at): the terminal and gate, the walk to the gate in cyan with a walking or tram symbol, and the nearest place of up to three kinds. The full page opens as a sheet: the airport code in heavy rounded type, a small map with your gate as a magenta dot and the walk to it dashed in magenta, places as cyan markers (grey when they are in another terminal or before security), filter chips by kind and the list nearest first. The ranking and walk times live in `AirportGuide` (pure and unit-tested). OpenStreetMap is credited on the card and the page, with a link to its copyright page.
+
 ## Rules
 
 - iOS 17 is the floor. Anything newer goes behind `if #available(iOS 18.0, *)`, wrapped in a small `ViewModifier` so call sites stay clean.
