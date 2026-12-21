@@ -53,11 +53,13 @@ export async function handleFetch(req: Request, env: Env): Promise<Response> {
 
     // The background helper (oracle/) and the moderator use long secrets of their own, not device tokens.
     if (url.pathname.startsWith("/v1/jobs/")) {
-      if (!env.FEED_SECRET || !(await bearerMatches(req, env.JOBS_TOKEN))) throw new HttpError(env.JOBS_TOKEN ? 401 : 404, env.JOBS_TOKEN ? "unauthorized" : "not_found");
+      if (!env.FEED_SECRET || !env.JOBS_TOKEN) throw new HttpError(404, "not_found");
+      if (!(await bearerMatches(req, env.JOBS_TOKEN))) throw new HttpError(401, "unauthorized");
       return await handleJobs(req, env, url, now);
     }
     if (url.pathname.startsWith("/v1/mod/")) {
-      if (!env.FEED_SECRET || !(await bearerMatches(req, env.MOD_TOKEN))) throw new HttpError(env.MOD_TOKEN ? 401 : 404, env.MOD_TOKEN ? "unauthorized" : "not_found");
+      if (!env.FEED_SECRET || !env.MOD_TOKEN) throw new HttpError(404, "not_found");
+      if (!(await bearerMatches(req, env.MOD_TOKEN))) throw new HttpError(401, "unauthorized");
       return await handleMod(req, env, url);
     }
 

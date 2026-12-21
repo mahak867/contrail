@@ -1,0 +1,23 @@
+# Contrail helper on an Oracle Cloud Always Free VM. Start with ./deploy.sh from your own computer (see INSTALL.md).
+# The helper only makes outgoing HTTPS calls to your Worker: no port is published, nothing can reach it.
+services:
+  helper:
+    build: ./helper
+    image: contrail-helper:latest
+    env_file: .env
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Far below what Always Free gives (up to 4 ARM cores and 24 GB); thumbnails need little.
+    mem_limit: 1g
+    cpus: 1.0
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
