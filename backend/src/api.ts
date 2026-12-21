@@ -6,7 +6,10 @@ import type { Env } from "./env";
 import { HttpError, authId, checkCors, clientIP, errorResponse, json, readJSON } from "./http";
 import { LIMITS, allow } from "./ratelimit";
 import { validateWatches } from "./schedule";
+import { handleJobs } from "./jobs";
+import { handleMod } from "./modqueue";
 import { deleteShare, handleShareRead, putShare } from "./share";
+import { SOCIAL_LIMITS, bearerMatches, handlePhotoRead, handleSocial, socialFeatures } from "./social";
 
 /** Largest sync document (base64 of the sealed JSON). */
 export const MAX_BLOB = 1_000_000;
@@ -24,6 +27,8 @@ export function features(env: Env) {
     email: Boolean(domain),
     // Live pages (/s/<id>): always on, no setup.
     share: true,
+    // Flight feed: on once the FEED_SECRET secret is set (see README.md, "Flight feed").
+    ...socialFeatures(env),
   };
 }
 
@@ -31,19 +36,34 @@ export async function handleFetch(req: Request, env: Env): Promise<Response> {
   try {
     const url = new URL(req.url);
     const isPage = url.pathname.startsWith("/s/");
-    checkCors(req, isPage);
+    const isPhoto = url.pathname.startsWith("/ph/");
+    checkCors(req, isPage || isPhoto);
     const now = Math.floor(Date.now() / 1000);
-    if (!(await allow(env.DB, `ip:${clientIP(req)}`, LIMITS.ipPerMinute, 60, now))) throw new HttpError(429, "rate_limited");
+    // Feed photos have their own, larger allowance: one feed page shows up to 20 of them.
+    const ipLimit = isPhoto ? (["ph", SOCIAL_LIMITS.photoReadsPerMinute] as const) : (["ip", LIMITS.ipPerMinute] as const);
+    if (!(await allow(env.DB, `${ipLimit[0]}:${clientIP(req)}`, ipLimit[1], 60, now))) throw new HttpError(429, "rate_limited");
 
     if (url.pathname === "/v1/info" && req.method === "GET") {
       const domain = env.EMAIL_DOMAIN?.trim().toLowerCase() || null;
       return json({ api: API_VERSION, features: features(env), email: domain ? { local: env.EMAIL_LOCAL?.trim() || "trips", domain } : null });
     }
     if (isPage) return await handleShareRead(req, env, url, now);
+    if (isPhoto) return await handlePhotoRead(req, env, url, now);
     if (!url.pathname.startsWith("/v1/")) throw new HttpError(404, "not_found");
+
+    // The background helper (oracle/) and the moderator use long secrets of their own, not device tokens.
+    if (url.pathname.startsWith("/v1/jobs/")) {
+      if (!env.FEED_SECRET || !(await bearerMatches(req, env.JOBS_TOKEN))) throw new HttpError(env.JOBS_TOKEN ? 401 : 404, env.JOBS_TOKEN ? "unauthorized" : "not_found");
+      return await handleJobs(req, env, url, now);
+    }
+    if (url.pathname.startsWith("/v1/mod/")) {
+      if (!env.FEED_SECRET || !(await bearerMatches(req, env.MOD_TOKEN))) throw new HttpError(env.MOD_TOKEN ? 401 : 404, env.MOD_TOKEN ? "unauthorized" : "not_found");
+      return await handleMod(req, env, url);
+    }
 
     const id = await authId(req);
     if (!(await allow(env.DB, `id:${id}`, LIMITS.keyPerMinute, 60, now))) throw new HttpError(429, "rate_limited");
+    if (url.pathname.startsWith("/v1/social/")) return await handleSocial(req, env, url, id, clientIP(req), now);
     const share = /^\/v1\/share\/([^/]+)$/.exec(url.pathname);
     if (share) {
       if (req.method === "PUT") return await putShare(env, share[1], id, await readJSON(req, SMALL_BODY), clientIP(req), now);
