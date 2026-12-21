@@ -153,6 +153,7 @@ private struct SkyDetailMap: View {
                         .overlay(Circle().stroke(Color.white, lineWidth: 2.5))
                         .shadow(color: .black.opacity(0.25), radius: 2)
                 }
+                .annotationTitles(.hidden)
             }
             Annotation(p.callsign ?? p.id.uppercased(), coordinate: p.coordinate.cl) {
                 Image(systemName: "airplane")
@@ -163,9 +164,9 @@ private struct SkyDetailMap: View {
                     .padding(6)
                     .background(Theme.card.opacity(0.9), in: Circle())
             }
+            .annotationTitles(.hidden)
         }
         .mapStyle(.standard(pointsOfInterest: .excludingAll))
-        .annotationTitles(.hidden)
         .frame(height: 240)
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay {
