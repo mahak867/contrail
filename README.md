@@ -106,13 +106,15 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 
 `ContrailTests` covers geodesy, gate normalisation, sanity checks, merge rules, codeshares, diversions, DST, dead-reckoning, boarding-pass parsing, notification policy, gate lookup, panel layout, airport delays, passport story, the forecast ledger and passenger rights. Run with ⌘U in Xcode.
 
+`ContrailUITests` drives the app the way a person would, on demo data from the debug launch arguments in `Contrail/App/ScreenshotScenario.swift` (`-contrail.uitest 1 -contrail.uitest.reset YES` starts from a clean install): the welcome and demo trip, every card on a flight's details, adding a flight by number and from pasted text, Airports, Passport, Friends, each Settings page, the share sheet, the largest text size and, on iPad, the split view. CI runs them after the unit tests, on an iPhone and an iPad simulator.
+
 ## Screenshots
 
 GitHub Actions also builds the app for an iPhone simulator, opens the main screens with demo data and saves them as the `contrail-screens` artifact on each run (`tools/screenshots.sh`). The launch arguments it uses (`ScreenshotScenario`) only work in Debug builds.
 
 ## Run it
 
-Requirements: Xcode 26+ to build (the app uses iOS 26 APIs behind availability checks), iOS 17+ to run. GitHub Actions builds it and runs `ContrailTests` on an iPhone simulator for every push and pull request.
+Requirements: Xcode 26+ to build (the app uses iOS 26 APIs behind availability checks), iOS 17+ to run. GitHub Actions builds it and runs `ContrailTests` and `ContrailUITests` on simulators for pull requests that are ready for review.
 
 1. Open `Contrail.xcodeproj`.
 2. Edit `Config/Base.xcconfig`: set `BUNDLE_PREFIX` to something unique (e.g. `com.yourname`) and set `DEVELOPMENT_TEAM`, or pick a team in Signing & Capabilities.

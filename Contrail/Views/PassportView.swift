@@ -83,6 +83,7 @@ struct PassportView: View {
             .padding(16)
             .readableWidth()
         }
+        .accessibilityIdentifier("passport.screen")
         .background(shell.isShell ? Color.clear : Theme.ground)
         .modifier(PassportChrome(isShell: shell.isShell, query: $query))
         .sensoryFeedback(.selection, trigger: year)

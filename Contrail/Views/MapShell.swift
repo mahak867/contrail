@@ -213,6 +213,7 @@ struct MapShell: View {
             )
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Sheet handle"))
+            .accessibilityIdentifier("shell.grabber")
             .accessibilityValue(Text(detent == .full ? String(localized: "Expanded") : String(localized: "Showing map")))
             .accessibilityAdjustableAction { dir in
                 withAnimation(Theme.Motion.resolve(Theme.Motion.smooth, reduceMotion: reduceMotion)) {
@@ -251,6 +252,7 @@ struct MapShell: View {
                     .buttonStyle(.plain)
                     .contrailGlass(in: Circle(), interactive: true)
                     .accessibilityLabel("Search flights")
+                    .accessibilityIdentifier("shell.search")
                     // The bar stops growing at xLarge; a long press shows it big for people using larger text.
                     .accessibilityShowsLargeContentViewer { Label("Search flights", systemImage: "magnifyingglass") }
                 }
@@ -285,6 +287,7 @@ struct MapShell: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(t.title)
+        .accessibilityIdentifier("tab.\(t.rawValue)")
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
         .accessibilityShowsLargeContentViewer { Label(t.title, systemImage: t.symbol) }
     }

@@ -82,6 +82,7 @@ struct FlightDetailView: View {
                     .accessibilityLabel("Share flight")
                     .modifier(FloatingControl(shape: Circle()))
             }
+            .accessibilityIdentifier("detail.share")
             .accessibilityShowsLargeContentViewer { Label("Share flight", systemImage: "square.and.arrow.up") }
         }
         ToolbarItem(placement: .primaryAction) {
@@ -127,12 +128,13 @@ struct FlightDetailView: View {
                 Divider()
                 Button(role: .destructive) { confirmDelete = true } label: { Label("Delete flight", systemImage: "trash") }
             } label: { Image(systemName: "ellipsis.circle").accessibilityLabel("Flight actions").modifier(FloatingControl(shape: Circle())) }
+            .accessibilityIdentifier("detail.actions")
             .accessibilityShowsLargeContentViewer { Label("Flight actions", systemImage: "ellipsis.circle") }
         }
         if model.selectedFlightID != nil {
             ToolbarItem(placement: .cancellationAction) { Button { model.selectedFlightID = nil } label: {
                 Image(systemName: "xmark").frame(minWidth: 44, minHeight: 44).accessibilityLabel("Done")
-            }.modifier(FloatingControl(shape: Circle()))
+            }.modifier(FloatingControl(shape: Circle())).accessibilityIdentifier("detail.done")
              .accessibilityShowsLargeContentViewer { Label("Done", systemImage: "xmark") } }
         }
     }
@@ -196,6 +198,9 @@ struct FlightDetailView: View {
             }
             ForEach(kinds, id: \.self) { kind in
                 card(kind, f, now: now, ph: ph, before: before, after: after)
+                    // One container per card, so UI tests (and VoiceOver's rotor) can find each card as a whole.
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("card.\(kind.rawValue)")
                     .id(kind)
                     .accessibilityRotorEntry(id: AccessibilityRotors.cardID(kind), in: rotorSpace)
             }
