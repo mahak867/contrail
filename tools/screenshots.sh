@@ -69,6 +69,10 @@ shot trips-01-passport-trips dark -contrail.shot.tab passport -contrail.shot.tri
 shot trips-02-my-flights light -contrail.shot.tab flights -contrail.shot.detent full
 shot hazards-01-in-the-air dark -contrail.shot.tab flights -contrail.shot.flight "VL 12" -contrail.shot.detent full -contrail.shot.card hazards -contrail.shot.hazards YES
 shot hazards-02-before-takeoff light -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card hazards -contrail.shot.hazards YES
+# Schedule watch: a flight the airline retimed weeks ahead ("Your flight changed", made-up booked schedule), and holding
+# plus a go-around on the arrival forecast (made-up approach track).
+shot schedule-01-flight-changed dark -contrail.shot.tab flights -contrail.shot.flight "VL 3" -contrail.shot.detent full -contrail.shot.schedule YES
+shot holding-01-arrival-forecast light -contrail.shot.tab flights -contrail.shot.flight "VL 12" -contrail.shot.detent full -contrail.shot.card arrivalForecast -contrail.shot.holding YES
 # The hazard layer on the flight map (made-up reports), and the replay of a flown flight (made-up recorded track).
 shot hazardmap-01-in-the-air dark -contrail.shot.tab flights -contrail.shot.flight "VL 12" -contrail.shot.detent collapsed -contrail.shot.hazards YES -contrail.shot.hazardmap YES
 shot hazardmap-02-before-takeoff light -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent collapsed -contrail.shot.hazards YES -contrail.shot.hazardmap YES -contrail.shot.hazardlegend YES

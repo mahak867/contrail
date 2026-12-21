@@ -717,6 +717,13 @@ struct SettingsView: View {
             }
 
             Section {
+                Toggle("Schedule changes", isOn: $model.settings.alertScheduleChanges)
+                Toggle("Holding and go-arounds", isOn: $model.settings.alertArrivalPatterns)
+            } header: { Text("Alerts: schedule and arrival").accessibilityAddTraits(.isHeader) } footer: {
+                Text("Schedule changes: the airline moves your flight's time, number or airports, checked up to 120 days ahead with your own data key. Holding and go-arounds: the flight's ADS-B track shows it circling, climbing away from a low approach or flying well below cruise speed near the arrival.")
+            }
+
+            Section {
                 Toggle("Morning-of summary", isOn: $model.settings.alertMorningBrief)
                 Toggle("When to leave", isOn: $model.settings.alertWhenToLeave)
                 Toggle("Check-in opens", isOn: $model.settings.alertCheckIn)
