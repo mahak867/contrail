@@ -295,8 +295,8 @@ struct SkyView: View {
                 withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) {
                     selectedID = selectedID == id ? nil : id
                 }
+                detail = list.first { $0.id == id }
             }
-            detail = list.first { $0.id == id }
         }
         .frame(maxWidth: 420)
         .padding(.horizontal, 8)
