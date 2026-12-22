@@ -16,8 +16,10 @@ xcrun simctl status_bar "$UDID" override --batteryState charged --batteryLevel 1
 READY="$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)/Library/Caches/contrail-shot-ready"
 
 # shot <file name> <light|dark> [launch arguments...]
+# SHOTS, when set, is a bash regex: only the screenshots whose names match it are taken (CI's "shots" input).
 shot() {
   local name="$1" appearance="$2"; shift 2
+  if [ -n "${SHOTS:-}" ] && ! [[ "$name" =~ $SHOTS ]]; then return 0; fi
   xcrun simctl ui "$UDID" appearance "$appearance"
   xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
   sleep 1
@@ -110,7 +112,9 @@ shot 19-onboard-whats-new light -contrail.shot.launch whatsNew
 shot 20-onboard-empty-flights dark -contrail.shot.tab flights -contrail.shot.empty YES
 
 # Accessibility: two key screens at a large accessibility text size (Dynamic Type), then back to the default size.
-if xcrun simctl ui "$UDID" content_size accessibility-extra-large; then
+if [ -n "${SHOTS:-}" ] && ! [[ "a11y-" =~ $SHOTS ]]; then
+  echo "skipping the accessibility screenshots (SHOTS=$SHOTS)"
+elif xcrun simctl ui "$UDID" content_size accessibility-extra-large; then
   WAIT=15 shot a11y-my-flights dark -contrail.shot.tab flights -contrail.shot.detent full
   shot a11y-flight-detail light -contrail.shot.tab flights -contrail.shot.flight "VL 12" -contrail.shot.detent full
   xcrun simctl ui "$UDID" content_size large || true
@@ -128,7 +132,9 @@ c = [x for r, v in sorted(d.items(), reverse=True) if "iOS" in r for x in v if x
 pick = [x for x in c if "Pro 11" in x["name"]] or [x for x in c if "Air 11" in x["name"]] or [x for x in c if "11" in x["name"]] or c
 print(pick[0]["udid"] if pick else "")
 ')
-if [ -n "$IPAD" ]; then
+if [ -n "${SHOTS:-}" ] && ! [[ "ipad-" =~ $SHOTS ]]; then
+  echo "skipping the iPad screenshots (SHOTS=$SHOTS)"
+elif [ -n "$IPAD" ]; then
   xcrun simctl shutdown "$UDID" 2>/dev/null || true
   UDID="$IPAD"
   xcrun simctl boot "$UDID" 2>/dev/null || true
