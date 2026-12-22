@@ -41,8 +41,14 @@ struct FlightFeedView: View {
     @State private var deleting: FeedPost?
     @State private var confirmsAccountDelete = false
     @State private var notice: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// What to do once a display name is set (a like or a follow tapped before there was an account).
     @State private var afterName: (() -> Void)?
+    @ObservedObject private var outbox = FeedOutboxCenter.shared
+    @ObservedObject private var network = FeedConnectivity.shared
+    /// The topmost item on screen, kept while posts arrive above it (so a refresh never moves what you're reading).
+    @State private var anchor: String?
+    private static let topID = "feed.top"
 
     private var routes: [String] { FeedRules.routes(of: model.flights) }
     private var isAvailable: Bool { store.mode == .local || store.mode == .remote }
@@ -71,7 +77,11 @@ struct FlightFeedView: View {
                 await openForScreenshot()
             }
             .onChange(of: store.scope) { _, _ in
+                anchor = Self.topID
                 Task { await store.refresh(routes: routes) }
+            }
+            .onChange(of: network.isOnline) { _, online in
+                if online { catchUpAfterReconnect() }
             }
             .sheet(isPresented: $composing) {
                 FeedComposer().environmentObject(model)
@@ -158,6 +168,7 @@ struct FlightFeedView: View {
                 }
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("feed.scope")
+                .id(Self.topID)
 
                 if let message = notice ?? store.lastError {
                     HStack(alignment: .top) {
@@ -168,11 +179,33 @@ struct FlightFeedView: View {
                     }
                     .padding(12)
                     .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .id("feed.notice")
                 }
 
-                if store.posts.isEmpty && !store.isLoading {
-                    EmptyStateView(symbol: "photo.on.rectangle.angled", title: emptyTitle, message: emptyMessage)
-                        .padding(.top, 40)
+                if network.isOnline {
+                    FeedFreshnessLine(updated: store.lastUpdated,
+                                      isRefreshing: store.isLoading && !store.posts.isEmpty,
+                                      failure: store.failure,
+                                      isOnline: network.isOnline,
+                                      retry: { await store.refresh(routes: routes) })
+                        .id("feed.freshness")
+                } else {
+                    FeedOfflineBanner(updated: store.posts.isEmpty ? nil : store.lastUpdated, waiting: waitingCount)
+                        .id("feed.offline")
+                }
+
+                ForEach(waitingPosts) { item in
+                    FeedOutboxCard(item: item, photo: outbox.photo(for: item), isOnline: network.isOnline,
+                                   onCancel: { outbox.cancel(item.id) },
+                                   onRetry: { outbox.retry(item.id) })
+                        .id("outbox.\(item.id.uuidString)")
+                }
+
+                if store.posts.isEmpty {
+                    FeedStateView(state: screenState, placeholder: .cards(2), emptySymbol: "photo.on.rectangle.angled",
+                                  emptyTitle: emptyTitle, emptyMessage: emptyMessage,
+                                  retry: { await store.refresh(routes: routes) })
+                        .id("feed.state")
                 }
 
                 ForEach(store.posts) { post in
@@ -186,20 +219,79 @@ struct FlightFeedView: View {
                         onFollow: { on in withAccount { Task { await store.setFollowing(on, post.author) } } },
                         onDelete: { deleting = post }
                     )
-                    .onAppear {
-                        if post.id == store.posts.last?.id, store.hasMore { Task { await store.loadMore(routes: routes) } }
+                    .overlay(alignment: .bottomTrailing) {
+                        if outbox.isWaiting(onPost: post.id) {
+                            FeedWaitingMark().padding(.trailing, 16).padding(.bottom, 26)
+                        }
                     }
+                    .onAppear { prefetch(after: post) }
                 }
 
-                if store.isLoading {
-                    ProgressView().padding()
+                if !store.posts.isEmpty {
+                    FeedLoadMoreFooter(isLoading: store.isLoadingMore, failure: store.loadMoreFailure, hasMore: store.hasMore,
+                                       showsEnd: store.posts.count > 3,
+                                       retry: { await store.retryLoadMore(routes: routes) })
+                        .id("feed.footer")
                 }
             }
+            .scrollTargetLayout()
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
         }
+        .scrollPosition(id: $anchor, anchor: .top)
         .refreshable { await store.refresh(routes: routes) }
+        .overlay(alignment: .top) { newPostsPill }
+        .onChange(of: anchor) { _, id in
+            if id == nil || id == Self.topID { store.newOnTop = 0 }
+        }
+        .feedToast($store.toast)
         .accessibilityIdentifier("feed.screen")
+    }
+
+    /// Posts waiting to go up show where your posts do.
+    private var waitingPosts: [FeedOutboxItem] {
+        guard store.scope == .everyone || store.scope == .mine else { return [] }
+        return outbox.posts
+    }
+
+    /// Likes, comments and posts still to send, for the offline banner.
+    private var waitingCount: Int {
+        outbox.items.filter { $0.state != .failed }.count
+    }
+
+    private var screenState: FeedScreenState {
+        FeedScreenState.resolve(hasContent: !store.posts.isEmpty, isLoading: store.isLoading,
+                                hasLoaded: store.loadedScope == store.scope, failure: store.failure)
+    }
+
+    /// Back online: refresh without being asked when the last refresh failed or the posts on show are a minute old.
+    private func catchUpAfterReconnect() {
+        let stale: Bool
+        if let updated = store.lastUpdated {
+            stale = Date().timeIntervalSince(updated) >= FeedFreshness.quietFor
+        } else {
+            stale = true
+        }
+        guard store.failure != nil || stale else { return }
+        Task { await store.refresh(routes: routes) }
+    }
+
+    /// Loads the next page a few posts before the end, so scrolling rarely meets the footer.
+    private func prefetch(after post: FeedPost) {
+        guard store.hasMore, store.loadMoreFailure == nil, !store.isLoadingMore,
+              FeedPaging.shouldPrefetch(appearedID: post.id, in: store.posts) else { return }
+        Task { await store.loadMore(routes: routes) }
+    }
+
+    @ViewBuilder private var newPostsPill: some View {
+        if store.newOnTop > 0, let a = anchor, a != Self.topID {
+            FeedNewPostsPill(count: store.newOnTop) {
+                withAnimation(Theme.Motion.resolve(Theme.Motion.smooth, reduceMotion: reduceMotion)) { anchor = Self.topID }
+                store.newOnTop = 0
+            }
+            .padding(.top, 8)
+            .transition(.move(edge: .top).combined(with: .opacity))
+        }
     }
 
     private var emptyTitle: String {
@@ -841,24 +933,54 @@ struct FeedCommentsSheet: View {
     @State private var naming = false
     @State private var reporting: FeedComment?
     @State private var failure: String?
+    /// Why the comments couldn't be loaded (offline, a wait after a 429): shown with Try again.
+    @State private var loadFailure: FeedFailure?
+    @State private var toast: FeedToast?
+    @ObservedObject private var outbox = FeedOutboxCenter.shared
+
+    /// Comments shown before the server confirms them carry this prefix in their id.
+    private static let pendingPrefix = "pending-"
+    /// Comments waiting in the outbox carry this one, then the outbox item's id.
+    private static let outboxPrefix = "outbox-"
+
+    /// The server's comments, then the ones the outbox sent since, then those still waiting (or being sent now).
+    private var shown: [FeedComment] {
+        let delivered = (store.deliveredComments[post.id] ?? []).filter { d in !comments.contains(where: { $0.id == d.id }) }
+        return comments + delivered + waitingRows
+    }
+
+    private var waitingRows: [FeedComment] {
+        guard let me = store.account else { return [] }
+        let author = FeedAuthor(id: me.id, displayName: me.displayName)
+        return outbox.comments(postID: post.id).map { item in
+            FeedComment(id: Self.outboxPrefix + item.id.uuidString, author: author, text: item.text ?? "",
+                        status: item.state.rawValue, createdAt: item.createdAt.timeIntervalSince1970 * 1000, mine: true, canDelete: false)
+        }
+    }
+
+    private var listState: FeedScreenState {
+        FeedScreenState.resolve(hasContent: !shown.isEmpty, isLoading: loading, hasLoaded: true, failure: loadFailure)
+    }
 
     var body: some View {
         NavigationStack {
             List {
-                if loading {
-                    ProgressView().frame(maxWidth: .infinity)
-                } else if comments.isEmpty {
-                    Text("No comments yet. Say something nice.").foregroundStyle(Theme.muted)
+                if shown.isEmpty {
+                    FeedStateView(state: listState, placeholder: .rows(3), emptySymbol: "bubble.left.and.bubble.right",
+                                  emptyTitle: String(localized: "No comments yet"), emptyMessage: String(localized: "Say something nice."),
+                                  retry: { await load() })
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                } else if let loadFailure, comments.isEmpty {
+                    // Waiting comments are on show but the server's couldn't load.
+                    Label(loadFailure.message(), systemImage: loadFailure.isOffline ? "wifi.slash" : "exclamationmark.triangle")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.muted)
+                        .listRowSeparator(.hidden)
                 }
-                ForEach(comments) { c in
+                ForEach(shown) { c in
                     row(c)
-                        .swipeActions {
-                            if c.canDelete {
-                                Button("Delete", role: .destructive) { Task { await remove(c) } }
-                            } else {
-                                Button("Report") { reporting = c }
-                            }
-                        }
+                        .swipeActions { swipeButtons(c) }
                 }
                 if let failure {
                     Text(failure).font(.footnote).foregroundStyle(Theme.bad)
@@ -866,15 +988,13 @@ struct FeedCommentsSheet: View {
             }
             .listStyle(.plain)
             .safeAreaInset(edge: .bottom) { inputBar }
+            .feedToast($toast)
             .navigationTitle(Text("Comments"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
-            .task {
-                comments = await store.comments(for: post)
-                loading = false
-            }
+            .task { await load() }
             .sheet(isPresented: $naming) { FeedNameSheet() }
             .confirmationDialog(Text("Report this comment?"), isPresented: Binding(get: { reporting != nil }, set: { if !$0 { reporting = nil } }),
                                 titleVisibility: .visible, presenting: reporting) { c in
@@ -888,18 +1008,74 @@ struct FeedCommentsSheet: View {
     }
 
     private func row(_ c: FeedComment) -> some View {
-        HStack(alignment: .top, spacing: 10) {
+        let pending = isPending(c) || isWaiting(c)
+        return HStack(alignment: .top, spacing: 10) {
             FeedAvatar(author: c.author, size: 30)
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
                     Text(verbatim: c.author.displayName).font(.subheadline.weight(.semibold))
-                    Text(verbatim: FeedTime.label(c.created)).font(.caption).foregroundStyle(Theme.muted)
+                    rowStatus(c)
                 }
                 Text(verbatim: c.text).font(.subheadline).fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.vertical, 4)
+        .opacity(pending && !isStopped(c) ? 0.6 : 1)
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private func rowStatus(_ c: FeedComment) -> some View {
+        if isPending(c) || c.status == FeedOutboxItem.State.sending.rawValue {
+            Text("Sending…").font(.caption).foregroundStyle(Theme.muted)
+        } else if isStopped(c) {
+            Label("Couldn't send", systemImage: "exclamationmark.triangle.fill")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.warn)
+        } else if isWaiting(c) {
+            FeedWaitingMark()
+        } else {
+            Text(verbatim: FeedTime.label(c.created)).font(.caption).foregroundStyle(Theme.muted)
+        }
+    }
+
+    @ViewBuilder private func swipeButtons(_ c: FeedComment) -> some View {
+        if let id = outboxID(c) {
+            Button(role: .destructive) { outbox.cancel(id) } label: { Text("Delete") }
+            if isStopped(c) {
+                Button { outbox.retry(id) } label: { Text("Try again") }
+                    .tint(Theme.route)
+            }
+        } else if isPending(c) {
+            EmptyView()
+        } else if c.canDelete {
+            Button("Delete", role: .destructive) { Task { await remove(c) } }
+        } else {
+            Button("Report") { reporting = c }
+        }
+    }
+
+    private func isPending(_ c: FeedComment) -> Bool { c.id.hasPrefix(Self.pendingPrefix) }
+    private func isWaiting(_ c: FeedComment) -> Bool { c.id.hasPrefix(Self.outboxPrefix) }
+    private func isStopped(_ c: FeedComment) -> Bool { isWaiting(c) && c.status == FeedOutboxItem.State.failed.rawValue }
+
+    private func outboxID(_ c: FeedComment) -> UUID? {
+        guard isWaiting(c) else { return nil }
+        return UUID(uuidString: String(c.id.dropFirst(Self.outboxPrefix.count)))
+    }
+
+    private func load() async {
+        loading = true
+        defer { loading = false }
+        switch await store.loadComments(for: post) {
+        case .success(let list):
+            // Keep comments still being sent below the ones the server has.
+            let pending = comments.filter { isPending($0) }
+            comments = list + pending
+            loadFailure = nil
+            store.forgetDelivered(postID: post.id)
+        case .failure(let f):
+            loadFailure = f
+        }
     }
 
     private var inputBar: some View {
@@ -920,7 +1096,7 @@ struct FeedCommentsSheet: View {
                     Image(systemName: "arrow.up.circle.fill").font(.title2)
                         .frame(width: 44, height: 44)
                 }
-                .disabled(sending || FeedRules.cleanComment(text) == nil)
+                .disabled(FeedRules.cleanComment(text) == nil)
                 .accessibilityLabel(Text("Send"))
                 .accessibilityIdentifier("feed.comment.send")
             }
@@ -930,17 +1106,31 @@ struct FeedCommentsSheet: View {
         .background(.bar)
     }
 
+    /// Shows the comment at once (dimmed, "Sending…"), then swaps in the server's copy. Offline (or while the server
+    /// asks to wait) it stays as "Waiting to send" and goes by itself later. If the server refuses it, it comes out
+    /// again, the words go back in the field, and a toast says why.
     private func send() async {
-        guard let clean = FeedRules.cleanComment(text) else { return }
+        guard let clean = FeedRules.cleanComment(text), let me = store.account else { return }
+        let pending = FeedComment(id: Self.pendingPrefix + UUID().uuidString, author: FeedAuthor(id: me.id, displayName: me.displayName),
+                                  text: clean, status: "pending", createdAt: Date().timeIntervalSince1970 * 1000, mine: true, canDelete: false)
+        comments.append(pending)
+        text = ""
+        failure = nil
         sending = true
         defer { sending = false }
-        do {
-            let c = try await store.addComment(clean, to: post)
-            comments.append(c)
-            text = ""
-            failure = nil
-        } catch {
-            failure = error.localizedDescription
+        switch await store.submitComment(clean, to: post) {
+        case .sent(let c):
+            if let i = comments.firstIndex(where: { $0.id == pending.id }) { comments[i] = c } else { comments.append(c) }
+        case .queued:
+            // The outbox's row takes its place.
+            comments.removeAll { $0.id == pending.id }
+            toast = FeedToast.queued(FeedConnectivity.shared.isOnline
+                ? String(localized: "Saved. Your comment goes out by itself in a moment.")
+                : String(localized: "Saved. Your comment goes out when you're back online."))
+        case .refused(let f):
+            comments.removeAll { $0.id == pending.id }
+            if text.isEmpty { text = clean }
+            toast = FeedToast.failure(f)
         }
     }
 
