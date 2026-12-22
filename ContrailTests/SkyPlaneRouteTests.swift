@@ -123,6 +123,24 @@ final class SkyPlaneRouteTests: XCTestCase {
         XCTAssertNil(SkyRouteMath.headingArrow(plane(at: sfo, track: nil)))
     }
 
+    func testRecentTrailKeepsTheLastFewMinutesOldestFirst() {
+        let pts = (0..<20).map { i in
+            SkyLogPoint(coordinate: Coord(lat: Double(i), lon: 0), altitudeFt: nil, speedKt: nil,
+                        at: now.addingTimeInterval(Double(i) * 60))
+        }
+        let recent = SkyRouteMath.recentTrail(pts.reversed(), minutes: 6)
+        XCTAssertEqual(recent.map(\.lat), [13, 14, 15, 16, 17, 18, 19])
+        XCTAssertTrue(SkyRouteMath.recentTrail([]).isEmpty)
+    }
+
+    func testCurrentReadingJoinsTheSparklineOnlyWhenNewer() {
+        let v: [(at: Date, value: Double)] = [(now, 1), (now.addingTimeInterval(10), 2)]
+        XCTAssertEqual(SkyRouteMath.withCurrent(v, value: 3, at: now.addingTimeInterval(20)).map(\.value), [1, 2, 3])
+        XCTAssertEqual(SkyRouteMath.withCurrent(v, value: 3, at: now.addingTimeInterval(10)).map(\.value), [1, 2])
+        XCTAssertEqual(SkyRouteMath.withCurrent(v, value: nil, at: now.addingTimeInterval(20)).count, 2)
+        XCTAssertEqual(SkyRouteMath.withCurrent([], value: 5, at: now).map(\.value), [5])
+    }
+
     // MARK: Framing
 
     private func contains(_ r: SkyMapRect, _ c: Coord) -> Bool {

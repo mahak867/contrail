@@ -149,6 +149,24 @@ enum SkyRouteMath {
         return (shaft, [left, end, right])
     }
 
+    /// How much of the path seen on an unknown route the map draws and frames.
+    static let recentTrailMinutes = 6.0
+
+    /// The positions seen in the last `minutes` before the newest one, oldest first, so a long session doesn't zoom
+    /// the map out until the plane and you sit on top of each other.
+    static func recentTrail(_ points: [SkyLogPoint], minutes: Double = SkyRouteMath.recentTrailMinutes) -> [Coord] {
+        guard let newest = points.map(\.at).max() else { return [] }
+        let cutoff = newest.addingTimeInterval(-minutes * 60)
+        return points.filter { $0.at >= cutoff }.sorted { $0.at < $1.at }.map(\.coordinate)
+    }
+
+    /// A sparkline's values with the plane's current reading added when it is newer than the last one seen.
+    static func withCurrent(_ values: [(at: Date, value: Double)], value: Double?, at: Date) -> [(at: Date, value: Double)] {
+        guard let value, value.isFinite else { return values }
+        if let last = values.last, last.at >= at { return values }
+        return values + [(at: at, value: value)]
+    }
+
     // MARK: Map framing
 
     /// A point in Web Mercator units (see `SkyMapRect`), latitude clamped to the map's ±85°.

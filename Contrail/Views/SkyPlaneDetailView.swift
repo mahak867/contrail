@@ -37,7 +37,8 @@ struct SkyPlaneDetailView: View {
                     VStack(spacing: 16) {
                         SkyDetailHeader(sighting: s, flight: match)
                         SkyDetailMap(plane: s.plane, isYours: s.route?.isYours ?? false, observer: observer,
-                                     route: route, trail: history.map(\.coordinate), miles: miles, groundKm: s.groundKm)
+                                     route: route, trail: SkyRouteMath.recentTrail(history), miles: miles,
+                                     groundKm: s.groundKm)
                             .id(s.id)
                         if let route {
                             SkyDetailRouteCard(route: route, plane: s.plane, miles: miles, now: now)
@@ -218,7 +219,7 @@ private struct SkyDetailMap: View {
     var isYours: Bool
     var observer: Coord?
     var route: SkyDetailRoute?
-    /// Positions seen this session, oldest first.
+    /// Positions seen in the last few minutes, oldest first.
     var trail: [Coord]
     var miles: Bool
     var groundKm: Double
@@ -250,16 +251,11 @@ private struct SkyDetailMap: View {
             pts.append(contentsOf: r.split.remaining)
             return pts
         }
-        var pts: [Coord] = route == nil ? recent(trail) : []
+        var pts: [Coord] = route == nil ? trail : []
         pts.append(plane.coordinate)
         if let a = SkyRouteMath.headingArrow(plane) { pts.append(contentsOf: a.shaft) }
         if let o = observer { pts.append(o) }
         return pts
-    }
-
-    /// The part of the trail worth framing on an unknown route: the last 15 minutes' worth of points.
-    static func recent(_ trail: [Coord]) -> [Coord] {
-        Array(trail.suffix(180))
     }
 
     static func position(_ pts: [Coord]) -> MapCameraPosition {
@@ -310,7 +306,7 @@ private struct SkyDetailMap: View {
                 }
                 .annotationTitles(.hidden)
             } else {
-                let path = Self.recent(trail) + [plane.coordinate]
+                let path = trail + [plane.coordinate]
                 if path.count >= 2 {
                     MapPolyline(coordinates: path.map(\.cl))
                         .stroke(tint.opacity(0.22), style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
@@ -554,8 +550,10 @@ private struct SkyDetailHistory: View {
     var miles: Bool
 
     var body: some View {
-        let alt = points.compactMap { p in p.altitudeFt.map { (at: p.at, value: $0) } }
-        let speed = points.compactMap { p in p.speedKt.map { (at: p.at, value: $0) } }
+        let alt = SkyRouteMath.withCurrent(points.compactMap { p in p.altitudeFt.map { (at: p.at, value: $0) } },
+                                           value: plane.altitudeFt, at: plane.reportedAt)
+        let speed = SkyRouteMath.withCurrent(points.compactMap { p in p.speedKt.map { (at: p.at, value: $0) } },
+                                             value: plane.groundSpeedKt, at: plane.reportedAt)
         VStack(alignment: .leading, spacing: 14) {
             Text(String(localized: "Seen this session"))
                 .textCase(.uppercase)
