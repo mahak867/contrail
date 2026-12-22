@@ -2,9 +2,12 @@ import SwiftUI
 import MapKit
 
 // The plane detail sheet in "What's that plane?": who it is, where it's going, what it's doing and where it is from
-// you. When the flight's route is known (one of the flights in Contrail), the map draws the whole route between the
-// airports, solid where it has flown and dashed ahead; otherwise it draws the path seen while you watched and a short
-// arrow along its track, never a line running off the map. Height and speed seen this session draw as sparklines.
+// you. The header carries the airline's colour, the aircraft's outline, its type and registration. When the flight's
+// route is known (one of the flights in Contrail), the map draws the whole route between the airports, solid where it
+// has flown and dashed ahead, with the track seen coloured by height band; otherwise it draws the path seen while you
+// watched (coloured the same way) and a short arrow along its track, never a line running off the map. Below come the
+// times at both ends, progress, landing and the weather there, height and speed seen this session, the plane's numbers
+// (altitude and speed change units with a tap) and where it is from you.
 // No aircraft photos or airline logos: none of the free photo sources allows their use in an app, and logos are
 // other companies' trademarks.
 
@@ -26,22 +29,26 @@ struct SkyPlaneDetailView: View {
     var body: some View {
         let s = sighting
         let now = Date.now
-        let match = SkyPlaneInfo.flight(for: s, flights: sample ? SkyDetailSample.flights(now: now) : model.flights, now: now)
+        let flights: [Flight] = sample ? SkyDetailSample.flights(now: now) : model.flights
+        let match = SkyPlaneInfo.flight(for: s, flights: flights, now: now)
         let history = sample ? SkyDetailSample.history(for: s.plane, flight: match, now: now)
                              : SkySessionLog.shared.history(for: s.plane.id)
         let route = SkyDetailRoute.make(sighting: s, flight: match, history: history,
                                         track: match.flatMap { trackStore.track($0.id) }, now: now)
+        let heights: [SkyHeightPoint] = route?.heights ?? SkyRouteMath.trailHeights(history, plane: s.plane)
+        let weatherOn: Bool = sample || model.settings.useWeather
         NavigationStack {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(spacing: 16) {
                         SkyDetailHeader(sighting: s, flight: match)
                         SkyDetailMap(plane: s.plane, isYours: s.route?.isYours ?? false, observer: observer,
-                                     route: route, trail: SkyRouteMath.recentTrail(history), miles: miles,
-                                     groundKm: s.groundKm)
+                                     route: route, trail: SkyRouteMath.recentTrail(history), heights: heights,
+                                     miles: miles, groundKm: s.groundKm)
                             .id(s.id)
                         if let route {
-                            SkyDetailRouteCard(route: route, plane: s.plane, miles: miles, now: now)
+                            SkyDetailRouteCard(route: route, miles: miles, now: now)
+                            SkyArrivalRow(route: route, plane: s.plane, now: now, sample: sample, weatherOn: weatherOn)
                         } else {
                             SkyUnknownRouteNote()
                         }
@@ -106,6 +113,9 @@ struct SkyDetailRoute {
     var split: SkyRouteSplit
     /// When the plane is expected to land: the flight's landing time when known.
     var expectedLanding: Date?
+    /// The track flown with its heights (the recorded track and the positions seen), oldest first, ending at the
+    /// plane, for colouring the flown line by height. Empty when nothing has been recorded or seen.
+    var heights: [SkyHeightPoint]
 
     /// The route for this sighting: from the matching flight, else from the airports on the sighting's route. The flown
     /// part uses the flight's recorded track and the positions seen this session; nil when the route isn't known.
@@ -124,12 +134,19 @@ struct SkyDetailRoute {
         let a = ends.0, b = ends.1
         guard a.code != AirportRef.unknown.code, b.code != AirportRef.unknown.code,
               GeoMath.distanceKm(a.coordinate, b.coordinate) > 1 else { return nil }
-        let recorded = (track?.points ?? []).filter { !$0.gnd }.map { SkyTimedCoord(at: $0.t, coord: $0.coord) }
-        let seen = history.map { SkyTimedCoord(at: $0.at, coord: $0.coordinate) }
+        let recorded = (track?.points ?? []).filter { !$0.gnd }
+            .map { SkyTimedCoord(at: $0.t, coord: $0.coord, altitudeFt: $0.alt) }
+        let seen = history.map { SkyTimedCoord(at: $0.at, coord: $0.coordinate, altitudeFt: $0.altitudeFt) }
         let since = flight.map { min($0.departure.scheduled, $0.departure.best).addingTimeInterval(-3_600) }
-        let path = SkyRouteMath.merged([recorded, seen], since: since)
+        let timed = SkyRouteMath.mergedTimed([recorded, seen], since: since)
+        let path = timed.map(\.coord)
         let split = SkyRouteMath.split(from: a.coordinate, to: b.coordinate, plane: s.plane.coordinate, recorded: path)
-        return SkyDetailRoute(from: a, to: b, flight: flight, split: split, expectedLanding: flight.map(FlightClock.landing))
+        var heights = timed.map { SkyHeightPoint(coord: $0.coord, altitudeFt: $0.altitudeFt) }
+        if let last = timed.last, GeoMath.distanceKm(last.coord, s.plane.coordinate) > 0.05 {
+            heights.append(SkyHeightPoint(coord: s.plane.coordinate, altitudeFt: s.plane.altitudeFt))
+        }
+        return SkyDetailRoute(from: a, to: b, flight: flight, split: split,
+                              expectedLanding: flight.map(FlightClock.landing), heights: heights)
     }
 }
 
@@ -142,69 +159,198 @@ private struct SkyDetailHeader: View {
     var body: some View {
         let p = sighting.plane
         let airline = SkyRouteMath.airline(callsign: p.callsign, flight: flight)
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: p.callsign ?? p.id.uppercased())
-                    .font(.system(size: 34, weight: .heavy, design: .rounded))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                Spacer(minLength: 8)
-                if let t = p.typeCode {
-                    Text(verbatim: t)
-                        .font(.system(.subheadline, design: .rounded).weight(.bold))
-                        .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(Theme.sky.opacity(0.16), in: Capsule())
-                        .foregroundStyle(Theme.sky)
-                        .accessibilityLabel(AircraftTypeNames.name(for: t) ?? t)
-                }
-            }
-            if let airline {
-                HStack(spacing: 10) {
-                    AirlineBadge(iata: airline.code, name: airline.name, size: 30)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(verbatim: airline.name).font(.headline)
-                        if let words = AircraftTypeNames.name(for: p.typeCode) {
-                            Text(verbatim: words).font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            } else if let words = AircraftTypeNames.name(for: p.typeCode) {
-                Text(verbatim: words).font(.headline).foregroundStyle(.secondary)
-            }
+        let isYours: Bool = sighting.route?.isYours ?? false
+        let accent: Color = SkyDetailHeader.accent(code: airline?.code, isYours: isYours)
+        let number: String? = flight?.number ?? sighting.route?.flightNumber
+        VStack(alignment: .leading, spacing: 14) {
+            SkyHeaderTitle(plane: p, airlineCode: airline?.code, airlineName: airline?.name, flightNumber: number)
+            SkyHeaderAircraft(plane: p, tint: SkyPalette.tint(for: sighting))
             if let r = sighting.route {
-                HStack(spacing: 8) {
-                    Text(verbatim: "\(r.from) → \(r.to)")
-                        .font(.system(.title2, design: .rounded).weight(.heavy))
-                        .foregroundStyle(r.isYours ? Theme.route : Theme.sky)
-                    Text(SkyText.routeOwner(r)).font(.footnote).foregroundStyle(Theme.muted)
-                }
+                SkyHeaderRouteLine(route: r)
             }
-            HStack(spacing: 8) {
-                if let t = SkyPlaneInfo.trend(verticalRateFpm: p.verticalRateFpm) {
-                    Label(SkyDetailText.trend(t), systemImage: SkyDetailText.trendSymbol(t))
-                        .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 10).padding(.vertical, 4)
-                        .background(SkyDetailText.trendColor(t).opacity(0.14), in: Capsule())
-                        .foregroundStyle(SkyDetailText.trendColor(t))
-                }
-                if let sq = SkyRouteMath.squawk(p.squawk) {
-                    Label(SkyDetailText.squawk(sq), systemImage: "exclamationmark.triangle.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 10).padding(.vertical, 4)
-                        .background(Theme.bad.opacity(0.14), in: Capsule())
-                        .foregroundStyle(Theme.bad)
-                }
-            }
+            SkyHeaderChips(plane: p)
         }
         .padding(16)
+        .padding(.top, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background { SkyHeaderBackground(accent: accent) }
         .overlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke((sighting.route?.isYours ?? false) ? Theme.route.opacity(0.6) : Theme.line, lineWidth: 1)
+                .stroke(isYours ? Theme.route.opacity(0.6) : Theme.line, lineWidth: 1)
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+    }
+
+    /// The airline's colour when the airline is known, magenta for your own flight, else the live-data cyan.
+    static func accent(code: String?, isYours: Bool) -> Color {
+        if let code, !code.isEmpty { return AirlineBadge.color(for: code) }
+        return isYours ? Theme.route : Theme.sky
+    }
+}
+
+/// The card behind the header: a band of the airline's colour along the top, fading into the card.
+private struct SkyHeaderBackground: View {
+    var accent: Color
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        ZStack(alignment: .top) {
+            shape.fill(Theme.card)
+            shape.fill(LinearGradient(colors: [accent.opacity(0.18), accent.opacity(0)],
+                                      startPoint: .top, endPoint: .center))
+            Rectangle()
+                .fill(accent)
+                .frame(height: 4)
+        }
+        .clipShape(shape)
+    }
+}
+
+/// The callsign, the airline's code tile and name with the flight number, and the type designator.
+private struct SkyHeaderTitle: View {
+    var plane: SkyPlane
+    var airlineCode: String?
+    var airlineName: String?
+    var flightNumber: String?
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            if let code = airlineCode {
+                AirlineBadge(iata: code, name: airlineName ?? code, size: 44)
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: plane.callsign ?? plane.id.uppercased())
+                    .scaledRoundedFont(32, weight: .heavy, relativeTo: .largeTitle)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                if let line = subtitle {
+                    Text(verbatim: line)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+            }
+            Spacer(minLength: 8)
+            if let t = plane.typeCode {
+                Text(verbatim: t)
+                    .font(.system(.subheadline, design: .rounded).weight(.bold))
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(Theme.sky.opacity(0.16), in: Capsule())
+                    .foregroundStyle(Theme.sky)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    /// "Vela Airlines · VL 12", either part alone, or nil.
+    private var subtitle: String? {
+        var parts: [String] = []
+        if let a = airlineName, !a.isEmpty { parts.append(a) }
+        if let n = flightNumber, !n.isEmpty { parts.append(n) }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+}
+
+/// The aircraft's outline (sized by its type, in its height colour) beside the type in words, its size and
+/// registration.
+private struct SkyHeaderAircraft: View {
+    var plane: SkyPlane
+    var tint: Color
+
+    @ScaledMetric(relativeTo: .title) private var side: CGFloat = 52
+
+    var body: some View {
+        let category = SkyAircraftCategory.of(typeCode: plane.typeCode)
+        let glyph: CGFloat = side * 0.66
+        HStack(spacing: 12) {
+            SkyAircraftGlyph(category: category, tint: tint)
+                .frame(width: glyph, height: glyph)
+                // The outline points north; turn it to fly across the card.
+                .rotationEffect(.degrees(90))
+                .frame(width: side, height: side)
+                .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(SkyDetailText.typeName(plane.typeCode))
+                    .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let line = detailLine(category) {
+                    Text(verbatim: line)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    /// "Twin-aisle · N812VL": the size when the type is sent, and the registration.
+    private func detailLine(_ category: SkyAircraftCategory) -> String? {
+        var parts: [String] = []
+        if let t = plane.typeCode, !t.isEmpty { parts.append(SkyText.category(category)) }
+        if let r = plane.registration, !r.isEmpty { parts.append(r) }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+}
+
+private struct SkyHeaderRouteLine: View {
+    var route: SkyRoute
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(verbatim: "\(route.from) → \(route.to)")
+                .font(.system(.title2, design: .rounded).weight(.heavy))
+                .foregroundStyle(route.isYours ? Theme.route : Theme.sky)
+            Text(SkyText.routeOwner(route)).font(.footnote).foregroundStyle(Theme.muted)
+        }
+    }
+}
+
+/// Climbing, descending or level, and an emergency squawk called out in red.
+private struct SkyHeaderChips: View {
+    var plane: SkyPlane
+
+    var body: some View {
+        // On one line when they fit, else stacked (large text sizes, or an emergency squawk beside the others).
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                chips
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                chips
+            }
+        }
+    }
+
+    @ViewBuilder private var chips: some View {
+        if let sq = SkyRouteMath.squawk(plane.squawk) {
+            SkyChip(text: SkyDetailText.squawk(sq), symbol: "exclamationmark.triangle.fill", tint: Theme.bad)
+        }
+        if let t = SkyPlaneInfo.trend(verticalRateFpm: plane.verticalRateFpm) {
+            SkyChip(text: SkyDetailText.trend(t), symbol: SkyDetailText.trendSymbol(t),
+                    tint: SkyDetailText.trendColor(t))
+        }
+        if let band = SkyRouteMath.band(plane.altitudeFt) {
+            SkyChip(text: SkyText.band(band), symbol: "arrow.up.and.down", tint: SkyPalette.color(band))
+        }
+    }
+}
+
+private struct SkyChip: View {
+    var text: String
+    var symbol: String
+    var tint: Color
+
+    var body: some View {
+        Label(text, systemImage: symbol)
+            .font(.subheadline.weight(.semibold))
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 10).padding(.vertical, 4)
+            .background(tint.opacity(0.14), in: Capsule())
+            .foregroundStyle(tint)
     }
 }
 
@@ -221,6 +367,8 @@ private struct SkyDetailMap: View {
     var route: SkyDetailRoute?
     /// Positions seen in the last few minutes, oldest first.
     var trail: [Coord]
+    /// The track with its heights, oldest first, for colouring it by height band.
+    var heights: [SkyHeightPoint]
     var miles: Bool
     var groundKm: Double
 
@@ -228,13 +376,14 @@ private struct SkyDetailMap: View {
     @State private var camera: MapCameraPosition
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(plane: SkyPlane, isYours: Bool, observer: Coord?, route: SkyDetailRoute?, trail: [Coord], miles: Bool,
-         groundKm: Double) {
+    init(plane: SkyPlane, isYours: Bool, observer: Coord?, route: SkyDetailRoute?, trail: [Coord],
+         heights: [SkyHeightPoint], miles: Bool, groundKm: Double) {
         self.plane = plane
         self.isYours = isYours
         self.observer = observer
         self.route = route
         self.trail = trail
+        self.heights = heights
         self.miles = miles
         self.groundKm = groundKm
         let start: Focus = route == nil ? .near : .route
@@ -266,7 +415,13 @@ private struct SkyDetailMap: View {
 
     private var tint: Color { isYours ? Theme.route : Theme.sky }
 
+    /// The stretches of track whose height is known, each in its band's colour.
+    private var bandRuns: [SkyHeightRun] {
+        SkyRouteMath.heightRuns(heights).filter { $0.band != nil }
+    }
+
     var body: some View {
+        let runs = bandRuns
         VStack(spacing: 10) {
             if route != nil {
                 Picker(String(localized: "Map view"), selection: $focus) {
@@ -281,12 +436,12 @@ private struct SkyDetailMap: View {
                     withAnimation(Theme.Motion.resolve(Theme.Motion.smooth, reduceMotion: reduceMotion)) { camera = target }
                 }
             }
-            map
-            legend
+            mapView(runs: runs)
+            legend(showsHeights: !runs.isEmpty)
         }
     }
 
-    private var map: some View {
+    private func mapView(runs: [SkyHeightRun]) -> some View {
         let arrow = route == nil ? SkyRouteMath.headingArrow(plane) : nil
         let showGap = observer != nil && (route == nil || focus == .near)
         return Map(position: $camera) {
@@ -297,12 +452,13 @@ private struct SkyDetailMap: View {
                     .stroke(Theme.route.opacity(0.25), style: StrokeStyle(lineWidth: 10, lineCap: .round, lineJoin: .round))
                 MapPolyline(coordinates: r.split.flown.map(\.cl), contourStyle: .geodesic)
                     .stroke(Theme.route, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                SkyHeightRunsContent(runs: runs)
                 Annotation(r.from.code, coordinate: r.from.coordinate.cl) {
-                    SkyAirportPin(code: r.from.code, city: r.from.city)
+                    SkyAirportPin(code: r.from.code, city: r.from.city, isDestination: false)
                 }
                 .annotationTitles(.hidden)
                 Annotation(r.to.code, coordinate: r.to.coordinate.cl) {
-                    SkyAirportPin(code: r.to.code, city: r.to.city)
+                    SkyAirportPin(code: r.to.code, city: r.to.city, isDestination: true)
                 }
                 .annotationTitles(.hidden)
             } else {
@@ -313,6 +469,7 @@ private struct SkyDetailMap: View {
                     MapPolyline(coordinates: path.map(\.cl))
                         .stroke(tint.opacity(0.8), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
                 }
+                SkyHeightRunsContent(runs: runs)
                 if let arrow {
                     MapPolyline(coordinates: arrow.shaft.map(\.cl))
                         .stroke(tint, style: StrokeStyle(lineWidth: 3, lineCap: .round))
@@ -351,6 +508,7 @@ private struct SkyDetailMap: View {
                     .rotationEffect(.degrees((plane.trackDeg ?? 90) - 90))
                     .padding(6)
                     .background(Theme.card.opacity(0.9), in: Circle())
+                    .overlay(Circle().stroke(tint.opacity(0.5), lineWidth: 1))
             }
             .annotationTitles(.hidden)
         }
@@ -362,7 +520,7 @@ private struct SkyDetailMap: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(mapLabel)
-        .accessibilityValue(mapValue)
+        .accessibilityValue(mapValue(showsHeights: !runs.isEmpty))
     }
 
     private var mapLabel: String {
@@ -372,7 +530,7 @@ private struct SkyDetailMap: View {
         return String(localized: "Route map from \(from) to \(to)")
     }
 
-    private var mapValue: String {
+    private func mapValue(showsHeights: Bool) -> String {
         var parts: [String] = []
         if let r = route {
             parts.append(String(localized: "The solid line is the part flown, the dashed line the part still to fly."))
@@ -380,26 +538,67 @@ private struct SkyDetailMap: View {
         } else {
             parts.append(String(localized: "The line shows where it flew while you watched; the arrow, where it's heading."))
         }
+        if showsHeights {
+            parts.append(String(localized: "The track is coloured by height: amber low down, cyan in the middle, violet at cruise."))
+        }
         if observer != nil {
             parts.append(SkyDetailText.apart(km: groundKm, miles: miles))
         }
         return parts.joined(separator: " ")
     }
 
-    private var legend: some View {
-        HStack(spacing: 14) {
-            if route != nil {
-                SkyLegendSwatch(color: Theme.route, dashed: false, label: String(localized: "Flown"))
-                SkyLegendSwatch(color: Theme.route, dashed: true, label: String(localized: "To fly"))
-            } else {
-                SkyLegendSwatch(color: tint, dashed: false, label: String(localized: "Seen while you watched"))
-                SkyLegendSwatch(color: tint, dashed: false, arrow: true, label: String(localized: "Next 2 minutes"))
+    private func legend(showsHeights: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 14) {
+                if route != nil {
+                    SkyLegendSwatch(color: Theme.route, dashed: false, label: String(localized: "Flown"))
+                    SkyLegendSwatch(color: Theme.route, dashed: true, label: String(localized: "To fly"))
+                } else {
+                    SkyLegendSwatch(color: tint, dashed: false, label: String(localized: "Seen while you watched"))
+                    SkyLegendSwatch(color: tint, dashed: false, arrow: true, label: String(localized: "Next 2 minutes"))
+                }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+            if showsHeights {
+                SkyHeightKey()
+            }
         }
         .font(.caption)
         .foregroundStyle(Theme.muted)
         .accessibilityHidden(true)
+    }
+}
+
+/// The track in its height bands' colours, one line per run.
+private struct SkyHeightRunsContent: MapContent {
+    var runs: [SkyHeightRun]
+
+    var body: some MapContent {
+        ForEach(runs) { run in
+            MapPolyline(coordinates: run.coords.map(\.cl), contourStyle: .geodesic)
+                .stroke(SkyPalette.color(run.band), style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+        }
+    }
+}
+
+/// The height bands under the map, on one line when they fit.
+private struct SkyHeightKey: View {
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                items
+                Spacer(minLength: 0)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                items
+            }
+        }
+    }
+
+    private var items: some View {
+        ForEach(SkyAltitudeBand.allCases, id: \.self) { b in
+            SkyLegendSwatch(color: SkyPalette.color(b), dashed: false, label: SkyText.band(b))
+        }
     }
 }
 
@@ -419,26 +618,33 @@ private struct SkyLegendSwatch: View {
                     .frame(width: 22, height: 3)
             }
             Text(label)
+                .lineLimit(1)
         }
     }
 }
 
-/// An airport on the details map: its code on a small tag above a dot.
+/// An airport on the details map: its code on a small tag above a dot (a ring for the departure airport).
 private struct SkyAirportPin: View {
     var code: String
     var city: String
+    var isDestination: Bool
 
     var body: some View {
         VStack(spacing: 3) {
-            Text(verbatim: code)
-                .font(.system(.caption, design: .rounded).weight(.heavy))
-                .padding(.horizontal, 6).padding(.vertical, 2)
-                .background(Theme.card.opacity(0.94), in: Capsule())
-                .overlay(Capsule().stroke(Theme.route.opacity(0.7), lineWidth: 1))
+            HStack(spacing: 3) {
+                Image(systemName: isDestination ? "airplane.arrival" : "airplane.departure")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(Theme.route)
+                Text(verbatim: code)
+                    .font(.system(.caption, design: .rounded).weight(.heavy))
+            }
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(Theme.card.opacity(0.94), in: Capsule())
+            .overlay(Capsule().stroke(Theme.route.opacity(0.7), lineWidth: 1))
             Circle()
-                .fill(Theme.route)
+                .fill(isDestination ? Theme.route : Theme.card)
                 .frame(width: 10, height: 10)
-                .overlay(Circle().stroke(Color.white, lineWidth: 2))
+                .overlay(Circle().stroke(isDestination ? Color.white : Theme.route, lineWidth: 2))
         }
         // Sit the dot, not the tag, on the airport.
         .offset(y: -10)
@@ -451,32 +657,26 @@ private struct SkyAirportPin: View {
 
 private struct SkyDetailRouteCard: View {
     var route: SkyDetailRoute
-    var plane: SkyPlane
     var miles: Bool
     var now: Date
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     var body: some View {
         let split = route.split
-        let left = SkyRouteMath.timeRemaining(remainingKm: split.remainingKm, groundSpeedKt: plane.groundSpeedKt,
-                                              expectedLanding: route.expectedLanding, now: now)
-        let departed = route.flight.map { now >= $0.departure.best } ?? true
-        VStack(alignment: .leading, spacing: 14) {
+        let dep: SkyEndpointTimes? = route.flight.map { SkyEndpointTimes($0.departure, now: now) }
+        let arr: SkyEndpointTimes? = route.flight.map { SkyEndpointTimes($0.arrival, now: now) }
+        VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 12) {
-                endpoint(route.from, time: route.flight.map { $0.departure.best },
-                         verb: departed ? .left : .leaves, trailing: false)
+                SkyRouteEnd(airport: route.from, times: dep, kind: .departure, dayOffset: nil, now: now, trailing: false)
                 Image(systemName: "airplane")
                     .font(.body.weight(.bold))
                     .foregroundStyle(Theme.route)
-                    .padding(.top, 8)
+                    .padding(.top, 10)
                     .accessibilityHidden(true)
-                endpoint(route.to, time: route.flight.map { $0.arrival.best }, verb: .due, trailing: true)
+                SkyRouteEnd(airport: route.to, times: arr, kind: .arrival, dayOffset: Self.dayOffset(route), now: now,
+                            trailing: true)
             }
             VStack(alignment: .leading, spacing: 6) {
-                ProgressView(value: split.progress)
-                    .tint(Theme.route)
-                    .contrailAnimation(Theme.Motion.smooth, value: split.progress)
+                SkyRouteProgress(progress: split.progress, tint: Theme.route)
                 HStack {
                     Text(SkyDetailText.flown(km: split.flownKm, miles: miles))
                     Spacer(minLength: 8)
@@ -485,43 +685,184 @@ private struct SkyDetailRouteCard: View {
                 .font(.footnote.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
-                if let left {
-                    Label(SkyDetailText.timeLeft(left), systemImage: "clock")
-                        .font(.subheadline.weight(.semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.route)
-                }
+                .accessibilityElement(children: .combine)
             }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
-    private enum Verb { case left, leaves, due }
+    /// "+1" when the arrival falls on a later day at the arrival airport than the departure at its own.
+    static func dayOffset(_ r: SkyDetailRoute) -> String? {
+        guard let f = r.flight else { return nil }
+        return Fmt.dayOffset(from: f.departure.best, aTZ: r.from.timeZone, to: f.arrival.best, bTZ: r.to.timeZone)
+    }
+}
 
-    private func endpoint(_ a: AirportRef, time: Date?, verb: Verb, trailing: Bool) -> some View {
-        let tz = a.timeZone
-        return VStack(alignment: trailing ? .trailing : .leading, spacing: 3) {
-            Text(verbatim: a.code)
-                .font(.system(size: 30, weight: .heavy, design: .rounded))
-            Text(verbatim: a.city.isEmpty ? a.name : a.city)
+/// One end of the route: the airport's code and city, the time it left or is due with how late it is and the
+/// schedule when that differs, and the time there now.
+private struct SkyRouteEnd: View {
+    enum Kind { case departure, arrival }
+
+    var airport: AirportRef
+    var times: SkyEndpointTimes?
+    var kind: Kind
+    var dayOffset: String?
+    var now: Date
+    var trailing: Bool
+
+    var body: some View {
+        let tz = airport.timeZone
+        let align: HorizontalAlignment = trailing ? .trailing : .leading
+        let textAlign: TextAlignment = trailing ? .trailing : .leading
+        VStack(alignment: align, spacing: 3) {
+            Text(verbatim: airport.code)
+                .scaledRoundedFont(30, weight: .heavy, relativeTo: .title)
+            Text(verbatim: airport.city.isEmpty ? airport.name : airport.city)
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(2)
-                .multilineTextAlignment(trailing ? .trailing : .leading)
-            if let time {
-                let clock = SkyDetailText.localTime(time, tz: tz)
-                Text(verb == .left ? String(localized: "Left \(clock)")
-                     : verb == .leaves ? String(localized: "Leaves \(clock)") : String(localized: "Due \(clock)"))
-                    .font(.footnote).monospacedDigit()
-                    .foregroundStyle(.secondary)
+                .multilineTextAlignment(textAlign)
+            if let times {
+                let tone: Color = times.isLate ? Theme.warn : Theme.ok
+                Text(mainLine(times, tz: tz))
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .multilineTextAlignment(textAlign)
+                Text(statusLine(times, tz: tz))
+                    .font(.caption.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(tone)
+                    .multilineTextAlignment(textAlign)
             }
             Text(String(localized: "\(SkyDetailText.localTime(now, tz: tz)) there now"))
                 .font(.caption).monospacedDigit()
                 .foregroundStyle(Theme.muted)
         }
         .frame(maxWidth: .infinity, alignment: trailing ? .trailing : .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// "Left 13:12 PST", "Leaves 13:12 PST" or "Due 06:52 JST +1".
+    private func mainLine(_ t: SkyEndpointTimes, tz: TimeZone) -> String {
+        var clock = SkyDetailText.localTime(t.shown, tz: tz)
+        if let dayOffset { clock += " " + dayOffset }
+        switch kind {
+        case .departure:
+            return t.happened ? String(localized: "Left \(clock)") : String(localized: "Leaves \(clock)")
+        case .arrival:
+            return String(localized: "Due \(clock)")
+        }
+    }
+
+    /// "8m late · scheduled 12:55", or just "On time".
+    private func statusLine(_ t: SkyEndpointTimes, tz: TimeZone) -> String {
+        let delay = Fmt.delay(t.delayMinutes)
+        guard t.showsSchedule else { return delay }
+        let scheduled = Fmt.time(t.scheduled, tz: tz)
+        return String(localized: "\(delay) · scheduled \(scheduled)",
+                      comment: "How late a departure or arrival is and its scheduled time, e.g. 8m late · scheduled 12:55")
+    }
+}
+
+/// How far along the route the plane is: a track that fills to the plane, with the plane on it.
+private struct SkyRouteProgress: View {
+    var progress: Double
+    var tint: Color
+
+    @ScaledMetric(relativeTo: .footnote) private var badge: CGFloat = 26
+
+    var body: some View {
+        let p: Double = max(0, min(1, progress))
+        GeometryReader { geo in
+            let width: CGFloat = geo.size.width
+            let filled: CGFloat = width * CGFloat(p)
+            let x: CGFloat = min(max(0, filled - badge / 2), max(0, width - badge))
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Theme.line)
+                    .frame(height: 6)
+                Capsule()
+                    .fill(LinearGradient(colors: [tint.opacity(0.45), tint], startPoint: .leading, endPoint: .trailing))
+                    .frame(width: max(6, filled), height: 6)
+                Image(systemName: "airplane")
+                    .font(.system(size: badge * 0.5, weight: .bold))
+                    .foregroundStyle(tint)
+                    .frame(width: badge, height: badge)
+                    .background(Theme.card, in: Circle())
+                    .overlay(Circle().stroke(tint.opacity(0.55), lineWidth: 1.5))
+                    .offset(x: x)
+            }
+            .frame(maxHeight: .infinity)
+        }
+        .frame(height: badge + 2)
+        .contrailAnimation(Theme.Motion.smooth, value: p)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "Flight progress"))
+        .accessibilityValue(SkyDetailText.progress(p))
+    }
+}
+
+/// When it lands and the weather where it lands, as two tiles under the route. Shows nothing while neither is known.
+private struct SkyArrivalRow: View {
+    var route: SkyDetailRoute
+    var plane: SkyPlane
+    var now: Date
+    var sample: Bool
+    var weatherOn: Bool
+
+    var body: some View {
+        let landing: Date? = SkyRouteMath.landingTime(remainingKm: route.split.remainingKm,
+                                                      groundSpeedKt: plane.groundSpeedKt,
+                                                      expectedLanding: route.expectedLanding, now: now)
+        if let landing {
+            HStack(alignment: .top, spacing: 12) {
+                SkyStatTile(symbol: "airplane.arrival", label: String(localized: "Landing"),
+                            value: SkyDetailText.localTime(landing, tz: route.to.timeZone),
+                            detail: SkyDetailText.timeLeft(landing.timeIntervalSince(now)), tint: Theme.route)
+                SkyArrivalWeatherTile(airport: route.to, landing: landing, sample: sample, enabled: weatherOn)
+            }
+        }
+    }
+}
+
+/// The forecast at the arrival airport for the landing hour, from the same Open-Meteo forecast the flight's own
+/// screen uses (cached for half an hour). Shows nothing until there is one.
+private struct SkyArrivalWeatherTile: View {
+    var airport: AirportRef
+    var landing: Date
+    var sample: Bool
+    var enabled: Bool
+
+    @State private var forecast: ArrivalWeather.Forecast?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Group {
+            if let w = forecast {
+                SkyStatTile(symbol: w.symbol, label: SkyDetailText.weatherLabel(airport),
+                            value: ArrivalWeatherStrip.temperature(w.tempC),
+                            detail: SkyDetailText.weatherDetail(w), tint: Theme.sky)
+                    .transition(.opacity)
+            }
+        }
+        .task(id: taskKey) { await load() }
+    }
+
+    private var taskKey: String {
+        "\(airport.code)-\(Int(landing.timeIntervalSince1970 / 1_800))"
+    }
+
+    private func load() async {
+        guard enabled else { return }
+        let found: ArrivalWeather.Forecast?
+        if sample {
+            found = SkyDetailSample.weather(landing: landing)
+        } else {
+            found = await ArrivalWeather.fetch(for: airport, at: landing)
+        }
+        withAnimation(Theme.Motion.resolve(Theme.Motion.smooth, reduceMotion: reduceMotion)) { forecast = found }
     }
 }
 
@@ -646,56 +987,201 @@ private struct SkySparkline: View {
 
 // MARK: - Numbers
 
+/// The plane's numbers in two groups: what it's doing in the air, and where it is from you. Altitude and speed change
+/// units with a tap.
 private struct SkyDetailStats: View {
     var sighting: SkySighting
     var miles: Bool
 
+    @State private var altitudeUnit: SkyAltitudeUnit = .feet
+    @State private var speedUnit: SkySpeedUnit = .knots
+
+    private var columns: [GridItem] {
+        [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+    }
+
     var body: some View {
-        let p = sighting.plane
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-            SkyStatTile(symbol: "arrow.up.and.down", label: String(localized: "Altitude"),
-                        value: SkyText.altitude(p.altitudeFt), detail: SkyDetailText.rate(p.verticalRateFpm))
-            SkyStatTile(symbol: "speedometer", label: String(localized: "Ground speed"),
-                        value: p.groundSpeedKt.map { SkyDetailText.knots($0) } ?? String(localized: "Not reported"),
-                        detail: p.groundSpeedKt.map { SkyDetailText.speed(knots: $0, miles: miles) })
-            SkyStatTile(symbol: "ruler", label: String(localized: "Distance"),
-                        value: Fmt.walkDistance(meters: sighting.groundKm * 1_000, miles: miles),
-                        detail: String(localized: "\(Fmt.walkDistance(meters: sighting.slantKm * 1_000, miles: miles)) in a straight line"))
-            SkyStatTile(symbol: "location.north.line", label: String(localized: "Direction"),
-                        value: SkyDetailText.degrees(sighting.bearingDeg), detail: SkyText.direction(sighting.bearingDeg))
-            SkyStatTile(symbol: "angle", label: String(localized: "Above horizon"),
-                        value: SkyText.elevation(sighting.elevationDeg), detail: nil)
-            SkyStatTile(symbol: "safari", label: String(localized: "Heading"),
-                        value: p.trackDeg.map { SkyDetailText.degrees($0) } ?? String(localized: "Not reported"),
-                        detail: p.trackDeg.map { SkyDetailText.heading($0) })
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 10) {
+                SkySectionTitle(text: String(localized: "In the air"), symbol: "airplane")
+                LazyVGrid(columns: columns, spacing: 12) {
+                    altitudeTile
+                    speedTile
+                    rateTile
+                    headingTile
+                }
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                SkySectionTitle(text: String(localized: "From where you are"), symbol: "person.fill")
+                LazyVGrid(columns: columns, spacing: 12) {
+                    distanceTile
+                    directionTile
+                    horizonTile
+                    seenTile
+                }
+            }
         }
+    }
+
+    // MARK: In the air
+
+    private var altitudeTile: some View {
+        let p = sighting.plane
+        let band = SkyRouteMath.band(p.altitudeFt)
+        return Button {
+            altitudeUnit = altitudeUnit.next
+        } label: {
+            SkyStatTile(symbol: "arrow.up.and.down", label: String(localized: "Altitude"),
+                        value: SkyDetailText.altitude(p.altitudeFt, unit: altitudeUnit),
+                        detail: band.map { SkyText.band($0) }, tint: SkyPalette.color(band), cycles: true)
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: altitudeUnit)
+        .contrailAnimation(Theme.Motion.snappy, value: altitudeUnit)
+        .accessibilityHint(String(localized: "Switches the units"))
+    }
+
+    private var speedTile: some View {
+        let kt: Double? = sighting.plane.groundSpeedKt
+        let value: String = kt.map { SkyDetailText.speed($0, unit: speedUnit) } ?? String(localized: "Not reported")
+        let detail: String? = kt.map { SkyDetailText.speed($0, unit: speedUnit.companion(miles: miles)) }
+        return Button {
+            speedUnit = speedUnit.next(miles: miles)
+        } label: {
+            SkyStatTile(symbol: "speedometer", label: String(localized: "Ground speed"), value: value, detail: detail,
+                        tint: Theme.route, cycles: true)
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: speedUnit)
+        .contrailAnimation(Theme.Motion.snappy, value: speedUnit)
+        .accessibilityHint(String(localized: "Switches the units"))
+    }
+
+    private var rateTile: some View {
+        let fpm: Double? = sighting.plane.verticalRateFpm
+        let trend = SkyPlaneInfo.trend(verticalRateFpm: fpm)
+        let symbol: String = trend.map { SkyDetailText.rateSymbol($0) } ?? "arrow.up.arrow.down"
+        let tint: Color = trend.map { SkyDetailText.trendColor($0) } ?? Theme.muted
+        return SkyStatTile(symbol: symbol, label: String(localized: "Vertical rate"),
+                           value: SkyDetailText.verticalRate(fpm) ?? String(localized: "Not reported"),
+                           detail: trend.map { SkyDetailText.trend($0) }, tint: tint,
+                           spoken: SkyDetailText.rate(fpm))
+    }
+
+    private var headingTile: some View {
+        let track: Double? = sighting.plane.trackDeg
+        return SkyStatTile(symbol: "safari", label: String(localized: "Heading"),
+                           value: track.map { SkyDetailText.degrees($0) } ?? String(localized: "Not reported"),
+                           detail: track.map { SkyDetailText.heading($0) }, tint: Theme.sky)
+    }
+
+    // MARK: From where you are
+
+    private var distanceTile: some View {
+        let ground: String = Fmt.walkDistance(meters: sighting.groundKm * 1_000, miles: miles)
+        let slant: String = Fmt.walkDistance(meters: sighting.slantKm * 1_000, miles: miles)
+        return SkyStatTile(symbol: "ruler", label: String(localized: "Distance"), value: ground,
+                           detail: String(localized: "\(slant) in a straight line"), tint: Theme.sky)
+    }
+
+    private var directionTile: some View {
+        SkyStatTile(symbol: "location.north.line", label: String(localized: "Direction"),
+                    value: SkyDetailText.degrees(sighting.bearingDeg), detail: SkyText.direction(sighting.bearingDeg),
+                    tint: Theme.sky)
+    }
+
+    private var horizonTile: some View {
+        SkyStatTile(symbol: "angle", label: String(localized: "Above horizon"),
+                    value: SkyText.elevation(sighting.elevationDeg),
+                    detail: SkyDetailText.lookUp(SkyLookUp.of(elevationDeg: sighting.elevationDeg)), tint: Theme.sky)
+    }
+
+    private var seenTile: some View {
+        SkyStatTile(symbol: "dot.radiowaves.left.and.right", label: String(localized: "Position seen"),
+                    value: Fmt.ago(sighting.plane.reportedAt), detail: String(localized: "From adsb.fi receivers"),
+                    tint: Theme.sky)
     }
 }
 
+/// A small caps heading over a group of tiles, in the same style as the cards' titles.
+private struct SkySectionTitle: View {
+    var text: String
+    var symbol: String
+
+    var body: some View {
+        Label(text, systemImage: symbol)
+            .textCase(.uppercase)
+            .font(.caption.weight(.semibold))
+            .kerning(0.8)
+            .foregroundStyle(Theme.muted)
+            .padding(.leading, 4)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// One number: its symbol in a tinted dot, a label, the value and a line under it. A tile that changes units with a tap
+/// shows a small swap mark. VoiceOver reads the label, then the value (or `spoken`) and the line under it.
 private struct SkyStatTile: View {
     var symbol: String
     var label: String
     var value: String
     var detail: String?
+    var tint: Color = Theme.sky
+    var cycles = false
+    /// What VoiceOver reads for the value when the shown text is short-hand ("+2,200 ft/min").
+    var spoken: String? = nil
+
+    @ScaledMetric(relativeTo: .caption) private var dot: CGFloat = 22
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Label(label, systemImage: symbol)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Theme.muted)
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: symbol)
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(tint)
+                    .frame(width: dot, height: dot)
+                    .background(tint.opacity(0.14), in: Circle())
+                Text(label)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+                if cycles {
+                    Image(systemName: "arrow.left.arrow.right")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(Theme.muted)
+                }
+            }
             Text(value)
                 .font(.system(.title3, design: .rounded).weight(.bold))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+                .contentTransition(.numericText())
             if let detail {
-                Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(12)
-        .frame(maxWidth: .infinity, minHeight: 86, alignment: .topLeading)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
+        .background(Theme.card, in: shape)
+        .overlay(shape.stroke(Theme.line.opacity(0.7), lineWidth: 1))
+        .contentShape(shape)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(spokenValue)
+    }
+
+    private var spokenValue: String {
+        var parts: [String] = [spoken ?? value]
+        if let detail { parts.append(detail) }
+        return parts.joined(separator: ", ")
     }
 }
 
@@ -704,37 +1190,44 @@ private struct SkyDetailIdentity: View {
 
     var body: some View {
         let emergency = SkyRouteMath.squawk(plane.squawk)
-        VStack(alignment: .leading, spacing: 12) {
-            Text(String(localized: "Aircraft"))
-                .textCase(.uppercase)
-                .font(.caption.weight(.semibold)).kerning(0.8)
-                .foregroundStyle(Theme.muted)
-                .accessibilityAddTraits(.isHeader)
+        let hasType: Bool = !(plane.typeCode ?? "").isEmpty
+        let size: String = hasType ? SkyText.category(SkyAircraftCategory.of(typeCode: plane.typeCode))
+                                   : String(localized: "Not reported")
+        Card(title: String(localized: "Aircraft"), systemImage: "airplane.circle") {
             KeyValue(key: String(localized: "Aircraft type"), value: SkyDetailText.typeLine(plane.typeCode))
             HStack(alignment: .top, spacing: 12) {
+                KeyValue(key: String(localized: "Size"), value: size)
                 KeyValue(key: String(localized: "Registration"), value: plane.registration ?? String(localized: "Not reported"))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: .leading, spacing: 2) {
-                    KeyValue(key: String(localized: "Squawk"), value: plane.squawk ?? String(localized: "Not sent"), mono: true)
-                    if let emergency {
-                        Text(SkyDetailText.squawk(emergency))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Theme.bad)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
             }
             HStack(alignment: .top, spacing: 12) {
+                SkySquawkValue(code: plane.squawk, emergency: emergency)
                 KeyValue(key: String(localized: "Transponder"), value: plane.id.uppercased(), mono: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                KeyValue(key: String(localized: "Position seen"), value: Fmt.ago(plane.reportedAt))
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .padding(16)
+    }
+}
+
+/// The squawk code; an emergency code sits on a red panel with its meaning.
+private struct SkySquawkValue: View {
+    var code: String?
+    var emergency: SkySquawk?
+
+    var body: some View {
+        let pad: CGFloat = emergency == nil ? 0 : 8
+        let fill: Color = emergency == nil ? Color.clear : Theme.bad.opacity(0.12)
+        VStack(alignment: .leading, spacing: 4) {
+            KeyValue(key: String(localized: "Squawk"), value: code ?? String(localized: "Not sent"), mono: true)
+            if let emergency {
+                Label(SkyDetailText.squawk(emergency), systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.bad)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(pad)
+        .background(fill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -776,6 +1269,15 @@ enum SkyDetailText {
         }
     }
 
+    /// Straight up or down for the vertical rate tile.
+    static func rateSymbol(_ t: SkyTrend) -> String {
+        switch t {
+        case .climbing: return "arrow.up"
+        case .descending: return "arrow.down"
+        case .level: return "arrow.right"
+        }
+    }
+
     static func trendColor(_ t: SkyTrend) -> Color {
         switch t {
         case .climbing: return Theme.ok
@@ -793,6 +1295,23 @@ enum SkyDetailText {
         return rounded > 0 ? String(localized: "Up \(n) ft a minute") : String(localized: "Down \(n) ft a minute")
     }
 
+    /// "+2,200 ft/min", "−900 ft/min" or "0 ft/min", to the nearest 100; nil when the rate isn't sent.
+    static func verticalRate(_ fpm: Double?) -> String? {
+        guard let fpm, fpm.isFinite else { return nil }
+        let rounded: Double = (fpm / 100).rounded() * 100
+        let size: String = Fmt.number(abs(rounded))
+        let sign: String
+        if rounded > 0 {
+            sign = "+"
+        } else if rounded < 0 {
+            sign = "\u{2212}"
+        } else {
+            sign = ""
+        }
+        let n: String = sign + size
+        return String(localized: "\(n) ft/min", comment: "Climb or descent rate in feet a minute, e.g. +2,200 ft/min")
+    }
+
     static func knots(_ kt: Double) -> String {
         String(localized: "\(Fmt.number(kt.rounded())) kt", comment: "Speed in knots, e.g. 310 kt")
     }
@@ -802,6 +1321,32 @@ enum SkyDetailText {
         let n = Fmt.number(s.value.rounded())
         return s.isMiles ? String(localized: "\(n) mph", comment: "Speed in miles per hour")
                          : String(localized: "\(n) km/h", comment: "Speed in kilometres per hour")
+    }
+
+    /// A ground speed in the given unit: "310 kt", "574 km/h" or "357 mph".
+    static func speed(_ kt: Double, unit: SkySpeedUnit) -> String {
+        switch unit {
+        case .knots:
+            return knots(kt)
+        case .kmh:
+            let n = Fmt.number(unit.value(knots: kt).rounded())
+            return String(localized: "\(n) km/h", comment: "Speed in kilometres per hour")
+        case .mph:
+            let n = Fmt.number(unit.value(knots: kt).rounded())
+            return String(localized: "\(n) mph", comment: "Speed in miles per hour")
+        }
+    }
+
+    /// An altitude in the given unit: "11,500 ft" or "3,510 m".
+    static func altitude(_ ft: Double?, unit: SkyAltitudeUnit) -> String {
+        guard let ft, ft.isFinite else { return SkyText.altitude(nil) }
+        switch unit {
+        case .feet:
+            return SkyText.altitude(ft)
+        case .meters:
+            let n = Fmt.number(unit.rounded(feet: ft))
+            return String(localized: "\(n) m", comment: "Altitude in metres, e.g. 3,510 m")
+        }
     }
 
     static func degrees(_ d: Double) -> String {
@@ -824,11 +1369,30 @@ enum SkyDetailText {
         }
     }
 
+    /// Where the plane sits in your sky, in words.
+    static func lookUp(_ l: SkyLookUp) -> String {
+        switch l {
+        case .belowHorizon: return String(localized: "Out of sight from here")
+        case .low: return String(localized: "Low over the horizon")
+        case .partWay: return String(localized: "Part way up the sky")
+        case .high: return String(localized: "High in the sky")
+        case .overhead: return String(localized: "Nearly overhead")
+        }
+    }
+
     /// "Boeing 787-9 (B789)", the bare designator when the table doesn't know it, or "Not reported".
     static func typeLine(_ code: String?) -> String {
         guard let c = code, !c.isEmpty else { return String(localized: "Not reported") }
         guard let words = AircraftTypeNames.name(for: c) else { return c }
         return "\(words) (\(c))"
+    }
+
+    /// "Boeing 787-9", the bare designator when the table doesn't know it, or "Type not reported".
+    static func typeName(_ code: String?) -> String {
+        guard let c = code?.trimmingCharacters(in: .whitespaces), !c.isEmpty else {
+            return String(localized: "Type not reported")
+        }
+        return AircraftTypeNames.name(for: c) ?? c
     }
 
     /// Words for an emergency squawk.
@@ -874,6 +1438,19 @@ enum SkyDetailText {
     static func range(from a: String, to b: String, over seconds: TimeInterval) -> String {
         String(localized: "\(a) to \(b) over \(Fmt.duration(seconds))")
     }
+
+    /// "Weather at NRT", over the forecast for landing.
+    static func weatherLabel(_ a: AirportRef) -> String {
+        String(localized: "Weather at \(a.code)", comment: "Title of the forecast at the arrival airport, e.g. Weather at NRT")
+    }
+
+    /// "Partly cloudy", or "Rain, 60% chance" when rain or snow is likely.
+    static func weatherDetail(_ w: ArrivalWeather.Forecast) -> String {
+        if let p = w.precipitationChance, p >= 30 {
+            return String(localized: "\(w.summary), \(p)% chance")
+        }
+        return w.summary
+    }
 }
 
 // MARK: - Screenshot runs
@@ -894,15 +1471,25 @@ enum SkyDetailSample {
         return UserDefaults.standard.string(forKey: "contrail.shot.skydetailpart")
     }
 
-    /// The flight the first sample plane flies (`SkySample.route`), so the route and Track this flight show.
+    /// The flight the first sample plane flies (`SkySample.route`), so the route and Track this flight show. It
+    /// pushed back eight minutes late and took off nine minutes ago; the arrival is expected six minutes late.
     static func flights(now: Date) -> [Flight] {
         let r = SkySample.route
         guard let a = AirportDatabase.shared.airport(r.from), let b = AirportDatabase.shared.airport(r.to) else { return [] }
-        var f = Flight(number: r.flightNumber, airlineName: "Vela Airlines", airlineIATA: "VL",
-                       departure: FlightEndpoint(airport: a, scheduled: now.addingTimeInterval(-25 * 60)),
-                       arrival: FlightEndpoint(airport: b, scheduled: now.addingTimeInterval(10 * 3_600)))
+        let depScheduled = now.addingTimeInterval(-25 * 60)
+        let arrScheduled = now.addingTimeInterval(10 * 3_600)
+        var dep = FlightEndpoint(airport: a, scheduled: depScheduled, revised: depScheduled.addingTimeInterval(8 * 60))
+        dep.actual = depScheduled.addingTimeInterval(8 * 60)
+        dep.runway = now.addingTimeInterval(-9 * 60)
+        let arr = FlightEndpoint(airport: b, scheduled: arrScheduled, revised: arrScheduled.addingTimeInterval(6 * 60))
+        var f = Flight(number: r.flightNumber, airlineName: "Vela Airlines", airlineIATA: "VL", departure: dep, arrival: arr)
         f.phase = .enRoute
         return [f]
+    }
+
+    /// A made-up forecast for landing in screenshot runs: no network.
+    static func weather(landing: Date) -> ArrivalWeather.Forecast {
+        ArrivalWeather.Forecast(time: landing, tempC: 7.6, precipitationChance: 10, code: 2)
     }
 
     /// Made-up positions seen this session. A sample plane on a known flight climbs out of its departure airport and

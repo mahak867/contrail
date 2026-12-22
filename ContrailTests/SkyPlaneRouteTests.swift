@@ -327,4 +327,147 @@ final class SkyPlaneRouteTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(climb.first).coordinate, f.departure.airport.coordinate)
         XCTAssertEqual(try XCTUnwrap(climb.first?.altitudeFt), 0, accuracy: 1e-9)
     }
+
+    // MARK: Height colours
+
+    func testHeightRunsSplitWhereTheBandChanges() throws {
+        let c = (0..<5).map { GeoMath.interpolate(sfo, lax, Double($0) / 4) }
+        let alts: [Double?] = [0, 5_000, 12_000, 20_000, 30_000]
+        let pts = zip(c, alts).map { SkyHeightPoint(coord: $0, altitudeFt: $1) }
+        let runs = SkyRouteMath.heightRuns(pts)
+        XCTAssertEqual(runs.map(\.band), [.low, .mid, .high])
+        XCTAssertEqual(runs.map(\.id), [0, 1, 2])
+        XCTAssertEqual(runs.map { $0.coords.count }, [2, 3, 2])
+        // Neighbouring runs share a position, so the line has no gaps.
+        XCTAssertEqual(runs[0].coords.last, runs[1].coords.first)
+        XCTAssertEqual(runs[1].coords.last, runs[2].coords.first)
+        XCTAssertEqual(runs[0].coords.first, c[0])
+        XCTAssertEqual(try XCTUnwrap(runs.last?.coords.last), c[4])
+    }
+
+    func testHeightRunsWithUnknownHeightsAndTooFewPoints() {
+        let c = (0..<3).map { GeoMath.interpolate(sfo, lax, Double($0) / 2) }
+        let runs = SkyRouteMath.heightRuns([SkyHeightPoint(coord: c[0], altitudeFt: nil),
+                                            SkyHeightPoint(coord: c[1], altitudeFt: .nan),
+                                            SkyHeightPoint(coord: c[2], altitudeFt: 3_000)])
+        XCTAssertEqual(runs.map(\.band), [nil, .low])
+        XCTAssertTrue(runs.allSatisfy { $0.coords.count >= 2 })
+        XCTAssertTrue(SkyRouteMath.heightRuns([SkyHeightPoint(coord: sfo, altitudeFt: 1_000)]).isEmpty)
+        XCTAssertTrue(SkyRouteMath.heightRuns([]).isEmpty)
+        XCTAssertNil(SkyRouteMath.band(nil))
+        XCTAssertNil(SkyRouteMath.band(.infinity))
+        XCTAssertEqual(SkyRouteMath.band(9_999), .low)
+        XCTAssertEqual(SkyRouteMath.band(10_000), .mid)
+        XCTAssertEqual(SkyRouteMath.band(25_000), .high)
+    }
+
+    func testTrailHeightsKeepTheLastFewMinutesAndEndAtThePlane() throws {
+        let old = SkyLogPoint(coordinate: sfo, altitudeFt: 2_000, speedKt: 200, at: now.addingTimeInterval(-600))
+        let a = SkyLogPoint(coordinate: GeoMath.interpolate(sfo, lax, 0.1), altitudeFt: 6_000, speedKt: 250,
+                            at: now.addingTimeInterval(-60))
+        let b = SkyLogPoint(coordinate: GeoMath.interpolate(sfo, lax, 0.2), altitudeFt: 8_000, speedKt: 260,
+                            at: now.addingTimeInterval(-30))
+        let p = plane(at: GeoMath.interpolate(sfo, lax, 0.3), ft: 11_000)
+        let h = SkyRouteMath.trailHeights([b, old, a], plane: p)
+        XCTAssertEqual(h.map(\.altitudeFt), [6_000, 8_000, 11_000])
+        XCTAssertEqual(try XCTUnwrap(h.last).coord, p.coordinate)
+        // A plane whose newest fix is already in the log isn't added twice.
+        let same = plane(at: b.coordinate, ft: 8_000, at: b.at)
+        XCTAssertEqual(SkyRouteMath.trailHeights([a, b], plane: same).count, 2)
+        // With nothing logged it is just the plane.
+        XCTAssertEqual(SkyRouteMath.trailHeights([], plane: p).count, 1)
+    }
+
+    func testMergedTimedKeepsHeights() {
+        let t0 = now.addingTimeInterval(-120), t1 = now.addingTimeInterval(-60)
+        let rec = [SkyTimedCoord(at: t1, coord: lax, altitudeFt: 9_000)]
+        let seen = [SkyTimedCoord(at: t0, coord: sfo, altitudeFt: 4_000), SkyTimedCoord(at: t1, coord: lax, altitudeFt: 9_000)]
+        let m = SkyRouteMath.mergedTimed([rec, seen])
+        XCTAssertEqual(m.map(\.at), [t0, t1])
+        XCTAssertEqual(m.map(\.altitudeFt), [4_000, 9_000])
+        XCTAssertEqual(SkyRouteMath.merged([rec, seen]), [sfo, lax])
+    }
+
+    // MARK: Units, sky position and times
+
+    func testAltitudeUnitsRoundAndSwitch() {
+        XCTAssertEqual(SkyAltitudeUnit.feet.rounded(feet: 11_540), 11_500, accuracy: 1e-9)
+        XCTAssertEqual(SkyAltitudeUnit.meters.rounded(feet: 11_500), 3_510, accuracy: 1e-9)
+        XCTAssertEqual(SkyAltitudeUnit.feet.next, .meters)
+        XCTAssertEqual(SkyAltitudeUnit.meters.next, .feet)
+    }
+
+    func testSpeedUnitsCycleFromKnotsToYourUnit() {
+        XCTAssertEqual(SkySpeedUnit.knots.next(miles: false), .kmh)
+        XCTAssertEqual(SkySpeedUnit.kmh.next(miles: false), .mph)
+        XCTAssertEqual(SkySpeedUnit.mph.next(miles: false), .knots)
+        XCTAssertEqual(SkySpeedUnit.knots.next(miles: true), .mph)
+        XCTAssertEqual(SkySpeedUnit.mph.next(miles: true), .kmh)
+        XCTAssertEqual(SkySpeedUnit.kmh.next(miles: true), .knots)
+        XCTAssertEqual(SkySpeedUnit.knots.companion(miles: false), .kmh)
+        XCTAssertEqual(SkySpeedUnit.knots.companion(miles: true), .mph)
+        XCTAssertEqual(SkySpeedUnit.kmh.companion(miles: true), .knots)
+        XCTAssertEqual(SkySpeedUnit.knots.value(knots: 310), 310, accuracy: 1e-9)
+        XCTAssertEqual(SkySpeedUnit.kmh.value(knots: 310), 574.12, accuracy: 0.01)
+        XCTAssertEqual(SkySpeedUnit.mph.value(knots: 310), 356.74, accuracy: 0.01)
+    }
+
+    func testWhereInTheSky() {
+        XCTAssertEqual(SkyLookUp.of(elevationDeg: -1), .belowHorizon)
+        XCTAssertEqual(SkyLookUp.of(elevationDeg: 0), .low)
+        XCTAssertEqual(SkyLookUp.of(elevationDeg: 14.9), .low)
+        XCTAssertEqual(SkyLookUp.of(elevationDeg: 15), .partWay)
+        XCTAssertEqual(SkyLookUp.of(elevationDeg: 45), .high)
+        XCTAssertEqual(SkyLookUp.of(elevationDeg: 74.9), .high)
+        XCTAssertEqual(SkyLookUp.of(elevationDeg: 75), .overhead)
+        XCTAssertEqual(SkyLookUp.of(elevationDeg: 90), .overhead)
+    }
+
+    func testLandingTimeFromTheFlightElseDistanceOverSpeed() {
+        let due = now.addingTimeInterval(3_600)
+        XCTAssertEqual(SkyRouteMath.landingTime(remainingKm: 9_000, groundSpeedKt: 480, expectedLanding: due, now: now), due)
+        // 463 km at 250 kt (463 km/h) is an hour.
+        let est = SkyRouteMath.landingTime(remainingKm: 463, groundSpeedKt: 250, expectedLanding: nil, now: now)
+        XCTAssertEqual(est?.timeIntervalSince(now) ?? 0, 3_600, accuracy: 1)
+        XCTAssertNil(SkyRouteMath.landingTime(remainingKm: 463, groundSpeedKt: nil, expectedLanding: nil, now: now))
+    }
+
+    func testEndpointTimesShowTheScheduleOnlyWhenOff() throws {
+        let a = try XCTUnwrap(AirportDatabase.shared.airport("SFO"))
+        let sched = now.addingTimeInterval(-25 * 60)
+        let late = SkyEndpointTimes(FlightEndpoint(airport: a, scheduled: sched, revised: sched.addingTimeInterval(8 * 60)), now: now)
+        XCTAssertEqual(late.shown, sched.addingTimeInterval(8 * 60))
+        XCTAssertEqual(late.scheduled, sched)
+        XCTAssertEqual(late.delayMinutes, 8)
+        XCTAssertTrue(late.happened)
+        XCTAssertTrue(late.showsSchedule)
+        XCTAssertTrue(late.isLate)
+        let onTime = SkyEndpointTimes(FlightEndpoint(airport: a, scheduled: now.addingTimeInterval(3_600)), now: now)
+        XCTAssertFalse(onTime.happened)
+        XCTAssertFalse(onTime.showsSchedule)
+        XCTAssertFalse(onTime.isLate)
+        let early = SkyEndpointTimes(FlightEndpoint(airport: a, scheduled: now.addingTimeInterval(3_600),
+                                                    revised: now.addingTimeInterval(3_240)), now: now)
+        XCTAssertEqual(early.delayMinutes, -6)
+        XCTAssertTrue(early.showsSchedule)
+        XCTAssertFalse(early.isLate)
+    }
+
+    func testSampleRouteHasTimesAndAHeightColouredClimb() throws {
+        let s = try XCTUnwrap(SkySample.sightings(now: now).first { $0.plane.callsign == "VLA12" })
+        let f = try XCTUnwrap(SkyDetailSample.flights(now: now).first)
+        XCTAssertEqual(f.departure.delayMinutes, 8)
+        XCTAssertEqual(f.arrival.delayMinutes, 6)
+        let history = SkyDetailSample.history(for: s.plane, flight: f, now: now)
+        let r = try XCTUnwrap(SkyDetailRoute.make(sighting: s, flight: f, history: history, track: nil, now: now))
+        XCTAssertEqual(try XCTUnwrap(r.heights.first).coord, f.departure.airport.coordinate)
+        XCTAssertEqual(try XCTUnwrap(r.heights.last).coord, s.plane.coordinate)
+        XCTAssertEqual(try XCTUnwrap(r.heights.last?.altitudeFt), 11_500, accuracy: 1e-9)
+        let bands = SkyRouteMath.heightRuns(r.heights).map(\.band)
+        XCTAssertEqual(bands.first ?? nil, .low)
+        XCTAssertEqual(bands.last ?? nil, .mid)
+        XCTAssertEqual(try XCTUnwrap(r.expectedLanding), FlightClock.landing(f))
+        let w = SkyDetailSample.weather(landing: try XCTUnwrap(r.expectedLanding))
+        XCTAssertFalse(w.summary.isEmpty)
+    }
 }

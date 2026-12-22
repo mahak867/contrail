@@ -1,13 +1,118 @@
 import Foundation
 
 // The plane details map and its numbers: the route split into the part flown and the part to go, how far along it the
-// plane is, the time left, the map area to show, the short heading arrow for a plane on an unknown route and the
-// sparklines of height and speed. Everything here is pure, so it is unit-tested.
+// plane is, the time left and when it lands, the map area to show, the short heading arrow for a plane on an unknown
+// route, the track cut into height bands, the sparklines of height and speed, the units the altitude and speed tiles
+// switch between and the times at each end. Everything here is pure, so it is unit-tested.
 
 /// A position with the time it was seen, for joining a recorded track and the positions seen in the sky view.
 struct SkyTimedCoord: Hashable {
     var at: Date
     var coord: Coord
+    /// Height there, feet, when known; it colours the track on the details map.
+    var altitudeFt: Double? = nil
+}
+
+/// A position with its height, for colouring a track by height band.
+struct SkyHeightPoint: Hashable {
+    var coord: Coord
+    var altitudeFt: Double?
+}
+
+/// A stretch of track in one height band, for the details map. Neighbouring runs share their end point, so the line
+/// has no gaps. `band` is nil where the height isn't known.
+struct SkyHeightRun: Hashable, Identifiable {
+    var id: Int
+    var band: SkyAltitudeBand?
+    var coords: [Coord]
+}
+
+/// Units for the altitude tile, which a tap switches between.
+enum SkyAltitudeUnit: Hashable, CaseIterable {
+    case feet, meters
+
+    var next: SkyAltitudeUnit { self == .feet ? .meters : .feet }
+
+    /// A height in feet in this unit, rounded as the tile shows it: feet to the nearest 100, metres to the nearest 10.
+    func rounded(feet: Double) -> Double {
+        switch self {
+        case .feet:
+            return (feet / 100).rounded() * 100
+        case .meters:
+            let m: Double = feet * 0.3048
+            return (m / 10).rounded() * 10
+        }
+    }
+}
+
+/// Units for the ground speed tile: knots first, then the unit you read distances in, then the other one.
+enum SkySpeedUnit: Hashable, CaseIterable {
+    case knots, kmh, mph
+
+    static let mphPerKnot = 1.150779
+
+    static func order(miles: Bool) -> [SkySpeedUnit] {
+        miles ? [.knots, .mph, .kmh] : [.knots, .kmh, .mph]
+    }
+
+    /// The unit a tap moves to.
+    func next(miles: Bool) -> SkySpeedUnit {
+        let order = SkySpeedUnit.order(miles: miles)
+        guard let i = order.firstIndex(of: self) else { return .knots }
+        return order[(i + 1) % order.count]
+    }
+
+    /// The unit the tile's second line shows: your distance unit while the tile shows knots, knots otherwise.
+    func companion(miles: Bool) -> SkySpeedUnit {
+        if self != .knots { return .knots }
+        return miles ? .mph : .kmh
+    }
+
+    /// A speed in knots in this unit, not rounded.
+    func value(knots: Double) -> Double {
+        switch self {
+        case .knots: return knots
+        case .kmh: return knots * SkyGeometry.kmPerNm
+        case .mph: return knots * SkySpeedUnit.mphPerKnot
+        }
+    }
+}
+
+/// Where a plane sits in your sky, in words for its height above the horizon.
+enum SkyLookUp: Hashable {
+    case belowHorizon, low, partWay, high, overhead
+
+    /// Below 0° under the horizon, under 15° low, under 45° part way up, under 75° high, above that nearly overhead.
+    static func of(elevationDeg e: Double) -> SkyLookUp {
+        if e < 0 { return .belowHorizon }
+        if e < 15 { return .low }
+        if e < 45 { return .partWay }
+        if e < 75 { return .high }
+        return .overhead
+    }
+}
+
+/// The times under an airport on the plane details' route card.
+struct SkyEndpointTimes: Equatable {
+    /// The time to show: the actual time once it has happened, else the latest estimate, else the schedule.
+    var shown: Date
+    var scheduled: Date
+    /// Minutes late against the schedule (negative is early).
+    var delayMinutes: Int
+    /// True once the time shown has passed.
+    var happened: Bool
+
+    /// The schedule shows too when the time shown is five minutes or more off it.
+    var showsSchedule: Bool { abs(delayMinutes) >= 5 }
+    /// Five minutes or more late.
+    var isLate: Bool { delayMinutes >= 5 }
+
+    init(_ e: FlightEndpoint, now: Date) {
+        shown = e.best
+        scheduled = e.scheduled
+        delayMinutes = e.delayMinutes
+        happened = now >= e.best
+    }
 }
 
 /// A known route as the details map draws it.
@@ -116,6 +221,11 @@ enum SkyRouteMath {
     /// A recorded track and the positions seen in the sky view as one path, oldest first, with repeats of the same
     /// moment dropped. Only positions after `since` (about takeoff) count, so an earlier flight's fixes stay out.
     static func merged(_ lists: [[SkyTimedCoord]], since: Date? = nil) -> [Coord] {
+        mergedTimed(lists, since: since).map(\.coord)
+    }
+
+    /// As `merged`, keeping each position's time and height.
+    static func mergedTimed(_ lists: [[SkyTimedCoord]], since: Date? = nil) -> [SkyTimedCoord] {
         var all = lists.flatMap { $0 }
         if let since { all = all.filter { $0.at >= since } }
         all.sort { $0.at < $1.at }
@@ -123,7 +233,7 @@ enum SkyRouteMath {
         for p in all where out.last?.at != p.at {
             out.append(p)
         }
-        return out.map(\.coord)
+        return out
     }
 
     /// Time left to the arrival airport: until the expected landing when the flight is known, else the remaining
@@ -134,6 +244,60 @@ enum SkyRouteMath {
         }
         guard let kt = groundSpeedKt, kt.isFinite, kt > 40, remainingKm.isFinite else { return nil }
         return max(0, remainingKm / (kt * SkyGeometry.kmPerNm) * 3_600)
+    }
+
+    /// When the plane is expected to land: `now` plus `timeRemaining`. Nil when the time left isn't known.
+    static func landingTime(remainingKm: Double, groundSpeedKt: Double?, expectedLanding: Date?, now: Date) -> Date? {
+        guard let left = timeRemaining(remainingKm: remainingKm, groundSpeedKt: groundSpeedKt,
+                                       expectedLanding: expectedLanding, now: now) else { return nil }
+        return now.addingTimeInterval(left)
+    }
+
+    // MARK: Height colours
+
+    /// The height band for a height; nil when it isn't known or isn't a number.
+    static func band(_ altitudeFt: Double?) -> SkyAltitudeBand? {
+        guard let a = altitudeFt, a.isFinite else { return nil }
+        return SkyAltitudeBand.of(a)
+    }
+
+    /// The track cut into runs of one height band each, oldest first. Each stretch between two positions takes the
+    /// band of the newer one, and a run ends where the band changes, sharing that position with the next run. Empty
+    /// with fewer than two positions.
+    static func heightRuns(_ points: [SkyHeightPoint]) -> [SkyHeightRun] {
+        let pts = points.filter { $0.coord.lat.isFinite && $0.coord.lon.isFinite }
+        guard pts.count >= 2 else { return [] }
+        var runs: [SkyHeightRun] = []
+        var coords: [Coord] = [pts[0].coord]
+        var current: SkyAltitudeBand? = band(pts[1].altitudeFt)
+        for i in 1..<pts.count {
+            let b = band(pts[i].altitudeFt)
+            if b != current {
+                runs.append(SkyHeightRun(id: runs.count, band: current, coords: coords))
+                coords = [pts[i - 1].coord]
+                current = b
+            }
+            coords.append(pts[i].coord)
+        }
+        runs.append(SkyHeightRun(id: runs.count, band: current, coords: coords))
+        return runs
+    }
+
+    /// The positions seen in the last `minutes` with their heights, oldest first, ending at the plane's own position
+    /// when it is newer than the last one seen.
+    static func trailHeights(_ points: [SkyLogPoint], plane: SkyPlane,
+                             minutes: Double = SkyRouteMath.recentTrailMinutes) -> [SkyHeightPoint] {
+        var out: [SkyHeightPoint] = []
+        if let newest = points.map(\.at).max() {
+            let cutoff = newest.addingTimeInterval(-minutes * 60)
+            let recent = points.filter { $0.at >= cutoff }.sorted { $0.at < $1.at }
+            out = recent.map { SkyHeightPoint(coord: $0.coordinate, altitudeFt: $0.altitudeFt) }
+        }
+        let last = points.map(\.at).max() ?? .distantPast
+        if plane.reportedAt > last {
+            out.append(SkyHeightPoint(coord: plane.coordinate, altitudeFt: plane.altitudeFt))
+        }
+        return out
     }
 
     // MARK: Unknown route
