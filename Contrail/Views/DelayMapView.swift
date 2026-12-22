@@ -228,6 +228,7 @@ struct DelayCallout: View {
                 if let m = status.avgDelayMinutes { KeyValue(key: String(localized: "Average delay"), value: String(localized: "\(m) min"), mono: true) }
                 if let r = status.reason { Text(r).font(.subheadline) }
                 Text("\(status.source) · \(age)").font(.footnote).foregroundStyle(Theme.muted)
+                if status.source == DelayLogic.adbSource { AeroDataBoxCredit() }
             }
             Button(action: open) { Label("Open airport details", systemImage: "airplane.circle").frame(maxWidth: .infinity) }
                 .buttonStyle(.borderedProminent)

@@ -84,8 +84,7 @@ struct AirportGuideCard: View {
                 .frame(minHeight: 44)
                 .accessibilityHint(Text("Shows a map with the places near your gate"))
                 .accessibilityIdentifier("airportGuide.open")
-            Text("Places and gates © OpenStreetMap contributors")
-                .font(.caption2).foregroundStyle(Theme.muted)
+            DataCreditLink(text: String(localized: "Places and gates © OpenStreetMap contributors"), url: DataCredits.openStreetMap)
         }
         .task(id: loadKey) { await load() }
         .sheet(isPresented: $pageOpen) {
@@ -262,7 +261,8 @@ struct AirportGuideView: View {
         .accessibilityAddTraits(.isHeader)
 
         AirportGuideMap(resolved: r, places: listed)
-            .id(r.id + "-" + (kind?.rawValue ?? "all") + "-\(all.count)")
+            // A fresh map, framed anew, when the filter, the places or your gate's position change.
+            .id(r.id + "-" + (kind?.rawValue ?? "all") + "-\(all.count)" + (r.gate == nil ? "" : "-gate"))
 
         if let text = AirportGuideStopState.statusText(s) {
             Label(text, systemImage: s.status == .failed ? "wifi.exclamationmark" : "info.circle")
@@ -350,58 +350,252 @@ struct AirportGuideView: View {
 
 // MARK: - Map
 
-/// Your gate (magenta), where you walk from, and the places in the list, on a small map.
+/// A pin on the guide's map that never moves: security, the gate you walk from, or your gate.
+private struct AirportGuideFixedPin: Identifiable {
+    var id: String
+    var title: String
+    var coordinate: Coord
+    var icon: String
+    var tint: Color
+}
+
+/// Your gate (magenta), where you walk from, and the places in the list, on a small map. Places that would sit on
+/// each other or on a gate are nudged apart with a thin line back to where they really are, and five or more in one
+/// spot become one pin with their count, which zooms in when tapped (`AirportGuideMapLayout`). Gates and security
+/// never move and draw on top.
 private struct AirportGuideMap: View {
     var resolved: AirportGuide.Resolved
     var places: [AirportGuide.RankedPlace]
 
-    /// What the map frames: you and the nearest dozen places, so one far-off café doesn't zoom it out.
-    private static func points(_ r: AirportGuide.Resolved, _ places: [AirportGuide.RankedPlace]) -> [Coord] {
-        var pts: [Coord] = [r.anchor]
-        if let g = r.gate { pts.append(g) }
-        if let f = r.fromGate { pts.append(f) }
-        if r.stop.role == .departure, let s = r.security { pts.append(s) }
-        pts += places.filter { !$0.otherTerminal && !$0.beforeSecurity }.prefix(12).map(\.place.coordinate)
-        return pts
+    @State private var camera: MapCameraPosition
+    /// The area the map shows now, kept as the map moves, for laying out the pins.
+    @State private var visible: MKCoordinateRegion?
+    @State private var size: CGSize = .zero
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    static let height: CGFloat = 240
+
+    init(resolved: AirportGuide.Resolved, places: [AirportGuide.RankedPlace]) {
+        self.resolved = resolved
+        self.places = places
+        _camera = State(initialValue: .region(Self.firstRegion(resolved, places)))
+    }
+
+    /// The walk and the nearby places, with room round them.
+    private static func firstRegion(_ r: AirportGuide.Resolved, _ places: [AirportGuide.RankedPlace]) -> MKCoordinateRegion {
+        let v = AirportGuideMapLayout.firstView(r, places: places)
+        return MKCoordinateRegion(center: v.center.cl, latitudinalMeters: v.meters, longitudinalMeters: v.meters)
+    }
+
+    /// What the map shows before it first reports its area: the first region, as wide as the map is.
+    private var fallbackRegion: MKCoordinateRegion {
+        let start: MKCoordinateRegion = Self.firstRegion(resolved, places)
+        let w: Double = Double(size.width > 0 ? size.width : 360)
+        let h: Double = Double(size.height > 0 ? size.height : Self.height)
+        let lon: Double = AirportGuideMapLayout.lonSpan(latSpan: start.span.latitudeDelta, lat: start.center.latitude,
+                                                        width: w, height: h)
+        return MKCoordinateRegion(center: start.center,
+                                  span: MKCoordinateSpan(latitudeDelta: start.span.latitudeDelta, longitudeDelta: lon))
+    }
+
+    private var fixedPins: [AirportGuideFixedPin] {
+        let r = resolved
+        var out: [AirportGuideFixedPin] = []
+        if r.stop.role == .departure, let s = r.security {
+            out.append(AirportGuideFixedPin(id: "security", title: String(localized: "Security"), coordinate: s,
+                                            icon: "checkmark.shield", tint: Theme.sky))
+        }
+        if let f = r.fromGate, let name = r.stop.fromGate {
+            out.append(AirportGuideFixedPin(id: "fromGate", title: String(localized: "Gate \(name)"), coordinate: f,
+                                            icon: "airplane.arrival", tint: Theme.sky))
+        }
+        if let g = r.gate, let name = r.stop.gate {
+            let icon: String = r.stop.role == .arrival ? "airplane.arrival" : "airplane.departure"
+            out.append(AirportGuideFixedPin(id: "gate", title: String(localized: "Gate \(name)"), coordinate: g,
+                                            icon: icon, tint: Theme.route))
+        }
+        return out
+    }
+
+    /// Groups and nudges for the map's current area and size.
+    private func layout(region: MKCoordinateRegion, fixed: [AirportGuideFixedPin]) -> AirportGuideMapLayout.Layout {
+        let w: Double = Double(size.width > 0 ? size.width : 360)
+        let h: Double = Double(size.height > 0 ? size.height : Self.height)
+        let center = Coord(lat: region.center.latitude, lon: region.center.longitude)
+        let latSpan: Double = region.span.latitudeDelta
+        let lonSpan: Double = region.span.longitudeDelta
+        func project(_ c: Coord) -> SkyPoint {
+            SkyChart.mapPoint(c, center: center, latSpan: latSpan, lonSpan: lonSpan, width: w, height: h)
+        }
+        let pins: [AirportGuideMapLayout.Pin] = places.map {
+            AirportGuideMapLayout.Pin(id: $0.id, anchor: project($0.place.coordinate))
+        }
+        let walls: [AirportGuideMapLayout.Fixed] = fixed.map {
+            AirportGuideMapLayout.Fixed(anchor: project($0.coordinate), titled: true)
+        }
+        return AirportGuideMapLayout.layout(pins, fixed: walls, bounds: SkyBox(x: 0, y: 0, w: w, h: h),
+                                            clustering: AirportGuideMapLayout.clusteringOn(latSpan: latSpan))
+    }
+
+    /// The middle of a group's places, where its pin goes.
+    private func middle(of c: AirportGuideMapLayout.Cluster) -> Coord {
+        let members: [Coord] = places.filter { c.memberIDs.contains($0.id) }.map(\.place.coordinate)
+        guard !members.isEmpty else { return resolved.anchor }
+        let n = Double(members.count)
+        let lat: Double = members.reduce(0.0) { $0 + $1.lat } / n
+        let lon: Double = members.reduce(0.0) { $0 + $1.lon } / n
+        return Coord(lat: lat, lon: lon)
+    }
+
+    /// Zooms in on a group until its places stand apart.
+    private func zoom(into c: AirportGuideMapLayout.Cluster) {
+        let members: [Coord] = places.filter { c.memberIDs.contains($0.id) }.map(\.place.coordinate)
+        guard let z = AirportGuideMapLayout.zoom(to: members) else { return }
+        let region = MKCoordinateRegion(center: z.center.cl, latitudinalMeters: z.meters, longitudinalMeters: z.meters)
+        withAnimation(Theme.Motion.resolve(Theme.Motion.smooth, reduceMotion: reduceMotion)) {
+            camera = .region(region)
+        }
     }
 
     var body: some View {
         let r = resolved
-        let framed = AirportGuide.frame(Self.points(r, places)) ?? (center: r.anchor, meters: 800)
+        let fixed: [AirportGuideFixedPin] = fixedPins
+        let shown: AirportGuideMapLayout.Layout = layout(region: visible ?? fallbackRegion, fixed: fixed)
+        let byID: [String: AirportGuide.RankedPlace] = Dictionary(places.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        // The nearest place is added last so it draws over farther ones; gates come after everything.
+        let singles: [AirportGuide.RankedPlace] = Array(shown.singles.compactMap { byID[$0] }.reversed())
         let walkStart: Coord? = r.stop.role == .connection ? r.fromGate : (r.stop.role == .departure ? r.security : nil)
-        let gateIcon = r.stop.role == .arrival ? "airplane.arrival" : "airplane.departure"
-        Map(initialPosition: .region(MKCoordinateRegion(center: framed.center.cl, latitudinalMeters: framed.meters, longitudinalMeters: framed.meters)),
-            interactionModes: [.pan, .zoom]) {
+        Map(position: $camera, interactionModes: [.pan, .zoom]) {
             if let a = walkStart, let g = r.gate {
                 MapPolyline(coordinates: [a.cl, g.cl])
                     .stroke(Theme.route, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [6, 6]))
             }
-            ForEach(places) { p in
-                Marker(p.place.displayName, systemImage: p.place.kind.systemImage, coordinate: p.place.coordinate.cl)
-                    .tint(p.otherTerminal || p.beforeSecurity ? Theme.muted : Theme.sky)
-            }
-            if r.stop.role == .departure, let s = r.security {
-                Annotation(String(localized: "Security"), coordinate: s.cl) {
-                    AirportGuideDot(icon: "checkmark.shield", tint: Theme.sky)
+            ForEach(singles) { p in
+                Annotation(p.place.displayName, coordinate: p.place.coordinate.cl, anchor: .center) {
+                    AirportGuidePlacePin(ranked: p, nudge: shown.nudges[p.id])
                 }
+                .annotationTitles(.hidden)
             }
-            if let f = r.fromGate, let name = r.stop.fromGate {
-                Annotation(String(localized: "Gate \(name)"), coordinate: f.cl) {
-                    AirportGuideDot(icon: "airplane.arrival", tint: Theme.sky)
+            ForEach(shown.clusters) { c in
+                Annotation(String(localized: "\(c.memberIDs.count) places"), coordinate: middle(of: c).cl, anchor: .center) {
+                    AirportGuideClusterPin(count: c.memberIDs.count, nudge: shown.nudges[c.id]) { zoom(into: c) }
                 }
+                .annotationTitles(.hidden)
             }
-            if let g = r.gate, let name = r.stop.gate {
-                Annotation(String(localized: "Gate \(name)"), coordinate: g.cl) {
-                    AirportGuideDot(icon: gateIcon, tint: Theme.route)
+            ForEach(fixed) { f in
+                Annotation(f.title, coordinate: f.coordinate.cl, anchor: .center) {
+                    AirportGuideDot(icon: f.icon, tint: f.tint)
                 }
             }
         }
         .mapStyle(.standard(pointsOfInterest: .excludingAll))
-        .frame(height: 240)
+        .onMapCameraChange(frequency: .continuous) { context in
+            visible = context.region
+        }
+        .background {
+            GeometryReader { g in
+                Color.clear
+                    .onAppear { size = g.size }
+                    .onChange(of: g.size) { _, new in size = new }
+            }
+        }
+        .frame(height: Self.height)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 1))
-        .accessibilityElement()
+        .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Map of \(r.stop.airport.code) with your gate and \(places.count) places nearby"))
+    }
+}
+
+/// Moves a pin by `dx`, `dy` from where it really is, the middle of its frame, with a thin line and a small dot
+/// left at the real spot, as on the sky view's map. The frame grows to hold the moved pin so it can still be tapped.
+private struct AirportGuideNudged<Content: View>: View {
+    var dx: CGFloat
+    var dy: CGFloat
+    var tint: Color
+    var moved: Bool
+    var content: Content
+
+    init(dx: CGFloat, dy: CGFloat, tint: Color, moved: Bool, @ViewBuilder content: () -> Content) {
+        self.dx = dx
+        self.dy = dy
+        self.tint = tint
+        self.moved = moved
+        self.content = content()
+    }
+
+    var body: some View {
+        let frameW: CGFloat = 44 + 2 * abs(dx)
+        let frameH: CGFloat = 44 + 2 * abs(dy)
+        ZStack {
+            if moved {
+                SkyLeaderShape(dx: dx, dy: dy)
+                    .stroke(tint.opacity(0.7), style: StrokeStyle(lineWidth: 1, lineCap: .round))
+                    .frame(width: frameW, height: frameH)
+                    .accessibilityHidden(true)
+                Circle()
+                    .fill(tint)
+                    .frame(width: 5, height: 5)
+                    .overlay(Circle().stroke(Theme.card, lineWidth: 1))
+                    .accessibilityHidden(true)
+            }
+            content
+                .offset(x: dx, y: dy)
+        }
+        .frame(width: frameW, height: frameH)
+        .contrailAnimation(Theme.Motion.snappy, value: [dx, dy])
+    }
+}
+
+/// One place on the guide's map: its symbol on a small disc, grey when it is in another terminal or before security.
+private struct AirportGuidePlacePin: View {
+    var ranked: AirportGuide.RankedPlace
+    var nudge: SkyPoint?
+
+    var body: some View {
+        let p = ranked.place
+        let aside: Bool = ranked.otherTerminal || ranked.beforeSecurity
+        let tint: Color = aside ? Theme.muted : Theme.sky
+        let side = CGFloat(AirportGuideMapLayout.placeRadius * 2)
+        AirportGuideNudged(dx: CGFloat(nudge?.x ?? 0), dy: CGFloat(nudge?.y ?? 0), tint: tint, moved: nudge != nil) {
+            Image(systemName: p.kind.systemImage)
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(.white)
+                .frame(width: side, height: side)
+                .background(Circle().fill(tint))
+                .overlay(Circle().strokeBorder(.white, lineWidth: 1.5))
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(p.displayName)
+        .accessibilityValue(AirportGuidePlaceRow.spokenValue(ranked))
+    }
+}
+
+/// Five or more places in one spot, as one pin with their count. Tapping it zooms in until they stand apart.
+private struct AirportGuideClusterPin: View {
+    var count: Int
+    var nudge: SkyPoint?
+    var onTap: () -> Void
+
+    var body: some View {
+        let side = CGFloat(AirportGuideMapLayout.clusterRadius * 2) - 6
+        AirportGuideNudged(dx: CGFloat(nudge?.x ?? 0), dy: CGFloat(nudge?.y ?? 0), tint: Theme.sky, moved: nudge != nil) {
+            Button(action: onTap) {
+                Text(count, format: .number)
+                    .font(.subheadline.weight(.bold).monospacedDigit())
+                    .foregroundStyle(.white)
+                    .frame(width: side, height: side)
+                    .background(Circle().fill(Theme.sky))
+                    .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+                    .padding(3)
+                    .background(Circle().fill(Theme.sky.opacity(0.35)))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(String(localized: "\(count) places")))
+            .accessibilityHint(Text(String(localized: "Zooms in to show each place")))
+        }
     }
 }
 

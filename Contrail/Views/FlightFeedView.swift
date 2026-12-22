@@ -40,7 +40,10 @@ struct FlightFeedView: View {
     @State private var blocking: FeedAuthor?
     @State private var deleting: FeedPost?
     @State private var confirmsAccountDelete = false
+    @State private var showsRules = false
+    @State private var showsPrivacy = false
     @State private var notice: String?
+    @Environment(\.openURL) private var openURL
     /// What to do once a display name is set (a like or a follow tapped before there was an account).
     @State private var afterName: (() -> Void)?
 
@@ -80,14 +83,15 @@ struct FlightFeedView: View {
                 if store.account != nil { afterName?() }
                 afterName = nil
             }) {
-                FeedNameSheet()
+                FeedNameSheet().environmentObject(model)
             }
             .sheet(item: $commentsFor) { post in
-                FeedCommentsSheet(post: post)
+                FeedCommentsSheet(post: post).environmentObject(model)
             }
             .sheet(isPresented: $showsBlocked) {
                 FeedBlockedSheet()
             }
+            .feedInfoSheets(rules: $showsRules, privacy: $showsPrivacy, model: model)
             .confirmationDialog(Text("Report this post?"), isPresented: present($reporting), titleVisibility: .visible, presenting: reporting) { post in
                 ForEach(FeedReportReason.allCases) { reason in
                     Button(reason.title) {
@@ -232,11 +236,29 @@ struct FlightFeedView: View {
             } else {
                 Button { naming = true } label: { Label("Pick a display name", systemImage: "person.crop.circle.badge.plus") }
             }
+            Section {
+                Button { showsRules = true } label: { Label(String(localized: "Feed rules"), systemImage: "list.bullet.rectangle") }
+                    .accessibilityIdentifier("feed.menu.rules")
+                Button { showsPrivacy = true } label: { Label(String(localized: "Privacy policy"), systemImage: "lock.shield") }
+                    .accessibilityIdentifier("feed.menu.privacy")
+                Button { contactDeveloper() } label: { Label(String(localized: "Contact or report a problem"), systemImage: "envelope") }
+                    .accessibilityIdentifier("feed.menu.contact")
+            }
         } label: {
             Image(systemName: "person.crop.circle").font(.title3)
         }
         .accessibilityLabel(Text("Feed account"))
         .accessibilityIdentifier("feed.account")
+    }
+
+    /// A new mail to the developer; when no mail app takes it, the notice gives the address instead.
+    private func contactDeveloper() {
+        guard let url = AppLinks.mail(subject: String(localized: "Flight feed: a problem")) else { return }
+        openURL(url) { accepted in
+            if !accepted {
+                notice = String(localized: "No mail app is set up. Write to \(AppLinks.contactEmail).")
+            }
+        }
     }
 
     /// `-contrail.shot.feed compose|comments` opens the composer or the first post's comments for the screenshot.
@@ -569,8 +591,10 @@ struct FeedComposer: View {
     private var flights: [Flight] { FeedRules.postableFlights(model.flights) }
     private var selectedFlight: Flight? { flights.first { $0.id == flightID } ?? model.flights.first { $0.id == flightID && !$0.isFriend } }
     private var needsName: Bool { store.account == nil }
+    /// The feed rules come first, in place of the form, until this device has agreed to them.
+    private var needsRules: Bool { FeedAgreement.needsAgreement(settings: model.settings) }
     private var canPost: Bool {
-        !posting && !loadingPhoto && FeedRules.canPost(caption: caption, hasPhoto: jpeg != nil)
+        !posting && !loadingPhoto && !needsRules && FeedRules.canPost(caption: caption, hasPhoto: jpeg != nil)
             && (!needsName || FeedRules.cleanName(displayName) != nil)
     }
 
@@ -582,10 +606,10 @@ struct FeedComposer: View {
                     EmptyStateView(symbol: "photo.stack", title: String(localized: "Flight feed"), message: reason.localizedDescription)
                         .padding(24)
                 case .local, .remote:
-                    form
+                    if needsRules { rulesStep } else { form }
                 }
             }
-            .navigationTitle(Text("New post"))
+            .navigationTitle(needsRules ? Text(String(localized: "Flight feed rules")) : Text("New post"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -625,6 +649,14 @@ struct FeedComposer: View {
                     Text("Your name on the feed")
                 } footer: {
                     Text("No sign-in needed: this device gets its own feed account, and others see only this name.")
+                }
+                Section {
+                    NavigationLink {
+                        PrivacyPolicyView()
+                    } label: {
+                        Label(String(localized: "Privacy policy"), systemImage: "lock.shield")
+                    }
+                    .accessibilityIdentifier("feed.composer.privacy")
                 }
             }
 
@@ -695,6 +727,16 @@ struct FeedComposer: View {
                     Text(failure).foregroundStyle(Theme.bad)
                 }
             }
+        }
+    }
+
+    /// The rules with I agree, before a first post.
+    private var rulesStep: some View {
+        List {
+            FeedRulesSections(asksAgreement: true)
+        }
+        .safeAreaInset(edge: .bottom) {
+            FeedRulesAgreeBar { model.settings.feedRulesAgreed = FeedAgreement.rulesVersion }
         }
     }
 
@@ -781,50 +823,72 @@ enum FeedPhotoEncoder {
 // MARK: - Display name
 
 struct FeedNameSheet: View {
+    @EnvironmentObject var model: AppModel
     @ObservedObject private var store = FlightFeedStore.shared
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var saving = false
     @State private var failure: String?
 
+    /// A display name is the first thing others see, so the feed rules come first until this device agrees.
+    private var needsRules: Bool { FeedAgreement.needsAgreement(settings: model.settings) }
+    private var detents: Set<PresentationDetent> { needsRules ? [.large] : [.medium] }
+
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    TextField("Display name", text: $name)
-                        .textContentType(.nickname)
-                        .submitLabel(.done)
-                        .accessibilityIdentifier("feed.name.field")
-                } footer: {
-                    Text("No sign-in needed: this device gets its own feed account, and others see only this name. 2 to 30 characters.")
-                }
-                if let failure {
-                    Section { Text(failure).foregroundStyle(Theme.bad) }
-                }
+            Group {
+                if needsRules { rulesStep } else { form }
             }
-            .navigationTitle(Text("Your name on the feed"))
+            .navigationTitle(needsRules ? Text(String(localized: "Flight feed rules")) : Text("Your name on the feed"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        Task {
-                            saving = true
-                            defer { saving = false }
-                            guard let clean = FeedRules.cleanName(name) else {
-                                failure = FlightFeedError.nameNotAllowed.localizedDescription
-                                return
-                            }
-                            if await store.setDisplayName(clean) { dismiss() } else { failure = store.lastError }
-                        }
+                        Task { await save() }
                     }
-                    .disabled(saving || FeedRules.cleanName(name) == nil)
+                    .disabled(saving || needsRules || FeedRules.cleanName(name) == nil)
                     .accessibilityIdentifier("feed.name.save")
                 }
             }
             .onAppear { name = store.account?.displayName ?? "" }
         }
-        .presentationDetents([.medium])
+        .presentationDetents(detents)
+    }
+
+    private var rulesStep: some View {
+        List {
+            FeedRulesSections(asksAgreement: true)
+        }
+        .safeAreaInset(edge: .bottom) {
+            FeedRulesAgreeBar { model.settings.feedRulesAgreed = FeedAgreement.rulesVersion }
+        }
+    }
+
+    private func save() async {
+        saving = true
+        defer { saving = false }
+        guard let clean = FeedRules.cleanName(name) else {
+            failure = FlightFeedError.nameNotAllowed.localizedDescription
+            return
+        }
+        if await store.setDisplayName(clean) { dismiss() } else { failure = store.lastError }
+    }
+
+    private var form: some View {
+        Form {
+            Section {
+                TextField("Display name", text: $name)
+                    .textContentType(.nickname)
+                    .submitLabel(.done)
+                    .accessibilityIdentifier("feed.name.field")
+            } footer: {
+                Text("No sign-in needed: this device gets its own feed account, and others see only this name. 2 to 30 characters.")
+            }
+            if let failure {
+                Section { Text(failure).foregroundStyle(Theme.bad) }
+            }
+        }
     }
 }
 
@@ -832,6 +896,7 @@ struct FeedNameSheet: View {
 
 struct FeedCommentsSheet: View {
     let post: FeedPost
+    @EnvironmentObject var model: AppModel
     @ObservedObject private var store = FlightFeedStore.shared
     @Environment(\.dismiss) private var dismiss
     @State private var comments: [FeedComment] = []
@@ -839,52 +904,127 @@ struct FeedCommentsSheet: View {
     @State private var text = ""
     @State private var sending = false
     @State private var naming = false
+    @State private var showsRules = false
     @State private var reporting: FeedComment?
+    @State private var blocking: FeedAuthor?
     @State private var failure: String?
+    /// What to do once a display name is set (a report or a block tapped before there was an account).
+    @State private var afterName: (() -> Void)?
+
+    /// The feed rules come before a first comment.
+    private var needsRules: Bool { FeedAgreement.needsAgreement(settings: model.settings) }
 
     var body: some View {
         NavigationStack {
-            List {
-                if loading {
-                    ProgressView().frame(maxWidth: .infinity)
-                } else if comments.isEmpty {
-                    Text("No comments yet. Say something nice.").foregroundStyle(Theme.muted)
+            list
+                .listStyle(.plain)
+                .safeAreaInset(edge: .bottom) { inputBar }
+                .navigationTitle(Text("Comments"))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
                 }
-                ForEach(comments) { c in
-                    row(c)
-                        .swipeActions {
-                            if c.canDelete {
-                                Button("Delete", role: .destructive) { Task { await remove(c) } }
-                            } else {
-                                Button("Report") { reporting = c }
-                            }
-                        }
+                .task {
+                    comments = await store.comments(for: post)
+                    loading = false
                 }
-                if let failure {
-                    Text(failure).font(.footnote).foregroundStyle(Theme.bad)
+                .sheet(isPresented: $naming, onDismiss: {
+                    if store.account != nil { afterName?() }
+                    afterName = nil
+                }) {
+                    FeedNameSheet().environmentObject(model)
                 }
-            }
-            .listStyle(.plain)
-            .safeAreaInset(edge: .bottom) { inputBar }
-            .navigationTitle(Text("Comments"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-            }
-            .task {
-                comments = await store.comments(for: post)
-                loading = false
-            }
-            .sheet(isPresented: $naming) { FeedNameSheet() }
-            .confirmationDialog(Text("Report this comment?"), isPresented: Binding(get: { reporting != nil }, set: { if !$0 { reporting = nil } }),
-                                titleVisibility: .visible, presenting: reporting) { c in
-                ForEach(FeedReportReason.allCases) { reason in
-                    Button(reason.title) { Task { _ = await store.report(kind: "comment", id: c.id, reason: reason) } }
+                .sheet(isPresented: $showsRules) {
+                    FeedRulesSheet().environmentObject(model)
                 }
-            }
+                .confirmationDialog(Text("Report this comment?"), isPresented: present($reporting),
+                                    titleVisibility: .visible, presenting: reporting) { c in
+                    ForEach(FeedReportReason.allCases) { reason in
+                        Button(reason.title) { Task { await report(c, reason: reason) } }
+                    }
+                }
+                .alert(Text("Block this person?"), isPresented: present($blocking), presenting: blocking) { author in
+                    Button("Block", role: .destructive) { Task { await block(author) } }
+                    Button("Cancel", role: .cancel) {}
+                } message: { author in
+                    Text("You won't see \(author.displayName)'s posts or comments, and they won't see yours. You can unblock them from the feed's menu.")
+                }
         }
         .presentationDetents([.medium, .large])
         .accessibilityIdentifier("feed.commentsSheet")
+    }
+
+    private var list: some View {
+        List {
+            if loading {
+                ProgressView().frame(maxWidth: .infinity)
+            } else if comments.isEmpty {
+                Text("No comments yet. Say something nice.").foregroundStyle(Theme.muted)
+            }
+            ForEach(comments) { c in
+                row(c)
+                    .swipeActions {
+                        if c.canDelete {
+                            Button("Delete", role: .destructive) { Task { await remove(c) } }
+                        }
+                        if !c.mine {
+                            Button("Report") { withAccount { reporting = c } }
+                        }
+                    }
+                    .contextMenu { menu(for: c) }
+            }
+            if let failure {
+                Text(failure).font(.footnote).foregroundStyle(Theme.bad)
+            }
+        }
+    }
+
+    /// Touch and hold a comment: delete it (yours, or one on your post), or report it and block its author.
+    @ViewBuilder private func menu(for c: FeedComment) -> some View {
+        if c.canDelete {
+            Button(role: .destructive) { Task { await remove(c) } } label: {
+                Label(String(localized: "Delete comment"), systemImage: "trash")
+            }
+        }
+        if !c.mine {
+            Button { withAccount { reporting = c } } label: {
+                Label(String(localized: "Report comment"), systemImage: "flag")
+            }
+            Button(role: .destructive) { withAccount { blocking = c.author } } label: {
+                Label(String(localized: "Block \(c.author.displayName)"), systemImage: "hand.raised")
+            }
+        }
+    }
+
+    private func present<T>(_ item: Binding<T?>) -> Binding<Bool> {
+        Binding(get: { item.wrappedValue != nil }, set: { if !$0 { item.wrappedValue = nil } })
+    }
+
+    /// Runs `action` now, or after the person picks a display name.
+    private func withAccount(_ action: @escaping () -> Void) {
+        if store.account != nil {
+            action()
+        } else {
+            afterName = action
+            naming = true
+        }
+    }
+
+    private func report(_ c: FeedComment, reason: FeedReportReason) async {
+        if await store.report(kind: "comment", id: c.id, reason: reason) {
+            failure = nil
+        } else {
+            failure = store.lastError
+        }
+    }
+
+    private func block(_ author: FeedAuthor) async {
+        if await store.block(author) {
+            comments.removeAll { $0.author.id == author.id }
+            failure = nil
+        } else {
+            failure = store.lastError
+        }
     }
 
     private func row(_ c: FeedComment) -> some View {
@@ -904,7 +1044,13 @@ struct FeedCommentsSheet: View {
 
     private var inputBar: some View {
         HStack(spacing: 10) {
-            if store.account == nil {
+            if needsRules {
+                Button { showsRules = true } label: {
+                    Label(String(localized: "Agree to the feed rules to comment"), systemImage: "list.bullet.rectangle")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .accessibilityIdentifier("feed.comment.rules")
+            } else if store.account == nil {
                 Button { naming = true } label: {
                     Label("Pick a display name to comment", systemImage: "person.crop.circle.badge.plus")
                         .frame(maxWidth: .infinity, minHeight: 44)

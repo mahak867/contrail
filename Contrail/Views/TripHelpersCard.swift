@@ -20,6 +20,7 @@ struct TripHelpersCard: View {
                 } icon: { Image(systemName: w.symbol) }
                 .font(.subheadline)
                 .accessibilityElement(children: .combine)
+                OpenMeteoCredit()
             }
 
             let rides = TripLinks.rides(for: f, departed: departed)

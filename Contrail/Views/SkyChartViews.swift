@@ -786,7 +786,7 @@ private struct SkyMapPlane: View {
 }
 
 /// A line from the middle of its frame out by `dx`, `dy`: from a plane's real place to its nudged marker.
-private struct SkyLeaderShape: Shape {
+struct SkyLeaderShape: Shape {
     var dx: CGFloat
     var dy: CGFloat
 

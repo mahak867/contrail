@@ -35,6 +35,10 @@ on:
         description: Only take the screenshots whose names match this pattern (a bash regex, such as ^sky-); empty takes them all
         type: string
         default: ''
+      store_sizes:
+        description: Take the screenshots on an iPhone Pro Max (6.9 inch, a size App Store Connect accepts) instead of an iPhone Pro
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -179,12 +183,29 @@ jobs:
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: latest-stable
+      # By default the newest iPhone Pro (1206x2622, fine for checking screens but not accepted by App Store Connect).
+      # With store_sizes, an iPhone Pro Max instead: 6.9 inch, 1320x2868 (16 and 17 Pro Max) or 1290x2796 (15 Pro Max).
       - name: Pick an iPhone simulator
         id: sim
+        env:
+          STORE_SIZES: ${{ inputs.store_sizes }}
         run: |
-          UDID=$(xcrun simctl list devices available -j \
-            | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; c=[x for r,v in sorted(d.items(), reverse=True) if "iOS" in r for x in v if x["name"].startswith("iPhone")]; pro=[x for x in c if x["name"].endswith("Pro")]; print((pro or c)[0]["udid"])')
-          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl list devices available -j > /tmp/sims.json
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json, os, sys
+          d = json.load(open("/tmp/sims.json"))["devices"]
+          c = [x for r, v in sorted(d.items(), reverse=True) if "iOS" in r for x in v if x["name"].startswith("iPhone")]
+          if os.environ.get("STORE_SIZES") == "true":
+              wanted = [x for x in c if x["name"].endswith("Pro Max")]
+              if not wanted:
+                  print("::error::No iPhone Pro Max simulator on this runner, so no store-size screenshots", file=sys.stderr)
+                  sys.exit(1)
+          else:
+              wanted = [x for x in c if x["name"].endswith("Pro")] or c
+          print("udid=" + wanted[0]["udid"])
+          print("name=" + wanted[0]["name"])
+          EOF
+          cat "$GITHUB_OUTPUT"
       - name: Build for the simulator
         run: |
           status=0
@@ -201,6 +222,17 @@ jobs:
         env:
           SHOTS: ${{ inputs.shots }}
         run: tools/screenshots.sh "${{ steps.sim.outputs.udid }}" build/Build/Products/Debug-iphonesimulator/Contrail.app screens
+      - name: Report the screenshot size
+        run: |
+          first=$(ls screens/*.png 2>/dev/null | head -n 1)
+          if [ -z "$first" ]; then echo "warning: no screenshots to measure"; exit 0; fi
+          w=$(sips -g pixelWidth "$first" | awk '/pixelWidth/ {print $2}')
+          h=$(sips -g pixelHeight "$first" | awk '/pixelHeight/ {print $2}')
+          echo "Screenshots from ${{ steps.sim.outputs.name }}: ${w}x${h} pixels"
+          case "${w}x${h}" in
+            1320x2868|1290x2796|1260x2736) echo "App Store Connect accepts this size (iPhone 6.9 inch)." ;;
+            *) echo "App Store Connect does not accept this size for iPhone; run with store_sizes for 6.9 inch screenshots." ;;
+          esac
       # The live web page that family opens (backend/src/sharePage.ts), served on the runner with made-up encrypted
       # flights (backend/scripts/share-page-demo.mjs) and captured with headless Chrome. Nothing is deployed.
       - uses: actions/setup-node@v4

@@ -69,6 +69,9 @@ struct AppSettings: Codable, Equatable {
     var alertsAskDone = false
     /// Flights added by "Try a demo trip", so they are labelled as a sample and removed together in one tap.
     var sampleTripIDs: [UUID] = []
+    /// The flight feed rules version agreed to before posting or commenting (`FeedAgreement.rulesVersion`); 0 for
+    /// never. Belongs to this device, like its feed account.
+    var feedRulesAgreed = 0
 
     static let key = "settings.v1"
 

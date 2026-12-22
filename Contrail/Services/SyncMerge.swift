@@ -120,13 +120,15 @@ enum SyncMerge {
     }
 
     /// Settings that belong to this device and never travel: demo mode depends on this device's key, the icon on taste,
-    /// and the What's new and alerts flags on what this device has shown and been allowed.
+    /// the What's new and alerts flags on what this device has shown and been allowed, and the feed rules on this
+    /// device's own feed account.
     static func syncable(_ s: AppSettings) -> AppSettings {
         var c = s
         c.useDemoData = AppSettings().useDemoData
         c.appIcon = nil
         c.whatsNewSeen = AppSettings().whatsNewSeen
         c.alertsAskDone = AppSettings().alertsAskDone
+        c.feedRulesAgreed = AppSettings().feedRulesAgreed
         return c
     }
 
@@ -146,6 +148,7 @@ enum SyncMerge {
         s.appIcon = local.appIcon
         s.whatsNewSeen = local.whatsNewSeen
         s.alertsAskDone = local.alertsAskDone
+        s.feedRulesAgreed = local.feedRulesAgreed
         return s
     }
 

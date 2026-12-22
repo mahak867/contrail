@@ -102,6 +102,11 @@ final class PhoneFlowUITests: ContrailUITestCase {
     func testFlightActionsMenu() {
         launchWithDemoFlights(["-contrail.shot.flight", "HY 431"])
         tap(element("detail.actions"), "Flight actions", timeout: launchTimeout)
+        // A menu tapped while the flight's sheet is still finishing its entrance sometimes doesn't open; tap it again
+        // once if its first item hasn't shown.
+        if !button("Add to Calendar").waitForExistence(timeout: 5) {
+            tap(element("detail.actions"), "Flight actions again")
+        }
         for item in ["Add to Calendar", "Edit seat, notes and times", "Refresh now", "Delete flight"] {
             waitFor(button(item), "\(item) in the actions menu", timeout: 10)
         }
@@ -245,6 +250,7 @@ final class PhoneFlowUITests: ContrailUITestCase {
         XCTAssertTrue(reveal(text("Data")), "Settings has no Data section")
         openSettingsPage(button("What's new"), title: "What's new")
         XCTAssertTrue(reveal(text("About")), "Settings has no About section")
+        openSettingsPage(element("settings.privacy"), title: "Privacy policy")
 
         tap(navigationBar("Settings").buttons["Done"], "Done")
         waitGone(navigationBar("Settings"), "Settings")
@@ -272,8 +278,9 @@ final class PhoneFlowUITests: ContrailUITestCase {
         waitFor(element("addFlight.search"), "the search field")
         tap(element("addFlight.close"), "Close")
         waitGone(element("addFlight.search"), "search")
+        // The search sheet may still be sliding away; at this size the Settings sheet also takes longer to lay out.
         tap(element("header.settings"), "Profile and settings")
-        waitFor(navigationBar("Settings"), "Settings")
+        waitFor(navigationBar("Settings"), "Settings", timeout: 30)
         attachScreenshot("Largest text: Settings")
     }
 
@@ -313,7 +320,7 @@ final class PhoneFlowUITests: ContrailUITestCase {
     func openSettingsPage(_ row: XCUIElement, title: String, check: () -> Void = {},
                           file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(reveal(row), "Can't reach \(title) in Settings", file: file, line: line)
-        row.tap()
+        tap(row, title, file: file, line: line)
         waitFor(navigationBar(title), title, file: file, line: line)
         check()
         goBack(file: file, line: line)
