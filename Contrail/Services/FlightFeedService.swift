@@ -113,6 +113,7 @@ struct RemoteFlightFeedService: FlightFeedService {
 /// An in-memory feed with sample posts. It follows the server's rules that matter on screen (likes once per
 /// person, your own posts first, blocked people gone) so screenshots and UI tests show real behaviour.
 actor LocalFlightFeedService: FlightFeedService {
+    // Internal, not private, so the For You extension (FlightFeedRanked.swift) can read and add to them.
     var me: FeedAccount?
     var store: [FeedPost]
     private var commentsByPost: [String: [FeedComment]]
@@ -162,7 +163,7 @@ actor LocalFlightFeedService: FlightFeedService {
         let visible = store.filter { p in
             guard !blockedIDs.contains(p.author.id) else { return false }
             switch scope {
-            case .everyone: return true
+            case .everyone, .forYou: return true
             case .following: return followIDs.contains(p.author.id)
             case .mine: return p.author.id == me?.id
             case .myRoutes:

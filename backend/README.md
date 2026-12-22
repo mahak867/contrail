@@ -113,6 +113,8 @@ All need the device's `Authorization: Bearer <64 hex>` except `/ph/`.
 | `POST /v1/social/uploads` | `{type, bytes, width, height}` → a signed upload URL. Sides 16 to 4,096 pixels, at most 4,096 × 3,072 pixels in all. |
 | `PUT /v1/social/uploads/<id>?exp&sig` | The photo's bytes (`image/jpeg` or `image/webp`, at most 1.5 MB; a larger `Content-Length` is refused with 413 before anything is read). |
 | `GET /v1/social/posts` | `scope=all\|following\|mine`, `author=<id>`, `routes=LHR-DEL,…` (either direction), `before=<cursor>`, `limit` (up to 50). Newest first; `next` is the cursor for the next page. |
+| `GET /v1/social/posts?scope=foryou` | Ranked for the reader ("For you"): `airport=DEL` or `aircraft=A350` narrows it, `before=<cursor>`, `limit`. See [For you and trending](#for-you-and-trending). |
+| `GET /v1/social/trending` | `{airports, aircraft, hours, computedAt}`: the last day's top airports and aircraft families, recounted by the cron. |
 | `POST /v1/social/posts` | `{caption, photoId?, flight?: {number, airline, from, to, date, aircraft, registration}}`. |
 | `GET`, `DELETE /v1/social/posts/<id>` | One post; delete your own. |
 | `PUT`, `DELETE /v1/social/posts/<id>/like` | Like and unlike. |
@@ -166,6 +168,33 @@ Checked against developers.cloudflare.com in December 2026; check again before r
 - **Bounded clean-ups.** Each cron run deletes at most 50 stale uploads of each kind, 50 long-removed posts, and 500 old jobs and removed comments, through indexes, in a handful of D1 round trips. Rate-limit rows (at most 5,000 a run) and the other slow tables are cleaned once an hour instead of every ten minutes, because those deletes read their whole table and an index on them would cost a write on every request.
 - **Moderation queue pages.** `GET /v1/mod/queue?limit=&postsAfter=&commentsAfter=` returns held items oldest first with `nextPosts` and `nextComments`, and their reports in one query per page instead of one per item.
 
+### For you and trending
+
+Apply `migrations/0007_ranking.sql` first. It adds one generated column and one index to `posts` and a small
+`trending` table; nothing has to be backfilled.
+
+- **A stored score that never needs a refresh.** `posts.hot_score` is engagement on a log scale (likes + 2 × comments)
+  plus the post's own age, where 12.5 hours newer counts as much as ten times the engagement. SQLite keeps it, and
+  its index entry, in step in the same statement that moves a like or comment counter, so a like costs one more
+  index write and nothing else. Because age is counted from the post's creation time, every post decays at the same
+  rate and the order only changes on a like or a comment: no cron pass is needed for recency.
+- **Candidates from one index read.** Page one reads the top `FORYOU_CANDIDATES` (default 200, 50 to 500) visible
+  posts from `posts_hot`, kept in the edge cache for `FORYOU_CACHE_SECONDS` (default 60, `0` off; unset it follows
+  `FEED_CACHE_SECONDS = "0"`). The reader's follows, blocks, own recent posts and recent likes come in one batch.
+- **Ranking in the Worker.** The score at the snapshot's time, plus a light boost for people you follow or like and
+  for routes, airports and aircraft families you posted (or, at half weight, liked), plus a little for the last three
+  hours, minus fatigue for an author's or route's later posts. Then the whole set is laid out so no author shows three
+  times in a row or more than three times in any ten posts. `airport=` and `aircraft=` narrow within the same set.
+- **Paging.** The cursor carries the snapshot time, the cache bucket and the (score, id) of the last post, so later
+  pages are slices of the same order. Past the candidates the feed carries on down `posts_hot` with a plain
+  `(hot_score, id)` keyset cursor, one page's worth of rows at a time, so it never ends early and never scans.
+- **Trending.** Every 30 minutes the cron reads the last day's newest 2,000 visible posts through `posts_feed`, counts
+  them per airport and per aircraft family, ranks by how many different people posted (so one account can't make
+  something trend), and rewrites the 16-row `trending` table. `GET /v1/social/trending` reads that table, edge-cached
+  for 5 minutes.
+- **Cost.** A first page on a cache miss reads about the candidate count plus the reader's own rows (a few hundred);
+  on a cache hit only the reader's rows and one primary-key probe per post shown. The trending recount reads up to
+  about 4,000 rows every 30 minutes (under 200,000 a day) and writes about 17.
 ### Profiles and the follow graph
 
 `migrations/0005_profiles.sql` adds a `profiles` row per account and keeps its counts with SQLite triggers, so a count

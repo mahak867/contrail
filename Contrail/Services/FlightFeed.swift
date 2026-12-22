@@ -149,11 +149,12 @@ struct FeedLikeResult: Decodable, Equatable {
 
 /// Which posts the feed shows.
 enum FeedScope: String, CaseIterable, Identifiable {
-    case everyone, following, myRoutes, mine
+    case forYou, everyone, following, myRoutes, mine
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .forYou: return String(localized: "For You")
         case .everyone: return String(localized: "Everyone")
         case .following: return String(localized: "Following")
         case .myRoutes: return String(localized: "Your routes")
@@ -383,6 +384,7 @@ struct FlightFeedClient {
     func postsRequest(scope: FeedScope, routes: [String] = [], before: String? = nil, limit: Int = 20) -> URLRequest {
         var q: [URLQueryItem] = []
         switch scope {
+        case .forYou: q.append(URLQueryItem(name: "scope", value: "foryou"))
         case .everyone, .myRoutes: q.append(URLQueryItem(name: "scope", value: "all"))
         case .following: q.append(URLQueryItem(name: "scope", value: "following"))
         case .mine: q.append(URLQueryItem(name: "scope", value: "mine"))

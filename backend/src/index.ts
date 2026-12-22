@@ -8,6 +8,7 @@ import type { Env } from "./env";
 import { handleEmail } from "./email";
 import { cleanup, pollDue } from "./poller";
 import { cleanupSocial } from "./social";
+import { refreshTrendingIfDue } from "./ranking";
 import { cleanupActivity } from "./activity";
 
 export default {
@@ -21,6 +22,7 @@ export default {
     // The slow-moving clean-ups (rate rows, old sync data) run once an hour; they read whole tables.
     await cleanup(env, now, now % 3600 < 600);
     if (env.FEED_SECRET) await cleanupSocial(env, now);
+    if (env.FEED_SECRET) await refreshTrendingIfDue(env, now);
     if (env.FEED_SECRET) await cleanupActivity(env, now);
   },
 

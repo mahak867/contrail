@@ -163,13 +163,11 @@ struct FlightFeedView: View {
     private var feed: some View {
         ScrollView {
             LazyVStack(spacing: 16) {
-                Picker(selection: $store.scope) {
-                    ForEach(FeedScope.allCases) { s in Text(s.title).tag(s) }
-                } label: {
-                    Text("Show")
+                FeedScopeBar(scope: $store.scope)
+
+                if store.scope == .forYou {
+                    FeedTrendingRow { Task { await store.refresh(routes: routes) } }
                 }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("feed.scope")
 
                 if let message = notice ?? store.lastError {
                     HStack(alignment: .top) {
@@ -221,6 +219,7 @@ struct FlightFeedView: View {
 
     private var emptyTitle: String {
         switch store.scope {
+        case .forYou: return String(localized: "Nothing for you yet")
         case .everyone: return String(localized: "No posts yet")
         case .following: return String(localized: "Nobody followed yet")
         case .myRoutes: return String(localized: "Nothing on your routes yet")
@@ -230,6 +229,7 @@ struct FlightFeedView: View {
 
     private var emptyMessage: String {
         switch store.scope {
+        case .forYou: return String(localized: "The best posts from the last few days show here, with more from people and places you follow and fly.")
         case .everyone: return String(localized: "Be the first: tap + and post a photo from one of your flights.")
         case .following: return String(localized: "Follow people from a post's menu and their posts show here.")
         case .myRoutes: return routes.isEmpty

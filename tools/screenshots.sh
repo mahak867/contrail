@@ -126,6 +126,8 @@ shot feed-01-flight-feed dark -contrail.shot.tab friends -contrail.shot.feed lis
 shot feed-02-flight-feed-light light -contrail.shot.tab friends -contrail.shot.feed list
 shot feed-03-comments dark -contrail.shot.tab friends -contrail.shot.feed comments
 shot feed-04-new-post light -contrail.shot.tab friends -contrail.shot.feed compose
+# For You: the ranked feed with the trending airports and aircraft of the last day above it.
+shot social-foryou-01 dark -contrail.shot.tab friends -contrail.shot.feed foryou
 # The feed's Activity screen: grouped likes, comments, new followers and mentions, new ones marked, with the badge's
 # heart in the feed's toolbar.
 shot social-activity-01 dark -contrail.shot.tab friends -contrail.shot.feed activity
