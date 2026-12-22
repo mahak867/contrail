@@ -8,16 +8,17 @@ Apple's rules change; links to the source pages are at the end. Re-check anythin
 
 These would most likely get the app rejected, or are needed for the public feed to work.
 
-- [ ] **(code) Privacy policy link inside the app.** Guideline 5.1.1(i) wants the link in App Store Connect *and* "within the app in an easily accessible manner". Add a "Privacy policy" link in Settings (and in the feed's account menu) pointing at your hosted copy of [PRIVACY.md](PRIVACY.md).
-- [ ] **(code) Contact details for the feed.** Guideline 1.2 requires "published contact information so users can easily reach you" in apps with user posts. Add a "Contact us" / support link (email or your support page) in Settings and in the feed's account menu.
-- [ ] **(code) Feed rules people agree to.** App Review regularly asks feed apps to make people accept terms that say there is no tolerance for objectionable content or abusive users. Show short community rules once, before the first post or display name, with an "I agree" button. Draft text is in section 9.
+- [x] **(code) Privacy policy inside the app.** Guideline 5.1.1(i) wants the link in App Store Connect *and* "within the app in an easily accessible manner". Settings › About › Privacy policy, the feed's account menu and the feed rules open a native Privacy policy screen (`Contrail/Views/PrivacyPolicyView.swift`, the same policy in plain language), which links to the online copy.
+- [x] **(code) Contact details for the feed.** Guideline 1.2 requires "published contact information so users can easily reach you" in apps with user posts. Settings › About has Contact the developer and Support website; the feed's account menu has Contact or report a problem (a new mail).
+- [x] **(code) Feed rules people agree to.** Before a first post, comment or display name, the feed shows its rules (section 9) with an I agree button. The agreed version is kept per device (`FeedAgreement.rulesVersion`; bump it when the rules change and everyone is asked again). The rules can be read again from the feed's account menu.
+- [ ] **Fill in `Contrail/App/AppLinks.swift`.** The privacy policy URL, support URL and contact address the app shows. Publish PRIVACY.md (placeholders filled in) and a support page at those addresses, and use the same URLs in App Store Connect.
 - [ ] **A public feed server.** The app has no built-in server: the feed, sync and live pages work only after someone types a server address in Settings › Sync and email import. For a public release, deploy one Worker for everyone ([backend/README.md](../backend/README.md)), set `FEED_SECRET` and `MOD_TOKEN`, and either **(code)** fill its address in by default or tell people the address in the description and support page. A free D1 database holds roughly 1,500 feed photos; bind an R2 bucket before launch if you expect more.
 - [ ] **Answer reports quickly.** Guideline 1.2 asks for "timely responses". Check `GET /v1/mod/queue` at least daily (Apple reviewers commonly expect action within 24 hours) and suspend accounts that post abuse.
 - [ ] **Permission to use the data feeds (guideline 5.2.2).** adsb.fi open data and OpenSky allow personal, non-commercial use; adsb.lol's terms for apps aren't confirmed (it is off by default). Keep Contrail free with no ads or purchases, keep the credits and links, and ideally get a short written OK from adsb.fi and OpenSky that a free App Store app is fine. AeroDataBox and the FAA NOTAM API use each person's own key, so their terms apply to that person.
 - [ ] **App name.** Names are unique on the App Store. Check "Contrail" is free when you create the app record; have a fallback ready, such as "Contrail Flight Tracker".
 - [ ] **Watch app.** The default project doesn't embed the watch app. To ship it, generate with `--with-watch` (section 3) and provide Apple Watch screenshots. Otherwise leave it out for 1.0.
 
-Already in place (verified in the code): in-app account deletion for the feed (Flight feed › account menu › Delete my feed account, guideline 5.1.1(v)); report post, report comment and block person; a word filter on the server plus automatic hiding after 3 reports; airlines shown as two-letter code tiles, never logos; no ads, analytics, tracking SDKs or in-app purchases; privacy manifests for every target; usage descriptions for every permission the app asks for.
+Already in place (verified in the code): in-app account deletion for the feed (Flight feed › account menu › Delete my feed account, guideline 5.1.1(v)); report and block from every post (its ••• menu) and every comment (touch and hold, or swipe to report); a word filter on the server plus automatic hiding after 3 reports; airlines shown as two-letter code tiles, never logos; no ads, analytics, tracking SDKs or in-app purchases; privacy manifests for every target; usage descriptions for every permission the app asks for.
 
 ## 2. Apple Developer Program
 
@@ -202,7 +203,7 @@ This must match `Contrail/PrivacyInfo.xcprivacy`. "Collected" means sent off the
 >
 > Live schedules need the person's own free AeroDataBox key (Settings › Flight data); this is optional. Live aircraft positions and "What's that plane?" (the nearby traffic button on a flight's map) come from community ADS-B networks (adsb.fi, and OpenSky for tracked flights) and work without a key. Please allow location to see planes overhead.
 >
-> Flight feed (user posts): Settings › Sync and email import, enter [SERVER ADDRESS] and tap Connect, then open Friends › Flight feed. Pick a display name to post. Every post and comment has Report; every author has Block; the account menu has Delete my feed account, which removes everything the account posted. Posts are filtered for slurs on the server, hidden automatically after 3 reports, and reviewed by us within 24 hours. Contact: [CONTACT EMAIL].
+> Flight feed (user posts): Settings › Sync and email import, enter [SERVER ADDRESS] and tap Connect, then open Friends › Flight feed. The first post, comment or display name shows the feed rules with I agree; then pick a display name to post. Every post (its ••• menu) and every comment (touch and hold) has Report and Block; the account menu has Delete my feed account, which removes everything the account posted. Posts are filtered for slurs on the server, hidden automatically after 3 reports, and reviewed by us within 24 hours. Contact: [CONTACT EMAIL].
 >
 > Airlines appear as two-letter code tiles; the app includes no airline logos.
 
@@ -222,7 +223,7 @@ Apple scales the largest set down for smaller devices, so one 6.9" set and one 1
 
 **From the existing CI job.** `ios-tests` › Run workflow (it only runs on `workflow_dispatch`) has a `screenshots` job that builds a Debug simulator app and runs `tools/screenshots.sh` with demo data, then uploads the `contrail-screens` artifact. Today it picks the newest iPhone whose name ends in "Pro", for example iPhone 17 Pro at 1206×2622, which App Store Connect **does not accept**. To get store sizes:
 
-1. In `.github/workflows/ios-tests.yml`, step "Pick an iPhone simulator", prefer the Pro Max: change `x["name"].endswith("Pro")` to `x["name"].endswith("Pro Max")`. iPhone 17 Pro Max and 16 Pro Max give 1320×2868.
+1. Run the workflow with **store_sizes** ticked. The screenshots job then picks the newest iPhone Pro Max (iPhone 17 Pro Max and 16 Pro Max give 1320×2868, 15 Pro Max 1290×2796) and its log reports the pixel size and whether App Store Connect accepts it. Without it, the job keeps using the iPhone Pro.
 2. For iPad, copy the pick and capture steps for a simulator whose name starts with `iPad Pro 13-inch` (2064×2752) and run `tools/screenshots.sh` with that UDID into a separate folder. The script takes any simulator; check the iPad shots by eye, since the iPad shows a sidebar.
 3. Use the `shots` input (a regex such as `^(01|02|03|06|sky-01|guide-02)`) to take only the screens you want to upload.
 4. Pick 5 to 8 that tell the story: My Flights, a flight in the air, delay forecast or Your rights, connection check, What's that plane?, Passport, live page, feed. Don't show anything that suggests a real airline endorses the app.
@@ -239,6 +240,8 @@ Apple scales the largest set down for smaller devices, so one 6.9" set and one 1
 - [ ] Release option: "Manually release this version" for the first launch, so you can check the store page first.
 
 ## 9. Community rules (draft for the in-app agreement and support page)
+
+The in-app wording is in `FeedAgreement.rules` (`Contrail/Services/FeedAgreement.swift`); change `FeedAgreement.rulesVersion` with it so everyone agrees again.
 
 > **Flight feed rules.** Post your own photos from your own flights. No hate, harassment, threats, nudity, violence, spam, or other people's personal details, boarding passes or booking codes. We have zero tolerance for objectionable content and abusive users: we remove posts that break these rules and ban the accounts that post them, usually within 24 hours of a report. Report a post or comment from its ••• menu, and block anyone you don't want to see. Contact: [CONTACT EMAIL].
 

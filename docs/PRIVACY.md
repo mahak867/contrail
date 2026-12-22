@@ -35,7 +35,7 @@ To show live data, Contrail calls these services directly from your device. Each
 | adsbdb.com, hexdb.io (switch off in Settings › Plane details) | A plane's callsign and transponder code | Route and aircraft type for planes overhead |
 | aviationweather.gov, FAA NAS Status, FAA NOTAM API (your own key) | Airport codes | Weather, airport delays, notices |
 | Open-Meteo | The arrival airport's position | Weather when you land |
-| OpenStreetMap Overpass servers (overpass.private.coffee, overpass-api.de) | The area around an airport | Gates, terminals and places in the airport guide |
+| OpenStreetMap Overpass server (overpass.private.coffee) | The area around an airport | Gates, terminals and places in the airport guide |
 | date.nager.at | A country code and year | Public-holiday warnings |
 
 Each service has its own privacy policy. Links you tap (for example a ride app or a web search for your hotel) open in that app or in Safari, only when you tap them.

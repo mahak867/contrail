@@ -75,8 +75,12 @@ enum GateMatcher {
 ///
 /// One request per airport: every gate within 4 km is fetched once, kept in memory and on disk (Caches, JSON,
 /// 30-day TTL), and every later tap is answered from the cache. Failures return nil and never reach the UI.
+///
+/// Asks the same Overpass server as the airport guide (`AirportPlaces.endpoint`): the main overpass-api.de instance
+/// asks apps that only read OSM data to go elsewhere.
 actor GateLocator {
     static let shared = GateLocator()
+    static let endpoint: String = AirportPlaces.endpoint
 
     private struct CacheFile: Codable { var fetched: Date; var gates: [GateRecord] }
 
@@ -130,7 +134,7 @@ actor GateLocator {
         let ql = "[out:json][timeout:10];(node[\"aeroway\"=\"gate\"](around:4000,\(c.lat),\(c.lon));way[\"aeroway\"=\"gate\"](around:4000,\(c.lat),\(c.lon)););out center tags;"
         var allowed = CharacterSet.alphanumerics
         allowed.insert(charactersIn: "-._~")
-        guard let url = URL(string: "https://overpass-api.de/api/interpreter"),
+        guard let url = URL(string: endpoint),
               let body = ql.addingPercentEncoding(withAllowedCharacters: allowed) else { return nil }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"

@@ -206,15 +206,18 @@ final class FlightFeedStore: ObservableObject {
         }
     }
 
-    /// Blocks the author: their posts leave the feed at once.
-    func block(_ author: FeedAuthor) async {
-        guard let service else { return }
+    /// Blocks the author: their posts leave the feed at once. False when the server refused (see `lastError`).
+    @discardableResult
+    func block(_ author: FeedAuthor) async -> Bool {
+        guard let service else { return false }
         do {
             try await service.setBlocked(true, accountID: author.id)
             posts.removeAll { $0.author.id == author.id }
             followingIDs.remove(author.id)
+            return true
         } catch {
             lastError = error.localizedDescription
+            return false
         }
     }
 

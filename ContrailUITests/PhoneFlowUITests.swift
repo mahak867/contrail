@@ -245,6 +245,7 @@ final class PhoneFlowUITests: ContrailUITestCase {
         XCTAssertTrue(reveal(text("Data")), "Settings has no Data section")
         openSettingsPage(button("What's new"), title: "What's new")
         XCTAssertTrue(reveal(text("About")), "Settings has no About section")
+        openSettingsPage(element("settings.privacy"), title: "Privacy policy")
 
         tap(navigationBar("Settings").buttons["Done"], "Done")
         waitGone(navigationBar("Settings"), "Settings")

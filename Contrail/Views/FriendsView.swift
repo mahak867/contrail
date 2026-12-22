@@ -865,6 +865,7 @@ struct SettingsView: View {
             Section {
                 LabeledContent("Version", value: versionText)
                     .accessibilityElement(children: .combine)
+                SettingsHelpRows()
                 AboutCredits()
             } header: { Text("About").accessibilityAddTraits(.isHeader) } footer: {
                 Text("Contrail is independent and isn't affiliated with any airline or data provider. Estimates are a guide, so always follow your airline's own information.")
