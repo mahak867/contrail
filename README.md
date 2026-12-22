@@ -21,6 +21,7 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - Window side: which side of the cabin gets the sun, when you'll see sunrise or sunset, and whether your seat is on the sunny side.
 - Works offline from the last saved data.
 - Optional, self-hosted: end-to-end encrypted sync between your iPhone and iPad, scheduled server flight checks, a forwarding address for booking emails and live web pages that let anyone follow one of your flights in a browser (encrypted end to end, the key stays in the link), all on your own free Cloudflare Workers account ([backend/README.md](backend/README.md)).
+- Live page for family: any browser shows a map with the plane's live position and the path it has flown, the status, gates and baggage belt, delays, a countdown and a landing estimate worked out from the plane's speed and distance. It updates by itself; between the app's updates the plane moves on at its last speed and is marked "Estimated". The map is drawn from a public-domain coastline your own server sends, never from map tiles, so no other site learns who is following which flight. In the app, the sheet shows what the page shows right now, when it was last sent, a "Send update now" button and a QR code for someone next to you.
 
 **Predictions & alerts**
 - Where's my plane: tracks the inbound aircraft up to 25 hours ahead and warns when it is running late. Your plane's day lists its earlier flights and says whether it is losing or making up time.
@@ -38,6 +39,7 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 
 **Connections**
 - Connection assistant: minimum connection time, passport control, customs and bag recheck (US/Canada), transfer security, terminal and airport changes, with a relaxed / normal / tight / risky rating.
+- Airport guide: for the departure, connection and arrival airports of a flight, your terminal and gate, the walk to it (from security, or from the gate you land at on a connection, using the gates' positions), and the nearest lounges, food, pharmacies, phone charging and prayer or quiet rooms, on a card and a full page with a small map. Places come from OpenStreetMap, looked up in the week before the flight, at most once per airport per day and kept for a week; the guide says plainly when OpenStreetMap has nothing mapped at an airport.
 
 **Airports**
 - 5,400+ airports (every large and medium airport with an IATA code, plus smaller ones with scheduled flights): local time, day or night, FAA ground stops and delay programs, METAR/TAF weather with plain-language concerns, median delays and a disruption index, live departures and arrivals board with an at-a-glance summary (late flights by hour, busiest airlines, most delayed routes), a 30-hour weather outlook, favorites.
@@ -47,7 +49,7 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - Route heat map, natural-language search ("delayed flights to Tokyo in 2024"), Year in Review cards with image sharing.
 - Friends: share a flight link (no seat or booking code). Whoever opens it gets the flight with alerts and a pickup plan. No accounts needed.
 - Jet-lag tips for long time-zone changes.
-- Passport story: a full-screen, tap-through recap of your year (distance, hours, top routes, longest flight, new airports and countries, on-time rate) with a pause button, and a share card for each slide.
+- Passport story: a full-screen, tap-through recap of your year (distance, hours, top routes, longest flight, most delayed flight, new airports and countries, on-time rate) with a pause button, and a share card for each slide. The last card is the whole year on one shareable image: flights, distance, hours, airports, countries, on-time rate, longest and most delayed flights, top three routes and what was new (airports, countries, airlines).
 
 **Import / export**
 - CSV import from other flight logs (myFlightradar24, OpenFlights and similar), CSV export, add flights to your calendar.
@@ -61,7 +63,7 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - A Focus filter that hides friends' flights or silences their alerts while a Focus is on. A Travel Focus can show only today's flights, start the next flight's Live Activity and keep alerts to urgent ones; a Sleep Focus can hold the morning-of brief until you wake up.
 - Arrival phrasebook (iOS 18): six phrases for the first hour in another country (baggage claim, a taxi to your hotel, the train into town, a connection, a missing bag, thank you), translated on the iPhone into the arrival country's main language and shown full screen to hand to someone. Long-press your flight notes to translate a pasted airline message.
 - Apple Watch app with a gate tile, countdown and double-tap to open the next flight (watchOS 11), plus your connection's risk, time to spare and gate-to-gate walk, and what the airline may owe you when a flight is cancelled or badly delayed. The complication rises in the Smart Stack from 3 hours before departure, and to the top when a gate moves, a connection is tight or you have passenger rights.
-- Siri and Shortcuts ("What's my next flight", "Flight status", "When should I leave", "Refresh my flights"), plus Spotlight search and Siri suggestions for the flight you're about to take.
+- Siri and Shortcuts ("What's my next flight", "When does my flight land", "What's my gate", "Is my flight on time", "Track flight", "When should I leave", "Refresh my flights"), with spoken answers in plain words and a card under each answer showing the flight, its status and the gate or landing time you asked about, plus Spotlight search and Siri suggestions for the flight you're about to take. "Track flight" asks for the number, looks it up and adds it.
 - Handoff: the flight open on your iPhone shows up on your iPad or Mac, and the other way round. AirDrop a flight to a friend and it opens as "Follow this flight".
 - Calendar events for each flight (and an all-day event for a multi-leg trip) with the terminal as the place, directions to the right terminal in Apple Maps, and the weather forecast for when you land (Open-Meteo, no key needed).
 
@@ -137,10 +139,14 @@ Demo mode works with no key. For live data, get a free AeroDataBox key on RapidA
 - AeroDataBox via RapidAPI (your own key).
 - [adsb.fi](https://adsb.fi) open data (ADS-B positions from community receivers; free for personal, non-commercial use, credited with a link as its terms ask). API: https://github.com/adsbfi/opendata
 - [adsb.lol](https://adsb.lol) (ADS-B positions, same format; off by default because its terms for this use aren't confirmed yet).
+- [adsbdb](https://www.adsbdb.com) (routes by callsign and aircraft by transponder address for planes in What's that plane? that aren't on a flight in Contrail; free, no key; switch off under Settings > Plane details).
+- [hexdb.io](https://hexdb.io) (routes by callsign, asked when adsbdb has none).
 - OpenSky Network (ADS-B positions, last fallback; non-commercial terms).
 - aviationweather.gov (METAR/TAF).
 - FAA NAS Status.
 - Gate positions from OpenStreetMap via the Overpass API (ODbL).
+- The live page's coastline: [Natural Earth](https://www.naturalearthdata.com) 1:50m land (public domain), simplified.
+- Airport guide places and terminal buildings from OpenStreetMap (© OpenStreetMap contributors, ODbL) via the public Overpass server at overpass.private.coffee, whose listing invites use in any project: at most one request per airport per day, cached for a week.
 - Airports from [OurAirports](https://ourairports.com/data/) (public domain). Time zones and city names kept from the earlier OpenFlights list (ODbL); time zones for newer airports from the `timezonefinder` Python package (MIT, boundaries from timezone-boundary-builder, ODbL).
 
 ## Updating the airport list
@@ -164,6 +170,7 @@ The script downloads `airports.csv` and `countries.csv`, keeps airports with an 
 - Gate zoom only works where OpenStreetMap has the airport's gates mapped with gate numbers.
 - Schedule watch looks the flight up by number and date: a flight renumbered under a different number, or moved to another day, shows up as not found rather than as a change. Notice is measured from when Contrail saw the change; the airline may have told you sooner.
 - Holding and go-around detection needs fixes every minute or so near the arrival, which mostly means the app is open; background refresh is too infrequent to see a hold.
+- The airport guide is only as good as OpenStreetMap at that airport: many terminals have few places mapped, few say whether a place is before or after security, and checkpoints are rarely mapped, so the walk from security starts at the middle of the terminal.
 
 ## Privacy
 
@@ -171,4 +178,4 @@ Everything stays on your device. Shared links strip seat and PNR. If you deploy 
 
 ## Licence and AI use
 
-Contrail is proprietary: all rights reserved (see [LICENSE](LICENSE)). Copying, redistributing or making derivative works needs written permission. Using any part of this repository to train or evaluate AI models, adding it to datasets or retrieval indexes, or letting AI agents and crawlers read or reproduce it is not allowed, except for work done for the copyright holder. Third-party data keeps its own licence (see Data sources & credits).
+Contrail is proprietary: all rights reserved (see [LICENSE](LICENSE)). Copying, redistributing or making derivative works needs written permission. Using any part of this repository to train or evaluate AI models, adding it to datasets or retrieval indexes, or letting AI agents and crawlers read or reproduce it is not allowed, except for work done for the copyright holder. Third-party data keeps its own licence (see Data sources & credits), and third-party code notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

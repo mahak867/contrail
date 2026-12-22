@@ -116,12 +116,89 @@ final class YearStoryTests: XCTestCase {
     func testCardsSkipWhatTheYearCannotSay() {
         let s = YearStory(year: 2026, flights: flights, now: now, calendar: utc)
         let cards = s.cards(miles: false, calendar: utc)
-        // distance, hours, most-flown route (LHR-CDG twice), longest, places, punctuality
-        XCTAssertEqual(cards.count, 6)
-        XCTAssertEqual(cards.map(\.id), Array(0..<6))
+        // distance, hours, most-flown route (LHR-CDG twice), longest, most delayed (SIN, 40 min), places, punctuality
+        XCTAssertEqual(cards.count, 7)
+        XCTAssertEqual(cards.map(\.id), Array(0..<7))
         let thin = YearStory(year: 2026, flights: [flight(LHR, SIN, "2026-06-01T10:00:00Z", source: .manual)], now: now, calendar: utc).cards(miles: false, calendar: utc)
         XCTAssertEqual(thin.count, 4)   // no repeated route, no punctuality data
         XCTAssertTrue(YearStory(year: 2024, flights: flights, now: now, calendar: utc).cards(miles: false, calendar: utc).isEmpty)
+    }
+}
+
+// MARK: - Year recap
+
+final class YearRecapTests: XCTestCase {
+    private var flights: [Flight] {
+        var a = flight(LHR, JFK, "2025-05-01T10:00:00Z")
+        a.airlineName = "Old Air"
+        var b = flight(LHR, CDG, "2026-02-01T10:00:00Z", late: 20, block: 3600)
+        b.airlineName = "Old Air"
+        var c = flight(CDG, LHR, "2026-02-05T10:00:00Z", block: 3600)
+        c.airlineName = "Old Air"
+        var d = flight(LHR, SIN, "2026-06-01T10:00:00Z", late: 95, block: 13 * 3600)
+        d.airlineName = "New Air"
+        var e = flight(SIN, LHR, "2026-06-20T10:00:00Z", late: 200, source: .manual, block: 13 * 3600)
+        e.airlineName = "New Air"
+        return [a, b, c, d, e]
+    }
+
+    func testMostDelayedIgnoresHandEnteredFlightsAndSmallDelays() {
+        let s = YearStory(year: 2026, flights: flights, now: now, calendar: utc)
+        // The manual flight's 200 minutes aren't real data; SIN's 95 minutes are.
+        XCTAssertEqual(s.mostDelayed?.arrival.airport.code, "SIN")
+        let onTime = YearStory(year: 2026, flights: [flight(LHR, CDG, "2026-02-01T10:00:00Z", late: 14, block: 3600)], now: now, calendar: utc)
+        XCTAssertNil(onTime.mostDelayed)
+    }
+
+    func testTopRoutesCountBothDirectionsMostFirst() {
+        let s = YearStory(year: 2026, flights: flights, now: now, calendar: utc)
+        let top = s.topRoutes()
+        XCTAssertEqual(top.first?.route, "CDG \u{21C4} LHR")
+        XCTAssertEqual(top.first?.count, 2)
+        XCTAssertEqual(top.count, 2)
+        XCTAssertEqual(s.topRoutes(limit: 1).count, 1)
+    }
+
+    func testNewAirlinesAreOnlyThoseNotFlownBefore() {
+        let s = YearStory(year: 2026, flights: flights, now: now, calendar: utc)
+        XCTAssertEqual(s.newAirlines, ["New Air"])
+    }
+
+    func testRecapHasEveryTotalTheRecordsAndWhatWasNew() throws {
+        let s = YearStory(year: 2026, flights: flights, now: now, calendar: utc)
+        let r = try XCTUnwrap(s.recap(miles: false))
+        XCTAssertEqual(r.totals.map(\.label), ["Flights", "Distance", "Hours", "Airports", "Countries", "On time"])
+        XCTAssertEqual(r.totals[0].value, "4")
+        XCTAssertEqual(r.totals[3].value, "3")
+        XCTAssertEqual(r.totals[4].value, "3")
+        XCTAssertEqual(r.records.map(\.label), ["Longest flight", "Most delayed"])
+        XCTAssertTrue(r.records[0].value.contains("SIN"), r.records[0].value)
+        XCTAssertTrue(r.records[1].value.hasPrefix("LHR \u{2192} SIN"), r.records[1].value)
+        XCTAssertEqual(r.topRoutes.count, 2)
+        XCTAssertTrue(r.topRoutes[0].hasPrefix("CDG \u{21C4} LHR"), r.topRoutes[0])
+        // CDG and SIN, France and Singapore, and New Air are new; LHR, the UK and Old Air were flown in 2025.
+        let fresh = try XCTUnwrap(r.newThisYear)
+        XCTAssertTrue(fresh.hasPrefix("2 new airports, 2 new countries, 1 new airline"), fresh)
+        XCTAssertTrue(r.speech.hasPrefix("2026 in review."), r.speech)
+        XCTAssertTrue(r.speech.contains("Top routes"), r.speech)
+    }
+
+    func testFirstYearHasNoNewLineAndAnEmptyYearNoRecap() {
+        let first = YearStory(year: 2025, flights: flights, now: now, calendar: utc)
+        XCTAssertNil(first.recap(miles: true)?.newThisYear)
+        XCTAssertNotNil(first.recap(miles: true))
+        XCTAssertNil(YearStory(year: 2024, flights: flights, now: now, calendar: utc).recap(miles: false))
+        XCTAssertNil(YearStory(year: 2024, flights: flights, now: now, calendar: utc).recapCard(id: 0, miles: false))
+    }
+
+    func testRecapIsTheStorysLastCardAndRankingShowsWithSeveralRoutes() throws {
+        let s = YearStory(year: 2026, flights: flights, now: now, calendar: utc)
+        let card = try XCTUnwrap(s.recapCard(id: 9, miles: false))
+        XCTAssertEqual(card.id, 9)
+        guard case .recap = card.visual else { return XCTFail("the recap card draws the recap") }
+        let route = try XCTUnwrap(s.cards(miles: false, calendar: utc).first { $0.eyebrow == "Most-flown route" })
+        guard case .ranking(let rows) = route.visual else { return XCTFail("two routes show as a ranking") }
+        XCTAssertEqual(rows.count, 2)
     }
 }
 

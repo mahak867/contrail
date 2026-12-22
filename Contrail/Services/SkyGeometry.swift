@@ -25,6 +25,12 @@ struct SkyPlane: Identifiable, Hashable {
     var verticalRateFpm: Double? = nil
     /// The four-digit transponder code set by the crew, when the feed sends it.
     var squawk: String? = nil
+    /// The emitter category the transponder broadcasts, upper-cased: "A1" light to "A5" heavy, "A7" a helicopter,
+    /// "B1" a glider and so on. Nil when the feed sends none.
+    var emitterCategory: String? = nil
+    /// adsb.fi's database flags for the airframe: bit 1 military, 2 interesting, 4 privacy (PIA), 8 LADD. Nil when
+    /// the feed sends none.
+    var dbFlags: Int? = nil
 }
 
 /// Where a plane is going, when its callsign matches one of the flights Contrail knows (yours or a friend's).

@@ -1,0 +1,15 @@
+{
+  "name": "contrail-helper",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Optional background helper for the Contrail server: makes feed thumbnails and checks new posts. Pulls jobs from the Worker; takes no incoming traffic.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/index.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "sharp": "0.35.6"
+  }
+}

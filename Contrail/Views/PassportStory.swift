@@ -36,6 +36,10 @@ struct StoryCard: Identifiable {
         case chips([String])
         /// Every path of the year on one projection (Contrail Prints).
         case contrails([[PrintPoint]])
+        /// A numbered list, most first ("LHR ⇄ JFK · 4 flights").
+        case ranking([String])
+        /// The whole year on one card.
+        case recap(YearRecap)
     }
 
     var id: Int
@@ -91,9 +95,14 @@ extension YearStory {
                 let km = stats.flights.first { Set([$0.departure.airport.code, $0.arrival.airport.code]) == Set(codes) }?.distanceKm
                 let times = String(localized: "flown \(top.count) times")
                 let route = "\(codes[0]) \u{21C4} \(codes[1])"
+                // With more than one route, the runners-up show too; with one, the arc between the two airports.
+                let ranked = topRoutes()
+                let visual: StoryCard.Visual = ranked.count >= 2
+                    ? .ranking(ranked.map { "\($0.route)  \u{00B7}  \(Fmt.flights($0.count))" })
+                    : .arc(from: codes[0], to: codes[1])
                 add(eyebrow: String(localized: "Most-flown route"), big: route,
                     title: times, detail: km.map { Fmt.distance($0, miles: miles) } ?? "",
-                    visual: .arc(from: codes[0], to: codes[1]),
+                    visual: visual,
                     speech: String(localized: "\(y): your most-flown route was \(codes[0]) to \(codes[1]), \(times)."))
             }
         }
@@ -107,6 +116,19 @@ extension YearStory {
                 title: String(localized: "longest flight"), detail: detail,
                 visual: .arc(from: l.departure.airport.code, to: l.arrival.airport.code),
                 speech: String(localized: "\(y): your longest flight was \(l.departure.airport.code) to \(l.arrival.airport.code). \(detail)."))
+        }
+
+        // 4b. Most delayed flight, only when one landed 15 minutes or more late (live data only).
+        if let d = mostDelayed {
+            let minutes = d.arrival.delayMinutes
+            let route = "\(d.departure.airport.code) \u{2192} \(d.arrival.airport.code)"
+            let month = PassportPeriod.label(first: d.departure.scheduled, last: d.departure.scheduled, hideExact: true, calendar: calendar)
+            let late = Fmt.duration(Double(minutes) * 60)
+            add(eyebrow: String(localized: "Most delayed"), big: late,
+                title: String(localized: "late into \(d.arrival.airport.code)", comment: "Year in review, after a delay such as 2h 15m: late into SIN"),
+                detail: [d.number, route, month].joined(separator: " \u{00B7} "),
+                visual: .ring(fraction: min(1, Double(minutes) / 180), symbol: "clock.badge.exclamationmark"),
+                speech: String(localized: "\(y): your most delayed flight was \(d.number) from \(d.departure.airport.code) to \(d.arrival.airport.code), \(Fmt.spokenDuration(Double(minutes) * 60)) late."))
         }
 
         // 5. New airports and countries (or just the totals in the first year of data).
@@ -155,6 +177,16 @@ extension YearStory {
     }
 }
 
+extension YearStory {
+    /// The year on one card, made to be shared: every total, the records, the top routes and what was new.
+    func recapCard(id: Int, miles: Bool) -> StoryCard? {
+        guard let r = recap(miles: miles) else { return nil }
+        let n = stats.flights.count
+        return StoryCard(id: id, eyebrow: String(localized: "Year in review"), big: Fmt.flights(n), countTarget: nil, countFormat: nil,
+                         title: String(localized: "Your year in the air"), detail: "", visual: .recap(r), speech: r.speech)
+    }
+}
+
 // MARK: - Card view
 
 /// One story card. `fixed` is the 360 x 640 pt layout that is rendered at 3x for sharing (1080 x 1920);
@@ -173,16 +205,21 @@ struct StoryCardView: View {
 
     var body: some View {
         let p = StoryPalette.make(scheme)
-        let content = VStack(alignment: .leading, spacing: 12) {
+        // The recap leads with its title and puts the numbers under it; every other card leads with its picture.
+        let isRecap: Bool = { if case .recap = card.visual { return true } else { return false } }()
+        let content = VStack(alignment: .leading, spacing: isRecap ? 10 : 12) {
             Text("CONTRAIL \u{00B7} \(String(year))").font(.caption.weight(.bold)).kerning(2).foregroundStyle(p.secondary)
-            Spacer(minLength: 0)
-            visual(p)
+            if !isRecap {
+                Spacer(minLength: 0)
+                visual(p)
+            }
             Text(card.eyebrow.uppercased()).font(.caption.weight(.bold)).kerning(2).foregroundStyle(p.accent)
             headline
-                .font(.system(size: fixed ? 52 : bigSize, weight: .heavy, design: .rounded)).monospacedDigit()
+                .font(.system(size: isRecap ? (fixed ? 40 : bigSize * 0.75) : (fixed ? 52 : bigSize), weight: .heavy, design: .rounded)).monospacedDigit()
                 .foregroundStyle(p.ink).minimumScaleFactor(0.4).lineLimit(2)
             Text(card.title).font(.title2.weight(.semibold)).foregroundStyle(p.ink)
             if !card.detail.isEmpty { Text(card.detail).font(.body).foregroundStyle(p.secondary) }
+            if isRecap { visual(p) }
             Spacer(minLength: 0)
             if fixed { Text("Tracked with Contrail").font(.caption).foregroundStyle(p.secondary) }
         }
@@ -232,6 +269,11 @@ struct StoryCardView: View {
         case .contrails(let paths):
             StoryContrails(paths: paths, palette: p, drawn: !animate || shown)
                 .frame(height: 170)
+        case .ranking(let rows):
+            StoryRanking(rows: rows, palette: p)
+        case .recap(let recap):
+            StoryRecap(recap: recap, palette: p)
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
         case .chips(let codes):
             if !codes.isEmpty {
                 Text(codes.joined(separator: "  \u{00B7}  "))
@@ -239,6 +281,84 @@ struct StoryCardView: View {
                     .lineLimit(4)
             }
         }
+    }
+}
+
+/// The most-flown routes, numbered.
+private struct StoryRanking: View {
+    var rows: [String]
+    var palette: StoryPalette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { i, row in
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(verbatim: "\(i + 1)")
+                        .font(.system(.title2, design: .rounded).weight(.heavy))
+                        .foregroundStyle(i == 0 ? palette.accent : palette.secondary)
+                        .frame(minWidth: 22, alignment: .leading)
+                    Text(row)
+                        .font(.system(.headline, design: .monospaced))
+                        .foregroundStyle(palette.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The year on one card: the totals in a grid, then the records, the top routes and what was new.
+private struct StoryRecap: View {
+    var recap: YearRecap
+    var palette: StoryPalette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 10) {
+                ForEach(0..<((recap.totals.count + 1) / 2), id: \.self) { row in
+                    GridRow {
+                        cell(recap.totals[row * 2])
+                        if row * 2 + 1 < recap.totals.count { cell(recap.totals[row * 2 + 1]) }
+                    }
+                }
+            }
+            ForEach(recap.records) { r in
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(r.label.uppercased()).font(.caption2.weight(.bold)).kerning(1.5).foregroundStyle(palette.accent)
+                    Text(r.value).font(.subheadline.weight(.semibold)).foregroundStyle(palette.ink).lineLimit(1).minimumScaleFactor(0.6)
+                }
+            }
+            if !recap.topRoutes.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "Top routes").uppercased()).font(.caption2.weight(.bold)).kerning(1.5).foregroundStyle(palette.accent)
+                    ForEach(Array(recap.topRoutes.enumerated()), id: \.offset) { i, route in
+                        Text(verbatim: "\(i + 1)  \(route)")
+                            .font(.system(.footnote, design: .monospaced).weight(.semibold))
+                            .foregroundStyle(palette.ink).lineLimit(1).minimumScaleFactor(0.6)
+                    }
+                }
+            }
+            if let fresh = recap.newThisYear {
+                Label(fresh, systemImage: "sparkles")
+                    .font(.footnote.weight(.semibold)).foregroundStyle(palette.secondary)
+                    .lineLimit(2).minimumScaleFactor(0.7)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityHidden(true)
+    }
+
+    private func cell(_ s: YearRecap.Stat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(s.value)
+                .font(.system(.title3, design: .rounded).weight(.heavy)).monospacedDigit()
+                .foregroundStyle(palette.ink).lineLimit(1).minimumScaleFactor(0.5)
+            Text(s.label).font(.caption).foregroundStyle(palette.secondary).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -372,12 +492,15 @@ struct YearStoryView: View {
 
     private static let secondsPerCard = 6.0
 
-    init(year: Int, flights: [Flight], miles: Bool) {
+    /// `startAtRecap` opens on the last card, the year on one card (used by screenshot runs).
+    init(year: Int, flights: [Flight], miles: Bool, startAtRecap: Bool = false) {
         self.year = year
         let story = YearStory(year: year, flights: flights)
         var all = story.cards(miles: miles)
         if let prints = story.contrailsCard(id: all.count) { all.append(prints) }
+        if let recap = story.recapCard(id: all.count, miles: miles) { all.append(recap) }
         _cards = State(initialValue: all)
+        _index = State(initialValue: startAtRecap ? max(0, all.count - 1) : 0)
     }
 
     private var scheme: ColorScheme { light ? .light : .dark }

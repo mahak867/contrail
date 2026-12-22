@@ -30,7 +30,18 @@ NEAR_POLL_MINUTES = "15"
 DAILY_POLL_BUDGET = "25"
 # Optional: only accept email from these senders (comma separated). Empty = anyone who knows the address.
 ALLOWED_SENDERS = ""
+# Flight feed: different people's reports that hide a post or comment until it is reviewed.
+REPORT_HIDE_THRESHOLD = "3"
+
+# Flight feed photos (optional). Without this block, photos are stored in D1, which suits a small group. To use R2
+# (10 GB free), turn R2 on in the dashboard, run `npx wrangler r2 bucket create contrail-photos`, then uncomment:
+# [[r2_buckets]]
+# binding = "PHOTOS"
+# bucket_name = "contrail-photos"
 
 # Secrets (set with `npx wrangler secret put NAME`, never in this file):
 #   AERODATABOX_KEY   your own AeroDataBox key, used to check every watched flight
 #   KEY_WRAP_SECRET   a long random string; lets devices share their own key instead
+#   FEED_SECRET       a long random string; turns the flight feed on and signs its photo URLs
+#   MOD_TOKEN         a long random string; your key to the moderation routes (/v1/mod/...)
+#   JOBS_TOKEN        a long random string; the background helper's key (oracle/), only if you run one

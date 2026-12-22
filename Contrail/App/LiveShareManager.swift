@@ -10,6 +10,8 @@ final class LiveShareManager: ObservableObject {
     private static let keychainKey = "liveShares"
 
     @Published private(set) var records: [LiveShareRecord]
+    /// Share id → when this device last sent the page its flight (this run of the app only).
+    @Published private(set) var lastSent: [String: Date] = [:]
     /// Share id → hash of the last summary sent, so an unchanged flight isn't uploaded again.
     private var sent: [String: String] = [:]
     private var syncing = false
@@ -68,7 +70,38 @@ final class LiveShareManager: ObservableObject {
     private func drop(_ shareID: String) {
         records.removeAll { $0.shareID == shareID }
         sent[shareID] = nil
+        lastSent[shareID] = nil
         save()
+    }
+
+    /// The page's summary of this flight now, as it would be sent: with its recorded track, thinned to fit.
+    static func plainSummary(for f: Flight, now: Date = .now) throws -> Data {
+        try LiveShare.encodeFitted(LiveShare.summary(for: f, now: now, track: TrackStore.shared.track(f.id)))
+    }
+
+    /// Sends the flight to its page now, whether or not it changed since the last upload.
+    func sendNow(_ f: Flight) async throws {
+        guard let r = record(for: f.id) else { return }
+        do {
+            let updated = try await upload(r, flight: f)
+            if let i = records.firstIndex(where: { $0.shareID == r.shareID }), records[i] != updated {
+                records[i] = updated
+                save()
+            }
+        } catch LiveShareError.ended {
+            drop(r.shareID)
+            throw LiveShareError.ended
+        }
+    }
+
+    /// Screenshot runs only: a made-up live page for this flight, kept in memory and never sent or saved.
+    func seedForScreenshots(flightID: UUID, now: Date = .now) {
+        guard ScreenshotScenario.isActive, let base = URL(string: "https://contrail-backend.example.workers.dev") else { return }
+        var r = LiveShareRecord.make(flightID: flightID, server: base, expiresAt: now.addingTimeInterval(14 * 3600))
+        r.shareID = "Q29udHJhaWxEZW1vUGFnZQ"
+        records.removeAll { $0.flightID == flightID }
+        records.append(r)
+        lastSent[r.shareID] = now.addingTimeInterval(-90)
     }
 
     // MARK: Updates
@@ -76,7 +109,7 @@ final class LiveShareManager: ObservableObject {
     /// Seals the flight's current summary and uploads it. Returns the record with the server's expiry.
     private func upload(_ r: LiveShareRecord, flight f: Flight) async throws -> LiveShareRecord {
         guard let c = client(for: r), let key = r.keyData else { throw LiveShareError.noServer }
-        let plain = try LiveShare.encode(LiveShare.summary(for: f))
+        let plain = try Self.plainSummary(for: f)
         let blob = try LiveShare.seal(plain, key: key, shareID: r.shareID)
         do {
             let result = try await c.send(c.putShareRequest(shareID: r.shareID, writeToken: r.writeToken, blob: blob, arrival: f.arrival.best),
@@ -84,6 +117,7 @@ final class LiveShareManager: ObservableObject {
             var updated = r
             updated.expiresAt = Date(timeIntervalSince1970: result.expiresAt / 1000)
             sent[r.shareID] = Data(SHA256.hash(data: plain)).hexString
+            lastSent[r.shareID] = .now
             return updated
         } catch {
             throw LiveShareError.from(error)
@@ -103,7 +137,7 @@ final class LiveShareManager: ObservableObject {
                 try? await stop(flightID: r.flightID)
                 continue
             }
-            guard let plain = try? LiveShare.encode(LiveShare.summary(for: f, now: now)),
+            guard let plain = try? Self.plainSummary(for: f, now: now),
                   sent[r.shareID] != Data(SHA256.hash(data: plain)).hexString else { continue }
             do {
                 let updated = try await upload(r, flight: f)

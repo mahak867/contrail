@@ -47,6 +47,9 @@ shot 11-trip-helpers light -contrail.shot.tab flights -contrail.shot.flight "HY 
 shot 12-weather-outlook dark -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card outlook -contrail.shot.weather YES
 shot 13-plane-day light -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card inbound
 shot 14-window-side dark -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card windowSide
+# Airport guide: the card in the flight details, then the full page (made-up places, AirportGuideSamples).
+shot guide-01-card light -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card airportGuide
+shot guide-02-page dark -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card airportGuide -contrail.shot.guide YES
 # Arrival phrasebook (iOS 18 Translation; fixed sample Japanese here, the simulator can't translate) and its full-screen view.
 shot phrasebook-01-card dark -contrail.shot.tab flights -contrail.shot.flight "VL 3" -contrail.shot.detent full -contrail.shot.card arrival
 shot phrasebook-02-show-to-someone light -contrail.shot.tab flights -contrail.shot.flight "VL 3" -contrail.shot.detent full -contrail.shot.card arrival -contrail.shot.phrasebook large
@@ -99,6 +102,17 @@ shot sky-07-list dark -contrail.shot.tab flights -contrail.shot.sky YES -contrai
 shot sky-detail-map-01-known-route-history dark -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail VLA12 -contrail.shot.skydetailpart history
 shot sky-detail-map-02-unknown-route dark -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail DAL481
 shot sky-detail-map-03-unknown-route-history light -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail DAL481 -contrail.shot.skydetailpart history
+# Live page, year recap and Siri: the Live page sheet for the flight in the air with a made-up page (nothing is sent),
+# the Year in review story on its last card (the year on one card), and what Siri says and shows for the demo trip.
+shot share-01-live-page-sheet dark -contrail.shot.tab flights -contrail.shot.livepage YES
+shot share-02-live-page-sheet-light light -contrail.shot.tab flights -contrail.shot.livepage YES
+shot recap-01-year-in-review dark -contrail.shot.tab passport -contrail.shot.story recap
+shot siri-01-answers dark -contrail.shot.tab flights -contrail.shot.siri YES
+shot siri-02-answers-light light -contrail.shot.tab flights -contrail.shot.siri YES
+shot sky-detail-map-02-looked-up-route dark -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail DAL481
+shot sky-detail-map-03-looked-up-route-history light -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail DAL481 -contrail.shot.skydetailpart history
+# A plane no route database lists: the path seen while you watched and a heading arrow.
+shot sky-detail-map-04-unknown-route dark -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail SWA2210
 # Widgets: the trip widgets' faces (Today's trip, trip countdown, latest print) on a preview page, since simctl can't
 # capture a real Home Screen widget.
 shot widgets-01-today-trip dark -contrail.shot.tab flights -contrail.shot.widgets trip
@@ -106,6 +120,12 @@ shot widgets-02-countdown-print dark -contrail.shot.tab flights -contrail.shot.w
 # Lock Screen widgets (trip countdown, Today's trip) on a Lock Screen mock-up, in the Lock Screen's one-colour style.
 shot widgets-03-lock-screen dark -contrail.shot.tab flights -contrail.shot.widgets lock
 shot widgets-04-lock-screen-trip dark -contrail.shot.tab flights -contrail.shot.widgets lockTrip
+# Flight feed (Friends > Flight feed) with made-up posts: the feed in dark and light, a post's comments, and a new post
+# from one of your flights.
+shot feed-01-flight-feed dark -contrail.shot.tab friends -contrail.shot.feed list
+shot feed-02-flight-feed-light light -contrail.shot.tab friends -contrail.shot.feed list
+shot feed-03-comments dark -contrail.shot.tab friends -contrail.shot.feed comments
+shot feed-04-new-post light -contrail.shot.tab friends -contrail.shot.feed compose
 # First run: the welcome, What's new and an empty My Flights (the demo flights come back on the next launch).
 shot 18-onboard-welcome dark -contrail.shot.launch welcome
 shot 19-onboard-whats-new light -contrail.shot.launch whatsNew

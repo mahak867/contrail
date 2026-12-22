@@ -1,0 +1,41 @@
+name: oracle-helper-tests
+
+# The optional background helper in oracle/helper. Linux runners are cheap, so this runs on every pull request
+# and push that touches oracle/, drafts included. It never deploys anything.
+on:
+  pull_request:
+    paths:
+      - 'oracle/**'
+      - '.github/workflows/oracle-helper-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'oracle/**'
+      - '.github/workflows/oracle-helper-tests.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  node-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: oracle/helper
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: oracle/helper/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Deploy script parses
+        run: bash -n ../deploy.sh

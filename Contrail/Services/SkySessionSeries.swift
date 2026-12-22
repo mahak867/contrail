@@ -43,8 +43,8 @@ enum SkySessionSeries {
     /// The climb, level and descent stretches read the height change over about this long, so the 25 ft steps
     /// adsb.fi reports in don't flicker between level and climbing.
     static let phaseWindow: TimeInterval = 60
-    /// Ticks on the time axis, in minutes; the smallest that keeps to `maxTimeTicks` is used.
-    static let timeSteps: [Double] = [1, 2, 5, 10, 15, 20, 30, 60]
+    /// Steps between ticks on the time axis, in whole minutes; the smallest that keeps to `maxTimeTicks` is used.
+    static let timeSteps: [Double] = [1, 2, 3, 5, 10, 15, 20, 30, 60, 120]
     static let maxTimeTicks = 4
     /// About this many labelled values on the value axis.
     static let valueTicks = 4
@@ -141,13 +141,15 @@ enum SkySessionSeries {
         return start...0
     }
 
-    /// Ticks on the time axis, in minutes before the newest reading, oldest first and always ending at 0.
+    /// Ticks on the time axis, in minutes before the newest reading, oldest first and always ending at 0 ("now"):
+    /// evenly spaced on whole minutes, as many as fit up to `maxTimeTicks` (three or four once the session is a few
+    /// minutes long).
     static func timeTicks(_ s: [SkySeriesPoint]) -> [Double] {
         let span: Double = -(s.first?.minutes ?? 0)
         guard span.isFinite, span >= 1 else { return [0] }
         let most = Double(maxTimeTicks - 1)
         var step: Double = (span / most / 60).rounded(.up) * 60
-        if let fits = timeSteps.first(where: { span / $0 <= most }) { step = fits }
+        if let fits = timeSteps.first(where: { (span / $0).rounded(.down) <= most }) { step = fits }
         var out: [Double] = []
         var m: Double = 0
         while m >= -span - 1e-9 {
@@ -155,6 +157,20 @@ enum SkySessionSeries {
             m -= step
         }
         return out.reversed()
+    }
+
+    /// Which way a time tick's label hangs from its tick, so the ones at either end of the axis stay inside the plot.
+    enum TickEdge: Equatable {
+        case leading, center, trailing
+    }
+
+    /// Labels within `margin` (a share of the axis) of an end are pinned to that end; the rest sit centred.
+    static func tickEdge(_ minutes: Double, domain: ClosedRange<Double>, margin: Double = 0.12) -> TickEdge {
+        let width: Double = domain.upperBound - domain.lowerBound
+        guard width > 0 else { return .trailing }
+        if domain.upperBound - minutes <= width * margin { return .trailing }
+        if minutes - domain.lowerBound <= width * margin { return .leading }
+        return .center
     }
 
     // MARK: Phases
@@ -186,6 +202,16 @@ enum SkySessionSeries {
         }
         return bands
     }
+
+    /// The stretches wide enough to carry their name along the top of the chart: at least `minShare` of the time axis.
+    static func labelledBands(_ bands: [SkyPhaseBand], domain: ClosedRange<Double>, minShare: Double = 0.22) -> [SkyPhaseBand] {
+        let width: Double = domain.upperBound - domain.lowerBound
+        guard width > 0 else { return [] }
+        return bands.filter { ($0.endMinutes - $0.startMinutes) / width >= minShare }
+    }
+
+    /// Room added over the value axis' top when stretch names are written along the top, as a share of its height.
+    static let bandLabelHeadroom = 0.16
 
     /// Each kind of stretch once, in the order first seen.
     static func trendsSeen(_ bands: [SkyPhaseBand]) -> [SkyTrend] {

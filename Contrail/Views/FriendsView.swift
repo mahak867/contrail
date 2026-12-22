@@ -9,6 +9,9 @@ struct FriendRoute: Hashable { var name: String }
 struct FriendsView: View {
     @EnvironmentObject var model: AppModel
     @State private var pendingRemoval: String?
+    /// The flight feed, opened from the row at the top (or by a screenshot run).
+    @State private var showsFeed = false
+    @State private var openedFeedForShot = false
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.shell) private var shell
 
@@ -66,6 +69,12 @@ struct FriendsView: View {
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                     }
+                }
+                Section {
+                    Button { showsFeed = true } label: { FlightFeedEntryRow() }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("friends.feed")
+                        .friendListRow(separator: false)
                 }
                 Section {
                     FriendsSectionTitle(title: String(localized: "You"), avatarName: nil)
@@ -203,8 +212,16 @@ struct FriendsView: View {
         .navigationTitle("Friends")
         .navigationDestination(for: UUID.self) { FlightDetailView(flightID: $0) }
         .navigationDestination(for: FriendRoute.self) { FriendDetailView(name: $0.name) }
+        .navigationDestination(isPresented: $showsFeed) { FlightFeedView() }
         .toolbar { if !shell.isShell { ToolbarItem(placement: .topBarTrailing) { EditButton() } } }
-        .onAppear { syncPeople(); pushToMap() }
+        .onAppear {
+            syncPeople()
+            pushToMap()
+            if ScreenshotScenario.feedScreen != nil, !openedFeedForShot {
+                openedFeedForShot = true
+                showsFeed = true
+            }
+        }
         .onChange(of: model.friendFlights.count) { _, _ in syncPeople() }
         .onChange(of: model.friendFlights.map(\.id)) { _, _ in pushToMap() }
         .onChange(of: model.focusFilter) { _, _ in pushToMap() }
@@ -683,6 +700,12 @@ struct SettingsView: View {
                     .accessibilityHint("Opens the adsb.fi website in your browser")
             } header: { Text("Live positions").accessibilityAddTraits(.isHeader) } footer: {
                 Text("Contrail asks adsb.fi first, then adsb.lol, then OpenSky, and keeps the freshest fix. adsb.fi shares its community receivers' data free for personal, non-commercial use. adsb.lol is off unless you switch it on, because its terms for apps like this aren't confirmed yet. Fixes for your flights and friends' shared flights are kept on this device as a track for 30 days, or for good for flights in your Passport.")
+            }
+
+            Section {
+                Toggle(String(localized: "Look up routes and aircraft"), isOn: $model.settings.skyRouteLookup)
+            } header: { Text(String(localized: "Plane details")).accessibilityAddTraits(.isHeader) } footer: {
+                Text(String(localized: "When you open a plane in What's that plane? that isn't on a flight in Contrail, Contrail asks adsbdb, then hexdb.io, for the route listed for its callsign, and adsbdb for its aircraft. Both are free community databases; only the callsign and transponder address are sent. A listed route is drawn only when the plane is where that route would put it."))
             }
 
             Section {

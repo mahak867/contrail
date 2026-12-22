@@ -48,6 +48,7 @@ final class PhoneFlowUITests: ContrailUITestCase {
         waitFor(card("header"), "HY 431's details", timeout: launchTimeout)
         assertCards([
             ("header", nil), ("leave", "When to leave"), ("inbound", "Where's my plane"), ("gate", "Gates and bags"),
+            ("airportGuide", "Airport guide"),
             ("outgoingConnection", "Connection at ORD"), ("arrivalForecast", "Arrival forecast"), ("milestones", "Flight day"),
             ("conditions", "Airport conditions"), ("outlook", "Weather outlook"), ("helpers", "Trip helpers"),
             ("aircraft", "Aircraft"), ("windowSide", "Window side"), ("history", "On-time record"), ("arrival", "On arrival"),
@@ -191,6 +192,30 @@ final class PhoneFlowUITests: ContrailUITestCase {
         attachScreenshot("Friends")
         tap(element("tab.flights"), "the My Flights tab")
         waitFor(element("nextUp"), "My Flights again")
+    }
+
+    /// The flight feed from Friends, on its made-up local feed (UI tests never reach a server): a post, its comments,
+    /// and the composer asking for a display name first.
+    func testFlightFeed() {
+        launchWithDemoFlights()
+        waitFor(element("nextUp"), "My Flights", timeout: launchTimeout)
+        tap(element("tab.friends"), "the Friends tab")
+        tap(element("friends.feed"), "Flight feed in Friends")
+        let post = element("feed.post.localpost0000000000001")
+        waitFor(post, "a sample post in the feed")
+        attachScreenshot("Flight feed")
+        let comments = element("feed.comments.localpost0000000000001")
+        XCTAssertTrue(reveal(comments), "The post's comments button can't be reached")
+        comments.tap()
+        waitFor(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Left side, heading east")).firstMatch,
+                "a comment on the post")
+        attachScreenshot("Comments")
+        tap(button("Done"), "Done on the comments")
+        tap(element("feed.compose"), "New post")
+        waitFor(element("feed.composer.name"), "the composer's display name field (no feed account yet)")
+        attachScreenshot("New post")
+        tap(button("Cancel"), "Cancel the new post")
+        waitFor(post, "the feed again")
     }
 
     func testSettingsSectionsAndPages() {
