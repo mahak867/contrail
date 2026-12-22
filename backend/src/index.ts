@@ -10,14 +10,15 @@ import { cleanup, pollDue } from "./poller";
 import { cleanupSocial } from "./social";
 
 export default {
-  fetch(req: Request, env: Env): Promise<Response> {
-    return handleFetch(req, env);
+  fetch(req: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
+    return handleFetch(req, env, ctx);
   },
 
   async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
     const now = Math.floor(Date.now() / 1000);
     await pollDue(env, now);
-    await cleanup(env, now);
+    // The slow-moving clean-ups (rate rows, old sync data) run once an hour; they read whole tables.
+    await cleanup(env, now, now % 3600 < 600);
     if (env.FEED_SECRET) await cleanupSocial(env, now);
   },
 

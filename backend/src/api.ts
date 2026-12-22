@@ -4,12 +4,12 @@
 import { fromBase64, wrapSecret } from "./crypto";
 import type { Env } from "./env";
 import { HttpError, authId, checkCors, clientIP, errorResponse, json, readJSON } from "./http";
-import { LIMITS, allow } from "./ratelimit";
+import { check, limits, minuteLimit } from "./ratelimit";
 import { validateWatches } from "./schedule";
 import { handleJobs } from "./jobs";
 import { handleMod } from "./modqueue";
 import { deleteShare, handleShareRead, putShare } from "./share";
-import { SOCIAL_LIMITS, bearerMatches, handlePhotoRead, handleSocial, socialFeatures } from "./social";
+import { bearerMatches, handlePhotoRead, handleSocial, socialFeatures } from "./social";
 
 /** Largest sync document (base64 of the sealed JSON). */
 export const MAX_BLOB = 1_000_000;
@@ -32,23 +32,24 @@ export function features(env: Env) {
   };
 }
 
-export async function handleFetch(req: Request, env: Env): Promise<Response> {
+export async function handleFetch(req: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
   try {
     const url = new URL(req.url);
     const isPage = url.pathname.startsWith("/s/");
     const isPhoto = url.pathname.startsWith("/ph/");
     checkCors(req, isPage || isPhoto);
     const now = Math.floor(Date.now() / 1000);
-    // Feed photos have their own, larger allowance: one feed page shows up to 20 of them.
-    const ipLimit = isPhoto ? (["ph", SOCIAL_LIMITS.photoReadsPerMinute] as const) : (["ip", LIMITS.ipPerMinute] as const);
-    if (!(await allow(env.DB, `${ipLimit[0]}:${clientIP(req)}`, ipLimit[1], 60, now))) throw new HttpError(429, "rate_limited");
+    const lim = limits(env);
+    // Feed photos have their own, larger allowance (one feed page shows up to 20 of them), counted only when the
+    // edge cache can't answer: a cached photo costs no D1 write and no D1 read.
+    if (isPhoto) return await handlePhotoRead(req, env, url, clientIP(req), now, ctx);
+    await minuteLimit(env.DB, env.IP_LIMITER, `ip:${clientIP(req)}`, lim.ipPerMinute, now);
 
     if (url.pathname === "/v1/info" && req.method === "GET") {
       const domain = env.EMAIL_DOMAIN?.trim().toLowerCase() || null;
       return json({ api: API_VERSION, features: features(env), email: domain ? { local: env.EMAIL_LOCAL?.trim() || "trips", domain } : null });
     }
     if (isPage) return await handleShareRead(req, env, url, now);
-    if (isPhoto) return await handlePhotoRead(req, env, url, now);
     if (!url.pathname.startsWith("/v1/")) throw new HttpError(404, "not_found");
 
     // The background helper (oracle/) and the moderator use long secrets of their own, not device tokens.
@@ -64,8 +65,8 @@ export async function handleFetch(req: Request, env: Env): Promise<Response> {
     }
 
     const id = await authId(req);
-    if (!(await allow(env.DB, `id:${id}`, LIMITS.keyPerMinute, 60, now))) throw new HttpError(429, "rate_limited");
-    if (url.pathname.startsWith("/v1/social/")) return await handleSocial(req, env, url, id, clientIP(req), now);
+    await minuteLimit(env.DB, env.KEY_LIMITER, `id:${id}`, lim.keyPerMinute, now);
+    if (url.pathname.startsWith("/v1/social/")) return await handleSocial(req, env, url, id, clientIP(req), now, ctx);
     const share = /^\/v1\/share\/([^/]+)$/.exec(url.pathname);
     if (share) {
       if (req.method === "PUT") return await putShare(env, share[1], id, await readJSON(req, SMALL_BODY), clientIP(req), now);
@@ -202,7 +203,7 @@ async function getFeed(env: Env, id: string, url: URL): Promise<Response> {
 
 async function putInbox(env: Env, id: string, body: Record<string, unknown>, ip: string, now: number): Promise<Response> {
   if (!features(env).email) throw new HttpError(501, "email_disabled");
-  if (!(await allow(env.DB, `inbox:${ip}`, LIMITS.inboxPerHour, 3600, now))) throw new HttpError(429, "rate_limited");
+  await check(env.DB, `inbox:${ip}`, limits(env).inboxPerHour, 3600, now);
   const { code, publicKey } = body;
   if (typeof code !== "string" || !/^[a-z2-7]{12}$/.test(code)) throw new HttpError(400, "bad_code");
   const pub = typeof publicKey === "string" ? fromBase64(publicKey) : null;
