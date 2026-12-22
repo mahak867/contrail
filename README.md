@@ -136,18 +136,24 @@ Demo mode works with no key. For live data, get a free AeroDataBox key on RapidA
 
 ## Data sources & credits
 
-- AeroDataBox via RapidAPI (your own key).
-- [adsb.fi](https://adsb.fi) open data (ADS-B positions from community receivers; free for personal, non-commercial use, credited with a link as its terms ask). API: https://github.com/adsbfi/opendata
-- [adsb.lol](https://adsb.lol) (ADS-B positions, same format; off by default because its terms for this use aren't confirmed yet).
-- [adsbdb](https://www.adsbdb.com) (routes by callsign and aircraft by transponder address for planes in What's that plane? that aren't on a flight in Contrail; free, no key; switch off under Settings > Plane details).
-- [hexdb.io](https://hexdb.io) (routes by callsign, asked when adsbdb has none).
-- OpenSky Network (ADS-B positions, last fallback; non-commercial terms).
-- aviationweather.gov (METAR/TAF).
-- FAA NAS Status.
-- Gate positions from OpenStreetMap via the Overpass API (ODbL).
+Every external service the app, widgets, watch app and server call, with its terms, rate limits and what a public or paid release needs, is in [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md). In short:
+
+- [AeroDataBox](https://aerodatabox.com) via RapidAPI, with your own key: schedules, status, gates, aircraft, photos and airport delays. Free plans must show a visible credit with a link, so "Data by AeroDataBox" sits under the flight header, the gates and aircraft cards and the airport delay figures. Aircraft photos belong to their photographers, named under each photo.
+- [adsb.fi](https://adsb.fi) open data, asked first for live positions (community receivers; personal, non-commercial use only, credited with a link as its terms ask). API: https://github.com/adsbfi/opendata
+- [adsb.lol](https://adsb.lol), asked second (same format; off by default because it states no terms for this use).
+- [OpenSky Network](https://opensky-network.org), the last fallback for positions and the traffic layer (non-profit research and education terms).
+- [adsbdb](https://www.adsbdb.com) and [hexdb.io](https://hexdb.io): routes by callsign and aircraft by transponder address for planes in What's that plane? (switch off under Settings > Plane details).
+- [Open-Meteo](https://open-meteo.com) forecasts at the arrival airport (CC BY 4.0), credited "Weather data by Open-Meteo.com" with a link beside each forecast.
+- [Nager.Date](https://github.com/nager/Nager.Date) public holidays.
+- NOAA [Aviation Weather Center](https://aviationweather.gov) (METAR, TAF, hazards), [FAA NAS Status](https://nasstatus.faa.gov) and the FAA NOTAM API (your own free keys): US government.
+- OpenStreetMap via the Overpass API (© OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright)): gate positions (overpass-api.de, one request per airport, kept for 30 days) and the airport guide's places and terminal buildings (overpass.private.coffee, at most once per airport per day, kept for a week). Credited with a link wherever the data shows: the guide, the gate on the flight map and the walk between gates.
+- Airports from [OurAirports](https://ourairports.com/data/) (public domain). Time zones and city names kept from the earlier OpenFlights list are under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/) (ODbL); time zones for newer airports from the `timezonefinder` Python package (MIT, boundaries from timezone-boundary-builder, ODbL).
 - The live page's coastline: [Natural Earth](https://www.naturalearthdata.com) 1:50m land (public domain), simplified.
-- Airport guide places and terminal buildings from OpenStreetMap (© OpenStreetMap contributors, ODbL) via the public Overpass server at overpass.private.coffee, whose listing invites use in any project: at most one request per airport per day, cached for a week.
-- Airports from [OurAirports](https://ourairports.com/data/) (public domain). Time zones and city names kept from the earlier OpenFlights list (ODbL); time zones for newer airports from the `timezonefinder` Python package (MIT, boundaries from timezone-boundary-builder, ODbL).
+- Maps by Apple (MapKit).
+
+### Airport data licence
+
+`Contrail/Resources/airports.json` (and `backend/src/airports.ts`, generated from it) holds fields from the OpenFlights airport database, so that file is offered under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/), with its contents under the Database Contents License, whatever [LICENSE](LICENSE) says about the rest of the repository. Contents © OpenFlights contributors and OurAirports (public domain). The rest of Contrail is not affected.
 
 ## Updating the airport list
 

@@ -374,6 +374,7 @@ struct HeaderCard: View {
             TimesBlock(flight: f, now: now)
             DSTNoteView(flight: f)
             FreshnessBadge(flight: f, fields: [.depTime, .arrTime, .depGate, .arrGate, .depTerminal, .arrTerminal, .status], now: now)
+            if DataCredits.showsAeroDataBox(f) { AeroDataBoxCredit() }
         }
         .landedCelebration(phase: ph, cornerRadius: 20)
     }

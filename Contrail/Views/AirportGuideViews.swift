@@ -84,8 +84,7 @@ struct AirportGuideCard: View {
                 .frame(minHeight: 44)
                 .accessibilityHint(Text("Shows a map with the places near your gate"))
                 .accessibilityIdentifier("airportGuide.open")
-            Text("Places and gates © OpenStreetMap contributors")
-                .font(.caption2).foregroundStyle(Theme.muted)
+            DataCreditLink(text: String(localized: "Places and gates © OpenStreetMap contributors"), url: DataCredits.openStreetMap)
         }
         .task(id: loadKey) { await load() }
         .sheet(isPresented: $pageOpen) {

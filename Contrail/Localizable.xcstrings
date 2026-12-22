@@ -15485,46 +15485,6 @@
         }
       }
     },
-    "Airport data © OpenFlights contributors, used under the Open Database License (ODbL). Maps by Apple." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Datos de aeropuertos © colaboradores de OpenFlights, utilizados bajo la Open Database License (ODbL). Mapas de Apple."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Données d'aéroports © contributeurs OpenFlights, utilisées sous licence Open Database License (ODbL). Cartes par Apple."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flughafendaten © OpenFlights-Mitwirkende, verwendet unter der Open Database License (ODbL). Karten von Apple."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "空港データ © OpenFlights contributors（Open Database License（ODbL）に基づき使用）。マップ：Apple。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "हवाई अड्डे का डेटा © OpenFlights योगदानकर्ता, Open Database License (ODbL) के तहत उपयोग किया गया। मानचित्र: Apple।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "机场数据 © OpenFlights 贡献者，依据开放数据库许可（ODbL）使用。地图由 Apple 提供。"
-          }
-        }
-      }
-    },
     "Airport delay map, %lld airports with delays" : {
       "localizations" : {
         "en" : {
@@ -36961,46 +36921,6 @@
         }
       }
     },
-    "Flight schedules and status: AeroDataBox via RapidAPI. Live positions: the OpenSky Network. Air traffic programs: FAA National Airspace System Status. Weather: NOAA Aviation Weather Center (METAR and TAF)." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Horarios y estado de vuelos: AeroDataBox a través de RapidAPI. Posiciones en vivo: OpenSky Network. Programas de tráfico aéreo: FAA National Airspace System Status. Meteorología: NOAA Aviation Weather Center (METAR y TAF)."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Horaires et statut des vols : AeroDataBox via RapidAPI. Positions en direct : OpenSky Network. Programmes de trafic aérien : FAA National Airspace System Status. Météo : NOAA Aviation Weather Center (METAR et TAF)."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flugpläne und Status: AeroDataBox über RapidAPI. Live-Positionen: OpenSky Network. Flugverkehrsprogramme: FAA National Airspace System Status. Wetter: NOAA Aviation Weather Center (METAR und TAF)."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フライトスケジュールと状況：RapidAPI経由のAeroDataBox。ライブ位置情報：OpenSky Network。航空交通プログラム：FAA National Airspace System Status。気象：NOAA Aviation Weather Center（METARとTAF）。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "उड़ान समय-सारणी और स्थिति: RapidAPI के ज़रिए AeroDataBox। लाइव स्थिति: OpenSky Network। हवाई यातायात कार्यक्रम: FAA National Airspace System Status। मौसम: NOAA Aviation Weather Center (METAR और TAF)।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "航班时刻与状态：通过 RapidAPI 提供的 AeroDataBox。实时位置：OpenSky Network。空中交通计划：FAA National Airspace System Status。天气：NOAA Aviation Weather Center（METAR 和 TAF）。"
-          }
-        }
-      }
-    },
     "Flight status" : {
       "localizations" : {
         "es" : {
@@ -49515,46 +49435,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "实时位置"
-          }
-        }
-      }
-    },
-    "Live positions also come from adsb.fi open data and, when you switch it on, adsb.lol. Both are volunteer networks of ADS-B receivers." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las posiciones en vivo también proceden de los datos abiertos de adsb.fi y, si lo activas, de adsb.lol. Ambas son redes de voluntarios con receptores ADS-B."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les positions en direct proviennent aussi des données ouvertes d’adsb.fi et, si vous l’activez, d’adsb.lol. Ce sont deux réseaux bénévoles de récepteurs ADS-B."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Live-Positionen kommen auch aus den offenen Daten von adsb.fi und, wenn du es einschaltest, von adsb.lol. Beide sind ehrenamtliche Netze von ADS-B-Empfängern."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライブ位置はadsb.fiのオープンデータからも取得し、オンにした場合はadsb.lolからも取得します。どちらもボランティアによるADS-B受信機のネットワークです。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "लाइव स्थितियाँ adsb.fi के ओपन डेटा से भी आती हैं, और चालू करने पर adsb.lol से भी। दोनों ADS-B रिसीवरों के स्वयंसेवी नेटवर्क हैं।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时位置也来自 adsb.fi 开放数据，开启后还来自 adsb.lol。两者都是由志愿者运营的 ADS-B 接收机网络。"
           }
         }
       }
@@ -104817,6 +104697,366 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "发布到航班动态"
+          }
+        }
+      }
+    },
+    "Weather data by Open-Meteo.com" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datos meteorológicos de Open-Meteo.com"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Données météo par Open-Meteo.com"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wetterdaten von Open-Meteo.com"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "気象データ：Open-Meteo.com"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मौसम डेटा: Open-Meteo.com"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天气数据来自 Open-Meteo.com"
+          }
+        }
+      }
+    },
+    "© OpenStreetMap contributors" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "© colaboradores de OpenStreetMap"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "© contributeurs OpenStreetMap"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "© OpenStreetMap-Mitwirkende"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "© OpenStreetMap の貢献者"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "© OpenStreetMap योगदानकर्ता"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "© OpenStreetMap 贡献者"
+          }
+        }
+      }
+    },
+    "Data by AeroDataBox" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datos de AeroDataBox"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Données par AeroDataBox"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daten von AeroDataBox"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "データ：AeroDataBox"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डेटा: AeroDataBox"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据来自 AeroDataBox"
+          }
+        }
+      }
+    },
+    "Flight schedules, status, gates and aircraft: AeroDataBox via RapidAPI, with your own key. Aircraft photos belong to their photographers and are credited under each photo." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horarios, estado, puertas y aviones: AeroDataBox a través de RapidAPI, con tu propia clave. Las fotos de los aviones pertenecen a sus fotógrafos, que se citan debajo de cada foto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horaires, statut, portes et avions : AeroDataBox via RapidAPI, avec votre propre clé. Les photos d’avions appartiennent à leurs photographes, cités sous chaque photo."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flugpläne, Status, Gates und Flugzeuge: AeroDataBox über RapidAPI, mit deinem eigenen Schlüssel. Flugzeugfotos gehören ihren Fotografen, die unter jedem Foto genannt werden."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フライトスケジュール、状況、ゲート、機体：RapidAPI経由のAeroDataBox（ご自身のキーを使用）。機体の写真の著作権は撮影者にあり、各写真の下に撮影者を記載しています。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उड़ान समय-सारणी, स्थिति, गेट और विमान: RapidAPI के ज़रिए AeroDataBox, आपकी अपनी कुंजी से। विमानों की तस्वीरें उनके फ़ोटोग्राफ़रों की हैं, जिनका नाम हर तस्वीर के नीचे दिया जाता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "航班时刻、状态、登机口和飞机：通过 RapidAPI 提供的 AeroDataBox，使用你自己的密钥。飞机照片归摄影师所有，每张照片下方都注明了摄影师。"
+          }
+        }
+      }
+    },
+    "Live positions: adsb.fi open data first, then adsb.lol when you switch it on, then the OpenSky Network. adsb.fi and adsb.lol are volunteer networks of ADS-B receivers. Routes and aircraft for planes near you: adsbdb and hexdb.io." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posiciones en vivo: primero los datos abiertos de adsb.fi, luego adsb.lol si lo activas y después OpenSky Network. adsb.fi y adsb.lol son redes de voluntarios con receptores ADS-B. Rutas y aviones de los aviones cercanos: adsbdb y hexdb.io."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Positions en direct : d’abord les données ouvertes d’adsb.fi, puis adsb.lol si vous l’activez, puis OpenSky Network. adsb.fi et adsb.lol sont des réseaux bénévoles de récepteurs ADS-B. Routes et appareils des avions autour de vous : adsbdb et hexdb.io."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-Positionen: zuerst die offenen Daten von adsb.fi, dann adsb.lol, wenn du es einschaltest, dann OpenSky Network. adsb.fi und adsb.lol sind ehrenamtliche Netze von ADS-B-Empfängern. Routen und Flugzeuge in deiner Nähe: adsbdb und hexdb.io."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブ位置：まずadsb.fiのオープンデータ、次にオンにした場合はadsb.lol、その次にOpenSky Network。adsb.fiとadsb.lolはボランティアによるADS-B受信機のネットワークです。近くの飛行機の経路と機体：adsbdbとhexdb.io。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लाइव स्थिति: पहले adsb.fi का ओपन डेटा, फिर चालू करने पर adsb.lol, फिर OpenSky Network। adsb.fi और adsb.lol ADS-B रिसीवरों के स्वयंसेवी नेटवर्क हैं। आपके पास के विमानों के रूट और विमान: adsbdb और hexdb.io।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时位置：先用 adsb.fi 开放数据，开启后再用 adsb.lol，然后是 OpenSky Network。adsb.fi 和 adsb.lol 都是由志愿者运营的 ADS-B 接收机网络。你附近飞机的航线和机型：adsbdb 和 hexdb.io。"
+          }
+        }
+      }
+    },
+    "Air traffic programs: FAA National Airspace System Status. NOTAMs: FAA NOTAM API, with your own free keys. Aviation weather: NOAA Aviation Weather Center." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programas de tráfico aéreo: FAA National Airspace System Status. NOTAM: FAA NOTAM API, con tus propias claves gratuitas. Meteorología aeronáutica: NOAA Aviation Weather Center."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programmes de trafic aérien : FAA National Airspace System Status. NOTAM : FAA NOTAM API, avec vos propres clés gratuites. Météo aéronautique : NOAA Aviation Weather Center."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flugverkehrsprogramme: FAA National Airspace System Status. NOTAMs: FAA NOTAM API, mit deinen eigenen kostenlosen Schlüsseln. Flugwetter: NOAA Aviation Weather Center."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "航空交通プログラム：FAA National Airspace System Status。NOTAM：FAA NOTAM API（ご自身の無料キーを使用）。航空気象：NOAA Aviation Weather Center。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हवाई यातायात कार्यक्रम: FAA National Airspace System Status। NOTAM: FAA NOTAM API, आपकी अपनी मुफ़्त कुंजियों से। विमानन मौसम: NOAA Aviation Weather Center।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空中交通计划：FAA National Airspace System Status。NOTAM：FAA NOTAM API，使用你自己的免费密钥。航空天气：NOAA Aviation Weather Center。"
+          }
+        }
+      }
+    },
+    "Arrival forecasts: Open-Meteo, under CC BY 4.0. Public holidays: Nager.Date." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previsiones a la llegada: Open-Meteo, bajo CC BY 4.0. Días festivos: Nager.Date."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prévisions à l’arrivée : Open-Meteo, sous licence CC BY 4.0. Jours fériés : Nager.Date."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorhersagen bei Ankunft: Open-Meteo, unter CC BY 4.0. Feiertage: Nager.Date."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到着時の予報：Open-Meteo（CC BY 4.0）。祝日：Nager.Date。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पहुँचने पर पूर्वानुमान: Open-Meteo, CC BY 4.0 के तहत। सार्वजनिक छुट्टियाँ: Nager.Date।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到达时的天气预报：Open-Meteo，依据 CC BY 4.0。公共假日：Nager.Date。"
+          }
+        }
+      }
+    },
+    "Airports: OurAirports (public domain), with time zones and city names from OpenFlights under the Open Database License (ODbL). Airport guide places, gates and terminals © OpenStreetMap contributors, under the ODbL." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aeropuertos: OurAirports (dominio público), con zonas horarias y nombres de ciudades de OpenFlights bajo la Open Database License (ODbL). Lugares, puertas y terminales de la guía del aeropuerto © colaboradores de OpenStreetMap, bajo la ODbL."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aéroports : OurAirports (domaine public), avec fuseaux horaires et noms de villes d’OpenFlights sous licence Open Database License (ODbL). Lieux, portes et terminaux du guide d’aéroport © contributeurs OpenStreetMap, sous licence ODbL."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flughäfen: OurAirports (gemeinfrei), mit Zeitzonen und Städtenamen von OpenFlights unter der Open Database License (ODbL). Orte, Gates und Terminals im Flughafenführer © OpenStreetMap-Mitwirkende, unter der ODbL."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空港：OurAirports（パブリックドメイン）。タイムゾーンと都市名はOpenFlights（Open Database License（ODbL））によるものです。空港ガイドの場所、ゲート、ターミナル © OpenStreetMap の貢献者（ODbL）。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हवाई अड्डे: OurAirports (सार्वजनिक डोमेन), समय क्षेत्र और शहरों के नाम OpenFlights से, Open Database License (ODbL) के तहत। एयरपोर्ट गाइड की जगहें, गेट और टर्मिनल © OpenStreetMap योगदानकर्ता, ODbL के तहत।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "机场：OurAirports（公有领域），时区和城市名称来自 OpenFlights，依据开放数据库许可（ODbL）。机场指南中的地点、登机口和航站楼 © OpenStreetMap 贡献者，依据 ODbL。"
+          }
+        }
+      }
+    },
+    "Maps by Apple. Web pages for shared flights draw land from Natural Earth (public domain)." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapas de Apple. Las páginas web de los vuelos compartidos dibujan la tierra con Natural Earth (dominio público)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartes par Apple. Les pages web des vols partagés dessinent les terres avec Natural Earth (domaine public)."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karten von Apple. Webseiten für geteilte Flüge zeichnen das Land mit Natural Earth (gemeinfrei)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マップ：Apple。共有したフライトのWebページの陸地はNatural Earth（パブリックドメイン）で描画しています。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मानचित्र: Apple। साझा उड़ानों के वेब पेज ज़मीन Natural Earth (सार्वजनिक डोमेन) से बनाते हैं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地图由 Apple 提供。共享航班网页中的陆地来自 Natural Earth（公有领域）。"
           }
         }
       }

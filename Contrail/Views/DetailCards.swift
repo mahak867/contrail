@@ -317,6 +317,7 @@ struct ConnectionCard: View {
                 Text(GateToGateMap.summary(w))
                     .font(.footnote).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
+                OpenStreetMapCredit()
             }
             Divider()
             HStack {
@@ -451,6 +452,7 @@ struct GateCard: View {
                 field(String(localized: "Check-in desk"), f.departure.checkInDesk, empty: String(localized: "Desk not announced yet"))
             }
             FreshnessBadge(flight: f, fields: [.depGate, .arrGate, .depTerminal, .arrTerminal, .belt], now: now)
+            if DataCredits.showsAeroDataBox(f) { AeroDataBoxCredit() }
         }
     }
 }
@@ -533,6 +535,7 @@ struct ConditionsCard: View {
                     if let s = model.airportStats[a.code], let m = s.departureMedianMin {
                         Text(Self.medianText(m, cancelled: s.cancelledDepartures))
                             .font(.footnote).foregroundStyle(m >= 15 ? Theme.warn : Theme.muted)
+                        if !model.provider.isDemo { AeroDataBoxCredit() }
                     }
                     if model.weather[a.code] == nil && programs.isEmpty && notices.isEmpty && model.airportStats[a.code] == nil {
                         Text("Conditions load within 24 hours of departure.").font(.footnote).foregroundStyle(Theme.muted)
@@ -773,6 +776,7 @@ struct AircraftCard: View {
             }
             if let e = a?.engines { Text("Engines: \(e)").font(.footnote).foregroundStyle(Theme.muted) }
             FreshnessBadge(flight: flight, fields: [.aircraft], now: now)
+            if DataCredits.showsAeroDataBox(flight) { AeroDataBoxCredit() }
         }
     }
 }

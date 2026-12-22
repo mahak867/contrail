@@ -977,10 +977,13 @@ private struct SkyArrivalWeatherTile: View {
     var body: some View {
         Group {
             if let w = forecast {
-                SkyStatTile(symbol: w.symbol, label: SkyDetailText.weatherLabel(airport),
-                            value: ArrivalWeatherStrip.temperature(w.tempC),
-                            detail: SkyDetailText.weatherDetail(w), tint: Theme.sky)
-                    .transition(.opacity)
+                VStack(alignment: .leading, spacing: 4) {
+                    SkyStatTile(symbol: w.symbol, label: SkyDetailText.weatherLabel(airport),
+                                value: ArrivalWeatherStrip.temperature(w.tempC),
+                                detail: SkyDetailText.weatherDetail(w), tint: Theme.sky)
+                    OpenMeteoCredit()
+                }
+                .transition(.opacity)
             }
         }
         .task(id: taskKey) { await load() }

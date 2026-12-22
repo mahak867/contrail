@@ -26,6 +26,7 @@ struct ArrivalWeatherStrip: View {
                         }
                     }
                     .scrollClipDisabled()
+                    OpenMeteoCredit()
                 }
                 .transition(.opacity)
             }

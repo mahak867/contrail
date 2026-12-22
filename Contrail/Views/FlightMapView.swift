@@ -218,6 +218,13 @@ struct FlightMapView: View {
                     .contrailGlass(in: Capsule())
                     .padding(.bottom, 12)
                     .transition(.opacity)
+            } else if gatePin != nil {
+                // The gate's position comes from OpenStreetMap, which asks for its credit beside the map.
+                OpenStreetMapCredit()
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .contrailGlass(in: Capsule())
+                    .padding(.bottom, 12)
+                    .transition(.opacity)
             }
         }
     }

@@ -865,14 +865,7 @@ struct SettingsView: View {
             Section {
                 LabeledContent("Version", value: versionText)
                     .accessibilityElement(children: .combine)
-                Text("Flight schedules and status: AeroDataBox via RapidAPI. Live positions: the OpenSky Network. Air traffic programs: FAA National Airspace System Status. Weather: NOAA Aviation Weather Center (METAR and TAF).")
-                    .font(.footnote)
-                Text("Airport data © OpenFlights contributors, used under the Open Database License (ODbL). Maps by Apple.")
-                    .font(.footnote)
-                Text("Live positions also come from adsb.fi open data and, when you switch it on, adsb.lol. Both are volunteer networks of ADS-B receivers.")
-                    .font(.footnote)
-                Link("adsb.fi", destination: ADSBNetwork.adsbFi.homepage)
-                    .font(.footnote)
+                AboutCredits()
             } header: { Text("About").accessibilityAddTraits(.isHeader) } footer: {
                 Text("Contrail is independent and isn't affiliated with any airline or data provider. Estimates are a guide, so always follow your airline's own information.")
             }

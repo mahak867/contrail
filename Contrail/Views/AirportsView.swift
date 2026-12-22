@@ -352,6 +352,7 @@ struct AirportDetailView: View {
                             DelayIndexBar(value: i)
                         }
                         if let c = s.cancelledDepartures, c > 0 { Label("\(c) departures cancelled today", systemImage: "xmark.circle").font(.footnote).foregroundStyle(Theme.warn) }
+                        if !model.provider.isDemo { AeroDataBoxCredit() }
                     }
                     ViewThatFits(in: .horizontal) {
                         HStack {
