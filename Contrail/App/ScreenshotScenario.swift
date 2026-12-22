@@ -16,6 +16,7 @@ import UIKit
 ///     ... -contrail.shot.sky YES -contrail.shot.skydetail VLA12   (that sample plane's details)
 ///     ... -contrail.shot.sky YES -contrail.shot.skymode map   (the map instead of the sky chart)
 ///     ... -contrail.shot.sky YES -contrail.shot.skylist YES   (scrolled to the list)
+///     ... -contrail.shot.skydetail DAL481 -contrail.shot.skydetailpart history   (a plane on an unknown route, scrolled)
 ///
 /// Screenshot runs never show the welcome, What's new or the alerts ask unless `-contrail.shot.launch` asks for one.
 enum ScreenshotScenario {

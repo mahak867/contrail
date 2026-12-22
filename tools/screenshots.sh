@@ -92,6 +92,11 @@ shot sky-04-plane-details-light light -contrail.shot.tab flights -contrail.shot.
 shot sky-05-map dark -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skymode map
 shot sky-06-map-light light -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skymode map
 shot sky-07-list dark -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skylist YES
+# The details on a known route (the whole route framed, its progress and times) scrolled to height and speed seen this
+# session, then a plane on an unknown route (its path while you watched and a heading arrow) at the top and scrolled.
+shot sky-detail-map-01-known-route-history dark -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail VLA12 -contrail.shot.skydetailpart history
+shot sky-detail-map-02-unknown-route dark -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail DAL481
+shot sky-detail-map-03-unknown-route-history light -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail DAL481 -contrail.shot.skydetailpart history
 # Widgets: the trip widgets' faces (Today's trip, trip countdown, latest print) on a preview page, since simctl can't
 # capture a real Home Screen widget.
 shot widgets-01-today-trip dark -contrail.shot.tab flights -contrail.shot.widgets trip
