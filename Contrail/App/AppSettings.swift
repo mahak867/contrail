@@ -22,6 +22,10 @@ struct AppSettings: Codable, Equatable {
     var alertWhenToLeave = true
     var alertAirportDisruptions = true
     var alertFriends = true
+    /// The airline retimes, renumbers, reroutes or cancels a flight, even weeks ahead.
+    var alertScheduleChanges = true
+    /// Holding, a go-around or a long slow stretch near the arrival, seen in the ADS-B track.
+    var alertArrivalPatterns = true
 
     var autoLiveActivities = true
     var bufferDomestic = 90
@@ -32,6 +36,8 @@ struct AppSettings: Codable, Equatable {
     var useADSBFi = true
     /// adsb.lol, asked after adsb.fi. Off until you switch it on: its terms for this use aren't confirmed.
     var useADSBLol = false
+    /// "What's that plane?": a banner and a light tap when a plane is about to pass nearly over you.
+    var skyHeadsUp = true
     var useFAA = true
     var useWeather = true
 

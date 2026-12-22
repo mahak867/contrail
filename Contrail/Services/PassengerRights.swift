@@ -173,12 +173,16 @@ enum PassengerRights {
         return .long
     }
 
+    /// Full compensation per distance band (short, medium, long).
+    static let euAmounts = [250, 400, 600]
+    static let ukAmounts = [220, 350, 520]
+
     static func eu(_ s: Situation) -> Finding? {
         let fromEU = euCountries.contains(s.fromCountry), toEU = euCountries.contains(s.toCountry)
         let euCarrier = s.airlineCountry.map { euAirlineCountries.contains($0) } ?? false
         guard fromEU || (toEU && euCarrier) else { return nil }
         let band = band(distanceKm: s.distanceKm, intraRegion: fromEU && toEU)
-        let full = [250, 400, 600][band.rawValue]
+        let full = euAmounts[band.rawValue]
         return europe(s, regime: .eu261, band: band, full: full, reduced: band == .long ? 300 : nil, symbol: "€")
     }
 
@@ -189,7 +193,7 @@ enum PassengerRights {
         // and arrivals in the UK from elsewhere on a UK or EU airline.
         guard fromUK || (toUK && ukOrEUCarrier && !euCountries.contains(s.fromCountry)) else { return nil }
         let band = band(distanceKm: s.distanceKm, intraRegion: fromUK && toUK)
-        let full = [220, 350, 520][band.rawValue]
+        let full = ukAmounts[band.rawValue]
         return europe(s, regime: .uk261, band: band, full: full, reduced: band == .long ? 260 : nil, symbol: "£")
     }
 
