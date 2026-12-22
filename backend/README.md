@@ -29,14 +29,15 @@ Durable Objects, Queues and paid add-ons aren't used.
 ## Live pages
 
 - **End-to-end encrypted.** The app makes a random share id, a random 256-bit page key and a random write token for each page. It seals a small summary of the flight with AES-256-GCM (additional data `contrail-share-v1:<id>`) and uploads only the ciphertext. The key travels in the link's `#fragment`, which browsers never send to a server, so the Worker can't read the page it serves.
-- **What the page shows.** Flight number, airline, route, scheduled, expected and actual times, terminals and gates, status, delay, and the position while airborne. Never the seat, cabin, booking code, notes, travel reason or anyone's name.
-- **Kept up to date.** While a page is live the app uploads the flight again after each refresh in which it changed. The page reloads its data every minute and says how long ago the flight was last confirmed.
+- **What the page shows.** Flight number, airline, route, scheduled, expected and actual times in each airport's local time, terminals, gates and the baggage belt, status, delay, a countdown, the position while airborne, a landing estimate from the plane's own speed and distance, and a map: the planned great circle, the path the plane actually flew (the app's recorded ADS-B track, thinned to at most 120 points) and the plane. Never the seat, cabin, booking code, notes, travel reason or anyone's name.
+- **The map** is drawn on a canvas in the page from a simplified [Natural Earth](https://www.naturalearthdata.com) coastline (public domain) that this Worker serves at `/s/map/land-v1.json` (about 30 KB compressed, cached for a week). No map tiles and no third parties, so nobody else learns that someone is following a flight. A legend and a sentence under the map say the same things in words.
+- **Kept up to date.** While a page is live the app uploads the flight again after each refresh in which it changed. The page reloads its data every minute and says how long ago the flight was last confirmed. Between uploads it moves the plane on along the route at its last ground speed (for up to 45 minutes) and marks it "Estimated", and after 30 minutes without news it says so.
 - **Ends by itself.** A page expires 6 hours after the flight lands (the app sends the landing time with each upload; the server refuses landing times more than 30 days ahead). After that `/s/<id>/data` answers 404 and the cron job deletes the row. **Stop sharing** in the app deletes it at once.
 - **Only its maker can change it.** The write token never leaves the device that made the page; the server stores only `SHA-256(token)`. The token isn't the sync key, so a page isn't linked to your synced data.
 - **The page itself** is one static HTML document with inline CSS and JS, allowed by hash in a strict `Content-Security-Policy` (`default-src 'none'`, `connect-src 'self'`). No external scripts, fonts or images, no cookies, no storage, no analytics, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex`, and it can't be framed. It follows the reader's light or dark setting.
 - **Limits.** 8 KB per sealed summary, 20 new pages an hour per IP, at most 500 live pages on one server, and the usual 120 requests a minute per IP (the page's once-a-minute reload stays far below that).
 
-Live pages need no new setup: after `git pull`, apply the migration and redeploy (steps 5 and 8 below).
+Live pages need no new setup: after `git pull`, apply the migration and redeploy (steps 5 and 8 below). To look at the page without deploying anything, run `node scripts/share-page-demo.mjs` (Node 22.18 or later) and open one of the links it prints: it serves the page with made-up, encrypted flights on `localhost`.
 
 ## Privacy and abuse protection
 
@@ -68,6 +69,7 @@ Pick one of these, or neither (then server flight checks stay off and the app wo
 | `PUT /v1/inbox`, `GET /v1/inbox`, `POST /v1/inbox/ack` | Register the email code and public key, fetch sealed email results, and delete them once imported. |
 | `PUT /v1/share/<id>`, `DELETE /v1/share/<id>` | Create or update a live page (`blob`, `arrival` in Unix seconds), or stop it. The bearer token is the page's own write token; the first upload claims the id. |
 | `GET /s/<id>` | The live page. No auth. |
+| `GET /s/map/land-v1.json` | The coastline the live page draws its map on. No auth, same origin only. |
 | `GET /s/<id>/data` | The page's ciphertext, `updatedAt` and `expiresAt`, until 6 hours after landing. No auth. |
 
 ## Run the tests
@@ -167,6 +169,8 @@ Only if you want a button in GitHub instead of running step 8 yourself. You crea
 - `src/crypto.ts`: HKDF, AES-GCM, X25519 sealing and key wrapping. The fixed test vectors match `ContrailTests/BackendClientTests.swift`.
 - `src/poller.ts`, `src/schedule.ts`: when to check each flight, and the AeroDataBox calls.
 - `src/share.ts`, `src/sharePage.ts`: live pages, and the page itself. The fixed test vector matches `ContrailTests/LiveShareTests.swift`.
+- `src/shareMap.ts`, `src/shareLand.ts`: the map's coastline, generated from Natural Earth 1:50m land (public domain) by `scripts/gen-land.mjs`.
+- `scripts/share-page-demo.mjs`: serves the live page on your computer with made-up flights, for a look or screenshots.
 - `src/email.ts`, `src/importParser.ts`: email decoding (postal-mime) and a TypeScript port of the app's `ImportParser.swift`.
 - `src/airports.ts`: IATA codes from OpenFlights (ODbL), generated by `npm run airports`.
 - `migrations/`: the D1 schema.

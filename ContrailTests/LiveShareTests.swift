@@ -80,7 +80,8 @@ final class LiveShareTests: XCTestCase {
             XCTAssertFalse(json.contains(secret), "summary contains \(secret)")
         }
         let obj = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
-        XCTAssertEqual(Set(obj.keys), ["v", "number", "airline", "airlineCode", "status", "dep", "arr", "updated"])
+        // ldg (the landing time) is new; the map's fields (places, track, estimate) need airports with a known place.
+        XCTAssertEqual(Set(obj.keys), ["v", "number", "airline", "airlineCode", "status", "dep", "arr", "updated", "ldg"])
     }
 
     func testSummaryCarriesTheFlight() throws {
@@ -159,5 +160,142 @@ final class LiveShareTests: XCTestCase {
         let new = #"{"api":1,"features":{"sync":true,"watch":false,"watchNeedsKey":false,"email":false,"share":true},"email":null}"#
         XCTAssertNil(try JSONDecoder().decode(BackendInfo.self, from: Data(old.utf8)).features.share)
         XCTAssertEqual(try JSONDecoder().decode(BackendInfo.self, from: Data(new.utf8)).features.share, true)
+    }
+}
+
+// MARK: - The map, the landing estimate and the preview
+
+private let SFO = AirportRef(iata: "SFO", icao: "KSFO", name: "San Francisco International", city: "San Francisco", country: "United States",
+                             lat: 37.61899, lon: -122.37481, tz: "America/Los_Angeles")
+private let NRT = AirportRef(iata: "NRT", icao: "RJAA", name: "Narita International", city: "Tokyo", country: "Japan",
+                             lat: 35.76472, lon: 140.38639, tz: "Asia/Tokyo")
+
+/// UA 841 three hours into an 11-hour flight, with a fix a minute old.
+private func flyingFlight() -> (Flight, Date) {
+    let dep = Date(timeIntervalSince1970: 1_900_000_000)
+    var f = Flight(number: "UA 841", airlineName: "United Airlines", airlineIATA: "UA",
+                   departure: FlightEndpoint(airport: SFO, scheduled: dep),
+                   arrival: FlightEndpoint(airport: NRT, scheduled: dep.addingTimeInterval(11 * 3600)))
+    f.departure.actual = dep
+    f.arrival.baggageBelt = "7"
+    f.departure.baggageBelt = "should not be sent"
+    f.phase = .enRoute
+    f.phaseIsReported = true
+    let now = dep.addingTimeInterval(3 * 3600)
+    f.lastUpdated = now
+    f.position = LivePosition(lat: 47.5, lon: -160.25, altitudeFt: 36000, groundSpeedKt: 500, trackDeg: 285, verticalRateFpm: 0,
+                              onGround: false, reportedAt: now.addingTimeInterval(-60), source: "adsb.fi")
+    return (f, now)
+}
+
+private func longTrack(_ f: Flight, count: Int) -> FlightTrack {
+    let a = f.departure.airport.coordinate
+    let b = Coord(lat: 47.5, lon: -160.25)
+    var t = FlightTrack()
+    for i in 0..<count {
+        let c = GeoMath.interpolate(a, b, Double(i) / Double(count - 1))
+        t.points.append(TrackPoint(t: f.departure.scheduled.addingTimeInterval(Double(i) * 31), lat: c.lat, lon: c.lon, alt: 30000, gs: 480))
+    }
+    t.updatedAt = t.points.last?.t ?? .distantPast
+    return t
+}
+
+final class LivePageMapTests: XCTestCase {
+    func testAirportPlacesAndTheArrivalBelt() {
+        let (f, now) = flyingFlight()
+        let s = LiveShare.summary(for: f, now: now)
+        XCTAssertEqual(s.dep.lat, 37.619)
+        XCTAssertEqual(s.dep.lon, -122.375)
+        XCTAssertEqual(s.arr.lat, 35.765)
+        XCTAssertEqual(s.arr.lon, 140.386)
+        XCTAssertEqual(s.arr.belt, "7")
+        XCTAssertNil(s.dep.belt)
+    }
+
+    func testAnAirportWithNoKnownPlaceGetsNoMap() {
+        let s = LiveShare.summary(for: sharedFlight(), now: Date(timeIntervalSince1970: 1_899_990_000))
+        XCTAssertNil(s.dep.lat)
+        XCTAssertNil(s.arr.lon)
+        XCTAssertEqual(LivePagePreview.make(s).rows.last?.value, "No map: an airport's location is unknown")
+    }
+
+    func testLandingEstimateFromSpeedAndDistanceWhileFlying() throws {
+        let (f, now) = flyingFlight()
+        let s = LiveShare.summary(for: f, now: now)
+        let eta = try XCTUnwrap(s.eta)
+        let est = try XCTUnwrap(ADSBMilestones.arrivalEstimate(f, now: now))
+        XCTAssertEqual(eta.at, Int64((est.landing.timeIntervalSince1970 * 1000).rounded()))
+        XCTAssertEqual(eta.km, est.remainingKm.rounded())
+        XCTAssertGreaterThan(eta.km, 3000)
+        XCTAssertEqual(s.ldg, Int64((FlightClock.landing(f).timeIntervalSince1970 * 1000).rounded()))
+        // Before takeoff there is no estimate, and a cancelled flight has no landing time.
+        XCTAssertNil(LiveShare.summary(for: sharedFlight(), now: Date(timeIntervalSince1970: 1_899_990_000)).eta)
+        var c = sharedFlight()
+        c.phase = .cancelled
+        XCTAssertNil(LiveShare.summary(for: c, now: Date(timeIntervalSince1970: 1_899_990_000)).ldg)
+    }
+
+    func testTrackIsSentOnlyOnceThePlaneHasLeftThinnedAndEndToEnd() throws {
+        let (f, now) = flyingFlight()
+        let track = longTrack(f, count: 400)
+        let s = LiveShare.summary(for: f, now: now, track: track)
+        let trk = try XCTUnwrap(s.trk)
+        XCTAssertLessThanOrEqual(trk.count, LiveShare.maxTrackPoints)
+        XCTAssertEqual(trk.first, [37.619, -122.375])
+        XCTAssertEqual(trk.last, [47.5, -160.25])
+        XCTAssertTrue(trk.allSatisfy { $0.count == 2 })
+        // Not before departure, and not from a track of one point.
+        XCTAssertNil(LiveShare.summary(for: sharedFlight(), now: Date(timeIntervalSince1970: 1_899_990_000), track: track).trk)
+        XCTAssertNil(LiveShare.trackPairs(longTrack(f, count: 1)))
+    }
+
+    func testABigSummaryIsThinnedToFitTheServersLimit() throws {
+        let (flying, now) = flyingFlight()
+        var f = flying
+        f.airlineName = String(repeating: "Long Airline Name ", count: 10)
+        var s = LiveShare.summary(for: f, now: now, track: longTrack(f, count: 400))
+        // Far more points than any real summary, to force the thinning.
+        s.trk = (0..<900).map { i in [LiveShare.round3(-33.123456 + Double(i) * 0.01), LiveShare.round3(-151.987654 + Double(i) * 0.01)] }
+        let plain = try LiveShare.encodeFitted(s)
+        XCTAssertLessThanOrEqual(plain.count, LiveShare.maxPlainBytes)
+        let sealed = try LiveShare.seal(plain, key: LiveShare.random(32), shareID: vectorID)
+        XCTAssertLessThan(sealed.count, 8_192)
+        let back = try JSONDecoder().decode(LiveShareSummary.self, from: plain)
+        let trk = try XCTUnwrap(back.trk)
+        XCTAssertGreaterThan(trk.count, 10)
+        XCTAssertEqual(trk.last, s.trk?.last, "the newest point is always kept")
+        XCTAssertEqual(back.number, s.number)
+        // A summary that fits is sent exactly as it is.
+        let small = LiveShare.summary(for: f, now: now)
+        XCTAssertEqual(try LiveShare.encodeFitted(small), try LiveShare.encode(small))
+    }
+
+    func testOlderSummariesStillDecode() throws {
+        let old = #"{"v":1,"number":"UA 841","airline":"United","airlineCode":"UA","status":"enRoute","updated":1,"#
+            + #""dep":{"code":"SFO","city":"San Francisco","tz":"America/Los_Angeles","sched":1,"delay":0},"#
+            + #""arr":{"code":"NRT","city":"Tokyo","tz":"Asia/Tokyo","sched":2,"delay":0}}"#
+        let s = try JSONDecoder().decode(LiveShareSummary.self, from: Data(old.utf8))
+        XCTAssertNil(s.trk)
+        XCTAssertNil(s.eta)
+        XCTAssertNil(s.arr.lat)
+    }
+
+    func testPreviewSaysWhatThePageShows() {
+        let (f, now) = flyingFlight()
+        let rows = LivePagePreview.make(LiveShare.summary(for: f, now: now, track: longTrack(f, count: 50))).rows
+        XCTAssertEqual(rows.map(\.label), ["Status", "Departure", "Arrival", "Landing estimate", "Map"])
+        XCTAssertEqual(rows[0].value, "In the air")
+        XCTAssertTrue(rows[1].value.hasPrefix("SFO · "), rows[1].value)
+        XCTAssertTrue(rows[2].value.hasSuffix("Belt 7"), rows[2].value)
+        XCTAssertTrue(rows[3].value.hasSuffix("from its speed and distance"), rows[3].value)
+        XCTAssertEqual(rows[4].value, "Live position and the path flown")
+        var waiting = f
+        waiting.phase = .scheduled
+        waiting.phaseIsReported = false
+        waiting.departure.actual = nil
+        waiting.position = nil
+        let before = LivePagePreview.make(LiveShare.summary(for: waiting, now: f.departure.scheduled.addingTimeInterval(-3 * 3600))).rows
+        XCTAssertEqual(before.last?.value, "The planned route")
+        XCTAssertFalse(before.contains { $0.label == "Landing estimate" })
     }
 }

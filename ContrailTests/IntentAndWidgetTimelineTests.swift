@@ -136,6 +136,83 @@ final class IntentAnswerTests: XCTestCase {
         XCTAssertTrue(line.contains("late, now leaving LHR at \(Fmt.time(f.departure.best, tz: f.departure.airport.timeZone))"), line)
     }
 
+    func testOnTimeQuestionInTheAirTalksAboutTheArrival() {
+        var f = flight(inHours: -1)
+        let arrT = Fmt.time(f.arrival.best, tz: f.arrival.airport.timeZone)
+        XCTAssertEqual(IsMyFlightDelayedIntent.answer(flights: [f], now: T0), "BA 117 is in the air, due at EDI at \(arrT), on time.")
+        f.arrival.revised = f.arrival.scheduled.addingTimeInterval(25 * 60)
+        let late = IsMyFlightDelayedIntent.answer(flights: [f], now: T0)
+        XCTAssertEqual(late, "BA 117 is in the air, due at EDI at \(Fmt.time(f.arrival.best, tz: f.arrival.airport.timeZone)), \(Fmt.spokenDelay(25)).")
+        XCTAssertFalse(late.contains("leaving"), late)
+    }
+
+    func testOnTimeQuestionAfterLanding() {
+        // Landed an hour ago: Siri says so, not when it leaves.
+        let f = flight(inHours: -3)
+        let line = IsMyFlightDelayedIntent.answer(flights: [f], now: T0)
+        XCTAssertEqual(line, "BA 117 has landed at EDI, on time.")
+    }
+
+    func testOnTimeQuestionKeepsTheForecastBeforeDeparture() {
+        var f = flight(inHours: 4)
+        f.departure.revised = f.departure.scheduled.addingTimeInterval(30 * 60)
+        let line = IsMyFlightDelayedIntent.answer(flights: [f], now: T0)
+        XCTAssertTrue(line.hasPrefix("BA 117 is 30m late, now leaving LHR at"), line)
+    }
+
+    // MARK: Snippets
+
+    func testGateSnippetHighlightsTheGate() {
+        var f = flight(inHours: 4)
+        f.departure.gate = "B12"
+        f.departure.terminal = "5"
+        let s = FlightSnippet.make(f, now: T0, focus: .gate)
+        XCTAssertEqual(s.number, "BA 117")
+        XCTAssertEqual(s.from, "LHR")
+        XCTAssertEqual(s.to, "EDI")
+        XCTAssertEqual(s.facts.map(\.label), ["Terminal", "Gate", "Departs"])
+        XCTAssertEqual(s.facts.first { $0.highlight }?.value, "B12")
+        XCTAssertNil(s.progress)
+        XCTAssertEqual(s.tone, .ok)
+    }
+
+    func testGateSnippetWithoutAGateShowsADash() {
+        let s = FlightSnippet.make(flight(inHours: 4), now: T0, focus: .gate)
+        XCTAssertEqual(s.facts.first { $0.highlight }?.value, "\u{2014}")
+    }
+
+    func testLandingSnippetInTheAir() {
+        var f = flight(inHours: -1)
+        f.arrival.gate = "22"
+        let s = FlightSnippet.make(f, now: T0, focus: .landing)
+        XCTAssertEqual(s.facts.first?.label, "Lands")
+        XCTAssertTrue(s.facts.first?.highlight == true)
+        XCTAssertEqual(s.facts.first?.value, Fmt.time(FlightClock.landing(f), tz: f.arrival.airport.timeZone))
+        XCTAssertEqual(s.facts.first { $0.label == "Arrival gate" }?.value, "22")
+        XCTAssertEqual(s.tone, .live)
+        XCTAssertNotNil(s.progress)
+    }
+
+    func testDelaySnippetForACancelledFlight() {
+        let s = FlightSnippet.make(cancelled(flight(inHours: 2)), now: T0, focus: .delay)
+        XCTAssertEqual(s.facts.first?.value, "Cancelled")
+        XCTAssertEqual(s.tone, .bad)
+        XCTAssertLessThanOrEqual(s.facts.count, 3)
+    }
+
+    func testLandingAnswerAddsTheArrivalGateAndBelt() {
+        var flying = flight(inHours: -1)
+        flying.arrival.terminal = "2"
+        flying.arrival.gate = "B22"
+        XCTAssertTrue(LandingAnswer.answer(flights: [flying], now: T0).line.hasSuffix("It arrives at terminal 2, gate B22."))
+        var down = flight(inHours: -3)
+        down.arrival.gate = "4"
+        down.arrival.baggageBelt = "5"
+        let line = LandingAnswer.answer(flights: [down], now: T0).line
+        XCTAssertTrue(line.hasPrefix("Yes. BA 117 landed in EDI City"), line)
+        XCTAssertTrue(line.hasSuffix("It's at gate 4. Bags come out on belt 5."), line)
+    }
+
     // MARK: Where's my plane
 
     func testWheresMyPlaneWithoutAnInboundLegOrInTheAir() {

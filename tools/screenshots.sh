@@ -100,6 +100,15 @@ shot sky-07-list dark -contrail.shot.tab flights -contrail.shot.sky YES -contrai
 # The details on a known route (the whole route framed, its progress and times) scrolled to height and speed seen this
 # session, then a plane on an unknown route (its path while you watched and a heading arrow) at the top and scrolled.
 shot sky-detail-map-01-known-route-history dark -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail VLA12 -contrail.shot.skydetailpart history
+shot sky-detail-map-02-unknown-route dark -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail DAL481
+shot sky-detail-map-03-unknown-route-history light -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail DAL481 -contrail.shot.skydetailpart history
+# Live page, year recap and Siri: the Live page sheet for the flight in the air with a made-up page (nothing is sent),
+# the Year in review story on its last card (the year on one card), and what Siri says and shows for the demo trip.
+shot share-01-live-page-sheet dark -contrail.shot.tab flights -contrail.shot.livepage YES
+shot share-02-live-page-sheet-light light -contrail.shot.tab flights -contrail.shot.livepage YES
+shot recap-01-year-in-review dark -contrail.shot.tab passport -contrail.shot.story recap
+shot siri-01-answers dark -contrail.shot.tab flights -contrail.shot.siri YES
+shot siri-02-answers-light light -contrail.shot.tab flights -contrail.shot.siri YES
 shot sky-detail-map-02-looked-up-route dark -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail DAL481
 shot sky-detail-map-03-looked-up-route-history light -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail DAL481 -contrail.shot.skydetailpart history
 # A plane no route database lists: the path seen while you watched and a heading arrow.
