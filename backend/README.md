@@ -180,6 +180,9 @@ a day (D1 reads, more with the edge cache), and 100,000 Worker requests a day fo
 are the first wall: a fresh feed screen can be 1 request for the posts plus up to 20 for photos, which is why photo
 URLs stay stable for hours and the app's image cache matters.
 
+`npm run loadtest` measures all of this under load on your own computer (Miniflare, nothing is sent anywhere); the
+results and what they mean for daily users are in [LOADTEST.md](LOADTEST.md).
+
 ### What would need a paid plan at scale
 
 - **Photos in R2.** D1's 500 MB per database holds roughly 1,500 photos next to everything else. R2 has a free tier (10 GB) but Cloudflare asks for a payment method on file before turning it on, even on the free tier. Bind `PHOTOS` (see `wrangler.toml`); with a public R2 custom domain, photos could also skip the Worker and its 100,000-request limit.

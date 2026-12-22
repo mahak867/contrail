@@ -573,13 +573,23 @@ export interface FeedFilter {
   /** Posts strictly older than this. */
   cursor: Cursor | null;
   n: number;
+  /** "Following" only: read it by walking this many of the newest posts (see visibleIds); unset or 0 reads per followee. */
+  window?: number;
 }
+
+/** Newest posts the "Following" walk looks through before it falls back to reading each followed account. */
+export const FOLLOWING_WINDOW = 500;
+/** The walk is tried only for readers who follow at least this many accounts; below it the per-account read is cheap. */
+export const FOLLOWING_WALK_MIN = 20;
 
 const NEWEST_FIRST = "ORDER BY q.created_at DESC, q.post_id DESC";
 
 /** Conditions on posts `q` that every branch of a page shares. `skip` leaves out the one its driving loop already applies. */
-function postConditions(viewer: string, f: FeedFilter, opts: { skip?: "routes" | "following"; blocks?: boolean } = {}): Sql {
-  const s = new Sql().add(" AND EXISTS (SELECT 1 FROM accounts x WHERE x.account_id = q.author AND x.status = 'active')");
+function postConditions(viewer: string, f: FeedFilter, opts: { skip?: "routes" | "following"; blocks?: boolean; active?: boolean } = {}): Sql {
+  // A lookup per post, not EXISTS: once D1 has table statistics (ANALYZE), EXISTS lets the planner build a bloom
+  // filter over the whole accounts table on every page, thousands of rows read for 20 posts. See LOADTEST.md.
+  const s = new Sql();
+  if (opts.active !== false) s.add(" AND (SELECT x.status FROM accounts x WHERE x.account_id = q.author) = 'active'");
   if (viewer && opts.blocks !== false) {
     s.add(" AND q.author NOT IN (SELECT blocked FROM blocks WHERE blocker = ?) AND q.author NOT IN (SELECT blocker FROM blocks WHERE blocked = ?)", viewer, viewer);
   }
@@ -606,10 +616,23 @@ function visibleIds(viewer: string, f: FeedFilter): Sql {
     s.append(postConditions(viewer, f, { skip: "routes" }));
     return s.add(` ${NEWEST_FIRST} LIMIT ?)`, f.n);
   }
+  if (f.scope === "following" && !f.author && f.window) {
+    // Walk the newest `window` visible posts before the cursor and keep the followed ones: about n / (their share
+    // of all posts) rows, never more than the window, however many accounts the reader follows. queryPage falls
+    // back to the per-followee read below when the window holds fewer than n of them.
+    s.add("SELECT rid FROM (SELECT q.rid FROM (SELECT q0.rowid AS rid, q0.author, q0.created_at, q0.post_id FROM posts q0 WHERE q0.status = 'visible'");
+    if (f.cursor) s.add(" AND (q0.created_at, q0.post_id) < (?, ?)", f.cursor.t, f.cursor.id);
+    s.add(" ORDER BY q0.created_at DESC, q0.post_id DESC LIMIT ?) q WHERE q.author IN (SELECT followee FROM follows WHERE follower = ?)", f.window, viewer);
+    s.append(postConditions(viewer, { ...f, cursor: null }, { skip: "following" }));
+    return s.add(` ${NEWEST_FIRST} LIMIT ?)`, f.n);
+  }
   if (f.scope === "following" && !f.author) {
-    s.add("SELECT p2.rowid FROM follows fo JOIN posts p2 ON p2.rowid IN (SELECT q.rowid FROM posts q WHERE q.author = fo.followee AND q.status = 'visible'");
-    s.append(postConditions(viewer, f, { skip: "following" }));
-    return s.add(` ${NEWEST_FIRST} LIMIT ?) WHERE fo.follower = ?`, f.n, viewer);
+    // The author is the followee, so their status is checked once per followee instead of once per post, and only
+    // the newest n of the candidates (up to n per followee) go on to the joins in feedQuery.
+    s.add("SELECT rid FROM (SELECT p2.rowid AS rid FROM follows fo JOIN accounts fa ON fa.account_id = fo.followee AND fa.status = 'active'");
+    s.add(" JOIN posts p2 ON p2.rowid IN (SELECT q.rowid FROM posts q WHERE q.author = fo.followee AND q.status = 'visible'");
+    s.append(postConditions(viewer, f, { skip: "following", active: false }));
+    return s.add(` ${NEWEST_FIRST} LIMIT ?) WHERE fo.follower = ? ORDER BY p2.created_at DESC, p2.post_id DESC LIMIT ?)`, f.n, viewer, f.n);
   }
   s.add("SELECT rid FROM (SELECT q.rowid AS rid FROM posts q WHERE q.status = 'visible'");
   if (f.scope === "mine") s.add(" AND q.author = ?", viewer);
@@ -639,11 +662,25 @@ export function feedQuery(viewer: string, f: FeedFilter): { text: string; params
 /** One page of posts as `viewer` sees them ("" = no account). */
 async function queryPage(env: Env, secret: string, origin: string, viewer: string, f: FeedFilter, now: number): Promise<{ posts: PostOut[]; next: string | null }> {
   if ((f.scope === "mine" || f.scope === "following") && !viewer) return { posts: [], next: null };
-  const q = feedQuery(viewer, f);
-  const rows = await env.DB.prepare(q.text).bind(...q.params).all<PostRow>();
-  const posts = await Promise.all(rows.results.map((r) => postJSON(r, viewer, secret, origin, now)));
-  const last = rows.results[rows.results.length - 1];
-  return { posts, next: rows.results.length === f.n && last ? cursorOf(last.created_at, last.post_id) : null };
+  const read = async (g: FeedFilter): Promise<PostRow[]> => {
+    const q = feedQuery(viewer, g);
+    return (await env.DB.prepare(q.text).bind(...q.params).all<PostRow>()).results;
+  };
+  let rows: PostRow[];
+  if (f.scope === "following" && !f.author && !f.routes && f.window === undefined) {
+    // The walk is exact once it finds n posts; otherwise the per-followee read (bounded by n per followee) decides.
+    // Someone who follows only a few accounts skips the walk: reading each of them is cheaper than a failed walk.
+    const few = await env.DB.prepare("SELECT count(*) AS n FROM (SELECT 1 FROM follows WHERE follower = ?1 LIMIT ?2)")
+      .bind(viewer, FOLLOWING_WALK_MIN)
+      .first<{ n: number }>();
+    rows = (few?.n ?? 0) >= FOLLOWING_WALK_MIN ? await read({ ...f, window: FOLLOWING_WINDOW }) : [];
+    if (rows.length < f.n) rows = await read({ ...f, window: 0 });
+  } else {
+    rows = await read(f);
+  }
+  const posts = await Promise.all(rows.map((r) => postJSON(r, viewer, secret, origin, now)));
+  const last = rows[rows.length - 1];
+  return { posts, next: rows.length === f.n && last ? cursorOf(last.created_at, last.post_id) : null };
 }
 
 async function listPosts(env: Env, secret: string, origin: string, url: URL, viewer: string, now: number, ctx?: ExecutionContext): Promise<Response> {
