@@ -31,6 +31,10 @@ on:
         description: Take screenshots without running the tests again
         type: boolean
         default: false
+      shots:
+        description: Only take the screenshots whose names match this pattern (a bash regex, such as ^sky-); empty takes them all
+        type: string
+        default: ''
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -194,6 +198,8 @@ jobs:
           grep -E 'error:|BUILD (SUCCEEDED|FAILED)' build.log || tail -n 50 build.log
           exit $status
       - name: Capture screens
+        env:
+          SHOTS: ${{ inputs.shots }}
         run: tools/screenshots.sh "${{ steps.sim.outputs.udid }}" build/Build/Products/Debug-iphonesimulator/Contrail.app screens
       # The live web page that family opens (backend/src/sharePage.ts), served on the runner with made-up encrypted
       # flights (backend/scripts/share-page-demo.mjs) and captured with headless Chrome. Nothing is deployed.

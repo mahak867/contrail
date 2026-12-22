@@ -14,6 +14,8 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - Flight replay: any flight with a recorded track (open it from the flight's actions menu, or from Flight replays in Passport) plays back on a scrubbable timeline. The plane moves along the path it flew, with an altitude and ground-speed profile (Swift Charts, with an Audio Graph for VoiceOver) marking takeoff, top of climb, top of descent and landing, and the replay can be shared as an image. Under Reduce Motion the plane jumps to each point instead of gliding.
 - Hazard layer on the flight map: SIGMET and G-AIRMET areas near the route and recent pilot reports beside it, from the same Aviation Weather Center data as the turbulence card, from 30 hours before takeoff until landing. Severity shows as words, a three-bar mark and the outline's dash pattern and width, not colour alone; a legend explains each shape, and its own opacity slider keeps the route readable.
 - An independent landing estimate from the plane's own distance and ground speed, shown under the arrival forecast. When it and the schedule feed are more than 10 minutes apart, Contrail says "Sources disagree" and which one is newer.
+- Holding, go-arounds and slow stretches near the arrival, read from the recorded track: a full circle of turning near the destination (or, with sparse fixes, a long way flown without getting closer), a climb of 1,000 ft or more after a low approach, and long stretches well below cruise speed above 10,000 ft. The arrival forecast explains them in plain words, moves the landing estimate when the airline hasn't caught up, and an optional alert says so once.
+- Schedule watch: flights 3 to 120 days out are checked every 12 to 24 hours (with your own data key) against the schedule first saved. A retime of 15 minutes or more, a new number, a new airport or a cancellation gets one alert and a "Your flight changed" card with before and after, plus what the US DOT refund rule and EU261 or UK261 may offer, worded as "may".
 - Altitude, speed and time remaining; aircraft type, registration, age and seats.
 - On-time history for the same flight over the past week, plus your own record on the route (flights, on time, average and worst delay).
 - Window side: which side of the cabin gets the sun, when you'll see sunrise or sunset, and whether your seat is on the sunny side.
@@ -162,6 +164,8 @@ The script downloads `airports.csv` and `countries.csv`, keeps airports with an 
 - Mac and Vision Pro run the iPad app (Designed for iPad); no Android.
 - Translations were machine-assisted; native-speaker review welcome.
 - Gate zoom only works where OpenStreetMap has the airport's gates mapped with gate numbers.
+- Schedule watch looks the flight up by number and date: a flight renumbered under a different number, or moved to another day, shows up as not found rather than as a change. Notice is measured from when Contrail saw the change; the airline may have told you sooner.
+- Holding and go-around detection needs fixes every minute or so near the arrival, which mostly means the app is open; background refresh is too infrequent to see a hold.
 
 ## Privacy
 

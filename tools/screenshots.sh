@@ -16,8 +16,10 @@ xcrun simctl status_bar "$UDID" override --batteryState charged --batteryLevel 1
 READY="$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)/Library/Caches/contrail-shot-ready"
 
 # shot <file name> <light|dark> [launch arguments...]
+# SHOTS, when set, is a bash regex: only the screenshots whose names match it are taken (CI's "shots" input).
 shot() {
   local name="$1" appearance="$2"; shift 2
+  if [ -n "${SHOTS:-}" ] && ! [[ "$name" =~ $SHOTS ]]; then return 0; fi
   xcrun simctl ui "$UDID" appearance "$appearance"
   xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
   sleep 1
@@ -69,6 +71,10 @@ shot trips-01-passport-trips dark -contrail.shot.tab passport -contrail.shot.tri
 shot trips-02-my-flights light -contrail.shot.tab flights -contrail.shot.detent full
 shot hazards-01-in-the-air dark -contrail.shot.tab flights -contrail.shot.flight "VL 12" -contrail.shot.detent full -contrail.shot.card hazards -contrail.shot.hazards YES
 shot hazards-02-before-takeoff light -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card hazards -contrail.shot.hazards YES
+# Schedule watch: a flight the airline retimed weeks ahead ("Your flight changed", made-up booked schedule), and holding
+# plus a go-around on the arrival forecast (made-up approach track).
+shot schedule-01-flight-changed dark -contrail.shot.tab flights -contrail.shot.flight "VL 3" -contrail.shot.detent full -contrail.shot.schedule YES
+shot holding-01-arrival-forecast light -contrail.shot.tab flights -contrail.shot.flight "VL 12" -contrail.shot.detent full -contrail.shot.card arrivalForecast -contrail.shot.holding YES
 # The hazard layer on the flight map (made-up reports), and the replay of a flown flight (made-up recorded track).
 shot hazardmap-01-in-the-air dark -contrail.shot.tab flights -contrail.shot.flight "VL 12" -contrail.shot.detent collapsed -contrail.shot.hazards YES -contrail.shot.hazardmap YES
 shot hazardmap-02-before-takeoff light -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent collapsed -contrail.shot.hazards YES -contrail.shot.hazardmap YES -contrail.shot.hazardlegend YES
@@ -81,6 +87,18 @@ shot follow-02-airdropped-flight-light light -contrail.shot.tab flights -contrai
 # "What's that plane?": the planes over you on the sky chart and the list, with made-up planes over San Francisco.
 shot sky-01-whats-that-plane dark -contrail.shot.tab flights -contrail.shot.sky YES
 shot sky-02-whats-that-plane-light light -contrail.shot.tab flights -contrail.shot.sky YES
+# A plane's details from the sky view (the camera view needs a real camera and motion sensors, so it isn't shot here).
+shot sky-03-plane-details dark -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail VLA12
+shot sky-04-plane-details-light light -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail VLA12
+# The same planes on the map around you (range rings, trails, callsigns kept apart), and the list with its details.
+shot sky-05-map dark -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skymode map
+shot sky-06-map-light light -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skymode map
+shot sky-07-list dark -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skylist YES
+# The details on a known route (the whole route framed, its progress and times) scrolled to height and speed seen this
+# session, then a plane on an unknown route (its path while you watched and a heading arrow) at the top and scrolled.
+shot sky-detail-map-01-known-route-history dark -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail VLA12 -contrail.shot.skydetailpart history
+shot sky-detail-map-02-unknown-route dark -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail DAL481
+shot sky-detail-map-03-unknown-route-history light -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail DAL481 -contrail.shot.skydetailpart history
 # Live page, year recap and Siri: the Live page sheet for the flight in the air with a made-up page (nothing is sent),
 # the Year in review story on its last card (the year on one card), and what Siri says and shows for the demo trip.
 shot share-01-live-page-sheet dark -contrail.shot.tab flights -contrail.shot.livepage YES
@@ -101,7 +119,9 @@ shot 19-onboard-whats-new light -contrail.shot.launch whatsNew
 shot 20-onboard-empty-flights dark -contrail.shot.tab flights -contrail.shot.empty YES
 
 # Accessibility: two key screens at a large accessibility text size (Dynamic Type), then back to the default size.
-if xcrun simctl ui "$UDID" content_size accessibility-extra-large; then
+if [ -n "${SHOTS:-}" ] && ! [[ "a11y-" =~ $SHOTS ]]; then
+  echo "skipping the accessibility screenshots (SHOTS=$SHOTS)"
+elif xcrun simctl ui "$UDID" content_size accessibility-extra-large; then
   WAIT=15 shot a11y-my-flights dark -contrail.shot.tab flights -contrail.shot.detent full
   shot a11y-flight-detail light -contrail.shot.tab flights -contrail.shot.flight "VL 12" -contrail.shot.detent full
   xcrun simctl ui "$UDID" content_size large || true
@@ -119,7 +139,9 @@ c = [x for r, v in sorted(d.items(), reverse=True) if "iOS" in r for x in v if x
 pick = [x for x in c if "Pro 11" in x["name"]] or [x for x in c if "Air 11" in x["name"]] or [x for x in c if "11" in x["name"]] or c
 print(pick[0]["udid"] if pick else "")
 ')
-if [ -n "$IPAD" ]; then
+if [ -n "${SHOTS:-}" ] && ! [[ "ipad-" =~ $SHOTS ]]; then
+  echo "skipping the iPad screenshots (SHOTS=$SHOTS)"
+elif [ -n "$IPAD" ]; then
   xcrun simctl shutdown "$UDID" 2>/dev/null || true
   UDID="$IPAD"
   xcrun simctl boot "$UDID" 2>/dev/null || true

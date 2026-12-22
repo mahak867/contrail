@@ -60,7 +60,9 @@
 		</dict>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Contrail uses the camera only to read the barcode on your boarding pass. Nothing is recorded or uploaded.</string>
+	<string>Contrail uses the camera to read the barcode on your boarding pass and to label the planes in the sky view. Nothing is recorded or uploaded.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Contrail uses the motion sensors to tell which way your phone points, so it can label the planes in the sky view.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Contrail reads a boarding-pass screenshot from your photos to add the flight.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
