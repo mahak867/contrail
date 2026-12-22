@@ -447,6 +447,16 @@ enum SkyLabelLayout {
         }
     }
 
+    /// The first of `candidates` (box centres) where a `w` by `h` box keeps clear of `obstacles` and inside `bounds`;
+    /// nil when none is clear. For labels with a few fixed places to go, such as a range ring's distance.
+    static func firstClear(_ candidates: [SkyPoint], w: Double, h: Double, obstacles: [SkyBox], bounds: SkyBox? = nil) -> Int? {
+        candidates.firstIndex { c in
+            let box = SkyBox(center: c, w: w, h: h)
+            if let b = bounds, !b.contains(box) { return false }
+            return !obstacles.contains { $0.intersects(box) }
+        }
+    }
+
     /// Label centres by plane id, in the order given (put the plane that matters most first). A plane missing from
     /// the answer gets no label. `obstacles` are other things to keep clear of, such as your own marker.
     static func place(_ items: [Item], bounds: SkyBox? = nil, obstacles: [SkyBox] = []) -> [String: SkyPoint] {

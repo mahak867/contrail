@@ -329,8 +329,14 @@ private struct SkyPlanesLayer: View {
         }
         let ordered = items.filter { $0.id == focusID } + items.filter { $0.id != focusID }
         let half = Double(side) / 2
+        // Keep callsigns off the compass letters and numbers on the bezel.
+        let bezelLabels = SkyChart.ticks.filter { $0.kind != .minor }.map { t -> SkyBox in
+            let p = SkyGeometry.chartPoint(bearingDeg: Double(t.deg), elevationDeg: 0, heading: chartHeading,
+                                           radius: Double(radius + SkyDome.bezel * 0.66))
+            return SkyBox(center: p, w: t.kind == .cardinal ? 18 : 22, h: t.kind == .cardinal ? 18 : 13)
+        }
         return SkyLabelLayout.place(ordered, bounds: SkyBox(x: -half, y: -half, w: Double(side), h: Double(side)),
-                                    obstacles: [Self.youBox])
+                                    obstacles: [Self.youBox] + bezelLabels)
     }
 
     /// "30°" and "60°" on their rings, moved round to a spot no plane or callsign covers, or left out.
@@ -529,8 +535,9 @@ struct SkyMapView: View {
     }
 
     var body: some View {
-        let labels = placeLabels(region: visible ?? startRegion)
         let rings = SkyChart.rangeRingsKm(miles: miles)
+        let layout = placeLabels(region: visible ?? startRegion, rings: rings + [SkyChart.rangeKm])
+        let labels = layout.planes
         let yours = Set(sightings.filter { $0.route?.isYours == true }.map(\.id))
         let segments = sightings.flatMap { s in
             SkyChart.mapTrail(trails.trail(for: s.id, now: now), planeID: s.id, current: s.plane.coordinate,
@@ -550,11 +557,11 @@ struct SkyMapView: View {
                     .foregroundStyle(Color.clear)
                     .stroke(Theme.sky.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
             }
-            ForEach(rings + [SkyChart.rangeKm], id: \.self) { km in
-                Annotation(Fmt.distance(km, miles: miles),
-                           coordinate: GeoMath.destination(from: observer, bearingDeg: 0, distanceKm: km).cl,
+            ForEach(layout.rings, id: \.km) { ring in
+                Annotation(Fmt.distance(ring.km, miles: miles),
+                           coordinate: GeoMath.destination(from: observer, bearingDeg: ring.bearing, distanceKm: ring.km).cl,
                            anchor: .center) {
-                    Text(verbatim: Fmt.distance(km, miles: miles))
+                    Text(verbatim: Fmt.distance(ring.km, miles: miles))
                         .font(.system(size: 10, weight: .semibold, design: .rounded).monospacedDigit())
                         .foregroundStyle(Theme.sky)
                         .padding(.horizontal, 4).padding(.vertical, 1)
@@ -569,7 +576,7 @@ struct SkyMapView: View {
             }
             ForEach(lines) { l in
                 MapPolyline(coordinates: l.coords)
-                    .stroke(l.tint.opacity(0.8), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 5]))
+                    .stroke(l.tint.opacity(0.8), style: StrokeStyle(lineWidth: 1.5, lineCap: .butt, dash: [3, 4]))
             }
             Annotation(String(localized: "You"), coordinate: observer.cl, anchor: .center) {
                 SkyMapYou(facing: facing)
@@ -607,8 +614,18 @@ struct SkyMapView: View {
         return base.opacity(min(1, seg.opacity + 0.25))
     }
 
-    /// Label offsets from each plane, worked out on the map's current area and size.
-    private func placeLabels(region: MKCoordinateRegion) -> [String: SkyPoint] {
+    /// Where a range ring's distance is written: which ring, and at which bearing round it.
+    private struct RingLabel {
+        var km: Double
+        var bearing: Double
+    }
+
+    /// Bearings tried for a ring's distance, in order.
+    private static let ringBearings: [Double] = [0, 180, 90, 270, 45, 135, 225, 315]
+
+    /// Ring distances placed clear of the planes, then plane labels as offsets from each plane, worked out on the
+    /// map's current area and size.
+    private func placeLabels(region: MKCoordinateRegion, rings: [Double]) -> (planes: [String: SkyPoint], rings: [RingLabel]) {
         let w = Double(size.width > 0 ? size.width : 360), h = Double(size.height > 0 ? size.height : 440)
         let center = Coord(lat: region.center.latitude, lon: region.center.longitude)
         func project(_ c: Coord) -> SkyPoint {
@@ -623,12 +640,23 @@ struct SkyMapView: View {
         }
         let ordered = items.filter { $0.id == focusID } + items.filter { $0.id != focusID }
         let you = SkyBox(center: project(observer), w: 22, h: 22)
-        let placed = SkyLabelLayout.place(ordered, bounds: SkyBox(x: 0, y: 0, w: w, h: h), obstacles: [you])
+        let bounds = SkyBox(x: 0, y: 0, w: w, h: h)
+        var taken = [you] + items.map { SkyBox(center: $0.anchor, w: $0.markerRadius * 2, h: $0.markerRadius * 2) }
+        var ringLabels: [RingLabel] = []
+        for km in rings {
+            let width = Double(Fmt.distance(km, miles: miles).count) * 6.5 + 10
+            let spots = Self.ringBearings.map { project(GeoMath.destination(from: observer, bearingDeg: $0, distanceKm: km)) }
+            if let i = SkyLabelLayout.firstClear(spots, w: width, h: 16, obstacles: taken, bounds: bounds) {
+                taken.append(SkyBox(center: spots[i], w: width, h: 16))
+                ringLabels.append(RingLabel(km: km, bearing: Self.ringBearings[i]))
+            }
+        }
+        let placed = SkyLabelLayout.place(ordered, bounds: bounds, obstacles: [you] + Array(taken.dropFirst(1 + items.count)))
         var out: [String: SkyPoint] = [:]
         for item in items {
             if let p = placed[item.id] { out[item.id] = SkyPoint(x: p.x - item.anchor.x, y: p.y - item.anchor.y) }
         }
-        return out
+        return (out, ringLabels)
     }
 }
 

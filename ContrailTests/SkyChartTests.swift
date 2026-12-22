@@ -290,6 +290,15 @@ final class SkyChartTests: XCTestCase {
         if let m = moved["o"] { XCTAssertFalse(box(j, m).intersects(under)) }
     }
 
+    func testFirstClearSkipsTakenAndOutOfBoundsSpots() {
+        let spots = [SkyPoint(x: 0, y: 0), SkyPoint(x: 195, y: 100), SkyPoint(x: 100, y: 100)]
+        let obstacle = SkyBox(center: SkyPoint(x: 0, y: 0), w: 20, h: 20)
+        let bounds = SkyBox(x: 0, y: 0, w: 200, h: 200)
+        XCTAssertEqual(SkyLabelLayout.firstClear(spots, w: 30, h: 16, obstacles: [obstacle], bounds: bounds), 2)
+        XCTAssertEqual(SkyLabelLayout.firstClear(spots, w: 30, h: 16, obstacles: []), 0)
+        XCTAssertNil(SkyLabelLayout.firstClear([SkyPoint(x: 0, y: 0)], w: 30, h: 16, obstacles: [obstacle]))
+    }
+
     func testEstimatedWidthGrowsWithTheText() {
         XCTAssertLessThan(SkyLabelLayout.estimatedWidth(characters: 4), SkyLabelLayout.estimatedWidth(characters: 8))
         XCTAssertLessThan(SkyLabelLayout.estimatedWidth(characters: 6), SkyLabelLayout.estimatedWidth(characters: 6, extras: 2))

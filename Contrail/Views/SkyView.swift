@@ -774,7 +774,8 @@ private struct SkyRow: View {
     private var subtitle: String {
         var parts: [String] = []
         if let r = sighting.route { parts.append("\(r.from) → \(r.to)") }
-        if let a = sighting.airlineName ?? sighting.plane.registration { parts.append(a) }
+        if let a = sighting.airlineName { parts.append(a) } else if let reg = sighting.plane.registration,
+                                                                    reg != sighting.plane.callsign { parts.append(reg) }
         if parts.isEmpty { parts.append(SkyText.category(SkyAircraftCategory.of(typeCode: sighting.plane.typeCode))) }
         return parts.joined(separator: " · ")
     }
