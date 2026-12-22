@@ -102,6 +102,11 @@ final class PhoneFlowUITests: ContrailUITestCase {
     func testFlightActionsMenu() {
         launchWithDemoFlights(["-contrail.shot.flight", "HY 431"])
         tap(element("detail.actions"), "Flight actions", timeout: launchTimeout)
+        // A menu tapped while the flight's sheet is still finishing its entrance sometimes doesn't open; tap it again
+        // once if its first item hasn't shown.
+        if !button("Add to Calendar").waitForExistence(timeout: 5) {
+            tap(element("detail.actions"), "Flight actions again")
+        }
         for item in ["Add to Calendar", "Edit seat, notes and times", "Refresh now", "Delete flight"] {
             waitFor(button(item), "\(item) in the actions menu", timeout: 10)
         }
