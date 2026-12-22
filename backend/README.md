@@ -211,6 +211,7 @@ Apply `migrations/0007_ranking.sql` first. It adds one generated column and one 
 - **Cost.** A first page on a cache miss reads about the candidate count plus the reader's own rows (a few hundred);
   on a cache hit only the reader's rows and one primary-key probe per post shown. The trending recount reads up to
   about 4,000 rows every 30 minutes (under 200,000 a day) and writes about 17.
+
 ### Profiles and the follow graph
 
 `migrations/0005_profiles.sql` adds a `profiles` row per account and keeps its counts with SQLite triggers, so a count

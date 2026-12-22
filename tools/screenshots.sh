@@ -126,6 +126,10 @@ shot feed-01-flight-feed dark -contrail.shot.tab friends -contrail.shot.feed lis
 shot feed-02-flight-feed-light light -contrail.shot.tab friends -contrail.shot.feed list
 shot feed-03-comments dark -contrail.shot.tab friends -contrail.shot.feed comments
 shot feed-04-new-post light -contrail.shot.tab friends -contrail.shot.feed compose
+# The feed on a bad network: saved posts while offline, with the offline banner, a post waiting to go up and a like
+# waiting to be sent (dark); and the server failing with nothing saved, which offers Try again (light).
+shot social-offline-01 dark -contrail.shot.tab friends -contrail.shot.feed list -contrail.shot.feednet offline
+shot social-error-01 light -contrail.shot.tab friends -contrail.shot.feed list -contrail.shot.feednet error
 # For You: the ranked feed with the trending airports and aircraft of the last day above it.
 shot social-foryou-01 dark -contrail.shot.tab friends -contrail.shot.feed foryou
 # The feed's Activity screen: grouped likes, comments, new followers and mentions, new ones marked, with the badge's

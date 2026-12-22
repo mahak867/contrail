@@ -22,7 +22,8 @@ extension FeedScope {
 extension FlightFeedStore {
     /// One page for the current scope. For You comes from the ranked service, narrowed to the picked trending topic;
     /// its first page also reads trending again, alongside.
-    func fetchPage(_ service: FlightFeedService, routes: [String], before: String?) async throws -> FeedPage {
+    func fetchPage(_ service: FlightFeedService, scope requested: FeedScope? = nil, routes: [String], before: String?) async throws -> FeedPage {
+        let scope: FeedScope = requested ?? self.scope
         if scope == .forYou, let ranked = service as? RankedFeedService {
             let topic: FeedTopic? = FeedTrendingStore.shared.topic
             if before == nil {

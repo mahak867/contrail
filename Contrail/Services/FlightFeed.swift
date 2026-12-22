@@ -479,10 +479,21 @@ struct FlightFeedClient {
     func send<T: Decodable>(_ r: URLRequest?, as type: T.Type) async throws -> T {
         guard let r else { throw FlightFeedError.notFound }
         let data: Data, response: URLResponse
-        do { (data, response) = try await HTTP.session.data(for: r) } catch { throw BackendError.unreachable }
+        do {
+            (data, response) = try await HTTP.session.data(for: r)
+        } catch let e as URLError where e.code == .timedOut {
+            throw e
+        } catch {
+            throw BackendError.unreachable
+        }
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(code) else {
-            throw FlightFeedError.from(status: code, code: (try? JSONDecoder().decode(ErrorBody.self, from: data))?.error)
+            if code == 429 { FeedRateLimitClock.shared.record(header: (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Retry-After"), request: r) }
+            let reason = (try? JSONDecoder().decode(ErrorBody.self, from: data))?.error
+            let mapped = FlightFeedError.from(status: code, code: reason)
+            // A 5xx with no reason the app knows stays an HTTP error, so the feed can say the server is having trouble.
+            if code >= 500, case .server = mapped { throw BackendError.http(code, reason) }
+            throw mapped
         }
         do { return try JSONDecoder().decode(T.self, from: data) } catch { throw BackendError.decoding }
     }

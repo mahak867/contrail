@@ -21,6 +21,8 @@ import UIKit
 ///     ... -contrail.shot.skydetail SWA2210   (a plane on an unknown route)
 ///     -contrail.shot 1 -onboarding.done YES -contrail.shot.tab friends -contrail.shot.feed list   (flight feed, sample posts)
 ///     -contrail.shot 1 -onboarding.done YES -contrail.shot.tab friends -contrail.shot.feed profile   (a profile on the feed)
+///     ... -contrail.shot.feed list -contrail.shot.feednet offline   (saved posts while offline, a post and a like waiting
+///         to go out; also error and ratelimited: the feed's error and "Try again in N min" states; see FeedNetworkScenario)
 ///
 /// Screenshot runs never show the welcome, What's new or the alerts ask unless `-contrail.shot.launch` asks for one.
 enum ScreenshotScenario {

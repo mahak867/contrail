@@ -43,6 +43,8 @@ struct ContrailApp: App {
         }
         .onChange(of: phase) { _, p in
             if p == .active { Task { await model.refreshAll() } }
+            // Likes, comments and posts made offline go out when the app comes back (only when some are waiting).
+            if p == .active { Task { await FlightFeedStore.shared.resumeOutbox() } }
             if p == .background {
                 BackgroundRefresh.schedule()
                 AppModel.shared.refreshNextCheck()
