@@ -18,19 +18,32 @@ const HOST = "aerodatabox.p.rapidapi.com";
 
 type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
-export async function cleanup(env: Env, now: number): Promise<void> {
+/** Rate-limit rows one clean-up may delete, so a run's writes and CPU stay bounded; the rest go next time. */
+export const RATE_CLEANUP_ROWS = 5000;
+
+/**
+ * Deletes what has expired. `hourly` adds the slow-moving tables (rate counters, inbox items, old sync data,
+ * budgets): those deletes read their whole table (an index on rate.win would cost a write on every request), so the
+ * cron runs them once an hour instead of every ten minutes, which keeps them a small share of the daily read budget.
+ */
+export async function cleanup(env: Env, now: number, hourly = true): Promise<void> {
   const nowMs = now * 1000;
-  await env.DB.batch([
+  const statements = [
     env.DB.prepare("DELETE FROM watches WHERE arr < ?1").bind(now - 6 * 3600),
     env.DB.prepare("DELETE FROM statuses WHERE arr < ?1 OR fkey NOT IN (SELECT fkey FROM watches)").bind(now - 6 * 3600),
-    env.DB.prepare("DELETE FROM inbox_items WHERE received_at < ?1").bind(nowMs - 30 * 86400_000),
-    // Sync documents nobody has touched for over a year.
-    env.DB.prepare("DELETE FROM sync_docs WHERE updated_at < ?1").bind(nowMs - 400 * 86400_000),
-    env.DB.prepare("DELETE FROM rate WHERE win < ?1").bind(now - 2 * 86400),
     // Live pages past landing + 6 hours.
     env.DB.prepare("DELETE FROM shares WHERE expires_at <= ?1").bind(now),
-    env.DB.prepare("DELETE FROM budgets WHERE day < ?1").bind(utcDay(now - 3 * 86400)),
-  ]);
+  ];
+  if (hourly) {
+    statements.push(
+      env.DB.prepare("DELETE FROM inbox_items WHERE received_at < ?1").bind(nowMs - 30 * 86400_000),
+      // Sync documents nobody has touched for over a year.
+      env.DB.prepare("DELETE FROM sync_docs WHERE updated_at < ?1").bind(nowMs - 400 * 86400_000),
+      env.DB.prepare("DELETE FROM rate WHERE rowid IN (SELECT rowid FROM rate WHERE win < ?1 LIMIT ?2)").bind(now - 2 * 86400, RATE_CLEANUP_ROWS),
+      env.DB.prepare("DELETE FROM budgets WHERE day < ?1").bind(utcDay(now - 3 * 86400)),
+    );
+  }
+  await env.DB.batch(statements);
 }
 
 interface Due {

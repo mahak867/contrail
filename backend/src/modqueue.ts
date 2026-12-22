@@ -4,42 +4,77 @@
 // A post or comment lands in the queue ("held", hidden from everyone but its author) when REPORT_HIDE_THRESHOLD
 // different people report it (default 3), or when the background helper's check flags it.
 //
-//   GET  /v1/mod/queue                 held posts and comments, with their open reports
+//   GET  /v1/mod/queue                 held posts and comments with their open reports, oldest first, paged
+//                                      (?limit=, ?postsAfter=, ?commentsAfter=; see nextPosts and nextComments)
 //   POST /v1/mod/review                {kind: post|comment, id, action: approve|remove}
 //   POST /v1/mod/suspend               {accountId, suspended: true|false}: hides everything they posted, stops new posts
 
 import type { Env } from "./env";
 import { HttpError, json, readJSON } from "./http";
 import { deletePhoto } from "./photos";
-import { recountComments } from "./social";
+import { parseCursor, recountComments } from "./social";
 
 export async function handleMod(req: Request, env: Env, url: URL): Promise<Response> {
   const path = url.pathname.slice("/v1/mod".length);
-  if (path === "/queue" && req.method === "GET") return queue(env);
+  if (path === "/queue" && req.method === "GET") return queue(env, url);
   if (path === "/review" && req.method === "POST") return review(env, await readJSON(req, 4096));
   if (path === "/suspend" && req.method === "POST") return suspend(env, await readJSON(req, 4096));
   throw new HttpError(404, "not_found");
 }
 
-async function reportsFor(env: Env, kind: string, target: string) {
-  const rows = await env.DB.prepare("SELECT reason, note, created_at FROM reports WHERE kind = ?1 AND target = ?2 AND resolved = 0 ORDER BY created_at")
-    .bind(kind, target)
-    .all<{ reason: string; note: string | null; created_at: number }>();
-  return rows.results.map((r) => ({ reason: r.reason, note: r.note, createdAt: r.created_at }));
+export const QUEUE_PAGE = 50;
+export const MAX_QUEUE_PAGE = 100;
+
+type Report = { reason: string; note: string | null; createdAt: number };
+
+/** Open reports for a page of posts or comments, in one query (never one per item: the free plan allows 50 a run). */
+async function reportsFor(env: Env, kind: "post" | "comment", targets: string[]): Promise<Map<string, Report[]>> {
+  const out = new Map<string, Report[]>();
+  if (targets.length === 0) return out;
+  const rows = await env.DB.prepare(
+    "SELECT target, reason, note, created_at FROM reports WHERE resolved = 0 AND kind = ?1 AND target IN (SELECT value FROM json_each(?2)) ORDER BY created_at LIMIT 2000",
+  )
+    .bind(kind, JSON.stringify(targets))
+    .all<{ target: string; reason: string; note: string | null; created_at: number }>();
+  for (const r of rows.results) {
+    const list = out.get(r.target) ?? [];
+    list.push({ reason: r.reason, note: r.note, createdAt: r.created_at });
+    out.set(r.target, list);
+  }
+  return out;
 }
 
-async function queue(env: Env): Promise<Response> {
-  const posts = await env.DB.prepare(
-    `SELECT p.post_id, p.author, a.display_name, p.caption, p.photo_id, p.flight_number, p.dep, p.arr, p.held_reason, p.created_at
-     FROM posts p JOIN accounts a ON a.account_id = p.author WHERE p.status = 'held' ORDER BY p.created_at LIMIT 100`,
-  ).all<{ post_id: string; author: string; display_name: string; caption: string; photo_id: string | null; flight_number: string | null; dep: string | null; arr: string | null; held_reason: string | null; created_at: number }>();
-  const comments = await env.DB.prepare(
-    `SELECT c.comment_id, c.post_id, c.author, a.display_name, c.body, c.created_at
-     FROM comments c JOIN accounts a ON a.account_id = c.author WHERE c.status = 'held' ORDER BY c.created_at LIMIT 100`,
-  ).all<{ comment_id: string; post_id: string; author: string; display_name: string; body: string; created_at: number }>();
-  const out = { posts: [] as unknown[], comments: [] as unknown[] };
-  for (const p of posts.results) {
-    out.posts.push({
+/**
+ * Held posts and comments, oldest first, a page at a time. ?limit= (default 50, at most 100) applies to each list;
+ * ?postsAfter= and ?commentsAfter= take the nextPosts and nextComments cursors of the page before. Both lists read
+ * through the status indexes (posts_feed, comments_status) from the cursor on.
+ */
+async function queue(env: Env, url: URL): Promise<Response> {
+  const q = url.searchParams;
+  const n = Math.min(MAX_QUEUE_PAGE, Math.max(1, Math.floor(Number(q.get("limit") ?? QUEUE_PAGE)) || QUEUE_PAGE));
+  const postsAfter = parseCursor(q.get("postsAfter"));
+  const commentsAfter = parseCursor(q.get("commentsAfter"));
+  if ((q.get("postsAfter") && !postsAfter) || (q.get("commentsAfter") && !commentsAfter)) throw new HttpError(400, "bad_cursor");
+  const [posts, comments] = await env.DB.batch([
+    env.DB.prepare(
+      `SELECT p.post_id, p.author, a.display_name, p.caption, p.photo_id, p.flight_number, p.dep, p.arr, p.held_reason, p.created_at
+       FROM posts p JOIN accounts a ON a.account_id = p.author
+       WHERE p.status = 'held' AND (p.created_at, p.post_id) > (?1, ?2) ORDER BY p.created_at, p.post_id LIMIT ?3`,
+    ).bind(postsAfter?.t ?? -1, postsAfter?.id ?? "", n),
+    env.DB.prepare(
+      `SELECT c.comment_id, c.post_id, c.author, a.display_name, c.body, c.created_at
+       FROM comments c JOIN accounts a ON a.account_id = c.author
+       WHERE c.status = 'held' AND (c.created_at, c.comment_id) > (?1, ?2) ORDER BY c.created_at, c.comment_id LIMIT ?3`,
+    ).bind(commentsAfter?.t ?? -1, commentsAfter?.id ?? "", n),
+  ]);
+  const postRows = posts.results as Array<{ post_id: string; author: string; display_name: string; caption: string; photo_id: string | null; flight_number: string | null; dep: string | null; arr: string | null; held_reason: string | null; created_at: number }>;
+  const commentRows = comments.results as Array<{ comment_id: string; post_id: string; author: string; display_name: string; body: string; created_at: number }>;
+  const postReports = await reportsFor(env, "post", postRows.map((p) => p.post_id));
+  const commentReports = await reportsFor(env, "comment", commentRows.map((c) => c.comment_id));
+  const lastPost = postRows[postRows.length - 1];
+  const lastComment = commentRows[commentRows.length - 1];
+  return json({
+    posts: postRows.map((p) => ({
       id: p.post_id,
       author: { id: p.author, displayName: p.display_name },
       caption: p.caption,
@@ -47,20 +82,19 @@ async function queue(env: Env): Promise<Response> {
       flight: p.flight_number ? `${p.flight_number} ${p.dep}-${p.arr}` : null,
       heldBecause: p.held_reason,
       createdAt: p.created_at,
-      reports: await reportsFor(env, "post", p.post_id),
-    });
-  }
-  for (const c of comments.results) {
-    out.comments.push({
+      reports: postReports.get(p.post_id) ?? [],
+    })),
+    comments: commentRows.map((c) => ({
       id: c.comment_id,
       postId: c.post_id,
       author: { id: c.author, displayName: c.display_name },
       text: c.body,
       createdAt: c.created_at,
-      reports: await reportsFor(env, "comment", c.comment_id),
-    });
-  }
-  return json(out);
+      reports: commentReports.get(c.comment_id) ?? [],
+    })),
+    nextPosts: postRows.length === n && lastPost ? `${lastPost.created_at}_${lastPost.post_id}` : null,
+    nextComments: commentRows.length === n && lastComment ? `${lastComment.created_at}_${lastComment.comment_id}` : null,
+  });
 }
 
 async function review(env: Env, body: Record<string, unknown>): Promise<Response> {

@@ -58,18 +58,19 @@ Sign in with Apple needs the paid Apple Developer Program, so it isn't used yet.
 
 | Data | Where |
 | --- | --- |
-| Accounts, posts, comments, likes, follows, blocks, reports | D1 (`migrations/0003_social.sql`) |
-| Photos | R2 bucket `PHOTOS` if you bind one, otherwise D1. The app sends a JPEG at most 1600 points on the long side (usually 200-600 KB; 1.5 MB cap). R2's free tier is 10 GB, but Cloudflare may ask for a payment method before it turns R2 on, so D1 is the default. A free D1 database is capped in size (500 MB when this was written; check developers.cloudflare.com), which is roughly 1,500 feed photos next to everything else. |
+| Accounts, posts, comments, likes, follows, blocks, reports | D1 (`migrations/0003_social.sql`, indexes in `0004_feed_scale.sql`) |
+| Photos | R2 bucket `PHOTOS` if you bind one, otherwise D1. The app sends a JPEG at most 1600 pixels on the long side (usually 200-600 KB; 1.5 MB cap, under D1's 2 MB per row). R2's free tier is 10 GB, but Cloudflare may ask for a payment method before it turns R2 on, so D1 is the default. A free D1 database is capped in size (500 MB when this was written; check developers.cloudflare.com), which is roughly 1,500 feed photos next to everything else. |
 | Thumbnails | Made by the optional background helper (`../oracle/`). Without it the app shows the full photo. |
 
-Every photo URL is signed with HMAC-SHA256 under `FEED_SECRET` and expires: uploads after 15 minutes, reads after one to two hours. An upload URL works only with its owner's bearer token, and the Worker checks the bytes really are a JPEG or PNG.
+Every photo URL is signed with HMAC-SHA256 under `FEED_SECRET` and expires: uploads after 15 minutes, reads after 6 to 12 hours. An upload URL works only with its owner's bearer token, and the Worker checks the bytes really are a JPEG or WebP (HEIC is turned into JPEG on the phone). Photos posted earlier as PNG are still served.
 
 ### Safety
 
 - **Word filter.** Common swear words are masked (`f***`); slurs are refused (they are stored as SHA-256 hashes in `src/moderation.ts`, not spelled out). Web addresses are refused in posts and comments to keep spam out. Display names can't contain any of these.
 - **Reports.** Report a post or comment as spam, offensive, unsafe or other. Once `REPORT_HIDE_THRESHOLD` different people (default 3) have reported it, it is **held**: hidden from everyone but its author until you review it.
 - **Blocks.** Blocking someone hides their posts and comments from you and yours from them, and ends following both ways.
-- **Rate limits** (per account): 10 posts an hour and 30 a day, 20 uploads an hour, 60 comments an hour, 300 likes an hour, 20 reports a day, 60 follows or blocks an hour; 5 new accounts an hour per IP; 600 photo reads a minute per IP.
+- **Rate limits** (per account): 10 posts an hour and 30 a day, 20 uploads an hour, 60 comments an hour, 300 likes or unlikes an hour, 20 reports a day, 60 follows, blocks or undoing either an hour. Per IP, so one network can't get round them with many accounts: 60 posts, 120 uploads, 300 comments, 1,500 likes and 300 follows an hour, 100 reports a day, 5 new accounts an hour, and 600 photo reads a minute that miss the edge cache. Every one can be changed with a `RATE_*` variable (see [Scaling the flight feed](#scaling-the-flight-feed)); an answer of 429 carries `Retry-After` with the seconds left in the window.
+- **Caps.** 1,000 follows and 1,000 blocks per account, 10 uploads not yet posted, 50 posts per page, 40 routes per "Your routes" request.
 - **Background checks (optional).** With the helper running, each new post is checked too, and a flagged one is held for review. A check never deletes anything.
 
 ### Moderating
@@ -80,7 +81,7 @@ Set a moderator key and call the routes with curl (there is no web page for this
 openssl rand -hex 32            # keep this somewhere safe
 npx wrangler secret put MOD_TOKEN
 
-curl -H "Authorization: Bearer $MOD_TOKEN" https://<your-worker>/v1/mod/queue
+curl -H "Authorization: Bearer $MOD_TOKEN" "https://<your-worker>/v1/mod/queue?limit=50"   # then &postsAfter=<nextPosts>, &commentsAfter=<nextComments>
 curl -H "Authorization: Bearer $MOD_TOKEN" -H "content-type: application/json" \
   -d '{"kind":"post","id":"<post id>","action":"approve"}' https://<your-worker>/v1/mod/review     # or "remove"
 curl -H "Authorization: Bearer $MOD_TOKEN" -H "content-type: application/json" \
@@ -109,8 +110,8 @@ All need the device's `Authorization: Bearer <64 hex>` except `/ph/`.
 | Route | What it does |
 | --- | --- |
 | `PUT /v1/social/me`, `GET`, `DELETE` | Make or rename this device's account (`displayName`), read it, delete it and everything it posted. |
-| `POST /v1/social/uploads` | `{type, bytes, width, height}` → a signed upload URL. |
-| `PUT /v1/social/uploads/<id>?exp&sig` | The photo's bytes (`image/jpeg` or `image/png`). |
+| `POST /v1/social/uploads` | `{type, bytes, width, height}` → a signed upload URL. Sides 16 to 4,096 pixels, at most 4,096 × 3,072 pixels in all. |
+| `PUT /v1/social/uploads/<id>?exp&sig` | The photo's bytes (`image/jpeg` or `image/webp`, at most 1.5 MB; a larger `Content-Length` is refused with 413 before anything is read). |
 | `GET /v1/social/posts` | `scope=all\|following\|mine`, `author=<id>`, `routes=LHR-DEL,…` (either direction), `before=<cursor>`, `limit` (up to 50). Newest first; `next` is the cursor for the next page. |
 | `POST /v1/social/posts` | `{caption, photoId?, flight?: {number, airline, from, to, date, aircraft, registration}}`. |
 | `GET`, `DELETE /v1/social/posts/<id>` | One post; delete your own. |
@@ -123,6 +124,69 @@ All need the device's `Authorization: Bearer <64 hex>` except `/ph/`.
 | `GET /ph/<photo>/<full\|thumb>?exp&sig` | A photo, by the signed URL in a post. |
 | `/v1/mod/...` | Moderation (`MOD_TOKEN`), above. |
 | `/v1/jobs/...` | The background helper (`JOBS_TOKEN`), see `../oracle/README.md`. |
+
+## Scaling the flight feed
+
+The feed is built to stay on Cloudflare's free plans for as long as it can, and to fail politely (429 with
+`Retry-After`, never a full-table read) when a free limit gets close. Apply `migrations/0004_feed_scale.sql` before
+deploying this version (`npx wrangler d1 migrations apply contrail --remote`); it only adds indexes, so it is safe on a
+server that already runs the feed.
+
+### Free plan limits that matter here
+
+Checked against developers.cloudflare.com in December 2026; check again before relying on them.
+
+| Limit (free plan) | Value |
+| --- | --- |
+| Workers requests | 100,000 a day, across every route, photos included |
+| Workers CPU | 10 ms per request and per cron run |
+| D1 queries per Worker invocation | 50 (a batch is one round trip) |
+| D1 rows read / written | 5 million / 100,000 a day (index entries count as rows written) |
+| D1 storage | 500 MB per database, 5 GB per account |
+| D1 row or BLOB size | 2 MB |
+| D1 bound parameters per query | 100 |
+| Cache API | Free, but only on a custom domain on Cloudflare: on a `workers.dev` address it stores nothing |
+
+### What the code does
+
+- **Every list is a keyset page on an index.** Posts are read newest first with a `(created_at, id)` row-value cursor that the index seeks to directly, so page 50 costs what page 1 costs. "Everyone" uses `posts_feed (status, created_at, post_id)`, "Mine" and one author's page `posts_author_feed`, "Following" reads at most one page per followed account and "Your routes" at most one page per route and direction (`posts_route_feed`), then keeps the newest. Comments use `comments_post_feed`, the moderation queue `posts_feed` and `comments_status`. No `OFFSET` and no `COUNT(*)` on a hot path. `test/feedscale.test.ts` checks every shape with `EXPLAIN QUERY PLAN`.
+- **Ties are stable.** The post or comment id breaks ties on the same millisecond, in the index and in the cursor, so no post is skipped or shown twice between pages.
+- **Hard caps.** 50 posts and 50 comments per page, 40 routes, 1,000 follows and 1,000 blocks per account (both lists are read on feed pages), 10 unposted uploads, 100 held items per moderation page.
+- **Counters move by one in the same batch as the row.** A like inserts one row and adds one to `like_count` only if the row was new (`changes()`), so a repeated like or unlike writes nothing more and no `COUNT(*)` over a popular post's likes ever runs. Comments do the same. Deleting an account adjusts only the posts it liked or commented on.
+- **Edge cache.** The first page of "Everyone" as someone without an account sees it is the same for everybody, so it is kept for `FEED_CACHE_SECONDS` (default 30, `0` turns it off). Nothing personal is cached: for a reader with an account, three small indexed reads add their likes, their blocks both ways and their own newest posts (so their new post shows, and a deleted one goes, at once), and the response stays `no-store`. Other scopes, filters and later pages are never cached. A post someone else deletes, or a moderator holds, can stay on that cached page for up to 30 seconds.
+- **Photos.** Read URLs stay the same for 6 to 12 hours and are served with `Cache-Control: private, max-age=<until the URL expires>, immutable`, so the app's image cache keeps them. The Worker also keeps each photo in the edge cache for 10 minutes; a hit costs no D1 read and no rate-limit write. A photo a moderator removes can linger in that cache for up to 10 minutes.
+- **Photo limits.** `image/jpeg` and `image/webp` only (checked against the file's first bytes), 1.5 MB at most (D1 caps a row at 2 MB), sides 16 to 4,096 pixels and at most 4,096 × 3,072 in all, thumbnails 300 KB. An upload whose `Content-Length` is too big or whose type is wrong is refused before D1 is touched, and the body is never read past 1.5 MB whatever the header says.
+- **Rate limits per account and per IP** for posts, uploads, comments, likes, follows and blocks, reports and new accounts, counted in one D1 batch per action. Every limit can be changed with a variable `RATE_<NAME>` (for example `RATE_POSTS_PER_HOUR = "20"`, `RATE_LIKES_PER_HOUR_PER_IP = "3000"`, `RATE_IP_PER_MINUTE = "200"`); the names and defaults are `LIMITS` in `src/ratelimit.ts` and `SOCIAL_LIMITS` in `src/social.ts`. Optional Workers Rate Limiting bindings (`IP_LIMITER`, `KEY_LIMITER`, `PHOTO_LIMITER`, commented out in `wrangler.toml`) take the per-minute limits off D1.
+- **Bounded clean-ups.** Each cron run deletes at most 50 stale uploads of each kind, 50 long-removed posts, and 500 old jobs and removed comments, through indexes, in a handful of D1 round trips. Rate-limit rows (at most 5,000 a run) and the other slow tables are cleaned once an hour instead of every ten minutes, because those deletes read their whole table and an index on them would cost a write on every request.
+- **Moderation queue pages.** `GET /v1/mod/queue?limit=&postsAfter=&commentsAfter=` returns held items oldest first with `nextPosts` and `nextComments`, and their reports in one query per page instead of one per item.
+
+### What one action costs
+
+Measured with D1's own counters in `test/feedscale.test.ts` ("D1 rows per action"); writes include index entries and
+the rate-limit counters (two rows the first time a bucket is used in a window, one after).
+
+| Action | Rows read | Rows written |
+| --- | --- | --- |
+| Feed page of 20, any depth | about 170 | 2-3 (rate counters) |
+| First page of "Everyone" from the edge cache | about 35 | 2-3 |
+| Like or unlike | about 15 | 6-11 (4 rate counters, the like and its 2 index entries, the counter) |
+| Comment | about 15 | 8-14 |
+| New post | about 12 | about 20 (7 index entries on posts, the background job, rate counters) |
+| Photo from D1, edge-cache miss | 2 | 1-2 |
+| Photo from the edge cache | 0 | 0 |
+
+Roughly, on the free plan: about 10,000 likes, comments and posts a day (D1 writes), about 30,000 uncached feed pages
+a day (D1 reads, more with the edge cache), and 100,000 Worker requests a day for everything, photos included. Photos
+are the first wall: a fresh feed screen can be 1 request for the posts plus up to 20 for photos, which is why photo
+URLs stay stable for hours and the app's image cache matters.
+
+### What would need a paid plan at scale
+
+- **Photos in R2.** D1's 500 MB per database holds roughly 1,500 photos next to everything else. R2 has a free tier (10 GB) but Cloudflare asks for a payment method on file before turning it on, even on the free tier. Bind `PHOTOS` (see `wrangler.toml`); with a public R2 custom domain, photos could also skip the Worker and its 100,000-request limit.
+- **Workers Paid** for more than 100,000 requests a day, more than 10 ms of CPU per request, and up to 1,000 D1 queries per invocation (and a higher subrequest limit for bigger clean-up batches).
+- **D1 beyond the free limits.** Past 5 million rows read or 100,000 written a day, or 500 MB of data, D1 needs the paid Workers plan; until then requests fail with an error once a daily limit is used up, until midnight UTC.
+- **Cloudflare Images** (paid) to resize photos and make thumbnails on Cloudflare instead of the optional background helper (`../oracle/`).
+- **Rate limiting.** The Workers Rate Limiting bindings save one or two D1 writes per request; check that your plan includes them before uncommenting them in `wrangler.toml`.
 
 ## Privacy and abuse protection
 
@@ -259,4 +323,4 @@ Only if you want a button in GitHub instead of running step 8 yourself. You crea
 - `src/email.ts`, `src/importParser.ts`: email decoding (postal-mime) and a TypeScript port of the app's `ImportParser.swift`.
 - `src/airports.ts`: IATA codes from OpenFlights (ODbL), generated by `npm run airports`.
 - `src/social.ts`, `src/photos.ts`, `src/moderation.ts`, `src/modqueue.ts`, `src/jobs.ts`: the flight feed, its photos, word filter, moderation queue and background jobs.
-- `migrations/`: the D1 schema.
+- `migrations/`: the D1 schema. Once a migration is applied on a live server it is never edited; changes go in a new, additive file.

@@ -6,7 +6,7 @@ import PostalMime from "postal-mime";
 import { sealToDevice, fromBase64 } from "./crypto";
 import type { Env } from "./env";
 import { htmlToText, parseText, type DateOrder, type EmailCandidate } from "./importParser";
-import { LIMITS, allow } from "./ratelimit";
+import { allow, limits } from "./ratelimit";
 
 /** Mail bigger than this is refused: booking confirmations are far smaller, attachments aside. */
 export const MAX_MAIL_BYTES = 2_000_000;
@@ -81,7 +81,7 @@ export async function handleEmail(message: ForwardableEmailMessage, env: Env): P
   if (!senderAllowed(message.from, env.ALLOWED_SENDERS)) return message.setReject("Sender not allowed");
   if (message.rawSize > MAX_MAIL_BYTES) return message.setReject("Message too large");
   const now = Math.floor(Date.now() / 1000);
-  if (!(await allow(env.DB, `mail:${code}`, LIMITS.mailPerDay, 86400, now))) return message.setReject("Too many messages today");
+  if (!(await allow(env.DB, `mail:${code}`, limits(env).mailPerDay, 86400, now))) return message.setReject("Too many messages today");
   const inbox = await env.DB.prepare("SELECT id, public_key FROM inboxes WHERE code = ?1").bind(code).first<{ id: string; public_key: string }>();
   if (!inbox) return message.setReject("Unknown address");
   const raw = await readRaw(message.raw, MAX_MAIL_BYTES);

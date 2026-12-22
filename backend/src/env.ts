@@ -28,4 +28,18 @@ export interface Env {
   MOD_TOKEN?: string;
   /** Distinct reports that hide a post or comment until it is reviewed. Default 3. */
   REPORT_HIDE_THRESHOLD?: string;
+  /** Seconds the first page of the public "Everyone" feed is kept in the edge cache. Default 30, "0" turns it off. */
+  FEED_CACHE_SECONDS?: string;
+
+  // Optional Workers Rate Limiting bindings (see wrangler.toml). When bound, the per-minute limits use them instead
+  // of a D1 counter, so ordinary requests write nothing to D1.
+  /** Requests per minute per IP. */
+  IP_LIMITER?: RateLimit;
+  /** Requests per minute per device key. */
+  KEY_LIMITER?: RateLimit;
+  /** Photo reads per minute per IP (edge-cache misses only). */
+  PHOTO_LIMITER?: RateLimit;
+
+  // Every limit in src/ratelimit.ts (LIMITS) and src/social.ts (SOCIAL_LIMITS) can be overridden with a variable
+  // named RATE_<NAME>, e.g. RATE_POSTS_PER_HOUR = "20". They are read by name, so they aren't listed here.
 }

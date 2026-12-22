@@ -132,7 +132,7 @@ describe("photos", () => {
     expect(got.headers.get("content-type")).toBe("image/jpeg");
     expect(new Uint8Array(await got.arrayBuffer())).toEqual(bytes);
     // Tampered or expired signatures fail.
-    expect((await call("GET", p.photo.url.replace(/sig=./, "sig=0"))).status).toBe(403);
+    expect((await call("GET", p.photo.url.replace(/sig=(.)/, (_: string, c: string) => `sig=${c === "0" ? "1" : "0"}`))).status).toBe(403);
     expect((await call("GET", p.photo.url.replace(/exp=\d+/, "exp=1"))).status).toBe(403);
     // No thumbnail yet.
     expect((await call("GET", p.photo.url.replace("/full?", "/thumb?"))).status).toBe(403);

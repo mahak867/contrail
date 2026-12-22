@@ -14,7 +14,7 @@
 import { fromBase64 } from "./crypto";
 import type { Env } from "./env";
 import { HttpError, json } from "./http";
-import { LIMITS, allow } from "./ratelimit";
+import { check, limits } from "./ratelimit";
 import { handleMapAsset } from "./shareMap";
 import { pageHeaders, pageHTML } from "./sharePage";
 
@@ -48,7 +48,7 @@ export async function putShare(env: Env, sid: string, owner: string, body: Recor
   if (existing && existing.owner !== owner) throw new HttpError(403, "not_owner");
   if (!existing || existing.expires_at <= now) {
     // A new page: limited per IP, and in total.
-    if (!(await allow(env.DB, `share:${ip}`, LIMITS.sharesPerHour, 3600, now))) throw new HttpError(429, "rate_limited");
+    await check(env.DB, `share:${ip}`, limits(env).sharesPerHour, 3600, now);
     const active = await env.DB.prepare("SELECT COUNT(*) AS n FROM shares WHERE expires_at > ?1").bind(now).first<{ n: number }>();
     if ((active?.n ?? 0) >= MAX_ACTIVE_SHARES) throw new HttpError(503, "too_many_shares");
   }

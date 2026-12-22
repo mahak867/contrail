@@ -3,7 +3,8 @@
 import { idForToken } from "./crypto";
 
 export class HttpError extends Error {
-  constructor(public status: number, public code: string) {
+  /** For 429: seconds until the limit's window ends, sent as Retry-After. */
+  constructor(public status: number, public code: string, public retryAfter?: number) {
     super(code);
   }
 }
@@ -20,7 +21,7 @@ export function json(body: unknown, status = 200, extra: Record<string, string> 
 }
 
 export function errorResponse(e: HttpError): Response {
-  const extra: Record<string, string> = e.status === 429 ? { "retry-after": "60" } : {};
+  const extra: Record<string, string> = e.status === 429 ? { "retry-after": String(Math.max(1, Math.ceil(e.retryAfter ?? 60))) } : {};
   return json({ error: e.code }, e.status, extra);
 }
 
