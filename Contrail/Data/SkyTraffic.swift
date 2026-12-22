@@ -30,7 +30,10 @@ enum SkyTraffic {
         }
         do {
             let j = try await HTTP.json(url, ttl: 4)
-            return SkyParser.planes(from: j, received: .now)
+            let found = SkyParser.planes(from: j, received: .now)
+            // The plane details draw the path and the height and speed seen since Contrail opened.
+            SkySessionLog.shared.record(found)
+            return found
         } catch NetError.notFound {
             return []
         } catch {
@@ -57,6 +60,7 @@ enum SkyParser {
             let call = e.str("flight")?.trimmingCharacters(in: .whitespaces).uppercased()
             let reg = e.str("r")?.trimmingCharacters(in: .whitespaces)
             let type = e.str("t")?.trimmingCharacters(in: .whitespaces).uppercased()
+            let squawk = e.str("squawk")?.trimmingCharacters(in: .whitespaces)
             out.append(SkyPlane(id: hex,
                                 callsign: (call?.isEmpty ?? true) ? nil : call,
                                 registration: (reg?.isEmpty ?? true) ? nil : reg,
@@ -67,7 +71,8 @@ enum SkyParser {
                                 groundSpeedKt: e.num("gs"),
                                 onGround: onGround,
                                 reportedAt: now.addingTimeInterval(-age),
-                                verticalRateFpm: e.num("baro_rate") ?? e.num("geom_rate")))
+                                verticalRateFpm: e.num("baro_rate") ?? e.num("geom_rate"),
+                                squawk: (squawk?.isEmpty ?? true) ? nil : squawk))
         }
         return out
     }
@@ -86,13 +91,13 @@ enum SkySample {
         return [
             SkyPlane(id: "a1c0d1", callsign: "VLA12", registration: "N812VL", typeCode: "B789", coordinate: at(296, 9),
                      altitudeFt: 11_500, trackDeg: 275, groundSpeedKt: 310, onGround: false, reportedAt: now,
-                     verticalRateFpm: 2_200),
+                     verticalRateFpm: 2_200, squawk: "2614"),
             SkyPlane(id: "a2b3c4", callsign: "UAL1544", registration: "N37502", typeCode: "B38M", coordinate: at(40, 14),
                      altitudeFt: 6_200, trackDeg: 120, groundSpeedKt: 240, onGround: false, reportedAt: now,
                      verticalRateFpm: 1_800),
             SkyPlane(id: "ab12ef", callsign: "ASA331", registration: "N928AK", typeCode: "B739", coordinate: at(155, 22),
                      altitudeFt: 23_000, trackDeg: 330, groundSpeedKt: 420, onGround: false, reportedAt: now,
-                     verticalRateFpm: -1_500),
+                     verticalRateFpm: -1_500, squawk: "4521"),
             SkyPlane(id: "a7f001", callsign: "SWA2210", registration: "N8710M", typeCode: "B38M", coordinate: at(215, 31),
                      altitudeFt: 35_000, trackDeg: 140, groundSpeedKt: 455, onGround: false, reportedAt: now,
                      verticalRateFpm: 0),

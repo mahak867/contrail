@@ -23,6 +23,8 @@ struct SkyPlane: Identifiable, Hashable {
     var reportedAt: Date
     /// Climb (positive) or descent in feet a minute, when the feed sends it.
     var verticalRateFpm: Double? = nil
+    /// The four-digit transponder code set by the crew, when the feed sends it.
+    var squawk: String? = nil
 }
 
 /// Where a plane is going, when its callsign matches one of the flights Contrail knows (yours or a friend's).
