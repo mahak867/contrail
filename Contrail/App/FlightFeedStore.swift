@@ -183,6 +183,12 @@ final class FlightFeedStore: ObservableObject {
         posts.insert(post, at: 0)
     }
 
+    /// Puts a post made by the composer's upload (FeedUploadModel) at the top of the feed.
+    func didPublish(_ post: FeedPost, localImage: Data?) {
+        if let localImage, mode == .local { localImages[post.id] = localImage }
+        posts.insert(post, at: 0)
+    }
+
     func delete(_ post: FeedPost) async {
         guard let service else { return }
         do {
