@@ -119,7 +119,7 @@ class ContrailUITestCase: XCTestCase {
              file: StaticString = #filePath, line: UInt = #line) {
         waitFor(e, what, timeout: timeout, file: file, line: line)
         let deadline = Date().addingTimeInterval(10)
-        while !e.isHittable && Date() < deadline { usleep(250_000) }
+        while !isOnScreen(e) && Date() < deadline { usleep(250_000) }
         waitUntilSettled(e)
         e.tap()
     }
@@ -154,15 +154,28 @@ class ContrailUITestCase: XCTestCase {
     func reveal(_ e: XCUIElement, from: CGFloat = 0.72, to: CGFloat = 0.42, x: CGFloat = 0.5,
                 maxDrags: Int = 14, clearOfTabBar: Bool = false) -> Bool {
         for _ in 0...maxDrags {
-            if e.exists && e.isHittable && (!clearOfTabBar || isClearOfTabBar(e)) {
+            if isOnScreen(e) && (!clearOfTabBar || isClearOfTabBar(e)) {
                 // The list may still be gliding from the last drag; let it stop so a tap right after lands on `e`.
                 waitUntilSettled(e)
-                if e.isHittable && (!clearOfTabBar || isClearOfTabBar(e)) { return true }
+                if isOnScreen(e) && (!clearOfTabBar || isClearOfTabBar(e)) { return true }
             }
             drag(from: from, to: to, x: x)
         }
         waitUntilSettled(e)
-        return e.exists && e.isHittable
+        return isOnScreen(e)
+    }
+
+    /// True when `e` is laid out inside the window and can be hit. A list keeps rows it has scrolled past (or not yet
+    /// reached) in its accessibility tree with an empty or off-window frame, and asking such a row `isHittable` fails
+    /// the test ("Failed to determine hittability"), so look at the frame first.
+    func isOnScreen(_ e: XCUIElement) -> Bool {
+        guard e.exists else { return false }
+        let frame: CGRect = e.frame
+        if frame.isEmpty || frame.width < 1 || frame.height < 1 { return false }
+        let window: CGRect = app.windows.firstMatch.frame
+        let centre = CGPoint(x: frame.midX, y: frame.midY)
+        if !window.isEmpty && !window.contains(centre) { return false }
+        return e.isHittable
     }
 
     private func isClearOfTabBar(_ e: XCUIElement) -> Bool {
