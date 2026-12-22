@@ -78,6 +78,8 @@ struct FeedPhoto: Codable, Hashable {
     var thumbURL: String?
     var width: Int
     var height: Int
+    /// The photo's main colour ("#rrggbb"), shown while it loads; nil for photos from older apps.
+    var tint: String? = nil
 
     /// Width over height, kept between a tall 4:5 and a wide 2:1 so one photo never fills the whole screen.
     var displayAspect: CGFloat {
@@ -140,6 +142,8 @@ struct FeedUploadTicket: Decodable, Equatable {
     var photoId: String
     var uploadURL: String
     var expiresAt: Double
+    /// Where the app's own thumbnail goes (FeedMediaUpload.swift); nil from servers that don't take one.
+    var thumbUploadURL: String? = nil
 }
 
 struct FeedLikeResult: Decodable, Equatable {
@@ -305,7 +309,7 @@ enum FeedRules {
 
 enum FlightFeedError: LocalizedError, Equatable {
     case noServer, featureOff, needsAccount, nameNotAllowed, textNotAllowed, linksNotAllowed, rateLimited, notFound, suspended
-    case photoTooLarge, photoUnreadable, server(String)
+    case photoTooLarge, photoUnreadable, photoShape, server(String)
 
     var errorDescription: String? {
         switch self {
@@ -320,6 +324,7 @@ enum FlightFeedError: LocalizedError, Equatable {
         case .suspended: return String(localized: "This feed account is suspended.")
         case .photoTooLarge: return String(localized: "That photo is too large to post.")
         case .photoUnreadable: return String(localized: "That photo couldn't be read.")
+        case .photoShape: return String(localized: "That photo is too long and narrow for the feed. Crop it first, then try again.")
         case .server(let message): return message
         }
     }
@@ -334,7 +339,8 @@ enum FlightFeedError: LocalizedError, Equatable {
         case (_, "links_not_allowed"): return .linksNotAllowed
         case (_, "social_disabled"): return .featureOff
         case (_, "too_large"), (_, "bad_size"): return .photoTooLarge
-        case (_, "not_an_image"), (_, "bad_type"): return .photoUnreadable
+        case (_, "not_an_image"), (_, "bad_type"), (_, "dimensions_mismatch"): return .photoUnreadable
+        case (_, "odd_shape"): return .photoShape
         case (429, _): return .rateLimited
         case (404, _): return .notFound
         default: return .server(BackendError.http(status, code).localizedDescription)

@@ -58,11 +58,25 @@ Sign in with Apple needs the paid Apple Developer Program, so it isn't used yet.
 
 | Data | Where |
 | --- | --- |
-| Accounts, posts, comments, likes, follows, blocks, reports | D1 (`migrations/0003_social.sql`, indexes in `0004_feed_scale.sql`) |
-| Photos | R2 bucket `PHOTOS` if you bind one, otherwise D1. The app sends a JPEG at most 1600 pixels on the long side (usually 200-600 KB; 1.5 MB cap, under D1's 2 MB per row). R2's free tier is 10 GB, but Cloudflare may ask for a payment method before it turns R2 on, so D1 is the default. A free D1 database is capped in size (500 MB when this was written; check developers.cloudflare.com), which is roughly 1,500 feed photos next to everything else. |
-| Thumbnails | Made by the optional background helper (`../oracle/`). Without it the app shows the full photo. |
+| Accounts, posts, comments, likes, follows, blocks, reports | D1 (`migrations/0003_social.sql`, indexes in `0004_feed_scale.sql`, each photo's placeholder colour in `0008_media.sql`) |
+| Photos | R2 bucket `PHOTOS` if you bind one, otherwise D1 (see [Photo storage: D1 or R2](#photo-storage-d1-or-r2)). The app sends a JPEG at most 2,048 pixels on the long side, upright, with no location or camera details, usually 300-900 KB (1.5 MB cap, under D1's 2 MB per row). R2's free tier is 10 GB, but Cloudflare may ask for a payment method before it turns R2 on, so D1 is the default. A free D1 database is capped in size (500 MB when this was written; check developers.cloudflare.com), which is roughly 600 feed photos with their feed-sized copies next to everything else. |
+| Thumbnails | Sent by the app with the photo (a feed-sized copy, 1,080 pixels on the long side, usually 80-180 KB, 250 KB cap), stored next to the photo as its `thumb`. For photos from older apps, the optional background helper (`../oracle/`) makes one; without either the app shows the full photo. |
 
 Every photo URL is signed with HMAC-SHA256 under `FEED_SECRET` and expires: uploads after 15 minutes, reads after 6 to 12 hours. An upload URL works only with its owner's bearer token, and the Worker checks the bytes really are a JPEG or WebP (HEIC is turned into JPEG on the phone). Photos posted earlier as PNG are still served.
+
+### Photo storage: D1 or R2
+
+Where photo bytes go is chosen by one binding, with no code change:
+
+- **No `PHOTOS` binding (the default):** photos and thumbnails go into D1's `photo_blobs` table. Free, nothing to set up, fine for a small group (D1's free 500 MB holds roughly 600 photos with their feed-sized copies next to everything else).
+- **`PHOTOS` bound to an R2 bucket:** new photos and thumbnails go to R2 under `feed/<photo id>/full` and `feed/<photo id>/thumb`. Uncomment the `[[r2_buckets]]` block in `wrangler.toml` after `npx wrangler r2 bucket create contrail-photos`, and deploy. `GET /v1/info` then reports `socialPhotos: "r2"`.
+
+Each photo row remembers where its bytes went (`photos.storage`, `d1` or `r2`), so switching is safe in either direction for what is already posted:
+
+- **D1 → R2:** older photos keep being read from D1; only new uploads go to R2. Nothing needs copying. (To move old ones, copy each `photo_blobs` row to its R2 key and set `storage = 'r2'`; there is no script for this yet.)
+- **R2 → D1:** keep the bucket bound until the photos stored there are gone, because a photo whose row says `r2` can only be read through the binding. Remove it and those photos answer 404 while new ones go to D1.
+
+Deleting a post, an account or a stale upload removes the bytes from wherever they are, R2 keys in batches of up to 1,000.
 
 ### Safety
 
@@ -110,8 +124,9 @@ All need the device's `Authorization: Bearer <64 hex>` except `/ph/`.
 | Route | What it does |
 | --- | --- |
 | `PUT /v1/social/me`, `GET`, `DELETE` | Make or rename this device's account (`displayName`), read it, delete it and everything it posted. |
-| `POST /v1/social/uploads` | `{type, bytes, width, height}` → a signed upload URL. Sides 16 to 4,096 pixels, at most 4,096 × 3,072 pixels in all. |
+| `POST /v1/social/uploads` | `{type, bytes, width, height, tint?}` → `uploadURL` and `thumbUploadURL`, both signed. Sides 16 to 4,096 pixels, at most 4,096 × 3,072 pixels in all. `tint` is the photo's main colour as `#rrggbb`, shown while it loads. |
 | `PUT /v1/social/uploads/<id>?exp&sig` | The photo's bytes (`image/jpeg` or `image/webp`, at most 1.5 MB; a larger `Content-Length` is refused with 413 before anything is read). |
+| `PUT /v1/social/uploads/<id>/thumb?exp&sig` | The app's feed-sized thumbnail (`image/jpeg`, at most 250 KB and 1,080 pixels on the long side, the same shape as the photo). One per photo: a second gets 409. Closes the helper's thumbnail job for that photo. Code in `src/media.ts`. |
 | `GET /v1/social/posts` | `scope=all\|following\|mine`, `author=<id>`, `routes=LHR-DEL,…` (either direction), `before=<cursor>`, `limit` (up to 50). Newest first; `next` is the cursor for the next page. |
 | `POST /v1/social/posts` | `{caption, photoId?, flight?: {number, airline, from, to, date, aircraft, registration}}`. |
 | `GET`, `DELETE /v1/social/posts/<id>` | One post; delete your own. |
@@ -130,7 +145,8 @@ All need the device's `Authorization: Bearer <64 hex>` except `/ph/`.
 The feed is built to stay on Cloudflare's free plans for as long as it can, and to fail politely (429 with
 `Retry-After`, never a full-table read) when a free limit gets close. Apply `migrations/0004_feed_scale.sql` before
 deploying this version (`npx wrangler d1 migrations apply contrail --remote`); it only adds indexes, so it is safe on a
-server that already runs the feed.
+server that already runs the feed. Apply `migrations/0008_media.sql` before deploying the version with app thumbnails
+(it adds one column, `photos.tint`, which the feed queries read).
 
 ### Free plan limits that matter here
 
@@ -154,8 +170,8 @@ Checked against developers.cloudflare.com in December 2026; check again before r
 - **Hard caps.** 50 posts and 50 comments per page, 40 routes, 1,000 follows and 1,000 blocks per account (both lists are read on feed pages), 10 unposted uploads, 100 held items per moderation page.
 - **Counters move by one in the same batch as the row.** A like inserts one row and adds one to `like_count` only if the row was new (`changes()`), so a repeated like or unlike writes nothing more and no `COUNT(*)` over a popular post's likes ever runs. Comments do the same. Deleting an account adjusts only the posts it liked or commented on.
 - **Edge cache.** The first page of "Everyone" as someone without an account sees it is the same for everybody, so it is kept for `FEED_CACHE_SECONDS` (default 30, `0` turns it off). Nothing personal is cached: for a reader with an account, three small indexed reads add their likes, their blocks both ways and their own newest posts (so their new post shows, and a deleted one goes, at once), and the response stays `no-store`. Other scopes, filters and later pages are never cached. A post someone else deletes, or a moderator holds, can stay on that cached page for up to 30 seconds.
-- **Photos.** Read URLs stay the same for 6 to 12 hours and are served with `Cache-Control: private, max-age=<until the URL expires>, immutable`, so the app's image cache keeps them. The Worker also keeps each photo in the edge cache for 10 minutes; a hit costs no D1 read and no rate-limit write. A photo a moderator removes can linger in that cache for up to 10 minutes.
-- **Photo limits.** `image/jpeg` and `image/webp` only (checked against the file's first bytes), 1.5 MB at most (D1 caps a row at 2 MB), sides 16 to 4,096 pixels and at most 4,096 × 3,072 in all, thumbnails 300 KB. An upload whose `Content-Length` is too big or whose type is wrong is refused before D1 is touched, and the body is never read past 1.5 MB whatever the header says.
+- **Photos.** Read URLs stay the same for 6 to 12 hours and are served with `Cache-Control: private, max-age=<until the URL expires>, immutable`, so the app's image cache keeps them. Each photo also carries a strong `ETag` (`"<photo id>.<full|thumb>"`, since the bytes behind an id never change); a request with a matching `If-None-Match` gets a 304 straight after the signature check, with no cache lookup, D1 read or rate-limit write. The Worker also keeps each photo in the edge cache for 10 minutes; a hit costs no D1 read and no rate-limit write. A photo a moderator removes can linger in that cache for up to 10 minutes.
+- **Photo limits.** `image/jpeg` and `image/webp` only (checked against the file's first bytes), 1.5 MB at most (D1 caps a row at 2 MB), sides 16 to 4,096 pixels, at most 4,096 × 3,072 in all and no longer than 8:1 (`odd_shape`), a JPEG's own frame header matching the size it was declared at (`dimensions_mismatch`; either orientation), thumbnails 300 KB from the helper and 250 KB from the app (JPEG only, at most 1,080 pixels, checked against the JPEG's own frame header and the photo's shape). An upload whose `Content-Length` is too big or whose type is wrong is refused before D1 is touched, and the body is never read past 1.5 MB whatever the header says.
 - **Rate limits per account and per IP** for posts, uploads, comments, likes, follows and blocks, reports and new accounts, counted in one D1 batch per action. Every limit can be changed with a variable `RATE_<NAME>` (for example `RATE_POSTS_PER_HOUR = "20"`, `RATE_LIKES_PER_HOUR_PER_IP = "3000"`, `RATE_IP_PER_MINUTE = "200"`); the names and defaults are `LIMITS` in `src/ratelimit.ts` and `SOCIAL_LIMITS` in `src/social.ts`. Optional Workers Rate Limiting bindings (`IP_LIMITER`, `KEY_LIMITER`, `PHOTO_LIMITER`, commented out in `wrangler.toml`) take the per-minute limits off D1.
 - **Bounded clean-ups.** Each cron run deletes at most 50 stale uploads of each kind, 50 long-removed posts, and 500 old jobs and removed comments, through indexes, in a handful of D1 round trips. Rate-limit rows (at most 5,000 a run) and the other slow tables are cleaned once an hour instead of every ten minutes, because those deletes read their whole table and an index on them would cost a write on every request.
 - **Moderation queue pages.** `GET /v1/mod/queue?limit=&postsAfter=&commentsAfter=` returns held items oldest first with `nextPosts` and `nextComments`, and their reports in one query per page instead of one per item.
@@ -182,7 +198,7 @@ URLs stay stable for hours and the app's image cache matters.
 
 ### What would need a paid plan at scale
 
-- **Photos in R2.** D1's 500 MB per database holds roughly 1,500 photos next to everything else. R2 has a free tier (10 GB) but Cloudflare asks for a payment method on file before turning it on, even on the free tier. Bind `PHOTOS` (see `wrangler.toml`); with a public R2 custom domain, photos could also skip the Worker and its 100,000-request limit.
+- **Photos in R2.** D1's 500 MB per database holds roughly 600 photos (with their feed-sized copies) next to everything else. R2 has a free tier (10 GB) but Cloudflare asks for a payment method on file before turning it on, even on the free tier. Bind `PHOTOS` (see `wrangler.toml`); with a public R2 custom domain, photos could also skip the Worker and its 100,000-request limit.
 - **Workers Paid** for more than 100,000 requests a day, more than 10 ms of CPU per request, and up to 1,000 D1 queries per invocation (and a higher subrequest limit for bigger clean-up batches).
 - **D1 beyond the free limits.** Past 5 million rows read or 100,000 written a day, or 500 MB of data, D1 needs the paid Workers plan; until then requests fail with an error once a daily limit is used up, until midnight UTC.
 - **Cloudflare Images** (paid) to resize photos and make thumbnails on Cloudflare instead of the optional background helper (`../oracle/`).

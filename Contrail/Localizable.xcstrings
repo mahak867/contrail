@@ -104820,6 +104820,166 @@
           }
         }
       }
+    },
+    "That photo is too long and narrow for the feed. Crop it first, then try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esa foto es demasiado larga y estrecha para el feed. Recórtala y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette photo est trop longue et étroite pour le fil. Recadrez-la, puis réessayez."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Foto ist zu lang und schmal für den Feed. Schneide es zuerst zu und versuch es dann noch einmal."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この写真はフィードには細長すぎます。トリミングしてからもう一度お試しください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह फ़ोटो फ़ीड के लिए बहुत लंबी और पतली है। पहले इसे क्रॉप करें, फिर दोबारा कोशिश करें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这张照片对动态来说太窄长了。请先裁剪，然后重试。"
+          }
+        }
+      }
+    },
+    "Contrail sends a smaller copy without camera details. Where it was taken goes with it, to about 10 metres, and anyone on the feed can see it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail envía una copia más pequeña sin datos de la cámara. El lugar donde se tomó va con ella, con unos 10 metros de precisión, y cualquiera en el feed puede verlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail envoie une copie plus petite sans les détails de l’appareil. Le lieu de la prise de vue l’accompagne, à environ 10 mètres près, et tout le monde sur le fil peut le voir."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail sendet eine kleinere Kopie ohne Kameradetails. Der Aufnahmeort geht auf etwa 10 Meter genau mit, und alle im Feed können ihn sehen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail はカメラ情報を除いた小さなコピーを送ります。撮影場所（約 10 メートルの精度）も一緒に送られ、フィードの誰でも見られます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail कैमरे के विवरण के बिना एक छोटी कॉपी भेजता है। यह कहाँ ली गई थी, वह लगभग 10 मीटर तक सटीक साथ जाता है, और फ़ीड पर कोई भी इसे देख सकता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail 会发送一份不含相机信息的较小副本。拍摄地点会一同发送（精确到约 10 米），动态中的任何人都能看到。"
+          }
+        }
+      }
+    },
+    "Share where it was taken" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir dónde se tomó"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager le lieu de la prise de vue"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufnahmeort teilen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撮影場所を共有"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह कहाँ ली गई, साझा करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享拍摄地点"
+          }
+        }
+      }
+    },
+    "Uploading the photo…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subiendo la foto…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoi de la photo…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto wird hochgeladen …"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真をアップロード中…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़ोटो अपलोड हो रही है…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在上传照片…"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

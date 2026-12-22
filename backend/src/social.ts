@@ -10,8 +10,9 @@
 //   PUT    /v1/social/me                  {displayName}  make or rename this device's account
 //   GET    /v1/social/me                  the account
 //   DELETE /v1/social/me                  delete the account and everything it posted
-//   POST   /v1/social/uploads             {type, bytes, width, height}  → signed upload URL
+//   POST   /v1/social/uploads             {type, bytes, width, height, tint?}  → signed upload URLs
 //   PUT    /v1/social/uploads/<id>?exp&sig  the photo's bytes (image/jpeg or image/webp)
+//   PUT    /v1/social/uploads/<id>/thumb?exp&sig  the app's own thumbnail (media.ts)
 //   GET    /v1/social/posts               ?scope=all|following|mine &author= &routes=LHR-DEL,… &before= &limit=
 //   POST   /v1/social/posts               {caption, photoId?, flight?}
 //   GET    /v1/social/posts/<id>          one post
@@ -33,6 +34,7 @@ import { sha256Hex } from "./crypto";
 import type { Env } from "./env";
 import { HttpError, json, readBody, readJSON } from "./http";
 import { enqueue } from "./jobs";
+import { declaredSizeProblem, etagMatches, photoETag, photoShapeProblem, photoTint, putClientThumb, thumbUploadURL } from "./media";
 import { checkText, cleanText, reportThreshold } from "./moderation";
 import {
   ID,
@@ -199,6 +201,7 @@ export async function handleSocial(
     precheckUpload(req);
     return putUpload(req, env, secret, url, r[1], await requireAccount(env, keyId), now);
   }
+  if ((r = /^\/uploads\/([^/]+)\/thumb$/.exec(path)) && m === "PUT") return putClientThumb(req, env, secret, url, r[1], () => requireAccount(env, keyId), now);
 
   if (path === "/posts") {
     if (m === "GET") return listPosts(env, secret, origin, url, await viewerId(env, keyId), now, ctx);
@@ -315,6 +318,8 @@ async function newUpload(env: Env, secret: string, origin: string, a: Account, b
     if (typeof d !== "number" || !Number.isInteger(d) || d < MIN_PHOTO_SIDE || d > MAX_PHOTO_SIDE) throw new HttpError(400, "bad_dimensions");
   }
   if ((width as number) * (height as number) > MAX_PHOTO_PIXELS) throw new HttpError(400, "bad_dimensions");
+  const odd = photoShapeProblem(width as number, height as number);
+  if (odd) throw new HttpError(400, odd);
   const lim = socialLimits(env);
   await limitAction(env, now, [
     [`upl:${a.account_id}`, lim.uploadsPerHour, 3600],
@@ -326,13 +331,13 @@ async function newUpload(env: Env, secret: string, origin: string, a: Account, b
   if ((pending?.n ?? 0) >= MAX_UNPOSTED_UPLOADS) throw new HttpError(429, "too_many_uploads");
   const id = newId();
   await env.DB.prepare(
-    "INSERT INTO photos (photo_id, owner, status, content_type, bytes, width, height, storage, created_at) VALUES (?1, ?2, 'pending', ?3, ?4, ?5, ?6, ?7, ?8)",
+    "INSERT INTO photos (photo_id, owner, status, content_type, bytes, width, height, storage, created_at, tint) VALUES (?1, ?2, 'pending', ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
   )
-    .bind(id, a.account_id, type, bytes, width, height, storageKind(env), now)
+    .bind(id, a.account_id, type, bytes, width, height, storageKind(env), now, photoTint(body.tint))
     .run();
   const exp = now + UPLOAD_TTL;
   const sig = await signUpload(secret, id, a.account_id, exp);
-  return json({ photoId: id, uploadURL: `${origin}/v1/social/uploads/${id}?exp=${exp}&sig=${sig}`, expiresAt: exp * 1000 });
+  return json({ photoId: id, uploadURL: `${origin}/v1/social/uploads/${id}?exp=${exp}&sig=${sig}`, thumbUploadURL: thumbUploadURL(origin, id, exp, sig), expiresAt: exp * 1000 });
 }
 
 function uploadType(req: Request): string {
@@ -352,9 +357,9 @@ async function putUpload(req: Request, env: Env, secret: string, url: URL, id: s
   const sig = url.searchParams.get("sig") ?? "";
   if (!Number.isInteger(exp) || exp < now || !/^[0-9a-f]{64}$/.test(sig)) throw new HttpError(403, "bad_signature");
   if (!sameHex(sig, await signUpload(secret, id, a.account_id, exp))) throw new HttpError(403, "bad_signature");
-  const row = await env.DB.prepare("SELECT owner, status, content_type, storage FROM photos WHERE photo_id = ?1")
+  const row = await env.DB.prepare("SELECT owner, status, content_type, storage, width, height FROM photos WHERE photo_id = ?1")
     .bind(id)
-    .first<{ owner: string; status: string; content_type: string; storage: string }>();
+    .first<{ owner: string; status: string; content_type: string; storage: string; width: number; height: number }>();
   if (!row || row.owner !== a.account_id) throw new HttpError(404, "not_found");
   if (row.status !== "pending") throw new HttpError(409, "already_uploaded");
   const type = uploadType(req);
@@ -362,6 +367,8 @@ async function putUpload(req: Request, env: Env, secret: string, url: URL, id: s
   // Streams at most MAX_PHOTO_BYTES and stops there, whatever Content-Length said (or if it said nothing).
   const bytes = await readBody(req, MAX_PHOTO_BYTES);
   if (!looksLike(type, bytes)) throw new HttpError(400, "not_an_image");
+  const mismatch = declaredSizeProblem(type, bytes, row);
+  if (mismatch) throw new HttpError(400, mismatch);
   await putBytes(env, row.storage, id, "full", type, bytes);
   await env.DB.prepare("UPDATE photos SET status = 'uploaded', bytes = ?2 WHERE photo_id = ?1").bind(id, bytes.byteLength).run();
   await enqueue(env, "thumbnail", id, now);
@@ -400,6 +407,9 @@ export async function handlePhotoRead(req: Request, env: Env, url: URL, ip: stri
   const sig = url.searchParams.get("sig") ?? "";
   if (!Number.isInteger(exp) || exp < now || !/^[0-9a-f]{64}$/.test(sig)) throw new HttpError(403, "bad_signature");
   if (!sameHex(sig, await signRead(env.FEED_SECRET, id, variant, exp))) throw new HttpError(403, "bad_signature");
+  // The app already has these bytes (they never change): no cache lookup, no D1 read, no rate-limit write.
+  const etag = photoETag(id, variant);
+  if (etagMatches(req, etag)) return new Response(null, { status: 304, headers: { etag, "cache-control": photoHeaders("", exp, now)["cache-control"] } });
 
   // One cache entry per photo and variant, whatever the URL's expiry: the signature was checked above.
   const cache = edgeCache();
@@ -408,7 +418,7 @@ export async function handlePhotoRead(req: Request, env: Env, url: URL, ip: stri
   if (cached) {
     const type = cached.headers.get("content-type") ?? "image/jpeg";
     if (req.method === "HEAD") await cached.body?.cancel();
-    return new Response(req.method === "HEAD" ? null : cached.body, { headers: { ...photoHeaders(type, exp, now), "x-photo-cache": "hit" } });
+    return new Response(req.method === "HEAD" ? null : cached.body, { headers: { ...photoHeaders(type, exp, now), etag, "x-photo-cache": "hit" } });
   }
 
   await minuteLimit(env.DB, env.PHOTO_LIMITER, `ph:${ip}`, socialLimits(env).photoReadsPerMinute, now);
@@ -423,7 +433,7 @@ export async function handlePhotoRead(req: Request, env: Env, url: URL, ip: stri
     const copy = new Response(bytes, { headers: { "content-type": type, "cache-control": `public, max-age=${PHOTO_EDGE_SECONDS}` } });
     await later(ctx, cache.put(key, copy));
   }
-  return new Response(req.method === "HEAD" ? null : bytes, { headers: { ...photoHeaders(type, exp, now), "x-photo-cache": "miss" } });
+  return new Response(req.method === "HEAD" ? null : bytes, { headers: { ...photoHeaders(type, exp, now), etag, "x-photo-cache": "miss" } });
 }
 
 
@@ -482,6 +492,7 @@ interface PostRow {
   width: number | null;
   height: number | null;
   has_thumb: number | null;
+  tint: string | null;
   liked: number;
 }
 
@@ -501,6 +512,7 @@ async function postJSON(row: PostRow, viewer: string, secret: string, origin: st
             thumbURL: row.has_thumb ? origin + (await readPath(secret, row.photo_id, "thumb", now)) : null,
             width: row.width,
             height: row.height,
+            tint: row.tint ?? null,
           }
         : null,
     likes: row.like_count,
@@ -518,7 +530,7 @@ type PostOut = Awaited<ReturnType<typeof postJSON>>;
 
 const POST_COLUMNS = `p.post_id, p.author, a.display_name AS author_name, p.caption, p.photo_id, p.flight_number, p.airline, p.dep, p.arr,
   p.flight_date, p.aircraft, p.registration, p.status, p.like_count, p.comment_count, p.created_at,
-  ph.width, ph.height, ph.has_thumb`;
+  ph.width, ph.height, ph.has_thumb, ph.tint`;
 const POST_FROM = "FROM posts p JOIN accounts a ON a.account_id = p.author LEFT JOIN photos ph ON ph.photo_id = p.photo_id";
 /** The post columns plus `liked` for the reader (one ? for the reader's id, or none with `withViewer` false). */
 function postSelect(withViewer: boolean): string {

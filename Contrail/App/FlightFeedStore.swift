@@ -28,7 +28,7 @@ final class FlightFeedStore: ObservableObject {
     /// Photos posted in local mode, by post id.
     private(set) var localImages: [String: Data] = [:]
 
-    private var service: FlightFeedService?
+    private(set) var service: FlightFeedService?
     private(set) var client: FlightFeedClient?
     private var nextCursor: String?
     private var connectedServer: String?
@@ -178,6 +178,12 @@ final class FlightFeedStore: ObservableObject {
         guard let service else { throw FlightFeedError.noServer }
         let post = try await service.createPost(caption: caption, jpeg: jpeg, pixelWidth: pixelWidth, pixelHeight: pixelHeight, flight: flight)
         if let jpeg, mode == .local { localImages[post.id] = jpeg }
+        posts.insert(post, at: 0)
+    }
+
+    /// Puts a post made by the composer's upload (FeedUploadModel) at the top of the feed.
+    func didPublish(_ post: FeedPost, localImage: Data?) {
+        if let localImage, mode == .local { localImages[post.id] = localImage }
         posts.insert(post, at: 0)
     }
 

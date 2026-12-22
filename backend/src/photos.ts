@@ -11,13 +11,15 @@ import type { Env } from "./env";
 import { toHex } from "./crypto";
 
 /**
- * Largest photo accepted. The app sends a JPEG at most 1600 pixels on its long side, usually 200-600 KB. Without R2
- * the bytes sit in one D1 row, and D1 caps a row (and a BLOB) at 2 MB, so this stays well under that.
+ * Largest photo accepted. The app sends a JPEG at most 2048 pixels on its long side and under about 900 KB
+ * (Contrail/Services/FeedMediaPipeline.swift). Without R2 the bytes sit in one D1 row, and D1 caps a row (and a
+ * BLOB) at 2 MB, so this stays well under that.
  */
 export const MAX_PHOTO_BYTES = 1_500_000;
-/** Largest thumbnail the helper may store. Full photo + thumbnail stay under 2 MB together. */
+/** Largest thumbnail the helper may store. Full photo + thumbnail stay under 2 MB together. Thumbnails the app sends
+ * itself have their own, smaller cap (media.ts). */
 export const MAX_THUMB_BYTES = 300_000;
-/** Smallest and largest side in pixels, and the most pixels, a photo may declare. The app sends 1600 at most. */
+/** Smallest and largest side in pixels, and the most pixels, a photo may declare. The app sends 2048 at most. */
 export const MIN_PHOTO_SIDE = 16;
 export const MAX_PHOTO_SIDE = 4096;
 export const MAX_PHOTO_PIXELS = 4096 * 3072;

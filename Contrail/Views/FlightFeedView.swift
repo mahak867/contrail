@@ -188,6 +188,7 @@ struct FlightFeedView: View {
                     )
                     .onAppear {
                         if post.id == store.posts.last?.id, store.hasMore { Task { await store.loadMore(routes: routes) } }
+                        prefetchPhotos(after: post)
                     }
                 }
 
@@ -199,7 +200,14 @@ struct FlightFeedView: View {
             .padding(.vertical, 12)
         }
         .refreshable { await store.refresh(routes: routes) }
+        .onDisappear { FeedImagePrefetcher.shared.cancelAll() }
         .accessibilityIdentifier("feed.screen")
+    }
+
+    /// Starts fetching the next few posts' photos once `post` is on screen (FeedImagePrefetcher).
+    private func prefetchPhotos(after post: FeedPost) {
+        guard store.mode == .remote, let index = store.posts.firstIndex(where: { $0.id == post.id }) else { return }
+        FeedImagePrefetcher.shared.didShow(index: index, of: store.posts, canLoad: { store.canLoad($0) })
     }
 
     private var emptyTitle: String {
@@ -431,8 +439,8 @@ enum FeedTime {
 
 // MARK: - Photos
 
-/// One post's photo: the server's thumbnail (or full photo when there is none yet), a photo just posted in local
-/// mode, or a drawn sample for screenshots.
+/// One post's photo: the server's feed copy or full photo (FeedRemoteImage), a photo just posted in local mode, or a
+/// drawn sample for screenshots.
 struct FeedPhotoView: View {
     let photo: FeedPhoto
     let postID: String
@@ -444,20 +452,8 @@ struct FeedPhotoView: View {
                 SampleFlightArt(index: Int(photo.url.dropFirst("sample:".count)) ?? 0)
             } else if photo.url.hasPrefix("local:"), store.canLoad(photo.url), let data = store.localImages[postID], let image = UIImage(data: data) {
                 Image(uiImage: image).resizable().scaledToFill()
-            } else if store.canLoad(photo.feedURL), let url = URL(string: photo.feedURL) {
-                AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.2))) { phase in
-                    switch phase {
-                    case .success(let image): image.resizable().scaledToFill()
-                    case .failure:
-                        // No thumbnail after all (or it went): fall back to the full photo once.
-                        if photo.thumbURL != nil, store.canLoad(photo.url), let full = URL(string: photo.url) {
-                            AsyncImage(url: full) { img in img.resizable().scaledToFill() } placeholder: { placeholder }
-                        } else {
-                            placeholder
-                        }
-                    default: placeholder
-                    }
-                }
+            } else if store.canLoad(photo.feedURL) || store.canLoad(photo.url) {
+                FeedRemoteImage(photo: photo, canLoad: { store.canLoad($0) })
             } else {
                 placeholder
             }
@@ -467,10 +463,7 @@ struct FeedPhotoView: View {
     }
 
     private var placeholder: some View {
-        ZStack {
-            Theme.line.opacity(0.5)
-            Image(systemName: "photo").font(.title).foregroundStyle(Theme.muted)
-        }
+        FeedPhotoPlaceholder(tint: photo.tint, showsSymbol: true)
     }
 }
 
@@ -558,9 +551,7 @@ struct FeedComposer: View {
     @State private var caption = ""
     @State private var displayName = ""
     @State private var pickerItem: PhotosPickerItem?
-    @State private var preview: UIImage?
-    @State private var jpeg: Data?
-    @State private var pixelSize: CGSize = .zero
+    @StateObject private var upload = FeedUploadModel()
     @State private var loadingPhoto = false
     @State private var posting = false
     @State private var failure: String?
@@ -570,7 +561,7 @@ struct FeedComposer: View {
     private var selectedFlight: Flight? { flights.first { $0.id == flightID } ?? model.flights.first { $0.id == flightID && !$0.isFriend } }
     private var needsName: Bool { store.account == nil }
     private var canPost: Bool {
-        !posting && !loadingPhoto && FeedRules.canPost(caption: caption, hasPhoto: jpeg != nil)
+        !posting && !loadingPhoto && !upload.isPreparing && FeedRules.canPost(caption: caption, hasPhoto: upload.hasPhoto)
             && (!needsName || FeedRules.cleanName(displayName) != nil)
     }
 
@@ -629,7 +620,7 @@ struct FeedComposer: View {
             }
 
             Section {
-                if let preview {
+                if let preview = upload.preview {
                     Image(uiImage: preview)
                         .resizable()
                         .scaledToFit()
@@ -639,22 +630,27 @@ struct FeedComposer: View {
                         .accessibilityLabel(Text("Chosen photo"))
                 }
                 PhotosPicker(selection: $pickerItem, matching: .images) {
-                    if loadingPhoto {
+                    if loadingPhoto || upload.isPreparing {
                         HStack { ProgressView(); Text("Preparing the photo…") }
                     } else {
-                        Label(preview == nil ? String(localized: "Choose a photo") : String(localized: "Choose another photo"), systemImage: "photo.on.rectangle")
+                        Label(upload.preview == nil ? String(localized: "Choose a photo") : String(localized: "Choose another photo"), systemImage: "photo.on.rectangle")
                     }
                 }
                 .accessibilityIdentifier("feed.composer.photo")
-                if preview != nil {
+                if upload.preview != nil {
                     Button(role: .destructive) {
                         pickerItem = nil
-                        preview = nil
-                        jpeg = nil
+                        upload.clear()
                     } label: { Label("Remove photo", systemImage: "xmark.circle") }
                 }
+                if upload.canShareLocation {
+                    FeedLocationToggle(upload: upload)
+                }
+                if posting && upload.hasPhoto {
+                    FeedUploadProgressRow(progress: upload.progress)
+                }
             } footer: {
-                Text("Contrail sends a smaller copy without the photo's location or camera details.")
+                Text(verbatim: FeedComposerText.photoFooter(sharesLocation: upload.prepared?.sharesLocation ?? false))
             }
 
             Section {
@@ -702,26 +698,23 @@ struct FeedComposer: View {
         guard let item else { return }
         loadingPhoto = true
         defer { loadingPhoto = false }
+        let data: Data?
         do {
-            guard let data = try await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else {
-                failure = FlightFeedError.photoUnreadable.localizedDescription
-                return
-            }
-            use(image)
+            data = try await item.loadTransferable(type: Data.self)
         } catch {
-            failure = FlightFeedError.photoUnreadable.localizedDescription
+            data = nil
         }
-    }
-
-    @MainActor private func use(_ image: UIImage) {
-        guard let out = FeedPhotoEncoder.jpeg(from: image) else {
-            failure = FlightFeedError.photoTooLarge.localizedDescription
+        guard let data else {
+            failure = FlightFeedError.photoUnreadable.localizedDescription
             return
         }
-        jpeg = out.data
-        pixelSize = out.size
-        preview = UIImage(data: out.data)
-        failure = nil
+        do {
+            // Resized, upright, stripped and with its feed copy, off the main thread.
+            try await upload.choose(data: data)
+            failure = nil
+        } catch {
+            failure = error.localizedDescription
+        }
     }
 
     private func post() async {
@@ -739,8 +732,9 @@ struct FeedComposer: View {
         }
         let tag = selectedFlight.flatMap { FeedFlightTag(flight: $0) }
         do {
-            try await store.createPost(caption: FeedRules.cleanCaption(caption) ?? "", jpeg: jpeg,
-                                       pixelWidth: Int(pixelSize.width), pixelHeight: Int(pixelSize.height), flight: tag)
+            // A failed try keeps what already went up, so Post carries on from there.
+            try await upload.post(caption: FeedRules.cleanCaption(caption) ?? "", flight: tag, store: store,
+                                  routes: FeedRules.routes(of: model.flights))
             dismiss()
         } catch {
             failure = error.localizedDescription
@@ -751,30 +745,8 @@ struct FeedComposer: View {
     @MainActor private func fillForScreenshot() {
         let renderer = ImageRenderer(content: SampleFlightArt(index: 3).frame(width: 800, height: 600))
         renderer.scale = 1
-        if let image = renderer.uiImage { use(image) }
+        if let image = renderer.cgImage { try? upload.use(cgImage: image) }
         caption = String(localized: "Golden hour somewhere over the Bay of Bengal.")
-    }
-}
-
-/// Shrinks a photo for upload: long side at most 1600 pixels, upright, re-encoded as JPEG. Re-encoding drops the
-/// original's metadata (location, camera), which is the point.
-enum FeedPhotoEncoder {
-    static func jpeg(from image: UIImage) -> (data: Data, size: CGSize)? {
-        let pixels = CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
-        let target = FeedRules.uploadSize(for: pixels)
-        guard target.width > 0, target.height > 0 else { return nil }
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        format.opaque = true
-        let resized = UIGraphicsImageRenderer(size: target, format: format).image { _ in
-            image.draw(in: CGRect(origin: .zero, size: target))
-        }
-        for quality in [FeedRules.jpegQuality, 0.55, 0.4] {
-            if let data = resized.jpegData(compressionQuality: quality), data.count <= FeedRules.maxPhotoBytes {
-                return (data, target)
-            }
-        }
-        return nil
     }
 }
 
