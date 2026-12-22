@@ -126,6 +126,8 @@ shot feed-01-flight-feed dark -contrail.shot.tab friends -contrail.shot.feed lis
 shot feed-02-flight-feed-light light -contrail.shot.tab friends -contrail.shot.feed list
 shot feed-03-comments dark -contrail.shot.tab friends -contrail.shot.feed comments
 shot feed-04-new-post light -contrail.shot.tab friends -contrail.shot.feed compose
+# A profile on the flight feed (made-up people): header, travel counts and photo grid.
+shot social-profile-01 dark -contrail.shot.tab friends -contrail.shot.feed profile
 # First run: the welcome, What's new and an empty My Flights (the demo flights come back on the next launch).
 shot 18-onboard-welcome dark -contrail.shot.launch welcome
 shot 19-onboard-whats-new light -contrail.shot.launch whatsNew

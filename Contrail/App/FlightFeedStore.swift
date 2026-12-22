@@ -28,7 +28,7 @@ final class FlightFeedStore: ObservableObject {
     /// Photos posted in local mode, by post id.
     private(set) var localImages: [String: Data] = [:]
 
-    private var service: FlightFeedService?
+    private(set) var service: FlightFeedService?
     private(set) var client: FlightFeedClient?
     private var nextCursor: String?
     private var connectedServer: String?
