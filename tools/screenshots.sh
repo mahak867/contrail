@@ -47,6 +47,9 @@ shot 11-trip-helpers light -contrail.shot.tab flights -contrail.shot.flight "HY 
 shot 12-weather-outlook dark -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card outlook -contrail.shot.weather YES
 shot 13-plane-day light -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card inbound
 shot 14-window-side dark -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card windowSide
+# Airport guide: the card in the flight details, then the full page (made-up places, AirportGuideSamples).
+shot guide-01-card light -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card airportGuide
+shot guide-02-page dark -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card airportGuide -contrail.shot.guide YES
 # Arrival phrasebook (iOS 18 Translation; fixed sample Japanese here, the simulator can't translate) and its full-screen view.
 shot phrasebook-01-card dark -contrail.shot.tab flights -contrail.shot.flight "VL 3" -contrail.shot.detent full -contrail.shot.card arrival
 shot phrasebook-02-show-to-someone light -contrail.shot.tab flights -contrail.shot.flight "VL 3" -contrail.shot.detent full -contrail.shot.card arrival -contrail.shot.phrasebook large

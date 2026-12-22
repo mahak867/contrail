@@ -275,6 +275,7 @@ struct FlightDetailView: View {
         case .milestones: MilestonesCard(flight: f, now: now, pulse: !(ph == .enRoute || ph == .taxiOut || ph == .boarding || ph == .gateClosed),
                                          rotorSpace: rotorSpace)
         case .gate: GateCard(flight: f, history: model.histories[f.id] ?? [], now: now)
+        case .airportGuide: AirportGuideCard(flight: f, now: now, before: before, after: after)
         case .conditions: ConditionsCard(flight: f)
         case .outlook: OutlookCard(flight: f, now: now)
         case .hazards: RouteHazardsCard(flight: f, now: now)

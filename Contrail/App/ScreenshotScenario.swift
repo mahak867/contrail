@@ -146,6 +146,12 @@ enum ScreenshotScenario {
         return UserDefaults.standard.bool(forKey: "contrail.shot.hazardlegend")
     }
 
+    /// `-contrail.shot.guide YES`: open the full airport guide from its card (with `-contrail.shot.card airportGuide`).
+    static var opensAirportGuide: Bool {
+        guard isActive else { return false }
+        return UserDefaults.standard.bool(forKey: "contrail.shot.guide")
+    }
+
     /// Start with no flights at all, to capture the empty states. The demo flights come back on the next shot.
     static var startsEmpty: Bool {
         guard isActive else { return false }
@@ -226,6 +232,7 @@ enum ScreenshotScenario {
             GateRecord(ref: "C18", terminal: "1", lat: 41.9790, lon: -87.9047),
             GateRecord(ref: "M11", terminal: "5", lat: 41.9741, lon: -87.8926),
         ])
+        await AirportGuideSamples.seed()
         seedWeather(model)
         if opensReplay || opensReplayList { TrackStore.shared.seedReplaysForScreenshots(model.flights) }
         // An airport screen says it's ready itself, once it has scrolled (AirportDetailView).

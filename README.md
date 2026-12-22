@@ -38,6 +38,7 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 
 **Connections**
 - Connection assistant: minimum connection time, passport control, customs and bag recheck (US/Canada), transfer security, terminal and airport changes, with a relaxed / normal / tight / risky rating.
+- Airport guide: for the departure, connection and arrival airports of a flight, your terminal and gate, the walk to it (from security, or from the gate you land at on a connection, using the gates' positions), and the nearest lounges, food, pharmacies, phone charging and prayer or quiet rooms, on a card and a full page with a small map. Places come from OpenStreetMap, looked up in the week before the flight, at most once per airport per day and kept for a week; the guide says plainly when OpenStreetMap has nothing mapped at an airport.
 
 **Airports**
 - 5,400+ airports (every large and medium airport with an IATA code, plus smaller ones with scheduled flights): local time, day or night, FAA ground stops and delay programs, METAR/TAF weather with plain-language concerns, median delays and a disruption index, live departures and arrivals board with an at-a-glance summary (late flights by hour, busiest airlines, most delayed routes), a 30-hour weather outlook, favorites.
@@ -143,6 +144,7 @@ Demo mode works with no key. For live data, get a free AeroDataBox key on RapidA
 - aviationweather.gov (METAR/TAF).
 - FAA NAS Status.
 - Gate positions from OpenStreetMap via the Overpass API (ODbL).
+- Airport guide places and terminal buildings from OpenStreetMap (© OpenStreetMap contributors, ODbL) via the public Overpass server at overpass.private.coffee, whose listing invites use in any project: at most one request per airport per day, cached for a week.
 - Airports from [OurAirports](https://ourairports.com/data/) (public domain). Time zones and city names kept from the earlier OpenFlights list (ODbL); time zones for newer airports from the `timezonefinder` Python package (MIT, boundaries from timezone-boundary-builder, ODbL).
 
 ## Updating the airport list
@@ -166,6 +168,7 @@ The script downloads `airports.csv` and `countries.csv`, keeps airports with an 
 - Gate zoom only works where OpenStreetMap has the airport's gates mapped with gate numbers.
 - Schedule watch looks the flight up by number and date: a flight renumbered under a different number, or moved to another day, shows up as not found rather than as a change. Notice is measured from when Contrail saw the change; the airline may have told you sooner.
 - Holding and go-around detection needs fixes every minute or so near the arrival, which mostly means the app is open; background refresh is too infrequent to see a hold.
+- The airport guide is only as good as OpenStreetMap at that airport: many terminals have few places mapped, few say whether a place is before or after security, and checkpoints are rarely mapped, so the walk from security starts at the middle of the terminal.
 
 ## Privacy
 
