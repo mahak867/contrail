@@ -150,6 +150,7 @@ function metered(db: D1Database) {
 describe("migration 0004", () => {
   it("applies after 0001-0003 and can be applied again", async () => {
     const applied = await E.DB.prepare("SELECT name FROM d1_migrations ORDER BY id").all<{ name: string }>();
+    // Later migrations follow; these four come first, in this order.
     expect(applied.results.map((r) => r.name).slice(0, 4)).toEqual(["0001_init.sql", "0002_shares.sql", "0003_social.sql", "0004_feed_scale.sql"]);
     const indexes = await E.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_%'").all<{ name: string }>();
     const names = indexes.results.map((r) => r.name);
@@ -648,8 +649,10 @@ describe("D1 rows per action", () => {
     expect(feedHit.read).toBeLessThan(feed.read);
     // Rate counters are most of it: four per action (IP and key per minute, account and IP per hour), two each the
     // first time a bucket is seen. The like itself is one row with its two index entries, plus the counter.
-    expect(like.written).toBeLessThanOrEqual(12);
+    // The activity row for the post's author adds up to six to a like or comment: the row, its two index entries, the
+    // id counter and the author's unread counter (two rows the first time, one after; test/activity.test.ts).
+    expect(like.written).toBeLessThanOrEqual(18);
     expect(likeAgain.written).toBeLessThan(like.written);
-    expect(comment.written).toBeLessThanOrEqual(16);
+    expect(comment.written).toBeLessThanOrEqual(22);
   });
 });

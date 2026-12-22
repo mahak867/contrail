@@ -135,9 +135,9 @@ enum ScreenshotScenario {
         return UserDefaults.standard.bool(forKey: "contrail.shot.replays")
     }
 
-    /// `-contrail.shot.feed list|compose|comments|profile`: open the flight feed from Friends with made-up posts (use with
-    /// `-contrail.shot.tab friends`), and the composer, the first post's comments or its author's profile over it. The
-    /// feed says when it's ready.
+    /// `-contrail.shot.feed list|compose|comments|profile|activity`: open the flight feed from Friends with made-up
+    /// posts (use with `-contrail.shot.tab friends`), and the composer, the first post's comments, its author's profile or
+    /// the Activity screen over it. The feed says when it's ready.
     static var feedScreen: String? {
         guard isActive else { return nil }
         return UserDefaults.standard.string(forKey: "contrail.shot.feed")

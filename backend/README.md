@@ -216,6 +216,35 @@ results and what they mean for daily users are in [LOADTEST.md](LOADTEST.md).
 - **Cloudflare Images** (paid) to resize photos and make thumbnails on Cloudflare instead of the optional background helper (`../oracle/`).
 - **Rate limiting.** The Workers Rate Limiting bindings save one or two D1 writes per request; check that your plan includes them before uncommenting them in `wrangler.toml`.
 
+### Activity
+
+The app's Activity screen ("Ana and 12 others liked your post", new comments, new followers and @mentions) and the
+unread badge on the feed. Apply `migrations/0006_activity.sql` first; it only adds tables and indexes. The code is in
+`src/activity.ts`, the tests in `test/activity.test.ts`.
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /v1/social/activity?before=&limit=` | Grouped activity, newest first, up to 100 rows a page (200 at most); `next` is the cursor for the next page |
+| `GET /v1/social/activity/unread` | `{unread, more}` for the badge (shows "99+" past 99) |
+| `POST /v1/social/activity/seen` | `{upTo?}` marks everything up to that id (default: all) as read |
+| `PUT` / `DELETE /v1/social/push` | This device's push token, only when push is on (see below) |
+
+- **One row per thing that happened**, written in the same D1 batch as the like, comment, follow or post, so it can't go missing. Nothing is written for your own actions or between people who block each other, and a new block deletes what was there, both ways.
+- **Repeats collapse.** A unique index makes a repeated like, follow or mention write nothing: like, unlike and like again is one row and one notification. An undone like or follow keeps its row but is hidden until it is done again.
+- **Grouping happens when the list is read**, over one keyset window of the reader's own rows (`activity_inbox`): likes by post, new followers within a day of each other, comments and mentions one by one. A popular post never rewrites a summary row on every like.
+- **The badge is a counter**, not a count: `activity_seen.unread` moves by one in the same batch as the row (and back when an unread like or follow is undone), so reading it is one primary-key lookup. Marking read sets it again from at most 100 rows of the index, and nothing at all when everything is marked read. It can run one or two high for a while after a comment is deleted or an account goes; the next look at the screen puts it right.
+- **Mentions** only reach people connected to the writer or the post (follows both ways, the post's author and its recent commenters), a name two of them share mentions nobody, and the notifying is limited per hour (`RATE_MENTIONS_PER_HOUR`, `RATE_MENTIONS_PER_HOUR_PER_IP`); the text still posts past the limit.
+- **Clean-up.** The cron deletes activity older than 90 days, 500 rows a run, reading the oldest ids first instead of scanning.
+- **Cost.** A like or comment writes up to six more rows than before (the activity row, its two index entries, the id counter and the unread counter); the badge is one indexed read; a page reads only the reader's own window of rows, through the index, plus a key lookup per row for who did it and on which post.
+
+**Push notifications need a paid plan, so they are off by default.** Apple's push service (APNs) needs the paid Apple
+Developer Program. With it, set `PUSH_ENABLED = "1"` under `[vars]` and the secrets `APNS_KEY_ID`, `APNS_TEAM_ID`,
+`APNS_PRIVATE_KEY` (the .p8 file) and `APNS_TOPIC` (the app's bundle id); add `APNS_SANDBOX = "1"` for builds run from
+Xcode. Without all of them nothing is stored, queued or sent, and `/v1/info` says `socialPush: false`. When on, each
+new activity row queues one push in the same batch, sent after the response and by the cron, 20 at a time, at most
+three tries, with tokens Apple says are gone deleted. `src/push.ts` signs the APNs token with WebCrypto, so no extra
+package is needed.
+
 ## Privacy and abuse protection
 
 - Every request except `GET /v1/info`, the live pages under `/s/` and signed feed photos under `/ph/` needs `Authorization: Bearer <token>`. The token is derived from the sync key with HKDF. The server stores only `SHA-256(token)`.

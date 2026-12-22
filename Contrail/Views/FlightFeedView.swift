@@ -40,6 +40,7 @@ struct FlightFeedView: View {
     @State private var blocking: FeedAuthor?
     @State private var deleting: FeedPost?
     @State private var confirmsAccountDelete = false
+    @State private var showsActivity = false
     @State private var showsRules = false
     @State private var showsPrivacy = false
     @State private var notice: String?
@@ -62,6 +63,9 @@ struct FlightFeedView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     if isAvailable { accountMenu }
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    if isAvailable { FeedActivityButton { showsActivity = true } }
+                }
                 ToolbarItem(placement: .primaryAction) {
                     if isAvailable {
                         Button { composing = true } label: { Image(systemName: "plus.circle.fill").font(.title3) }
@@ -78,6 +82,7 @@ struct FlightFeedView: View {
             .onChange(of: store.scope) { _, _ in
                 Task { await store.refresh(routes: routes) }
             }
+            .navigationDestination(isPresented: $showsActivity) { FeedActivityView() }
             .sheet(isPresented: $composing) {
                 FeedComposer().environmentObject(model)
             }
@@ -280,6 +285,7 @@ struct FlightFeedView: View {
         switch screen {
         case "compose": composing = true
         case "comments": commentsFor = store.posts.first
+        case "activity": showsActivity = true
         case "profile": profileFor = store.posts.first?.author
         default: break
         }
