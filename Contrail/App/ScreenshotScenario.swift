@@ -10,7 +10,13 @@ import UIKit
 ///     -contrail.shot 1 -onboarding.done YES -contrail.shot.weather YES -contrail.shot.airport DEL -contrail.shot.section outlook
 ///     -contrail.shot 1 -onboarding.done YES -contrail.shot.launch welcome        (or whatsNew)
 ///     -contrail.shot 1 -onboarding.done YES -contrail.shot.empty YES -contrail.shot.tab flights
+///     -contrail.shot 1 -onboarding.done YES -contrail.shot.flight "VL 3" -contrail.shot.schedule YES   (Your flight changed)
+///     -contrail.shot 1 -onboarding.done YES -contrail.shot.flight "VL 12" -contrail.shot.card arrivalForecast -contrail.shot.holding YES
 ///     -contrail.shot 1 -onboarding.done YES -contrail.shot.tab flights -contrail.shot.sky YES   (sky view, sample planes)
+///     ... -contrail.shot.sky YES -contrail.shot.skydetail VLA12   (that sample plane's details)
+///     ... -contrail.shot.sky YES -contrail.shot.skymode map   (the map instead of the sky chart)
+///     ... -contrail.shot.sky YES -contrail.shot.skylist YES   (scrolled to the list)
+///     ... -contrail.shot.skydetail DAL481 -contrail.shot.skydetailpart history   (a plane on an unknown route, scrolled)
 ///     -contrail.shot 1 -onboarding.done YES -contrail.shot.tab friends -contrail.shot.feed list   (flight feed, sample posts)
 ///
 /// Screenshot runs never show the welcome, What's new or the alerts ask unless `-contrail.shot.launch` asks for one.

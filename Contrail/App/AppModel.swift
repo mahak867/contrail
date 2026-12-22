@@ -97,6 +97,11 @@ final class AppModel: ObservableObject {
         TrackStore.shared.prune(flights: flights)
         if ScreenshotScenario.isActive { TrackStore.shared.seedForScreenshots(flights) }
         Task { await TrackStore.shared.save() }
+        // Schedule records: drop those of flights long gone; screenshot runs can show a changed schedule.
+        ScheduleStore.shared.prune(flights: flights)
+        if ScreenshotScenario.isActive, UserDefaults.standard.bool(forKey: "contrail.shot.schedule") {
+            ScheduleStore.shared.seedForScreenshots(flights)
+        }
     }
 
     // MARK: Collections
@@ -189,6 +194,7 @@ final class AppModel: ObservableObject {
         Spotlight.remove(f.id)
         Task { await LiveActivities.stop(f) }
         TrackStore.shared.remove(f.id)
+        ScheduleStore.shared.remove(f.id)
         persist()
         Task { await TrackStore.shared.save() }
     }
@@ -269,12 +275,24 @@ final class AppModel: ObservableObject {
             let near = abs(f.departure.best.timeIntervalSince(now)) < 3 * 3600 || FlightClock.phase(f, at: now) == .enRoute
             return now.timeIntervalSince(u) > (near ? 120 : 15 * 60)
         }
+        // Flights 3 to 120 days out: a schedule check every 12 or 24 hours, to catch retimes, new numbers, new airports and
+        // cancellations long before the day. Only with a real data key (the demo source never changes a schedule).
+        let schedules = ScheduleStore.shared
+        let dueIDs = Set(due.map(\.id))
+        let scheduleDue: [Flight] = providerIsDemo ? [] : flights.filter { f in
+            FirstRun.looksUp(f.id, sampleIDs: samples, providerIsDemo: providerIsDemo) && !dueIDs.contains(f.id)
+                && ScheduleWatch.isDue(f, lastCheck: schedules.lastCheck(f.id), now: now)
+        }
         await batchingSaves {
             if settings.useFAA, faaFetchedAt.map({ now.timeIntervalSince($0) > 600 }) ?? true {
                 faaPrograms = await FAAStatus.current()
                 faaFetchedAt = now
             }
             for f in due { await refresh(id: f.id, force: true) }
+            for f in scheduleDue {
+                schedules.markChecked(f.id, at: now)
+                await refresh(id: f.id, force: true)
+            }
             if settings.alertAirportDisruptions {
                 for code in settings.favoriteAirports.prefix(8) {
                     if let a = AirportDatabase.shared.airport(code) { await loadConditions(a) }
@@ -325,9 +343,12 @@ final class AppModel: ObservableObject {
         guard let old = flight(id), FirstRun.looksUp(id, sampleIDs: sampleTripIDs, providerIsDemo: provider.isDemo) else { return }
         var f = old
         let p = provider
+        // What the source listed this time, before merging: its scheduled times are the airline's current schedule.
+        var sourced: Flight?
         do {
             if old.source == .live || old.source == .demo || p.isDemo == false {
                 let fresh = try await p.refresh(old)
+                sourced = fresh
                 f = merge(old: old, new: fresh)
             }
         } catch NetError.notFound {
@@ -361,12 +382,17 @@ final class AppModel: ObservableObject {
         // the landing is seen. Each fix also goes into the flight's thinned track, and the track's takeoff and landing
         // fill the runway times the schedule feed hasn't given yet.
         let landingSeen = ADSBMilestones.observe(TrackStore.shared.track(id), flight: f).landing != nil
+        var patternEvent: FlightEvent?
         if settings.usesLivePositions, LivePositions.shouldPoll(f, now: .now, landingSeen: landingSeen), let hex = f.aircraft?.icao24,
            let fix = await LivePositions.fix(hex: hex, settings: settings) {
             OpenSky.apply(fix.position, to: &f)
             detectDiversion(&f)
+            let before = TrackPatterns.summary(TrackStore.shared.track(id), flight: f, now: .now)
             TrackStore.shared.record(fix, for: id)
             FlightReconciler.applyADSB(ADSBMilestones.observe(TrackStore.shared.track(id), flight: f), to: &f)
+            // Holding, a go-around or a slow stretch near the arrival that this fix revealed.
+            let after = TrackPatterns.summary(TrackStore.shared.track(id), flight: f, now: .now)
+            patternEvent = TrackPatterns.event(before: before, after: after, flight: f, now: .now)
         }
         // Airport conditions for the next 24 hours.
         if hoursToDep < 24 && !FlightClock.phase(f).isFinished {
@@ -382,7 +408,14 @@ final class AppModel: ObservableObject {
             f.forecast = DelayPredictor.forecast(f, inputs)
         }
 
-        let events = diff(old: old, new: f)
+        var events = diff(old: old, new: f)
+        // Schedule changes against what was booked: one event per change, in place of the delay the same retime causes.
+        if let sourced, !old.isFriend, !isSample(old), !FlightClock.phase(f).hasDeparted {
+            let (record, change) = ScheduleWatch.update(ScheduleStore.shared.record(id), stored: old, fresh: sourced, merged: f, now: .now)
+            ScheduleStore.shared.set(record, for: id)
+            if let change { events = ScheduleWatch.combine(events, with: change) }
+        }
+        if let patternEvent { events.append(patternEvent) }
         f.events.append(contentsOf: events)
         // The lookups above suspend. A flight deleted meanwhile stays deleted: no alerts, and no reminders put back
         // after `delete` took them away.
@@ -513,6 +546,8 @@ final class AppModel: ObservableObject {
             case .baggageBelt: allowed = s.alertBaggage && !crew
             case .departed, .takeoff, .landed, .arrived: allowed = s.alertTakeoffLanding
             case .inboundLate: allowed = s.alertInbound
+            case .scheduleChange: allowed = s.alertScheduleChanges
+            case .arrivalPattern: allowed = s.alertArrivalPatterns
             case .checkInOpen: allowed = s.alertCheckIn && !crew
             case .boarding: allowed = s.alertBoarding && !crew
             default: allowed = false

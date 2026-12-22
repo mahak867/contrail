@@ -695,6 +695,7 @@ struct SettingsView: View {
             Section {
                 Toggle("Live positions from adsb.fi", isOn: $model.settings.useADSBFi)
                 Toggle("Also ask adsb.lol", isOn: $model.settings.useADSBLol)
+                Toggle("Heads-up when a plane is about to pass over you", isOn: $model.settings.skyHeadsUp)
                 Link("adsb.fi open data", destination: ADSBNetwork.adsbFi.homepage)
                     .accessibilityHint("Opens the adsb.fi website in your browser")
             } header: { Text("Live positions").accessibilityAddTraits(.isHeader) } footer: {
@@ -730,6 +731,13 @@ struct SettingsView: View {
                 Toggle("Connection risk", isOn: $model.settings.alertConnections)
             } header: { Text("Alerts: changes to your flight").accessibilityAddTraits(.isHeader) } footer: {
                 Text("Delays: tells you when your flight slips, and early when one looks likely. Gates: a new gate or terminal. Late inbound: the plane that will operate your flight is running behind. Aircraft swaps: a different plane is assigned. Connection risk: a delay puts a tight connection in danger.")
+            }
+
+            Section {
+                Toggle("Schedule changes", isOn: $model.settings.alertScheduleChanges)
+                Toggle("Holding and go-arounds", isOn: $model.settings.alertArrivalPatterns)
+            } header: { Text("Alerts: schedule and arrival").accessibilityAddTraits(.isHeader) } footer: {
+                Text("Schedule changes: the airline moves your flight's time, number or airports, checked up to 120 days ahead with your own data key. Holding and go-arounds: the flight's ADS-B track shows it circling, climbing away from a low approach or flying well below cruise speed near the arrival.")
             }
 
             Section {

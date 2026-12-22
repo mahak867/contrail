@@ -159,6 +159,10 @@ struct FlightEvent: Codable, Hashable, Identifiable {
         case added, gateChange, terminalChange, delay, earlier, cancelled, diverted, aircraftChange
         case baggageBelt, departed, takeoff, landed, arrived, inboundLate, checkInOpen, boarding, note
         case tailAssigned, morningBrief, airportDisruption
+        /// The airline changed the schedule (time, number or airports) against what was booked.
+        case scheduleChange
+        /// Holding, a go-around or a long slow stretch seen in the ADS-B track near the arrival.
+        case arrivalPattern
     }
     var id = UUID()
     var date: Date
