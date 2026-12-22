@@ -372,6 +372,95 @@ final class SkyChartTests: XCTestCase {
         }
     }
 
+    func testMarkersThatOnlyJustTouchAreMovedToAClearGap() {
+        // 27 points apart with radii of 12: their circles touch with no room between, so the second moves.
+        let a = marker("a", 100, 100, r: 12), b = marker("b", 127, 100, r: 12)
+        let offsets = SkyMapDeclutter.offsets([a, b])
+        XCTAssertNotNil(offsets["b"])
+        let gap = hypot(drawn(b, offsets).x - 100, drawn(b, offsets).y - 100) - 24
+        XCTAssertGreaterThanOrEqual(gap, SkyMapDeclutter.gap - 1e-6)
+        XCTAssertGreaterThanOrEqual(SkyMapDeclutter.gap, 5, "a clear gap, not a hairline")
+    }
+
+    func testEvenTheSelectedPlaneMovesOffYourSpot() {
+        let you = (center: SkyPoint(x: 100, y: 100), radius: SkyMapDeclutter.youRadius(facing: true))
+        let sel = marker("sel", 112, 96, r: 21)
+        let offsets = SkyMapDeclutter.offsets([sel], obstacles: [you])
+        let p = drawn(sel, offsets)
+        XCTAssertTrue(SkyMapDeclutter.clear(p, sel.radius, you.center, you.radius))
+        XCTAssertGreaterThan(p.x, 112, "pushed on out, away from you")
+        XCTAssertGreaterThanOrEqual(SkyMapDeclutter.youRadius(facing: true) + SkyMapDeclutter.gap, 19,
+                                    "clear of the facing arrow's tip")
+    }
+
+    func testACrowdThatCannotAllClearStaysOnScreen() {
+        // Five planes on one spot in a box too small for them all: each that moves stays on screen.
+        let bounds = SkyBox(x: 0, y: 0, w: 90, h: 90)
+        let markers = (0..<5).map { marker("m\($0)", 45, 45, r: 16) }
+        let offsets = SkyMapDeclutter.offsets(markers, bounds: bounds)
+        for m in markers where offsets[m.id] != nil {
+            XCTAssertTrue(bounds.contains(SkyBox(center: drawn(m, offsets), w: 32, h: 32)), m.id)
+        }
+        XCTAssertGreaterThan(offsets.count, 0)
+    }
+
+    func testTheSampleMapKeepsEveryMarkerApartAndOffYourSpotWithLabelsClear() {
+        // The sample sky on a phone-sized map at about the scale it opens at, the plane ahead of you first.
+        let w = 370.0, h = 440.0, pointsPerKm = 3.5
+        let latSpan = h / pointsPerKm / 111.32
+        let lonSpan = w / pointsPerKm / (111.32 * cos(SkySample.observer.lat * .pi / 180))
+        func project(_ c: Coord) -> SkyPoint {
+            SkyChart.mapPoint(c, center: SkySample.observer, latSpan: latSpan, lonSpan: lonSpan, width: w, height: h)
+        }
+        let sightings = SkySample.sightings(now: now)
+        let focus: SkySighting? = SkyGeometry.ahead(sightings, heading: SkySample.heading)
+        XCTAssertNotNil(focus)
+        let ordered = sightings.filter { $0.id == focus?.id } + sightings.filter { $0.id != focus?.id }
+        let markers: [SkyMapDeclutter.Marker] = ordered.map { s in
+            SkyMapDeclutter.Marker(id: s.id, anchor: project(s.plane.coordinate),
+                                   radius: SkyMapDeclutter.markerRadius(typeCode: s.plane.typeCode,
+                                                                        focused: s.id == focus?.id))
+        }
+        let youPoint = project(SkySample.observer)
+        let you = (center: youPoint, radius: SkyMapDeclutter.youRadius(facing: true))
+        let bounds = SkyBox(x: 0, y: 0, w: w, h: h)
+        let offsets = SkyMapDeclutter.offsets(markers, bounds: bounds, obstacles: [you])
+        XCTAssertFalse(offsets.isEmpty, "the planes near you are crowded at this scale")
+        let spots = markers.map { drawn($0, offsets) }
+        for i in 0..<markers.count {
+            XCTAssertTrue(SkyMapDeclutter.clear(spots[i], markers[i].radius, you.center, you.radius),
+                          "\(markers[i].id) sits on your spot")
+            for j in (i + 1)..<markers.count {
+                XCTAssertTrue(SkyMapDeclutter.clear(spots[i], markers[i].radius, spots[j], markers[j].radius),
+                              "\(markers[i].id) touches \(markers[j].id)")
+            }
+        }
+
+        // Callsigns beside the moved markers, as the map places them: none covers a marker or your spot.
+        var items: [SkyLabelLayout.Item] = []
+        for (i, s) in ordered.enumerated() {
+            let text: String = s.plane.callsign ?? s.id
+            let width: Double = SkyLabelLayout.estimatedWidth(characters: text.count, extras: 2)
+            let radius: Double = markers[i].radius + SkyMapDeclutter.labelPadding
+            items.append(SkyLabelLayout.Item(id: s.id, anchor: spots[i], width: width, height: 16, markerRadius: radius))
+        }
+        let youBox = SkyBox(center: youPoint, w: you.radius * 2, h: you.radius * 2)
+        let labels = SkyLabelLayout.place(items, bounds: bounds, obstacles: [youBox])
+        XCTAssertNotNil(focus.flatMap { labels[$0.id] }, "the plane ahead keeps its callsign")
+        for (id, c) in labels {
+            guard let item = items.first(where: { $0.id == id }) else {
+                XCTFail("\(id) isn't a plane")
+                continue
+            }
+            let box = SkyBox(center: c, w: item.width, h: item.height)
+            XCTAssertFalse(box.intersects(youBox), "\(id)'s callsign covers your spot")
+            for (m, p) in zip(markers, spots) {
+                let r = m.radius + SkyMapDeclutter.labelPadding
+                XCTAssertFalse(box.intersects(SkyBox(center: p, w: r * 2, h: r * 2)), "\(id)'s callsign covers \(m.id)")
+            }
+        }
+    }
+
     // MARK: Sample
 
     func testSampleSkyHasEverySizeOfPlane() {

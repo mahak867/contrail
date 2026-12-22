@@ -101,7 +101,12 @@ enum SkyAircraftCategory: Int, CaseIterable, Hashable {
 
     /// The category for a type designator. Unknown types are drawn as a single-aisle airliner.
     static func of(typeCode: String?) -> SkyAircraftCategory {
-        guard let raw = typeCode?.uppercased().trimmingCharacters(in: .whitespaces), !raw.isEmpty else { return .narrowbody }
+        known(typeCode: typeCode) ?? .narrowbody
+    }
+
+    /// The category for a type designator the lists know; nil for a missing or unknown one.
+    static func known(typeCode: String?) -> SkyAircraftCategory? {
+        guard let raw = typeCode?.uppercased().trimmingCharacters(in: .whitespaces), !raw.isEmpty else { return nil }
         if wideExact.contains(raw) || widePrefixes.contains(where: { raw.hasPrefix($0) }) { return .widebody }
         if regionalExact.contains(raw) || regionalPrefixes.contains(where: { raw.hasPrefix($0) }) { return .regional }
         // Airbus A318 to A321 and the 737, 757, 717, MD-80 and DC-9 families: single-aisle.
@@ -110,7 +115,7 @@ enum SkyAircraftCategory: Int, CaseIterable, Hashable {
             return .narrowbody
         }
         if lightPrefixes.contains(where: { raw.hasPrefix($0) }) { return .light }
-        return .narrowbody
+        return nil
     }
 
     /// The silhouette's size on the chart and map, in points.
@@ -481,11 +486,11 @@ enum SkyLabelLayout {
 
 // MARK: - Map markers
 
-/// Keeps plane markers on the map from sitting on top of each other. Planes close together in the air (or one over
-/// another at different heights) would draw as one blob, so each marker after the first that would overlap one
-/// already placed is nudged out to the nearest clear spot, and a short line joins it to where the plane really is.
-/// The plane that matters most goes first and never moves. When the map zooms in far enough to part them, the nudges
-/// go back to zero.
+/// Keeps plane markers on the map from sitting on top of each other or on your own spot. Planes close together in the
+/// air (or one over another at different heights) would draw as one blob, so each marker after the first that would
+/// come within `gap` of one already placed, or of your spot, is nudged out to the nearest clear spot, and a short line
+/// joins it to where the plane really is. The plane that matters most goes first and moves only to clear your spot.
+/// When the map zooms in far enough to part them, the nudges go back to zero.
 enum SkyMapDeclutter {
     struct Marker: Hashable {
         var id: String
@@ -495,16 +500,34 @@ enum SkyMapDeclutter {
         var radius: Double
     }
 
-    /// Room left between two markers.
-    static let gap = 3.0
+    /// Room left between two markers, and between a marker and your spot: enough for the selected plane's ring and
+    /// the soft shadow under each disc to stay apart.
+    static let gap = 6.0
     /// Directions tried round a marker, in degrees either side of the way out from what it overlaps.
     static let turnStep = 30.0
     /// Distances tried, as multiples of the marker's radius; a marker moves no further than the last.
-    static let reach: [Double] = [0.7, 1.1, 1.5, 2.0, 2.6, 3.2]
+    static let reach: [Double] = [0.35, 0.7, 1.1, 1.5, 2.0, 2.6, 3.2, 4.0]
+
+    /// The selected plane's marker is drawn this much bigger.
+    static let focusScale = 1.12
+
+    /// Half a plane's marker on the map: its outline (nine tenths of the chart's size) on a disc 8 points wider,
+    /// bigger for the selected plane.
+    static func markerRadius(typeCode: String?, focused: Bool) -> Double {
+        let size = SkyAircraftCategory.of(typeCode: typeCode).markerSize * 0.9 + 8
+        return size * (focused ? focusScale : 1) / 2
+    }
+
+    /// Half your own spot on the map: the dot, or with a compass the circle the arrow beside it sweeps as it turns
+    /// (its tip is 19 points out; with `gap` on top a marker keeps clear of it).
+    static func youRadius(facing: Bool) -> Double { facing ? 14 : 9 }
+
+    /// Extra room kept round each marker when placing callsigns, so a label doesn't touch a marker's ring.
+    static let labelPadding = 2.0
 
     /// Whether two markers' circles, at `a` and `b`, keep `gap` apart.
     static func clear(_ a: SkyPoint, _ ra: Double, _ b: SkyPoint, _ rb: Double) -> Bool {
-        hypot(a.x - b.x, a.y - b.y) >= ra + rb + gap
+        hypot(a.x - b.x, a.y - b.y) >= ra + rb + gap - 1e-9
     }
 
     /// How far to move each marker from its plane, by id, in the order given (put the selected plane first, then the
@@ -524,34 +547,65 @@ enum SkyMapDeclutter {
         return out
     }
 
-    /// Where one marker goes: its own place when that overlaps nothing, else the first clear spot tried, else its own
-    /// place.
+    /// How far short of clear a marker at `p` is of the thing in `others` it overlaps most, in points (0 or less is
+    /// clear of them all).
+    private static func shortfall(_ p: SkyPoint, _ r: Double, _ others: [(center: SkyPoint, radius: Double)]) -> Double {
+        var worst = -Double.infinity
+        for o in others {
+            let need = r + o.radius + gap - hypot(p.x - o.center.x, p.y - o.center.y)
+            worst = max(worst, need)
+        }
+        return worst
+    }
+
+    /// Where one marker goes: its own place when that is clear of everything, else the first clear spot tried, else
+    /// the spot tried that comes closest to clear (never worse than its own place).
     private static func position(for m: Marker, placed: [(center: SkyPoint, radius: Double)],
                                  obstacles: [(center: SkyPoint, radius: Double)], bounds: SkyBox?) -> SkyPoint {
         let others = placed + obstacles
         // A marker that overlaps nothing stays put, even part off screen; only a moved one is kept inside `bounds`.
         if others.allSatisfy({ clear(m.anchor, m.radius, $0.center, $0.radius) }) { return m.anchor }
-        func isClear(_ p: SkyPoint) -> Bool {
-            if let b = bounds, !b.contains(SkyBox(center: p, w: m.radius * 2, h: m.radius * 2)) { return false }
-            return others.allSatisfy { clear(p, m.radius, $0.center, $0.radius) }
+        func inBounds(_ p: SkyPoint) -> Bool {
+            guard let b = bounds else { return true }
+            return b.contains(SkyBox(center: p, w: m.radius * 2, h: m.radius * 2))
         }
-        let firstBlock = placed.first { !clear(m.anchor, m.radius, $0.center, $0.radius) }
-        // Push away from the marker it overlaps first; straight up when they sit exactly on top of each other.
-        var away = -90.0
-        if let o = firstBlock {
-            let dx = m.anchor.x - o.center.x
-            let dy = m.anchor.y - o.center.y
-            if hypot(dx, dy) > 0.5 { away = atan2(dy, dx) * 180 / .pi }
-        }
+        let away = awayAngle(m, others)
+        var best = m.anchor
+        var bestShort = shortfall(m.anchor, m.radius, others)
         for k in reach {
             let d = k * m.radius
             for turn in turns {
                 let a = (away + turn) * .pi / 180
                 let p = SkyPoint(x: m.anchor.x + d * cos(a), y: m.anchor.y + d * sin(a))
-                if isClear(p) { return p }
+                guard inBounds(p) else { continue }
+                let short = shortfall(p, m.radius, others)
+                if short <= 1e-9 { return p }
+                if short < bestShort - 0.5 {
+                    best = p
+                    bestShort = short
+                }
             }
         }
-        return m.anchor
+        return best
+    }
+
+    /// The way out, in degrees (0 is +x, 90 is down the screen): away from everything the marker overlaps, each
+    /// pushing harder the deeper the overlap. Straight up when the pushes cancel out, as when two sit exactly on top
+    /// of each other.
+    private static func awayAngle(_ m: Marker, _ others: [(center: SkyPoint, radius: Double)]) -> Double {
+        var sx = 0.0
+        var sy = 0.0
+        for o in others {
+            let dx = m.anchor.x - o.center.x
+            let dy = m.anchor.y - o.center.y
+            let dist = hypot(dx, dy)
+            let depth = m.radius + o.radius + gap - dist
+            guard depth > 0, dist > 0.5 else { continue }
+            sx += dx / dist * depth
+            sy += dy / dist * depth
+        }
+        if hypot(sx, sy) < 0.5 { return -90 }
+        return atan2(sy, sx) * 180 / .pi
     }
 
     /// 0, then +30, -30, +60, -60 and so on round to 180.

@@ -465,7 +465,7 @@ struct SkyMarker: View {
 }
 
 /// A plane's callsign on the chart or map: its height band's shape (so the band reads without colour), an arrow when
-/// climbing or descending, and the callsign.
+/// climbing or descending, a small shield for a military plane, and the callsign.
 struct SkyChartLabel: View {
     var sighting: SkySighting
     var focused: Bool
@@ -475,7 +475,9 @@ struct SkyChartLabel: View {
     static func text(_ s: SkySighting) -> String { s.plane.callsign ?? s.plane.id.uppercased() }
 
     static func layoutItem(_ s: SkySighting, anchor: SkyPoint, focused: Bool) -> SkyLabelLayout.Item {
-        let extras = 1 + (SkyTrend.of(s.plane.verticalRateFpm) == nil ? 0 : 1)
+        let trendExtra: Int = SkyTrend.of(s.plane.verticalRateFpm) == nil ? 0 : 1
+        let militaryExtra: Int = SkyPlaneGroup.of(s.plane) == .military ? 1 : 0
+        let extras: Int = 1 + trendExtra + militaryExtra
         return SkyLabelLayout.Item(id: s.id, anchor: anchor,
                                    width: SkyLabelLayout.estimatedWidth(characters: text(s).count, extras: extras),
                                    height: height, markerRadius: SkyMarker.radius(s, focused: focused))
@@ -492,6 +494,9 @@ struct SkyChartLabel: View {
                     .font(.system(size: 8, weight: .heavy))
                     .foregroundStyle(tint)
             }
+            if SkyPlaneGroup.of(sighting.plane) == .military {
+                SkyMilitaryMark(size: 8)
+            }
             Text(verbatim: Self.text(sighting))
                 .font(.system(size: 10, weight: .bold, design: .rounded))
                 .foregroundStyle(focused ? tint : Color.primary.opacity(0.85))
@@ -502,6 +507,19 @@ struct SkyChartLabel: View {
         .frame(height: CGFloat(Self.height))
         .background(Theme.card.opacity(0.88), in: Capsule())
         .overlay(Capsule().stroke(focused ? tint.opacity(0.8) : Theme.line, lineWidth: focused ? 1 : 0.5))
+    }
+}
+
+/// The small shield beside a military plane's callsign, in the label's own text colour so it never reads as another
+/// height colour.
+struct SkyMilitaryMark: View {
+    var size: CGFloat
+
+    var body: some View {
+        Image(systemName: "shield.fill")
+            .font(.system(size: size, weight: .bold))
+            .foregroundStyle(Color.primary.opacity(0.7))
+            .accessibilityHidden(true)
     }
 }
 
@@ -657,19 +675,23 @@ struct SkyMapView: View {
             let r: Double = SkyMapPlane.radius(s, focused: s.id == focusID)
             markers.append(SkyMapDeclutter.Marker(id: s.id, anchor: project(s.plane.coordinate), radius: r))
         }
-        let nudges = SkyMapDeclutter.offsets(markers, bounds: bounds, obstacles: [(center: youPoint, radius: 11)])
+        let youRadius: Double = SkyMapDeclutter.youRadius(facing: facing != nil)
+        let nudges = SkyMapDeclutter.offsets(markers, bounds: bounds, obstacles: [(center: youPoint, radius: youRadius)])
 
         var items: [SkyLabelLayout.Item] = []
+        // The small dot left where a nudged plane really is, kept clear of callsigns too.
+        var leaderDots: [SkyBox] = []
         for (s, m) in zip(ordered, markers) {
             let shift = nudges[s.id] ?? SkyPoint(x: 0, y: 0)
             let drawn = SkyPoint(x: m.anchor.x + shift.x, y: m.anchor.y + shift.y)
             var item = SkyChartLabel.layoutItem(s, anchor: drawn, focused: s.id == focusID)
-            item.markerRadius = m.radius
+            item.markerRadius = m.radius + SkyMapDeclutter.labelPadding
             items.append(item)
+            if nudges[s.id] != nil { leaderDots.append(SkyBox(center: m.anchor, w: 7, h: 7)) }
         }
-        let you = SkyBox(center: youPoint, w: 22, h: 22)
+        let you = SkyBox(center: youPoint, w: youRadius * 2, h: youRadius * 2)
         let markerBoxes: [SkyBox] = items.map { SkyBox(center: $0.anchor, w: $0.markerRadius * 2, h: $0.markerRadius * 2) }
-        var taken: [SkyBox] = [you] + markerBoxes
+        var taken: [SkyBox] = [you] + markerBoxes + leaderDots
         var ringBoxes: [SkyBox] = []
         var ringLabels: [RingLabel] = []
         for km in rings {
@@ -682,7 +704,7 @@ struct SkyMapView: View {
                 ringLabels.append(RingLabel(km: km, bearing: Self.ringBearings[i]))
             }
         }
-        let placed = SkyLabelLayout.place(items, bounds: bounds, obstacles: [you] + ringBoxes)
+        let placed = SkyLabelLayout.place(items, bounds: bounds, obstacles: [you] + leaderDots + ringBoxes)
         var out: [String: SkyPoint] = [:]
         for (item, m) in zip(items, markers) {
             // Offsets from the plane's real place, which is the centre of its annotation.
@@ -707,11 +729,11 @@ private struct SkyMapPlane: View {
     }
 
     /// The selected plane's marker is drawn this much bigger.
-    static let focusScale: CGFloat = 1.12
+    static let focusScale = CGFloat(SkyMapDeclutter.focusScale)
 
     /// Half the marker's drawn size, for keeping other markers and labels clear of it.
     static func radius(_ s: SkySighting, focused: Bool = false) -> Double {
-        Double((size(s) + 8) * (focused ? focusScale : 1)) / 2
+        SkyMapDeclutter.markerRadius(typeCode: s.plane.typeCode, focused: focused)
     }
 
     var body: some View {

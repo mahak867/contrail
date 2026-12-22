@@ -110,10 +110,13 @@ struct SkyView: View {
     @State private var mode: SkyMode
     /// Screenshot runs: scrolls the screen to this part once it's drawn.
     @State private var scrollTarget: String?
+    /// The kind of plane picked in the chips over the chart; nil for all. Kept only while this screen is open.
+    @State private var group: SkyPlaneGroup?
 
     init(sample: Bool = false) {
         self.sample = sample
         _mode = State(initialValue: sample ? (SkyShot.mode ?? .sky) : .sky)
+        _group = State(initialValue: sample ? SkyShot.group : nil)
     }
 
     private var miles: Bool { model.settings.usesMiles }
@@ -295,7 +298,12 @@ struct SkyView: View {
         .padding(.horizontal, 12)
     }
 
-    @ViewBuilder private func sky(_ list: [SkySighting]) -> some View {
+    @ViewBuilder private func sky(_ all: [SkySighting]) -> some View {
+        // The chips count every plane about; the chart, map, card and list show the kind picked.
+        let counts: [SkyPlaneGroup: Int] = SkyPlaneFilter.counts(all.map(\.plane))
+        let chips: [SkyPlaneGroup] = SkyPlaneFilter.chips(counts)
+        let shownGroup: SkyPlaneGroup? = SkyPlaneFilter.effective(group, counts: counts)
+        let list: [SkySighting] = SkyPlaneFilter.apply(all, group: shownGroup)
         // Heading up turns the chart with you; under Reduce Motion it stays north up and only the facing mark moves.
         let chartHeading = (heading != nil && !reduceMotion) ? (heading ?? 0) : 0
         let focus = list.first { $0.id == selectedID } ?? heading.flatMap { SkyGeometry.ahead(list, heading: $0) }
@@ -309,6 +317,15 @@ struct SkyView: View {
         .frame(maxWidth: 420)
         .sensoryFeedback(.selection, trigger: mode)
         .accessibilityHint(String(localized: "Shows the planes on the sky chart or on a map around you"))
+
+        if !chips.isEmpty {
+            SkyFilterBar(groups: chips, counts: counts, selected: shownGroup) { g in
+                withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) {
+                    group = g
+                }
+            }
+            .sensoryFeedback(.selection, trigger: group)
+        }
 
         if mode == .map, let o = observer {
             SkyMapView(sightings: list, trails: shownTrails, observer: o, facing: heading, now: listTime, miles: miles,
@@ -326,7 +343,8 @@ struct SkyView: View {
             // in the background.
             TimelineView(.animation(minimumInterval: 1.0 / 20, paused: sample || reduceMotion || !active)) { ctx in
                 let t = frameTime(ctx.date)
-                SkyDome(sightings: sightings(at: t), trails: shownTrails, observer: observer,
+                let shown: [SkySighting] = SkyPlaneFilter.apply(sightings(at: t), group: shownGroup)
+                SkyDome(sightings: shown, trails: shownTrails, observer: observer,
                         observerAltitudeM: observerAltitudeM, now: t,
                         chartHeading: chartHeading, facing: heading, focusID: focus?.id, miles: miles) { id in
                     withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) {
@@ -341,7 +359,7 @@ struct SkyView: View {
             .accessibilityValue(SkyText.chartValue(count: list.count, miles: miles, phase: phase))
         }
 
-        SkyLegend()
+        SkyLegend(showsMilitary: counts[.military] != nil)
 
         // Picking or turning to another plane swaps the card with a short spring (a fade under Reduce Motion).
         Group {
@@ -526,6 +544,9 @@ struct SkyBandShape: Shape {
 /// arrows mean on one side, the outlines by size on the other. Stacks into one column when the two don't fit side by
 /// side, as at the larger text sizes.
 private struct SkyLegend: View {
+    /// Adds the shield that marks military planes, while any are about.
+    var showsMilitary = false
+
     /// The column the swatches and outlines sit in, so every name lines up.
     private static let iconWidth: CGFloat = 20
 
@@ -547,7 +568,7 @@ private struct SkyLegend: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .skyCard()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(SkyText.legendSpoken)
+        .accessibilityLabel(SkyText.legendSpoken(military: showsMilitary))
     }
 
     private func heading(_ text: String) -> some View {
@@ -594,6 +615,14 @@ private struct SkyLegend: View {
                         .frame(width: 6 + CGFloat(c.markerSize) / 3, height: 6 + CGFloat(c.markerSize) / 3)
                         .frame(width: Self.iconWidth)
                     Text(SkyText.category(c)).fixedSize()
+                }
+            }
+            if showsMilitary {
+                HStack(spacing: 8) {
+                    Image(systemName: "shield.fill")
+                        .font(.system(size: 10, weight: .bold))
+                        .frame(width: Self.iconWidth)
+                    Text(SkyText.group(.military)).fixedSize()
                 }
             }
         }
@@ -739,6 +768,12 @@ private struct SkyRow: View {
                     Text(verbatim: p.callsign ?? p.id.uppercased())
                         .font(.system(.body, design: .rounded).weight(.bold))
                         .lineLimit(1)
+                    if isMilitary {
+                        Image(systemName: "shield.fill")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                    }
                     if let t = p.typeCode {
                         Text(verbatim: t)
                             .font(.caption2.weight(.bold))
@@ -791,6 +826,8 @@ private struct SkyRow: View {
         .accessibilityLabel(SkyText.spoken(sighting, miles: miles))
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
+
+    private var isMilitary: Bool { SkyPlaneGroup.of(sighting.plane) == .military }
 
     /// Where it's going when known, and who flies it.
     private var subtitle: String {
@@ -852,8 +889,13 @@ enum SkyText {
         }
     }
 
-    /// What VoiceOver reads for the chart's key.
-    static var legendSpoken: String {
+    /// What VoiceOver reads for the chart's key, with the military shield while any military planes are about.
+    static func legendSpoken(military: Bool) -> String {
+        let shield: String = military ? " " + String(localized: "A shield marks military planes.") : ""
+        return legendBase + shield
+    }
+
+    private static var legendBase: String {
         let shapes = [String(localized: "circle"), String(localized: "square"), String(localized: "diamond")]
         let bands = zip(SkyAltitudeBand.allCases, shapes).map { b, shape in
             String(localized: "\(shape): \(band(b))", comment: "One entry of the sky chart's key, e.g. circle: Under 10,000 ft")
@@ -862,6 +904,23 @@ enum SkyText {
         return String(localized: "Height key") + ". " + bands.joined(separator: ", ") + ". "
             + String(localized: "Arrows mark planes climbing or descending.") + " "
             + String(localized: "Outlines by size: \(sizes).", comment: "Sky chart key, e.g. Outlines by size: Light aircraft, Regional or business, Single-aisle and Twin-aisle.")
+    }
+
+    /// A kind of plane, on its filter chip.
+    static func group(_ g: SkyPlaneGroup) -> String {
+        switch g {
+        case .airliner: return String(localized: "Airliners", comment: "Sky view filter chip: passenger and cargo airliners")
+        case .business: return String(localized: "Business jets", comment: "Sky view filter chip: private business jets")
+        case .privateLight: return String(localized: "Private", comment: "Sky view filter chip: private and light planes")
+        case .helicopter: return String(localized: "Helicopters", comment: "Sky view filter chip")
+        case .military: return String(localized: "Military", comment: "Sky view filter chip, and the mark on military planes")
+        case .other: return String(localized: "Other planes", comment: "Sky view: planes of no known kind")
+        }
+    }
+
+    /// What VoiceOver reads for a filter chip, e.g. "Helicopters, 2 planes".
+    static func filterSpoken(_ title: String, count: Int) -> String {
+        String(localized: "\(title), \(count) planes", comment: "Sky view filter chip read aloud, e.g. Helicopters, 2 planes")
     }
 
     /// The size of plane an outline stands for.
@@ -927,6 +986,7 @@ enum SkyText {
         if let r = s.route { parts.append(String(localized: "from \(r.from) to \(r.to)")); parts.append(routeOwner(r)) }
         if let a = s.airlineName { parts.append(a) }
         if let t = s.plane.typeCode { parts.append(t) }
+        if SkyPlaneGroup.of(s.plane) == .military { parts.append(group(.military)) }
         parts.append(category(SkyAircraftCategory.of(typeCode: s.plane.typeCode)))
         parts.append(altitude(s.plane.altitudeFt))
         if let t = SkyTrend.of(s.plane.verticalRateFpm) { parts.append(trend(t)) }
@@ -945,7 +1005,8 @@ enum SkyMode: String, CaseIterable, Hashable {
 
 // MARK: - Screenshot runs
 
-/// `-contrail.shot.skymode map` opens the sky view on the map; `-contrail.shot.skylist YES` scrolls to the list.
+/// `-contrail.shot.skymode map` opens the sky view on the map; `-contrail.shot.skylist YES` scrolls to the list;
+/// `-contrail.shot.skygroup` picks a filter chip.
 enum SkyShot {
     static let listAnchor = "sky-list"
 
@@ -956,6 +1017,21 @@ enum SkyShot {
 
     static var showList: Bool {
         ScreenshotScenario.isActive && UserDefaults.standard.bool(forKey: "contrail.shot.skylist")
+    }
+
+    /// `-contrail.shot.skygroup military` (or airliner, business, private, helicopter) picks that filter chip.
+    static var group: SkyPlaneGroup? {
+        guard ScreenshotScenario.isActive, let raw = UserDefaults.standard.string(forKey: "contrail.shot.skygroup") else {
+            return nil
+        }
+        switch raw.lowercased() {
+        case "airliner": return .airliner
+        case "business": return .business
+        case "private": return .privateLight
+        case "helicopter": return .helicopter
+        case "military": return .military
+        default: return nil
+        }
     }
 }
 

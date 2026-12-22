@@ -61,6 +61,8 @@ enum SkyParser {
             let reg = e.str("r")?.trimmingCharacters(in: .whitespaces)
             let type = e.str("t")?.trimmingCharacters(in: .whitespaces).uppercased()
             let squawk = e.str("squawk")?.trimmingCharacters(in: .whitespaces)
+            let category = e.str("category")?.trimmingCharacters(in: .whitespaces).uppercased()
+            let flags: Int? = e.num("dbFlags").flatMap { $0.isFinite && $0 >= 0 && $0 < 1_000_000 ? Int($0) : nil }
             out.append(SkyPlane(id: hex,
                                 callsign: (call?.isEmpty ?? true) ? nil : call,
                                 registration: (reg?.isEmpty ?? true) ? nil : reg,
@@ -72,7 +74,9 @@ enum SkyParser {
                                 onGround: onGround,
                                 reportedAt: now.addingTimeInterval(-age),
                                 verticalRateFpm: e.num("baro_rate") ?? e.num("geom_rate"),
-                                squawk: (squawk?.isEmpty ?? true) ? nil : squawk))
+                                squawk: (squawk?.isEmpty ?? true) ? nil : squawk,
+                                emitterCategory: (category?.isEmpty ?? true) ? nil : category,
+                                dbFlags: flags))
         }
         return out
     }
@@ -110,6 +114,14 @@ enum SkySample {
             SkyPlane(id: "a5e7f2", callsign: "SKW5521", registration: "N621SK", typeCode: "E75L", coordinate: at(250, 2.3),
                      altitudeFt: 7_000, trackDeg: 70, groundSpeedKt: 220, onGround: false, reportedAt: now,
                      verticalRateFpm: -900),
+            // A helicopter low over the bay (emitter category A7) and a military transport (adsb.fi's military
+            // flag), so every filter chip has planes in the sample sky.
+            SkyPlane(id: "a3b7c8", callsign: "N135LF", registration: "N135LF", typeCode: "EC35", coordinate: at(128, 11),
+                     altitudeFt: 1_500, trackDeg: 40, groundSpeedKt: 100, onGround: false, reportedAt: now,
+                     verticalRateFpm: 0, emitterCategory: "A7"),
+            SkyPlane(id: "ae5c21", callsign: "RCH871", registration: nil, typeCode: "C17", coordinate: at(262, 33),
+                     altitudeFt: 18_000, trackDeg: 200, groundSpeedKt: 400, onGround: false, reportedAt: now,
+                     verticalRateFpm: 0, emitterCategory: "A5", dbFlags: 1),
         ]
     }
 
