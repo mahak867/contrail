@@ -169,37 +169,37 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrail usa la cámara solo para leer el código de barras de tu tarjeta de embarque. No se graba ni se sube nada."
+            "value" : "Contrail usa la cámara para leer el código de barras de tu tarjeta de embarque y para etiquetar los aviones en la vista del cielo. No se graba ni se sube nada."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrail utilise l'appareil photo uniquement pour lire le code-barres de votre carte d'embarquement. Rien n'est enregistré ni envoyé."
+            "value" : "Contrail utilise l'appareil photo pour lire le code-barres de votre carte d'embarquement et pour étiqueter les avions dans la vue du ciel. Rien n'est enregistré ni envoyé."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrail verwendet die Kamera nur, um den Barcode auf Ihrem Boardingpass zu lesen. Es wird nichts aufgenommen oder hochgeladen."
+            "value" : "Contrail verwendet die Kamera, um den Barcode auf Ihrem Boardingpass zu lesen und die Flugzeuge in der Himmelsansicht zu beschriften. Es wird nichts aufgenommen oder hochgeladen."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrailはカメラを搭乗券のバーコードの読み取りにのみ使用します。録画やアップロードは一切行いません。"
+            "value" : "Contrailはカメラを搭乗券のバーコードの読み取りと、空のビューで飛行機にラベルを付けるために使用します。録画やアップロードは一切行いません。"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrail कैमरे का उपयोग केवल आपके बोर्डिंग पास पर बारकोड पढ़ने के लिए करता है। कुछ भी रिकॉर्ड या अपलोड नहीं किया जाता।"
+            "value" : "Contrail कैमरे का उपयोग आपके बोर्डिंग पास का बारकोड पढ़ने और आकाश दृश्य में विमानों पर लेबल लगाने के लिए करता है। कुछ भी रिकॉर्ड या अपलोड नहीं किया जाता।"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrail 仅使用相机读取您登机牌上的条形码。不会录制或上传任何内容。"
+            "value" : "Contrail 使用相机读取登机牌上的条形码，并在天空视图中标注飞机。不会录制或上传任何内容。"
           }
         }
       },
@@ -323,6 +323,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Contrail 会在早班航班前设置叫醒闹钟，并在航班延误时调整时间。"
+          }
+        }
+      }
+    },
+    "NSMotionUsageDescription" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail usa los sensores de movimiento para saber hacia dónde apunta tu teléfono y así etiquetar los aviones en la vista del cielo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail utilise les capteurs de mouvement pour savoir où pointe votre téléphone et étiqueter les avions dans la vue du ciel."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail verwendet die Bewegungssensoren, um zu erkennen, wohin Ihr Telefon zeigt, und so die Flugzeuge in der Himmelsansicht zu beschriften."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailはモーションセンサーでスマートフォンの向きを判断し、空のビューで飛行機にラベルを付けます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail मोशन सेंसर का उपयोग यह जानने के लिए करता है कि आपका फ़ोन किस दिशा में है, ताकि आकाश दृश्य में विमानों पर लेबल लगा सके।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail 使用运动传感器判断手机的朝向，以便在天空视图中标注飞机。"
           }
         }
       }
