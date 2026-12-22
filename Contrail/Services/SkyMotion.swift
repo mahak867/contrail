@@ -26,13 +26,11 @@ enum SkyAltitudeBand: Int, CaseIterable, Hashable {
 }
 
 /// Which way a plane is going vertically, from the feed's vertical rate.
-enum SkyTrend: Hashable {
-    case climbing, descending
-
+extension SkyTrend {
     /// Less than this many feet a minute either way counts as level.
     static let thresholdFpm = 300.0
 
-    /// Nil for level flight or when the feed sends no rate.
+    /// Climbing or descending for the chart's arrows; nil for level flight or when the feed sends no rate.
     static func of(_ verticalRateFpm: Double?) -> SkyTrend? {
         guard let v = verticalRateFpm, v.isFinite else { return nil }
         if v >= thresholdFpm { return .climbing }

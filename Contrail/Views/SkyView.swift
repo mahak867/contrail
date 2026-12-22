@@ -863,6 +863,7 @@ enum SkyText {
         switch t {
         case .climbing: return String(localized: "Climbing")
         case .descending: return String(localized: "Descending")
+        case .level: return String(localized: "Level flight")
         }
     }
 
