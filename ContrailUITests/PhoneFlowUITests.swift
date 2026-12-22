@@ -273,8 +273,9 @@ final class PhoneFlowUITests: ContrailUITestCase {
         waitFor(element("addFlight.search"), "the search field")
         tap(element("addFlight.close"), "Close")
         waitGone(element("addFlight.search"), "search")
+        // The search sheet may still be sliding away; at this size the Settings sheet also takes longer to lay out.
         tap(element("header.settings"), "Profile and settings")
-        waitFor(navigationBar("Settings"), "Settings")
+        waitFor(navigationBar("Settings"), "Settings", timeout: 30)
         attachScreenshot("Largest text: Settings")
     }
 
@@ -314,7 +315,7 @@ final class PhoneFlowUITests: ContrailUITestCase {
     func openSettingsPage(_ row: XCUIElement, title: String, check: () -> Void = {},
                           file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(reveal(row), "Can't reach \(title) in Settings", file: file, line: line)
-        row.tap()
+        tap(row, title, file: file, line: line)
         waitFor(navigationBar(title), title, file: file, line: line)
         check()
         goBack(file: file, line: line)

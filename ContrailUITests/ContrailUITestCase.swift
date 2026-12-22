@@ -120,7 +120,24 @@ class ContrailUITestCase: XCTestCase {
         waitFor(e, what, timeout: timeout, file: file, line: line)
         let deadline = Date().addingTimeInterval(10)
         while !e.isHittable && Date() < deadline { usleep(250_000) }
+        waitUntilSettled(e)
         e.tap()
+    }
+
+    /// Waits until `e` stops moving (a list still gliding after a drag, a sheet still sliding in), up to 3 seconds. A
+    /// tap on a row that is still moving can land after the row has left the screen, which XCTest reports as an
+    /// invalid activation point.
+    func waitUntilSettled(_ e: XCUIElement) {
+        guard e.exists else { return }
+        var last: CGRect = e.frame
+        let deadline = Date().addingTimeInterval(3)
+        while Date() < deadline {
+            usleep(300_000)
+            guard e.exists else { return }
+            let now: CGRect = e.frame
+            if now == last { return }
+            last = now
+        }
     }
 
     // MARK: Scrolling
@@ -137,9 +154,14 @@ class ContrailUITestCase: XCTestCase {
     func reveal(_ e: XCUIElement, from: CGFloat = 0.72, to: CGFloat = 0.42, x: CGFloat = 0.5,
                 maxDrags: Int = 14, clearOfTabBar: Bool = false) -> Bool {
         for _ in 0...maxDrags {
-            if e.exists && e.isHittable && (!clearOfTabBar || isClearOfTabBar(e)) { return true }
+            if e.exists && e.isHittable && (!clearOfTabBar || isClearOfTabBar(e)) {
+                // The list may still be gliding from the last drag; let it stop so a tap right after lands on `e`.
+                waitUntilSettled(e)
+                if e.isHittable && (!clearOfTabBar || isClearOfTabBar(e)) { return true }
+            }
             drag(from: from, to: to, x: x)
         }
+        waitUntilSettled(e)
         return e.exists && e.isHittable
     }
 
