@@ -542,108 +542,6 @@ private struct SkyUnknownRouteNote: View {
     }
 }
 
-// MARK: - Height and speed this session
-
-private struct SkyDetailHistory: View {
-    var points: [SkyLogPoint]
-    var plane: SkyPlane
-    var miles: Bool
-
-    var body: some View {
-        let alt = SkyRouteMath.withCurrent(points.compactMap { p in p.altitudeFt.map { (at: p.at, value: $0) } },
-                                           value: plane.altitudeFt, at: plane.reportedAt)
-        let speed = SkyRouteMath.withCurrent(points.compactMap { p in p.speedKt.map { (at: p.at, value: $0) } },
-                                             value: plane.groundSpeedKt, at: plane.reportedAt)
-        VStack(alignment: .leading, spacing: 14) {
-            Text(String(localized: "Seen this session"))
-                .textCase(.uppercase)
-                .font(.caption.weight(.semibold)).kerning(0.8)
-                .foregroundStyle(Theme.muted)
-                .accessibilityAddTraits(.isHeader)
-            SkySparkRow(symbol: "arrow.up.and.down", label: String(localized: "Altitude"),
-                        current: SkyText.altitude(plane.altitudeFt),
-                        series: alt, minRange: 600, tint: Theme.sky,
-                        format: { SkyText.altitude($0) })
-            Divider().overlay(Theme.line)
-            SkySparkRow(symbol: "speedometer", label: String(localized: "Ground speed"),
-                        current: plane.groundSpeedKt.map { SkyDetailText.knots($0) } ?? String(localized: "Not reported"),
-                        series: speed, minRange: 30, tint: Theme.route,
-                        format: { SkyDetailText.knots($0) })
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-}
-
-private struct SkySparkRow: View {
-    var symbol: String
-    var label: String
-    var current: String
-    var series: [(at: Date, value: Double)]
-    var minRange: Double
-    var tint: Color
-    var format: (Double) -> String
-
-    var body: some View {
-        let pts = SkyRouteMath.sparkline(series, minRange: minRange)
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Label(label, systemImage: symbol)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Theme.muted)
-                Spacer(minLength: 8)
-                Text(current)
-                    .font(.system(.headline, design: .rounded).weight(.bold))
-                    .monospacedDigit()
-            }
-            if let pts, let first = series.first, let last = series.last {
-                SkySparkline(points: pts, tint: tint)
-                    .frame(height: 44)
-                    .accessibilityHidden(true)
-                Text(SkyDetailText.range(from: format(first.value), to: format(last.value),
-                                         over: last.at.timeIntervalSince(first.at)))
-                    .font(.caption).monospacedDigit()
-                    .foregroundStyle(.secondary)
-            } else {
-                Text(String(localized: "Draws here as more positions come in."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// A line through the points in a unit square, with a soft fill under it and a dot at the newest end.
-private struct SkySparkline: View {
-    var points: [SkySparkPoint]
-    var tint: Color
-
-    var body: some View {
-        Canvas { ctx, size in
-            guard points.count >= 2 else { return }
-            let inset: CGFloat = 4
-            let w = size.width - inset * 2, h = size.height - inset * 2
-            func at(_ p: SkySparkPoint) -> CGPoint {
-                CGPoint(x: inset + CGFloat(p.x) * w, y: inset + CGFloat(1 - p.y) * h)
-            }
-            var line = Path()
-            line.move(to: at(points[0]))
-            for p in points.dropFirst() { line.addLine(to: at(p)) }
-            var fill = line
-            fill.addLine(to: CGPoint(x: at(points[points.count - 1]).x, y: size.height))
-            fill.addLine(to: CGPoint(x: at(points[0]).x, y: size.height))
-            fill.closeSubpath()
-            ctx.fill(fill, with: .linearGradient(Gradient(colors: [tint.opacity(0.28), tint.opacity(0.02)]),
-                                                 startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
-            ctx.stroke(line, with: .color(tint), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-            let end = at(points[points.count - 1])
-            ctx.fill(Path(ellipseIn: CGRect(x: end.x - 3.5, y: end.y - 3.5, width: 7, height: 7)), with: .color(tint))
-        }
-    }
-}
-
 // MARK: - Numbers
 
 private struct SkyDetailStats: View {
@@ -905,26 +803,33 @@ enum SkyDetailSample {
         return [f]
     }
 
-    /// Made-up positions seen this session. A sample plane on a known flight climbs out of its departure airport and
-    /// bends onto its track over nine minutes; any other has flown twelve minutes along a gentle turn, its height and
-    /// speed worked back from its climb or descent.
+    /// Made-up positions seen this session, ending just before the plane's own reading, which the charts add last. A
+    /// sample plane on a known flight climbs out of its departure airport and bends onto its track over nine minutes:
+    /// a climb, a minute and a half level at about 5,000 ft, then on up to its current height, its ground speed
+    /// growing with height. Any other has flown twelve minutes along a gentle turn, its height and speed worked back
+    /// from its climb or descent.
     static func history(for p: SkyPlane, flight: Flight?, now: Date) -> [SkyLogPoint] {
         let track = p.trackDeg ?? 0
         let gs = p.groundSpeedKt ?? 250
         let alt = p.altitudeFt ?? 10_000
+        let last = min(now, p.reportedAt)
         if let f = flight {
             let a = f.departure.airport.coordinate, end = p.coordinate
             let d = GeoMath.distanceKm(a, end)
             let control = GeoMath.destination(from: end, bearingDeg: track + 180, distanceKm: d * 0.55)
-            let n = 28
+            let n = 54
             let minutes = 9.0
             return (0..<n).map { i -> SkyLogPoint in
                 let t = Double(i) / Double(n)
                 let u = 1 - t
                 let c = Coord(lat: u * u * a.lat + 2 * u * t * control.lat + t * t * end.lat,
                               lon: u * u * a.lon + 2 * u * t * control.lon + t * t * end.lon)
-                return SkyLogPoint(coordinate: c, altitudeFt: max(0, alt * pow(t, 0.85)),
-                                   speedKt: 150 + (gs - 150) * pow(t, 0.7), at: now.addingTimeInterval(-u * minutes * 60))
+                let ft: Double = sampleClimbFt(t, top: alt)
+                // adsb.fi reports height in 25 ft steps, and speed wanders by a knot or two.
+                let wobble: Double = 1.5 * sin(Double(i) * 1.7) * u
+                let kt: Double = sampleClimbKt(t, ft: ft, top: alt, endKt: gs) + wobble
+                return SkyLogPoint(coordinate: c, altitudeFt: (ft / 25).rounded() * 25, speedKt: kt,
+                                   at: last.addingTimeInterval(-u * minutes * 60))
             }
         }
         let step = 20.0
@@ -939,8 +844,31 @@ enum SkyDetailSample {
             c = GeoMath.destination(from: c, bearingDeg: heading + 180, distanceKm: gs * SkyGeometry.kmPerNm * step / 3_600)
             let h = min(45_000, max(500, alt - vr * back / 60 + 60 * sin(back / 90)))
             let s = gs + (vr < 0 ? 1.6 : -1.2) * back / 60 + 3 * sin(back / 70)
-            out.append(SkyLogPoint(coordinate: c, altitudeFt: h, speedKt: s, at: now.addingTimeInterval(-back)))
+            out.append(SkyLogPoint(coordinate: c, altitudeFt: h, speedKt: s, at: last.addingTimeInterval(-back)))
         }
         return out.reversed()
+    }
+
+    /// Height on the sample climb at `t`, 0 at takeoff and 1 at the plane's reading: up to a level-off at about
+    /// 43% of `top`, level from `t` 0.3 to 0.45, then on up to `top`, a little faster towards the end.
+    static func sampleClimbFt(_ t: Double, top: Double) -> Double {
+        let level: Double = (top * 0.435 / 100).rounded() * 100
+        if t <= 0.3 {
+            let u: Double = t / 0.3
+            return level * (1 - pow(1 - u, 1.6))
+        }
+        if t <= 0.45 { return level }
+        let u: Double = (t - 0.45) / 0.55
+        return level + (top - level) * pow(u, 1.25)
+    }
+
+    /// Ground speed on the sample climb: 160 kt at takeoff building to 250 kt by the level-off, then held, with the
+    /// speed over the ground growing about 2% for each 1,000 ft as the air thins; scaled to end on `endKt` at `top`.
+    static func sampleClimbKt(_ t: Double, ft: Double, top: Double, endKt: Double) -> Double {
+        let built: Double = t <= 0.3 ? 1 - pow(1 - t / 0.3, 2) : 1
+        let indicated: Double = 160 + 90 * built
+        let thin: Double = 1 + 0.02 * ft / 1_000
+        let scale: Double = endKt / (250 * (1 + 0.02 * top / 1_000))
+        return indicated * thin * scale
     }
 }
