@@ -41,6 +41,8 @@ struct FlightFeedView: View {
     @State private var deleting: FeedPost?
     @State private var confirmsAccountDelete = false
     @State private var notice: String?
+    /// The profile pushed from a post's author or the account menu (FeedProfileView.swift).
+    @State private var profileFor: FeedAuthor?
     /// What to do once a display name is set (a like or a follow tapped before there was an account).
     @State private var afterName: (() -> Void)?
 
@@ -88,6 +90,7 @@ struct FlightFeedView: View {
             .sheet(isPresented: $showsBlocked) {
                 FeedBlockedSheet()
             }
+            .navigationDestination(item: $profileFor) { author in FeedProfileView(author: author) }
             .confirmationDialog(Text("Report this post?"), isPresented: present($reporting), titleVisibility: .visible, presenting: reporting) { post in
                 ForEach(FeedReportReason.allCases) { reason in
                     Button(reason.title) {
@@ -170,6 +173,10 @@ struct FlightFeedView: View {
                     .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
 
+                if store.scope == .following {
+                    FeedSuggestedPeople { profileFor = $0 }
+                }
+
                 if store.posts.isEmpty && !store.isLoading {
                     EmptyStateView(symbol: "photo.on.rectangle.angled", title: emptyTitle, message: emptyMessage)
                         .padding(.top, 40)
@@ -184,7 +191,8 @@ struct FlightFeedView: View {
                         onReport: { withAccount { reporting = post } },
                         onBlock: { withAccount { blocking = post.author } },
                         onFollow: { on in withAccount { Task { await store.setFollowing(on, post.author) } } },
-                        onDelete: { deleting = post }
+                        onDelete: { deleting = post },
+                        onOpenProfile: { profileFor = post.author }
                     )
                     .onAppear {
                         if post.id == store.posts.last?.id, store.hasMore { Task { await store.loadMore(routes: routes) } }
@@ -226,6 +234,9 @@ struct FlightFeedView: View {
         Menu {
             if let a = store.account {
                 Text("Posting as \(a.displayName)")
+                Button { profileFor = FeedAuthor(id: a.id, displayName: a.displayName) } label: {
+                    Label("Your profile", systemImage: "person.crop.circle")
+                }
                 Button { naming = true } label: { Label("Change display name", systemImage: "pencil") }
                 Button { showsBlocked = true } label: { Label("Blocked people", systemImage: "hand.raised") }
                 Button(role: .destructive) { confirmsAccountDelete = true } label: { Label("Delete my feed account", systemImage: "trash") }
@@ -239,13 +250,15 @@ struct FlightFeedView: View {
         .accessibilityIdentifier("feed.account")
     }
 
-    /// `-contrail.shot.feed compose|comments` opens the composer or the first post's comments for the screenshot.
+    /// `-contrail.shot.feed compose|comments|profile` opens the composer, the first post's comments or its author's
+    /// profile for the screenshot.
     @MainActor private func openForScreenshot() async {
         guard let screen = ScreenshotScenario.feedScreen else { return }
         try? await Task.sleep(nanoseconds: 600_000_000)
         switch screen {
         case "compose": composing = true
         case "comments": commentsFor = store.posts.first
+        case "profile": profileFor = store.posts.first?.author
         default: break
         }
         try? await Task.sleep(nanoseconds: 1_200_000_000)
@@ -264,6 +277,8 @@ struct FeedPostCard: View {
     var onBlock: () -> Void
     var onFollow: (Bool) -> Void
     var onDelete: () -> Void
+    /// Opens the author's profile from their name; nil where the card is already shown from a profile.
+    var onOpenProfile: (() -> Void)? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -300,12 +315,12 @@ struct FeedPostCard: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            FeedAvatar(author: post.author)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: post.author.displayName).font(.subheadline.weight(.semibold)).lineLimit(1)
-                Text(verbatim: FeedTime.label(post.created)).font(.caption).foregroundStyle(Theme.muted).monospacedDigit()
-            }
+            author
             Spacer(minLength: 8)
+            if !post.mine && !isFollowing {
+                FeedFollowButton(isFollowing: false, compact: true) { onFollow(true) }
+                    .accessibilityIdentifier("feed.follow.\(post.id)")
+            }
             Menu {
                 if post.mine {
                     Button(role: .destructive, action: onDelete) { Label("Delete post", systemImage: "trash") }
@@ -329,6 +344,29 @@ struct FeedPostCard: View {
             }
             .accessibilityLabel(Text("More"))
             .accessibilityIdentifier("feed.more.\(post.id)")
+        }
+    }
+
+    private var who: some View {
+        HStack(spacing: 10) {
+            FeedAvatar(author: post.author)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: post.author.displayName).font(.subheadline.weight(.semibold)).lineLimit(1)
+                Text(verbatim: FeedTime.label(post.created)).font(.caption).foregroundStyle(Theme.muted).monospacedDigit()
+            }
+        }
+    }
+
+    /// The author's avatar and name, a button to their profile where there is one to open.
+    @ViewBuilder private var author: some View {
+        if let onOpenProfile {
+            Button(action: onOpenProfile) { who.contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityHint(Text("Opens their profile."))
+                .accessibilityIdentifier("feed.author.\(post.id)")
+        } else {
+            who
         }
     }
 

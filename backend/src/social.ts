@@ -57,6 +57,7 @@ import {
   storageKind,
 } from "./photos";
 import { type Rule, configured, enforce, minuteLimit } from "./ratelimit";
+import { handleProfiles } from "./profiles";
 
 const SMALL_BODY = 16_384;
 export const MAX_CAPTION = 500;
@@ -182,6 +183,7 @@ export async function handleSocial(
   const path = url.pathname.slice("/v1/social".length);
   const m = req.method;
   let r: RegExpExecArray | null;
+  if (path === "/me/profile" || path.startsWith("/profiles/")) return handleProfiles(req, env, url, path, keyId, ip, now, ctx);
 
   if (path === "/me") {
     if (m === "GET") {
@@ -241,7 +243,7 @@ async function viewerId(env: Env, keyId: string): Promise<string> {
 
 // MARK: Account
 
-async function cleanName(raw: unknown): Promise<string> {
+export async function cleanName(raw: unknown): Promise<string> {
   const name = cleanText(raw, MAX_NAME);
   if (!name || name.includes("\n") || [...name].length < 2) throw new HttpError(400, "bad_name");
   const check = await checkText(name);

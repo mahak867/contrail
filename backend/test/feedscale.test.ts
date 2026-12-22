@@ -150,7 +150,7 @@ function metered(db: D1Database) {
 describe("migration 0004", () => {
   it("applies after 0001-0003 and can be applied again", async () => {
     const applied = await E.DB.prepare("SELECT name FROM d1_migrations ORDER BY id").all<{ name: string }>();
-    expect(applied.results.map((r) => r.name)).toEqual(["0001_init.sql", "0002_shares.sql", "0003_social.sql", "0004_feed_scale.sql"]);
+    expect(applied.results.map((r) => r.name).slice(0, 4)).toEqual(["0001_init.sql", "0002_shares.sql", "0003_social.sql", "0004_feed_scale.sql"]);
     const indexes = await E.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_%'").all<{ name: string }>();
     const names = indexes.results.map((r) => r.name);
     for (const ix of ["posts_feed", "posts_author_feed", "posts_route_feed", "comments_post_feed", "comments_status", "photos_status", "photos_owner_status", "jobs_target", "reports_reporter"]) {

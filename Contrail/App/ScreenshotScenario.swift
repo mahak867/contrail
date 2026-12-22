@@ -20,6 +20,7 @@ import UIKit
 ///     ... -contrail.shot.skydetail DAL481 -contrail.shot.skydetailpart history   (a route looked up by callsign, scrolled)
 ///     ... -contrail.shot.skydetail SWA2210   (a plane on an unknown route)
 ///     -contrail.shot 1 -onboarding.done YES -contrail.shot.tab friends -contrail.shot.feed list   (flight feed, sample posts)
+///     -contrail.shot 1 -onboarding.done YES -contrail.shot.tab friends -contrail.shot.feed profile   (a profile on the feed)
 ///
 /// Screenshot runs never show the welcome, What's new or the alerts ask unless `-contrail.shot.launch` asks for one.
 enum ScreenshotScenario {
@@ -134,8 +135,9 @@ enum ScreenshotScenario {
         return UserDefaults.standard.bool(forKey: "contrail.shot.replays")
     }
 
-    /// `-contrail.shot.feed list|compose|comments`: open the flight feed from Friends with made-up posts (use with
-    /// `-contrail.shot.tab friends`), and the composer or the first post's comments over it. The feed says when it's ready.
+    /// `-contrail.shot.feed list|compose|comments|profile`: open the flight feed from Friends with made-up posts (use with
+    /// `-contrail.shot.tab friends`), and the composer, the first post's comments or its author's profile over it. The
+    /// feed says when it's ready.
     static var feedScreen: String? {
         guard isActive else { return nil }
         return UserDefaults.standard.string(forKey: "contrail.shot.feed")

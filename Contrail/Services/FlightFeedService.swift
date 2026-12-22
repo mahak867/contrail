@@ -113,12 +113,14 @@ struct RemoteFlightFeedService: FlightFeedService {
 /// An in-memory feed with sample posts. It follows the server's rules that matter on screen (likes once per
 /// person, your own posts first, blocked people gone) so screenshots and UI tests show real behaviour.
 actor LocalFlightFeedService: FlightFeedService {
-    private var me: FeedAccount?
-    private var store: [FeedPost]
+    var me: FeedAccount?
+    var store: [FeedPost]
     private var commentsByPost: [String: [FeedComment]]
-    private var follows: [FeedAuthor] = []
-    private var blocks: [FeedAuthor] = []
+    var follows: [FeedAuthor] = []
+    var blocks: [FeedAuthor] = []
     private var counter = 0
+    /// Made-up profiles, followers and extra grid posts (FeedProfileService.swift).
+    var profileBook = LocalProfileBook.sample()
 
     init(account: FeedAccount? = nil, posts: [FeedPost] = [], comments: [String: [FeedComment]] = [:]) {
         me = account
@@ -226,7 +228,7 @@ actor LocalFlightFeedService: FlightFeedService {
     func setFollowing(_ on: Bool, accountID: String) async throws {
         _ = try requireMe()
         follows.removeAll { $0.id == accountID }
-        if on, let author = store.first(where: { $0.author.id == accountID })?.author { follows.append(author) }
+        if on, let author = store.first(where: { $0.author.id == accountID })?.author ?? profileBook.author(accountID) { follows.append(author) }
     }
 
     func following() async throws -> [FeedAuthor] { follows }
@@ -234,7 +236,7 @@ actor LocalFlightFeedService: FlightFeedService {
     func setBlocked(_ on: Bool, accountID: String) async throws {
         _ = try requireMe()
         blocks.removeAll { $0.id == accountID }
-        if on, let author = store.first(where: { $0.author.id == accountID })?.author {
+        if on, let author = store.first(where: { $0.author.id == accountID })?.author ?? profileBook.author(accountID) {
             blocks.append(author)
             follows.removeAll { $0.id == accountID }
         }

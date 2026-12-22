@@ -121,6 +121,12 @@ All need the device's `Authorization: Bearer <64 hex>` except `/ph/`.
 | `POST /v1/social/reports` | `{kind: post\|comment, id, reason: spam\|offensive\|unsafe\|other, note?}`. |
 | `PUT`, `DELETE /v1/social/follows/<account>`, `GET /v1/social/follows` | Follow, stop, list. |
 | `PUT`, `DELETE /v1/social/blocks/<account>`, `GET /v1/social/blocks` | Block, unblock, list. |
+| `GET /v1/social/profiles/<account>` | A profile: name, bio, home airport, avatar photo URLs, `isPrivate`, counts (posts, followers, following, flights, airports, routes, countries) and `viewer` (`isMe`, `following`, `followsMe`, `blockedByMe`, `canSeeDetails`). |
+| `PUT /v1/social/me/profile` | `{displayName?, bio?, homeAirport?, avatarPhotoId?, isPrivate?}`; only the fields sent change, `null` clears one. Bio up to 160 characters and 4 lines, no links. The avatar is a photo from `POST /v1/social/uploads` that isn't in a post. |
+| `GET /v1/social/profiles/<account>/posts` | The photo grid: `before=<cursor>`, `limit` (24, up to 48). |
+| `GET /v1/social/profiles/<account>/followers`, `/following` | Newest first: `after=<cursor>`, `limit` (30, up to 50). |
+| `GET /v1/social/profiles/<account>/places` | Airports and routes in the account's flight posts, for the routes map (300 of each at most). |
+| `GET /v1/social/profiles/suggested` | Up to 12 accounts to follow, each with `reason` (`home`, `airport`, `route`, `popular`) and `reasonCode`: active people based at your home airport, active people posting from it, people on your routes, then the most followed. |
 | `GET /ph/<photo>/<full\|thumb>?exp&sig` | A photo, by the signed URL in a post. |
 | `/v1/mod/...` | Moderation (`MOD_TOKEN`), above. |
 | `/v1/jobs/...` | The background helper (`JOBS_TOKEN`), see `../oracle/README.md`. |
@@ -159,6 +165,25 @@ Checked against developers.cloudflare.com in December 2026; check again before r
 - **Rate limits per account and per IP** for posts, uploads, comments, likes, follows and blocks, reports and new accounts, counted in one D1 batch per action. Every limit can be changed with a variable `RATE_<NAME>` (for example `RATE_POSTS_PER_HOUR = "20"`, `RATE_LIKES_PER_HOUR_PER_IP = "3000"`, `RATE_IP_PER_MINUTE = "200"`); the names and defaults are `LIMITS` in `src/ratelimit.ts` and `SOCIAL_LIMITS` in `src/social.ts`. Optional Workers Rate Limiting bindings (`IP_LIMITER`, `KEY_LIMITER`, `PHOTO_LIMITER`, commented out in `wrangler.toml`) take the per-minute limits off D1.
 - **Bounded clean-ups.** Each cron run deletes at most 50 stale uploads of each kind, 50 long-removed posts, and 500 old jobs and removed comments, through indexes, in a handful of D1 round trips. Rate-limit rows (at most 5,000 a run) and the other slow tables are cleaned once an hour instead of every ten minutes, because those deletes read their whole table and an index on them would cost a write on every request.
 - **Moderation queue pages.** `GET /v1/mod/queue?limit=&postsAfter=&commentsAfter=` returns held items oldest first with `nextPosts` and `nextComments`, and their reports in one query per page instead of one per item.
+
+### Profiles and the follow graph
+
+`migrations/0005_profiles.sql` adds a `profiles` row per account and keeps its counts with SQLite triggers, so a count
+moves by one in the same statement as the follow, unfollow, block, post, delete, moderation decision or account
+deletion it counts, whichever code path made it. A profile view is one round trip of primary-key reads (about 7
+rows); no page view counts with `COUNT(*)`. Countries are worked out from the account's airports only after they changed.
+Someone who blocked you is not found to you, profile and lists alike; someone you blocked shows only their header.
+A private profile keeps its followers and following lists, routes map and travel counts to itself and the people it
+follows, and is never suggested; its posts stay in the public feed, so its grid does too.
+Followers and following page newest first on `follows_followee_time` and `follows_follower_time`, the grid on
+`posts_author_feed`, all with `(created_at, id)` cursors. Suggested accounts read one seek on `profiles_home` (active people based at your
+home airport, by `last_post_at`), at most 100 `profile_places` rows at that airport, a few per route and the top of
+`profiles_popular`; the candidates stay in the edge cache for 10 minutes per reader and home airport (5
+for the most-followed list), and who you follow, blocked or went private is checked fresh on every call. An avatar is
+an uploaded photo marked `attached`, so the clean-up keeps it; the one it replaces is deleted at once. Profile edits are limited to 20 an
+hour per account and 120 per IP (`RATE_PROFILE_EDITS_PER_HOUR`, `RATE_PROFILE_EDITS_PER_HOUR_PER_IP`). A follow
+costs about 15 rows written with the rate counters (the triggers add two profile rows and one index entry).
+`test/profiles.test.ts` checks the counts against a full recount, the query plans and these costs.
 
 ### What one action costs
 
@@ -323,4 +348,5 @@ Only if you want a button in GitHub instead of running step 8 yourself. You crea
 - `src/email.ts`, `src/importParser.ts`: email decoding (postal-mime) and a TypeScript port of the app's `ImportParser.swift`.
 - `src/airports.ts`: IATA codes from OpenFlights (ODbL), generated by `npm run airports`.
 - `src/social.ts`, `src/photos.ts`, `src/moderation.ts`, `src/modqueue.ts`, `src/jobs.ts`: the flight feed, its photos, word filter, moderation queue and background jobs.
+- `src/profiles.ts`, `src/airportCountries.ts`: profiles, followers and following, the post grid and suggested accounts; airport countries generated by `scripts/gen-airport-countries.mjs`.
 - `migrations/`: the D1 schema. Once a migration is applied on a live server it is never edited; changes go in a new, additive file.
