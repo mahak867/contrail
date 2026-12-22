@@ -57,6 +57,7 @@ import {
   storageKind,
 } from "./photos";
 import { type Rule, configured, enforce, minuteLimit } from "./ratelimit";
+import { handleRanking } from "./ranking";
 
 const SMALL_BODY = 16_384;
 export const MAX_CAPTION = 500;
@@ -119,12 +120,12 @@ export function feedCacheSeconds(env: Env): number {
 }
 
 /** The Worker's edge cache, or null where there is none. On a workers.dev address it accepts writes but never hits. */
-function edgeCache(): Cache | null {
+export function edgeCache(): Cache | null {
   return typeof caches === "undefined" ? null : caches.default;
 }
 
 /** Runs `work` after the response when the runtime allows it, otherwise waits for it. */
-async function later(ctx: ExecutionContext | undefined, work: Promise<unknown>): Promise<void> {
+export async function later(ctx: ExecutionContext | undefined, work: Promise<unknown>): Promise<void> {
   if (ctx) ctx.waitUntil(work.catch(() => undefined));
   else await work.catch(() => undefined);
 }
@@ -200,6 +201,8 @@ export async function handleSocial(
     return putUpload(req, env, secret, url, r[1], await requireAccount(env, keyId), now);
   }
 
+  const ranked = await handleRanking(env, url, path, m, keyId, ctx);
+  if (ranked) return ranked;
   if (path === "/posts") {
     if (m === "GET") return listPosts(env, secret, origin, url, await viewerId(env, keyId), now, ctx);
     if (m === "POST") return createPost(env, secret, origin, await requireAccount(env, keyId), await readJSON(req, SMALL_BODY), ip, now);
@@ -234,7 +237,7 @@ export async function handleSocial(
 }
 
 /** The reader's account id, or "" when this device has no account yet (reading the feed needs none). */
-async function viewerId(env: Env, keyId: string): Promise<string> {
+export async function viewerId(env: Env, keyId: string): Promise<string> {
   const a = await accountFor(env, keyId);
   return a && a.status === "active" ? a.account_id : "";
 }
@@ -462,7 +465,7 @@ export function parseFlight(raw: unknown): FlightTag | null {
   return { number, airline: opt(f.airline, 60), from, to, date, aircraft: opt(f.aircraft, 60), registration: registration?.toUpperCase() ?? null };
 }
 
-interface PostRow {
+export interface PostRow {
   post_id: string;
   author: string;
   author_name: string;
@@ -485,7 +488,7 @@ interface PostRow {
   liked: number;
 }
 
-async function postJSON(row: PostRow, viewer: string, secret: string, origin: string, now: number) {
+export async function postJSON(row: PostRow, viewer: string, secret: string, origin: string, now: number) {
   return {
     id: row.post_id,
     author: { id: row.author, displayName: row.author_name },
@@ -514,14 +517,14 @@ async function postJSON(row: PostRow, viewer: string, secret: string, origin: st
 }
 
 
-type PostOut = Awaited<ReturnType<typeof postJSON>>;
+export type PostOut = Awaited<ReturnType<typeof postJSON>>;
 
 const POST_COLUMNS = `p.post_id, p.author, a.display_name AS author_name, p.caption, p.photo_id, p.flight_number, p.airline, p.dep, p.arr,
   p.flight_date, p.aircraft, p.registration, p.status, p.like_count, p.comment_count, p.created_at,
   ph.width, ph.height, ph.has_thumb`;
 const POST_FROM = "FROM posts p JOIN accounts a ON a.account_id = p.author LEFT JOIN photos ph ON ph.photo_id = p.photo_id";
 /** The post columns plus `liked` for the reader (one ? for the reader's id, or none with `withViewer` false). */
-function postSelect(withViewer: boolean): string {
+export function postSelect(withViewer: boolean): string {
   const liked = withViewer ? "EXISTS (SELECT 1 FROM likes l WHERE l.post_id = p.post_id AND l.account_id = ?)" : "0";
   return `SELECT ${POST_COLUMNS}, ${liked} AS liked ${POST_FROM}`;
 }

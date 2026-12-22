@@ -134,8 +134,9 @@ enum ScreenshotScenario {
         return UserDefaults.standard.bool(forKey: "contrail.shot.replays")
     }
 
-    /// `-contrail.shot.feed list|compose|comments`: open the flight feed from Friends with made-up posts (use with
-    /// `-contrail.shot.tab friends`), and the composer or the first post's comments over it. The feed says when it's ready.
+    /// `-contrail.shot.feed list|compose|comments|foryou`: open the flight feed from Friends with made-up posts (use with
+    /// `-contrail.shot.tab friends`), and the composer or the first post's comments over it. `foryou` opens on For You
+    /// with its trending row; the others open on Everyone. The feed says when it's ready.
     static var feedScreen: String? {
         guard isActive else { return nil }
         return UserDefaults.standard.string(forKey: "contrail.shot.feed")

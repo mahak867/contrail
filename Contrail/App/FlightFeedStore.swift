@@ -21,19 +21,21 @@ final class FlightFeedStore: ObservableObject {
     @Published private(set) var account: FeedAccount?
     @Published private(set) var isLoading = false
     @Published private(set) var hasMore = false
-    @Published var scope: FeedScope = .everyone
+    @Published var scope: FeedScope = .forYou
     @Published var lastError: String?
     /// Accounts you follow, for the post menu's Follow / Following.
     @Published private(set) var followingIDs: Set<String> = []
     /// Photos posted in local mode, by post id.
     private(set) var localImages: [String: Data] = [:]
 
-    private var service: FlightFeedService?
+    private(set) var service: FlightFeedService?
     private(set) var client: FlightFeedClient?
     private var nextCursor: String?
     private var connectedServer: String?
 
-    private init() {}
+    private init() {
+        scope = FeedScope.initial
+    }
 
     /// This device's feed key, made on first use and kept in the Keychain.
     static func identity() -> FeedIdentity {
@@ -99,7 +101,7 @@ final class FlightFeedStore: ObservableObject {
         isLoading = true
         defer { isLoading = false }
         do {
-            let page = try await service.posts(scope: scope, routes: routes, before: nil)
+            let page = try await fetchPage(service, routes: routes, before: nil)
             posts = page.posts
             nextCursor = page.next
             hasMore = page.next != nil
@@ -115,7 +117,7 @@ final class FlightFeedStore: ObservableObject {
         isLoading = true
         defer { isLoading = false }
         do {
-            let page = try await service.posts(scope: scope, routes: routes, before: cursor)
+            let page = try await fetchPage(service, routes: routes, before: cursor)
             let known = Set(posts.map(\.id))
             posts += page.posts.filter { !known.contains($0.id) }
             nextCursor = page.next
