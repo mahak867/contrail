@@ -287,6 +287,47 @@
       },
       "comment" : "English: Contrail reads a boarding-pass screenshot from your photos to add the flight."
     },
+    "NSPhotoLibraryAddUsageDescription" : {
+      "comment" : "English: Contrail saves your flight prints to Photos when you ask. It never reads your library.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail guarda tus láminas de vuelo en Fotos cuando se lo pides. Nunca lee tu fototeca."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail enregistre vos tirages de vol dans Photos quand vous le demandez. Il ne lit jamais votre photothèque."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail sichert Ihre Flug-Prints in Fotos, wenn Sie es möchten. Ihre Mediathek wird nie gelesen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailは、依頼されたときにフライトのプリントを写真に保存します。ライブラリを読み取ることはありません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail आपके कहने पर आपके उड़ान प्रिंट फ़ोटो में सहेजता है। यह आपकी फ़ोटो लाइब्रेरी कभी नहीं पढ़ता।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail 会在你要求时将航班印记存储到照片。它绝不会读取你的照片图库。"
+          }
+        }
+      }
+    },
     "NSAlarmKitUsageDescription" : {
       "localizations" : {
         "es" : {
