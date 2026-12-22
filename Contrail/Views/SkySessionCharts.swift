@@ -25,23 +25,25 @@ struct SkyDetailHistory: View {
         let speedBands: [SkyPhaseBand] = speed.last?.at == alt.last?.at ? bands : []
         let drawn: Bool = SkySessionSeries.caption(alt) != nil || SkySessionSeries.caption(speed) != nil
         let speedNow: String = plane.groundSpeedKt.map { SkyDetailText.knots($0) } ?? String(localized: "Not reported")
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             Text(String(localized: "Seen this session"))
                 .textCase(.uppercase)
                 .font(.caption.weight(.semibold)).kerning(0.8)
                 .foregroundStyle(Theme.muted)
                 .accessibilityAddTraits(.isHeader)
+            // Only the top chart names its stretches; the one under it shares the same shading.
             SkySparkRow(kind: .altitude, current: SkyText.altitude(plane.altitudeFt), series: alt, bands: bands,
-                        miles: miles)
+                        namesBands: true, miles: miles)
             Divider().overlay(Theme.line)
-            SkySparkRow(kind: .speed, current: speedNow, series: speed, bands: speedBands, miles: miles)
+            SkySparkRow(kind: .speed, current: speedNow, series: speed, bands: speedBands, namesBands: false,
+                        miles: miles)
             if drawn {
                 SkyPhaseLegend(trends: SkySessionSeries.trendsSeen(bands))
             }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .skyCard()
     }
 }
 
@@ -81,8 +83,8 @@ enum SkySessionChartKind {
 
     var chartHeight: CGFloat {
         switch self {
-        case .altitude: return 150
-        case .speed: return 110
+        case .altitude: return 136
+        case .speed: return 96
         }
     }
 
@@ -94,6 +96,18 @@ enum SkySessionChartKind {
         switch self {
         case .altitude: return SkyText.altitude(v)
         case .speed: return SkyDetailText.knots(v)
+        }
+    }
+
+    /// A value axis label: short, as the headline beside the chart already gives the unit ("15K", "310").
+    func axisLabel(_ v: Double) -> String {
+        switch self {
+        case .altitude:
+            let style = FloatingPointFormatStyle<Double>().notation(.compactName).precision(.fractionLength(0...1))
+            return v.formatted(style)
+        case .speed:
+            let style = FloatingPointFormatStyle<Double>().precision(.fractionLength(0))
+            return v.formatted(style)
         }
     }
 
@@ -129,13 +143,17 @@ enum SkySessionChartText {
         }
     }
 
+    /// Climb green, descent amber; level stays a quiet grey, so it never blends into the cyan height line.
     static func phaseColor(_ t: SkyTrend) -> Color {
         switch t {
         case .climbing: return Theme.ok
-        case .level: return Theme.sky
+        case .level: return Theme.muted
         case .descending: return Theme.warn
         }
     }
+
+    /// How strongly a stretch is shaded behind the line, here and in the key.
+    static let phaseFillOpacity = 0.08
 
     /// The reading under a finger: "11,200 ft", or "305 kt · 565 km/h".
     static func callout(_ kind: SkySessionChartKind, value: Double, miles: Bool) -> String {
@@ -177,10 +195,12 @@ struct SkySparkRow: View {
     var current: String
     var series: [SkySeriesPoint]
     var bands: [SkyPhaseBand]
+    /// Writes each wide enough stretch's name along the top of the chart.
+    var namesBands: Bool
     var miles: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Label(kind.title, systemImage: kind.symbol)
                     .font(.caption.weight(.semibold))
@@ -193,7 +213,7 @@ struct SkySparkRow: View {
             .accessibilityElement(children: .combine)
             if let caption = SkySessionSeries.caption(series),
                let axis = SkySessionSeries.axis(series, minSpan: kind.minSpan) {
-                SkySparkline(kind: kind, series: series, bands: bands, axis: axis, miles: miles)
+                SkySparkline(kind: kind, series: series, bands: bands, namesBands: namesBands, axis: axis, miles: miles)
                     .frame(height: kind.chartHeight)
                 Text(SkyDetailText.range(from: kind.format(caption.from), to: kind.format(caption.to), over: caption.over))
                     .font(.caption).monospacedDigit()
@@ -209,12 +229,14 @@ struct SkySparkRow: View {
     }
 }
 
-/// The chart itself: phase shading, the smoothed line (filled under it for height), a dot on the current reading,
-/// labelled axes with light gridlines, and a rule with the reading under a finger dragged across it.
+/// The chart itself: phase shading (named along the top when `namesBands`), the smoothed line (filled under it for
+/// height), a dot on the current reading, short value labels down the trailing side, three or four time ticks ending
+/// at "now", light gridlines, and a rule with the reading under a finger dragged across it.
 struct SkySparkline: View {
     var kind: SkySessionChartKind
     var series: [SkySeriesPoint]
     var bands: [SkyPhaseBand]
+    var namesBands: Bool
     var axis: SkyChartAxis
     var miles: Bool
 
@@ -223,12 +245,15 @@ struct SkySparkline: View {
 
     var body: some View {
         let picked: SkySeriesPoint? = scrubMinutes.flatMap { SkySessionSeries.nearest(series, toMinutes: $0) }
+        let xDomain: ClosedRange<Double> = SkySessionSeries.timeDomain(series)
         let xTicks: [Double] = SkySessionSeries.timeTicks(series)
+        let named: [SkyPhaseBand] = namesBands ? SkySessionSeries.labelledBands(bands, domain: xDomain) : []
+        let top: Double = Self.plotTop(axis, roomForNames: !named.isEmpty)
         let summary: String = SkySessionChartText.summary(kind, series: series, bands: bands)
-        plot(picked: picked)
-            .chartXScale(domain: SkySessionSeries.timeDomain(series))
-            .chartYScale(domain: axis.domain)
-            .chartXAxis { timeAxis(xTicks) }
+        plot(picked: picked, named: named, top: top)
+            .chartXScale(domain: xDomain)
+            .chartYScale(domain: axis.lower...top)
+            .chartXAxis { timeAxis(xTicks, domain: xDomain) }
             .chartYAxis { valueAxis(axis.ticks) }
             .chartXSelection(value: $scrubMinutes)
             .sensoryFeedback(.selection, trigger: picked?.id)
@@ -239,14 +264,22 @@ struct SkySparkline: View {
             .accessibilityChartDescriptor(SkySessionAudioGraph(kind: kind, series: series, axis: axis, summary: summary))
     }
 
-    private func plot(picked: SkySeriesPoint?) -> some View {
+    /// The top of the plot: the axis' top, with a strip above it for the stretch names when there are any.
+    static func plotTop(_ axis: SkyChartAxis, roomForNames: Bool) -> Double {
+        guard roomForNames else { return axis.upper }
+        let height: Double = axis.upper - axis.lower
+        return axis.upper + height * SkySessionSeries.bandLabelHeadroom
+    }
+
+    private func plot(picked: SkySeriesPoint?, named: [SkyPhaseBand], top: Double) -> some View {
         let xLabel: String = SkySessionChartText.timeTitle
         let yLabel: String = kind.title
         let tint: Color = kind.tint
         let callout: String = picked.map { SkySessionChartText.callout(kind, value: $0.value, miles: miles) } ?? ""
         let when: String = picked.map { SkySessionChartText.ago(minutes: $0.minutes) } ?? ""
         return Chart {
-            SkyPhaseBandMarks(bands: bands, lower: axis.lower, upper: axis.upper, xLabel: xLabel, yLabel: yLabel)
+            SkyPhaseBandMarks(bands: bands, lower: axis.lower, upper: top, xLabel: xLabel, yLabel: yLabel)
+            SkyPhaseNameMarks(bands: named, lower: axis.lower, upper: top, xLabel: xLabel, yLabel: yLabel)
             if kind.fillsArea {
                 SkySeriesAreaMarks(series: series, floor: axis.lower, tint: tint, xLabel: xLabel, yLabel: yLabel)
             }
@@ -260,28 +293,40 @@ struct SkySparkline: View {
         }
     }
 
-    private func timeAxis(_ ticks: [Double]) -> some AxisContent {
+    private func timeAxis(_ ticks: [Double], domain: ClosedRange<Double>) -> some AxisContent {
         AxisMarks(values: ticks) { value in
             AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2, 3]))
                 .foregroundStyle(Theme.line)
             AxisTick()
                 .foregroundStyle(Theme.line)
-            AxisValueLabel {
+            AxisValueLabel(anchor: Self.timeAnchor(value, domain: domain), collisionResolution: .disabled) {
                 Text(Self.timeLabel(value))
                     .font(.caption2.monospacedDigit())
+                    .foregroundStyle(Theme.muted)
             }
         }
     }
 
     private func valueAxis(_ ticks: [Double]) -> some AxisContent {
         let kind: SkySessionChartKind = self.kind
-        return AxisMarks(position: .leading, values: ticks) { value in
+        return AxisMarks(position: .trailing, values: ticks) { value in
             AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
                 .foregroundStyle(Theme.line)
             AxisValueLabel {
                 Text(Self.valueLabel(value, kind: kind))
-                    .font(.caption2.monospacedDigit())
+                    .font(.system(.caption2, design: .rounded).monospacedDigit())
+                    .foregroundStyle(Theme.muted)
             }
+        }
+    }
+
+    /// The end labels hang inward ("now" ends at the plot's trailing edge) so neither is cut off or dropped.
+    private static func timeAnchor(_ value: AxisValue, domain: ClosedRange<Double>) -> UnitPoint {
+        guard let m = value.as(Double.self) else { return .top }
+        switch SkySessionSeries.tickEdge(m, domain: domain) {
+        case .leading: return .topLeading
+        case .center: return .top
+        case .trailing: return .topTrailing
         }
     }
 
@@ -292,14 +337,50 @@ struct SkySparkline: View {
 
     private static func valueLabel(_ value: AxisValue, kind: SkySessionChartKind) -> String {
         guard let v = value.as(Double.self) else { return "" }
-        return kind.format(v)
+        return kind.axisLabel(v)
     }
 }
 
 // MARK: - Marks
 
-/// Climb, level and descent stretches, shaded the full height of the plot.
+/// Climb, level and descent stretches, softly shaded the full height of the plot with a thin line of their colour
+/// along the top, so the stretches still read where the shading is faint.
 struct SkyPhaseBandMarks: ChartContent {
+    var bands: [SkyPhaseBand]
+    var lower: Double
+    var upper: Double
+    var xLabel: String
+    var yLabel: String
+
+    var body: some ChartContent {
+        ForEach(bands) { b in
+            SkyPhaseBandMark(band: b, lower: lower, upper: upper, xLabel: xLabel, yLabel: yLabel)
+        }
+    }
+}
+
+/// One stretch: its shading and the line along its top.
+struct SkyPhaseBandMark: ChartContent {
+    var band: SkyPhaseBand
+    var lower: Double
+    var upper: Double
+    var xLabel: String
+    var yLabel: String
+
+    private var color: Color { SkySessionChartText.phaseColor(band.trend) }
+
+    @ChartContentBuilder var body: some ChartContent {
+        RectangleMark(xStart: .value(xLabel, band.startMinutes), xEnd: .value(xLabel, band.endMinutes),
+                      yStart: .value(yLabel, lower), yEnd: .value(yLabel, upper))
+            .foregroundStyle(color.opacity(SkySessionChartText.phaseFillOpacity))
+        RectangleMark(xStart: .value(xLabel, band.startMinutes), xEnd: .value(xLabel, band.endMinutes),
+                      y: .value(yLabel, upper), height: .fixed(2))
+            .foregroundStyle(color.opacity(0.7))
+    }
+}
+
+/// The names of the wider stretches ("Climb", "Level"), written just under the line along their top.
+struct SkyPhaseNameMarks: ChartContent {
     var bands: [SkyPhaseBand]
     var lower: Double
     var upper: Double
@@ -310,8 +391,26 @@ struct SkyPhaseBandMarks: ChartContent {
         ForEach(bands) { b in
             RectangleMark(xStart: .value(xLabel, b.startMinutes), xEnd: .value(xLabel, b.endMinutes),
                           yStart: .value(yLabel, lower), yEnd: .value(yLabel, upper))
-                .foregroundStyle(SkySessionChartText.phaseColor(b.trend).opacity(0.12))
+                .foregroundStyle(Color.clear)
+                .annotation(position: .overlay, alignment: .top) {
+                    SkyPhaseName(trend: b.trend)
+                }
         }
+    }
+}
+
+/// A stretch's name at the top of its shading.
+struct SkyPhaseName: View {
+    var trend: SkyTrend
+
+    var body: some View {
+        Text(SkySessionChartText.phase(trend))
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(SkySessionChartText.phaseColor(trend))
+            .lineLimit(1)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .padding(.top, 4)
+            .accessibilityHidden(true)
     }
 }
 
@@ -413,22 +512,22 @@ struct SkyScrubCallout: View {
     }
 }
 
-/// Which colour is which stretch, and how to read an earlier value. VoiceOver hears both in each chart's summary.
+/// Which colour is which stretch, drawn the way the chart draws them, and how to read an earlier value. VoiceOver
+/// hears both in each chart's summary.
 struct SkyPhaseLegend: View {
     var trends: [SkyTrend]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             if !trends.isEmpty {
-                HStack(spacing: 12) {
+                HStack(spacing: 16) {
                     ForEach(trends, id: \.self) { t in
                         Label {
                             Text(SkySessionChartText.phase(t))
                         } icon: {
-                            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                                .fill(SkySessionChartText.phaseColor(t).opacity(0.35))
-                                .frame(width: 12, height: 12)
+                            SkyPhaseSwatch(color: SkySessionChartText.phaseColor(t))
                         }
+                        .labelStyle(SkyTightLabelStyle())
                     }
                 }
                 .font(.caption2.weight(.semibold))
@@ -440,6 +539,31 @@ struct SkyPhaseLegend: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// A small copy of a stretch on the chart: the same faint fill with the same line along its top.
+struct SkyPhaseSwatch: View {
+    var color: Color
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 2, style: .continuous)
+            .fill(color.opacity(SkySessionChartText.phaseFillOpacity * 2.5))
+            .overlay(alignment: .top) {
+                Rectangle().fill(color.opacity(0.7)).frame(height: 2)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
+            .frame(width: 14, height: 10)
+    }
+}
+
+/// Icon and title close together, centred on each other.
+struct SkyTightLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 6) {
+            configuration.icon
+            configuration.title
+        }
     }
 }
 

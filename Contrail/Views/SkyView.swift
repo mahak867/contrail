@@ -343,17 +343,21 @@ struct SkyView: View {
 
         SkyLegend()
 
-        if let f = focus {
-            SkyFocusCard(sighting: f, isAhead: selectedID == nil, miles: miles)
-                .id(f.id)
-                .transition(.opacity)
-        } else if heading == nil {
-            Text(String(localized: "This device has no compass, so the chart is drawn with north at the top."))
-                .font(.footnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
-        } else {
-            Text(String(localized: "Turn to face a plane on the chart, or tap one, to see where it's going."))
-                .font(.footnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+        // Picking or turning to another plane swaps the card with a short spring (a fade under Reduce Motion).
+        Group {
+            if let f = focus {
+                SkyFocusCard(sighting: f, isAhead: selectedID == nil, miles: miles)
+                    .id(f.id)
+                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
+            } else if heading == nil {
+                Text(String(localized: "This device has no compass, so the chart is drawn with north at the top."))
+                    .font(.footnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+            } else {
+                Text(String(localized: "Turn to face a plane on the chart, or tap one, to see where it's going."))
+                    .font(.footnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+            }
         }
+        .contrailAnimation(Theme.Motion.snappy, value: focus?.id)
 
         VStack(alignment: .leading, spacing: 0) {
             Text(String(localized: "Nearest first"))
@@ -376,7 +380,7 @@ struct SkyView: View {
             }
         }
         .padding(16)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .skyCard()
         .id(SkyShot.listAnchor)
     }
 
@@ -518,54 +522,79 @@ struct SkyBandShape: Shape {
     }
 }
 
-/// The key under the chart: each band's shape and height in words, and what the small arrows mean.
+/// The key under the chart or map, as one compact card: the height bands (colour and shape) with what the small
+/// arrows mean on one side, the outlines by size on the other. Stacks into one column when the two don't fit side by
+/// side, as at the larger text sizes.
 private struct SkyLegend: View {
+    /// The column the swatches and outlines sit in, so every name lines up.
+    private static let iconWidth: CGFloat = 20
+
     var body: some View {
-        VStack(spacing: 8) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 14) { entries }
-                VStack(alignment: .leading, spacing: 6) { entries }
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 24) {
+                heights
+                sizes
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 14) { sizes }
-                LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)],
-                          alignment: .leading, spacing: 6) { sizes }
+            VStack(alignment: .leading, spacing: 16) {
+                heights
+                sizes
             }
         }
-        .font(.caption2.weight(.semibold))
+        .font(.caption.weight(.medium))
         .foregroundStyle(.secondary)
-        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .skyCard()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(SkyText.legendSpoken)
     }
 
-    @ViewBuilder private var entries: some View {
-        ForEach(SkyAltitudeBand.allCases, id: \.self) { b in
-            HStack(spacing: 5) {
-                ZStack {
-                    SkyBandShape(band: b).fill(SkyPalette.color(b).opacity(0.22))
-                    SkyBandShape(band: b).stroke(SkyPalette.color(b), lineWidth: 1.5)
+    private func heading(_ text: String) -> some View {
+        Text(text)
+            .textCase(.uppercase)
+            .font(.caption2.weight(.semibold))
+            .kerning(0.8)
+            .foregroundStyle(Theme.muted)
+    }
+
+    private var heights: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            heading(String(localized: "Height"))
+            ForEach(SkyAltitudeBand.allCases, id: \.self) { b in
+                HStack(spacing: 8) {
+                    ZStack {
+                        SkyBandShape(band: b).fill(SkyPalette.color(b).opacity(0.22))
+                        SkyBandShape(band: b).stroke(SkyPalette.color(b), lineWidth: 1.5)
+                    }
+                    .frame(width: 11, height: 11)
+                    .frame(width: Self.iconWidth)
+                    Text(SkyText.band(b)).monospacedDigit().fixedSize()
                 }
-                .frame(width: 12, height: 12)
-                Text(SkyText.band(b)).fixedSize()
             }
-        }
-        HStack(spacing: 2) {
-            Image(systemName: "arrow.up").font(.system(size: 9, weight: .heavy))
-            Image(systemName: "arrow.down").font(.system(size: 9, weight: .heavy))
-            Text(String(localized: "Climbing, descending")).fixedSize()
-                .padding(.leading, 2)
+            HStack(spacing: 8) {
+                HStack(spacing: 1) {
+                    Image(systemName: "arrow.up")
+                    Image(systemName: "arrow.down")
+                }
+                .font(.system(size: 9, weight: .heavy))
+                .frame(width: Self.iconWidth)
+                Text(String(localized: "Climbing, descending")).fixedSize()
+            }
         }
     }
 
     /// Each outline and the size of plane it stands for.
-    @ViewBuilder private var sizes: some View {
-        ForEach(SkyAircraftCategory.allCases, id: \.self) { c in
-            HStack(spacing: 5) {
-                SkyAircraftGlyph(category: c, tint: Theme.muted)
-                    .frame(width: 8 + CGFloat(c.markerSize) / 3, height: 8 + CGFloat(c.markerSize) / 3)
-                    .frame(width: 20, height: 20)
-                Text(SkyText.category(c)).fixedSize()
+    private var sizes: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            heading(String(localized: "Size"))
+            ForEach(SkyAircraftCategory.allCases, id: \.self) { c in
+                HStack(spacing: 8) {
+                    SkyAircraftGlyph(category: c, tint: Theme.muted)
+                        .frame(width: 6 + CGFloat(c.markerSize) / 3, height: 6 + CGFloat(c.markerSize) / 3)
+                        .frame(width: Self.iconWidth)
+                    Text(SkyText.category(c)).fixedSize()
+                }
             }
         }
     }
@@ -604,12 +633,9 @@ private struct SkyHeadsUpBanner: View {
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Dismiss"))
         }
-        .padding(.horizontal, 14).padding(.vertical, 10)
+        .padding(.horizontal, 16).padding(.vertical, 12)
         .frame(maxWidth: 520)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.sky.opacity(0.7), lineWidth: 1)
-        }
+        .skyCard(stroke: Theme.sky.opacity(0.7))
         .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
     }
 }
@@ -662,11 +688,7 @@ private struct SkyFocusCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke((sighting.route?.isYours ?? false) ? Theme.route.opacity(0.6) : Theme.line, lineWidth: 1)
-        }
+        .skyCard(stroke: (sighting.route?.isYours ?? false) ? Theme.route.opacity(0.6) : Theme.line)
         .accessibilityElement(children: .combine)
     }
 
@@ -727,7 +749,7 @@ private struct SkyRow: View {
                     Spacer(minLength: 4)
                     HStack(spacing: 2) {
                         Text(SkyText.altitude(p.altitudeFt))
-                            .font(.subheadline.weight(.semibold)).monospacedDigit()
+                            .font(.system(.subheadline, design: .rounded).weight(.semibold)).monospacedDigit()
                             .foregroundStyle(tint)
                         if let t = SkyTrend.of(p.verticalRateFpm) {
                             Image(systemName: t == .climbing ? "arrow.up" : "arrow.down")
@@ -836,8 +858,10 @@ enum SkyText {
         let bands = zip(SkyAltitudeBand.allCases, shapes).map { b, shape in
             String(localized: "\(shape): \(band(b))", comment: "One entry of the sky chart's key, e.g. circle: Under 10,000 ft")
         }
+        let sizes: String = ListFormatter.localizedString(byJoining: SkyAircraftCategory.allCases.map { category($0) })
         return String(localized: "Height key") + ". " + bands.joined(separator: ", ") + ". "
-            + String(localized: "Arrows mark planes climbing or descending.")
+            + String(localized: "Arrows mark planes climbing or descending.") + " "
+            + String(localized: "Outlines by size: \(sizes).", comment: "Sky chart key, e.g. Outlines by size: Light aircraft, Regional or business, Single-aisle and Twin-aisle.")
     }
 
     /// The size of plane an outline stands for.
@@ -954,4 +978,28 @@ private struct SkyViewShot: ViewModifier {
 extension View {
     /// The sky view with sample planes, for screenshot runs (see `SkyViewShot`).
     func skyViewShot() -> some View { modifier(SkyViewShot()) }
+}
+
+// MARK: - Cards
+
+/// The card surface used across the sky screens: the app's card colour with a hairline edge, so cards hold their
+/// shape on the pale ground in light appearance as well as in dark.
+private struct SkyCardModifier: ViewModifier {
+    var radius: CGFloat
+    var stroke: Color
+
+    func body(content: Content) -> some View {
+        content
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(stroke, lineWidth: 1)
+            }
+    }
+}
+
+extension View {
+    /// A sky screen card: `Theme.card`, an 18-point continuous corner and a 1-point edge (`Theme.line` unless given).
+    func skyCard(radius: CGFloat = 18, stroke: Color = Theme.line) -> some View {
+        modifier(SkyCardModifier(radius: radius, stroke: stroke))
+    }
 }

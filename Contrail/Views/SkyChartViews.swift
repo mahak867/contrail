@@ -459,6 +459,8 @@ struct SkyMarker: View {
         }
         .frame(width: max(44, size + 14), height: max(44, size + 14))
         .contentShape(Circle())
+        // The ring and the bigger outline spring in when a plane is picked (a short fade under Reduce Motion).
+        .contrailAnimation(Theme.Motion.snappy, value: focused)
     }
 }
 
@@ -538,6 +540,9 @@ struct SkyMapView: View {
         let rings = SkyChart.rangeRingsKm(miles: miles)
         let layout = placeLabels(region: visible ?? startRegion, rings: rings + [SkyChart.rangeKm])
         let labels = layout.planes
+        let nudges = layout.nudges
+        // The selected plane is added last so it draws over the others.
+        let drawOrder: [SkySighting] = sightings.filter { $0.id != focusID } + sightings.filter { $0.id == focusID }
         let yours = Set(sightings.filter { $0.route?.isYours == true }.map(\.id))
         let segments = sightings.flatMap { s in
             SkyChart.mapTrail(trails.trail(for: s.id, now: now), planeID: s.id, current: s.plane.coordinate,
@@ -582,9 +587,11 @@ struct SkyMapView: View {
                 SkyMapYou(facing: facing)
             }
             .annotationTitles(.hidden)
-            ForEach(sightings) { s in
+            ForEach(drawOrder) { s in
                 Annotation(SkyChartLabel.text(s), coordinate: s.plane.coordinate.cl, anchor: .center) {
-                    SkyMapPlane(sighting: s, focused: s.id == focusID, label: labels[s.id]) { onSelect(s.id) }
+                    SkyMapPlane(sighting: s, focused: s.id == focusID, nudge: nudges[s.id], label: labels[s.id]) {
+                        onSelect(s.id)
+                    }
                 }
                 .annotationTitles(.hidden)
             }
@@ -615,7 +622,7 @@ struct SkyMapView: View {
     }
 
     /// Where a range ring's distance is written: which ring, and at which bearing round it.
-    private struct RingLabel {
+    fileprivate struct RingLabel {
         var km: Double
         var bearing: Double
     }
@@ -623,47 +630,75 @@ struct SkyMapView: View {
     /// Bearings tried for a ring's distance, in order.
     private static let ringBearings: [Double] = [0, 180, 90, 270, 45, 135, 225, 315]
 
-    /// Ring distances placed clear of the planes, then plane labels as offsets from each plane, worked out on the
-    /// map's current area and size.
-    private func placeLabels(region: MKCoordinateRegion, rings: [Double]) -> (planes: [String: SkyPoint], rings: [RingLabel]) {
+    /// What `placeLabels` works out: label offsets and marker nudges by plane id (both from the plane's real place,
+    /// in points), and where each ring's distance goes.
+    fileprivate struct MapLayout {
+        var planes: [String: SkyPoint]
+        var nudges: [String: SkyPoint]
+        var rings: [RingLabel]
+    }
+
+    /// Works out, on the map's current area and size: first which markers to nudge apart so none sits on another
+    /// (`SkyMapDeclutter`), then the ring distances clear of the planes, then each callsign beside its marker clear of
+    /// everything else (`SkyLabelLayout`, as on the sky chart). The selected plane goes first throughout.
+    private func placeLabels(region: MKCoordinateRegion, rings: [Double]) -> MapLayout {
         let w = Double(size.width > 0 ? size.width : 360), h = Double(size.height > 0 ? size.height : 440)
         let center = Coord(lat: region.center.latitude, lon: region.center.longitude)
         func project(_ c: Coord) -> SkyPoint {
             SkyChart.mapPoint(c, center: center, latSpan: region.span.latitudeDelta, lonSpan: region.span.longitudeDelta,
                               width: w, height: h)
         }
+        let ordered: [SkySighting] = sightings.filter { $0.id == focusID } + sightings.filter { $0.id != focusID }
+        let youPoint = project(observer)
+        let bounds = SkyBox(x: 0, y: 0, w: w, h: h)
+
+        var markers: [SkyMapDeclutter.Marker] = []
+        for s in ordered {
+            let r: Double = SkyMapPlane.radius(s, focused: s.id == focusID)
+            markers.append(SkyMapDeclutter.Marker(id: s.id, anchor: project(s.plane.coordinate), radius: r))
+        }
+        let nudges = SkyMapDeclutter.offsets(markers, bounds: bounds, obstacles: [(center: youPoint, radius: 11)])
+
         var items: [SkyLabelLayout.Item] = []
-        for s in sightings {
-            var item = SkyChartLabel.layoutItem(s, anchor: project(s.plane.coordinate), focused: s.id == focusID)
-            item.markerRadius = SkyMapPlane.radius(s)
+        for (s, m) in zip(ordered, markers) {
+            let shift = nudges[s.id] ?? SkyPoint(x: 0, y: 0)
+            let drawn = SkyPoint(x: m.anchor.x + shift.x, y: m.anchor.y + shift.y)
+            var item = SkyChartLabel.layoutItem(s, anchor: drawn, focused: s.id == focusID)
+            item.markerRadius = m.radius
             items.append(item)
         }
-        let ordered = items.filter { $0.id == focusID } + items.filter { $0.id != focusID }
-        let you = SkyBox(center: project(observer), w: 22, h: 22)
-        let bounds = SkyBox(x: 0, y: 0, w: w, h: h)
-        var taken = [you] + items.map { SkyBox(center: $0.anchor, w: $0.markerRadius * 2, h: $0.markerRadius * 2) }
+        let you = SkyBox(center: youPoint, w: 22, h: 22)
+        let markerBoxes: [SkyBox] = items.map { SkyBox(center: $0.anchor, w: $0.markerRadius * 2, h: $0.markerRadius * 2) }
+        var taken: [SkyBox] = [you] + markerBoxes
+        var ringBoxes: [SkyBox] = []
         var ringLabels: [RingLabel] = []
         for km in rings {
             let width = Double(Fmt.distance(km, miles: miles).count) * 6.5 + 10
             let spots = Self.ringBearings.map { project(GeoMath.destination(from: observer, bearingDeg: $0, distanceKm: km)) }
             if let i = SkyLabelLayout.firstClear(spots, w: width, h: 16, obstacles: taken, bounds: bounds) {
-                taken.append(SkyBox(center: spots[i], w: width, h: 16))
+                let box = SkyBox(center: spots[i], w: width, h: 16)
+                taken.append(box)
+                ringBoxes.append(box)
                 ringLabels.append(RingLabel(km: km, bearing: Self.ringBearings[i]))
             }
         }
-        let placed = SkyLabelLayout.place(ordered, bounds: bounds, obstacles: [you] + Array(taken.dropFirst(1 + items.count)))
+        let placed = SkyLabelLayout.place(items, bounds: bounds, obstacles: [you] + ringBoxes)
         var out: [String: SkyPoint] = [:]
-        for item in items {
-            if let p = placed[item.id] { out[item.id] = SkyPoint(x: p.x - item.anchor.x, y: p.y - item.anchor.y) }
+        for (item, m) in zip(items, markers) {
+            // Offsets from the plane's real place, which is the centre of its annotation.
+            if let p = placed[item.id] { out[item.id] = SkyPoint(x: p.x - m.anchor.x, y: p.y - m.anchor.y) }
         }
-        return (out, ringLabels)
+        return MapLayout(planes: out, nudges: nudges, rings: ringLabels)
     }
 }
 
-/// A plane on the map: its outline along its track, and its callsign at `label` (an offset from the plane), if any.
+/// A plane on the map: its outline along its track, moved by `nudge` (with a short line back to where it really is)
+/// when it would sit on another plane, and its callsign at `label`, if any. Both are offsets from the plane's real
+/// place, which is the annotation's centre; the frame grows to hold a nudged marker so it can still be tapped.
 private struct SkyMapPlane: View {
     var sighting: SkySighting
     var focused: Bool
+    var nudge: SkyPoint?
     var label: SkyPoint?
     var onTap: () -> Void
 
@@ -671,15 +706,48 @@ private struct SkyMapPlane: View {
         CGFloat(SkyAircraftCategory.of(typeCode: s.plane.typeCode).markerSize) * 0.9
     }
 
-    static func radius(_ s: SkySighting) -> Double { Double(size(s) + 8) / 2 }
+    /// The selected plane's marker is drawn this much bigger.
+    static let focusScale: CGFloat = 1.12
+
+    /// Half the marker's drawn size, for keeping other markers and labels clear of it.
+    static func radius(_ s: SkySighting, focused: Bool = false) -> Double {
+        Double((size(s) + 8) * (focused ? focusScale : 1)) / 2
+    }
 
     var body: some View {
-        let tint = SkyPalette.tint(for: sighting)
-        let size = Self.size(sighting)
+        let tint: Color = SkyPalette.tint(for: sighting)
+        let dx: CGFloat = CGFloat(nudge?.x ?? 0)
+        let dy: CGFloat = CGFloat(nudge?.y ?? 0)
+        let frameW: CGFloat = 44 + 2 * abs(dx)
+        let frameH: CGFloat = 44 + 2 * abs(dy)
         ZStack {
+            if nudge != nil {
+                SkyLeaderShape(dx: dx, dy: dy)
+                    .stroke(tint.opacity(0.7), style: StrokeStyle(lineWidth: 1, lineCap: .round))
+                    .frame(width: frameW, height: frameH)
+                Circle()
+                    .fill(tint)
+                    .frame(width: 5, height: 5)
+                    .overlay(Circle().stroke(Theme.card, lineWidth: 1))
+            }
+            marker(tint: tint)
+                .offset(x: dx, y: dy)
+            if let p = label {
+                SkyChartLabel(sighting: sighting, focused: focused)
+                    .offset(x: CGFloat(p.x), y: CGFloat(p.y))
+            }
+        }
+        .frame(width: frameW, height: frameH)
+        .contrailAnimation(Theme.Motion.snappy, value: nudge)
+    }
+
+    private func marker(tint: Color) -> some View {
+        let size: CGFloat = Self.size(sighting)
+        return ZStack {
             Circle()
-                .fill(Theme.card.opacity(0.85))
+                .fill(Theme.card.opacity(0.9))
                 .frame(width: size + 8, height: size + 8)
+                .shadow(color: .black.opacity(focused ? 0.3 : 0.15), radius: focused ? 6 : 3, y: 1)
             Circle()
                 .stroke(tint.opacity(focused ? 1 : 0.6), lineWidth: focused ? 2 : 1)
                 .frame(width: size + 8, height: size + 8)
@@ -687,15 +755,34 @@ private struct SkyMapPlane: View {
                 .frame(width: size, height: size)
                 .rotationEffect(.degrees(sighting.plane.trackDeg ?? 0))
         }
+        .scaleEffect(focused ? Self.focusScale : 1)
+        .contrailAnimation(Theme.Motion.snappy, value: focused)
         .frame(width: 44, height: 44)
         .contentShape(Circle())
-        .overlay {
-            if let p = label {
-                SkyChartLabel(sighting: sighting, focused: focused)
-                    .offset(x: CGFloat(p.x), y: CGFloat(p.y))
-            }
-        }
         .onTapGesture(perform: onTap)
+    }
+}
+
+/// A line from the middle of its frame out by `dx`, `dy`: from a plane's real place to its nudged marker.
+private struct SkyLeaderShape: Shape {
+    var dx: CGFloat
+    var dy: CGFloat
+
+    /// So the line follows the marker as it springs to a new spot.
+    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { AnimatablePair(dx, dy) }
+        set {
+            dx = newValue.first
+            dy = newValue.second
+        }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        let c = CGPoint(x: rect.midX, y: rect.midY)
+        p.move(to: c)
+        p.addLine(to: CGPoint(x: c.x + dx, y: c.y + dy))
+        return p
     }
 }
 
