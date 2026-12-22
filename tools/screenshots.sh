@@ -88,6 +88,10 @@ shot sky-02-whats-that-plane-light light -contrail.shot.tab flights -contrail.sh
 # A plane's details from the sky view (the camera view needs a real camera and motion sensors, so it isn't shot here).
 shot sky-03-plane-details dark -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail VLA12
 shot sky-04-plane-details-light light -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail VLA12
+# The same planes on the map around you (range rings, trails, callsigns kept apart), and the list with its details.
+shot sky-05-map dark -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skymode map
+shot sky-06-map-light light -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skymode map
+shot sky-07-list dark -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skylist YES
 # Widgets: the trip widgets' faces (Today's trip, trip countdown, latest print) on a preview page, since simctl can't
 # capture a real Home Screen widget.
 shot widgets-01-today-trip dark -contrail.shot.tab flights -contrail.shot.widgets trip

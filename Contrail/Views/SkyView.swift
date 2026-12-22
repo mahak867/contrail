@@ -106,9 +106,14 @@ struct SkyView: View {
     @State private var showAR = false
     @State private var detailAfterAR: String?
     @State private var trackAfterDetail: UUID?
+    /// The round sky chart or the map.
+    @State private var mode: SkyMode
+    /// Screenshot runs: scrolls the screen to this part once it's drawn.
+    @State private var scrollTarget: String?
 
     init(sample: Bool = false) {
         self.sample = sample
+        _mode = State(initialValue: sample ? (SkyShot.mode ?? .sky) : .sky)
     }
 
     private var miles: Bool { model.settings.usesMiles }
@@ -164,19 +169,25 @@ struct SkyView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
-                    content
-                    credit
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 16) {
+                        content
+                        credit
+                    }
+                    .padding(16)
+                    .frame(maxWidth: 720)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(16)
-                .frame(maxWidth: 720)
-                .frame(maxWidth: .infinity)
+                .background(Theme.ground.ignoresSafeArea())
+                // Pinned above the scroll, so it shows wherever you are on the screen and covers nothing.
+                .safeAreaInset(edge: .top, spacing: 0) { headsUpBanner }
+                .sensoryFeedback(.impact(weight: .light), trigger: headsUp?.planeID) { _, new in new != nil && !sample }
+                .onChange(of: scrollTarget) { _, target in
+                    guard let target else { return }
+                    proxy.scrollTo(target, anchor: .top)
+                }
             }
-            .background(Theme.ground.ignoresSafeArea())
-            // Pinned above the scroll, so it shows wherever you are on the screen and covers nothing.
-            .safeAreaInset(edge: .top, spacing: 0) { headsUpBanner }
-            .sensoryFeedback(.impact(weight: .light), trigger: headsUp?.planeID) { _, new in new != nil && !sample }
             .navigationTitle(String(localized: "What's that plane?"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -198,6 +209,10 @@ struct SkyView: View {
                     headsUpShownAt = sampleNow
                 }
                 try? await Task.sleep(nanoseconds: 800_000_000)
+                if SkyShot.showList {
+                    scrollTarget = SkyShot.listAnchor
+                    try? await Task.sleep(nanoseconds: 800_000_000)
+                }
                 if let want = SkyDetailSample.callsign {
                     detail = currentSightings.first { $0.plane.callsign == want }
                     try? await Task.sleep(nanoseconds: 1_000_000_000)
@@ -284,25 +299,47 @@ struct SkyView: View {
         // Heading up turns the chart with you; under Reduce Motion it stays north up and only the facing mark moves.
         let chartHeading = (heading != nil && !reduceMotion) ? (heading ?? 0) : 0
         let focus = list.first { $0.id == selectedID } ?? heading.flatMap { SkyGeometry.ahead(list, heading: $0) }
-        // Planes glide between answers, about 20 frames a second; paused under Reduce Motion, in sample runs and in
-        // the background.
-        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: sample || reduceMotion || !active)) { ctx in
-            let t = frameTime(ctx.date)
-            SkyDome(sightings: sightings(at: t), trails: shownTrails, observer: observer,
-                    observerAltitudeM: observerAltitudeM, now: t,
-                    chartHeading: chartHeading, facing: heading, focusID: focus?.id,
-                    reduceMotion: reduceMotion) { id in
+        let phase = observer.map { SkyPhase.of(sunElevationDeg: SkyChart.sun(observer: $0, date: listTime).elevationDeg) }
+
+        Picker(String(localized: "Sky or map"), selection: $mode) {
+            Text(String(localized: "Sky", comment: "Sky view mode: the round chart of the sky over you")).tag(SkyMode.sky)
+            Text(String(localized: "Map")).tag(SkyMode.map)
+        }
+        .pickerStyle(.segmented)
+        .frame(maxWidth: 420)
+        .sensoryFeedback(.selection, trigger: mode)
+        .accessibilityHint(String(localized: "Shows the planes on the sky chart or on a map around you"))
+
+        if mode == .map, let o = observer {
+            SkyMapView(sightings: list, trails: shownTrails, observer: o, facing: heading, now: listTime, miles: miles,
+                       focusID: focus?.id) { id in
                 withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) {
-                    selectedID = selectedID == id ? nil : id
+                    selectedID = id
+                }
+                detail = list.first { $0.id == id }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(String(localized: "Map of the planes around you"))
+            .accessibilityValue(SkyText.chartValue(count: list.count, miles: miles, phase: nil))
+        } else {
+            // Planes glide between answers, about 20 frames a second; paused under Reduce Motion, in sample runs and
+            // in the background.
+            TimelineView(.animation(minimumInterval: 1.0 / 20, paused: sample || reduceMotion || !active)) { ctx in
+                let t = frameTime(ctx.date)
+                SkyDome(sightings: sightings(at: t), trails: shownTrails, observer: observer,
+                        observerAltitudeM: observerAltitudeM, now: t,
+                        chartHeading: chartHeading, facing: heading, focusID: focus?.id, miles: miles) { id in
+                    withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) {
+                        selectedID = selectedID == id ? nil : id
+                    }
+                    detail = list.first { $0.id == id }
                 }
             }
-            detail = list.first { $0.id == id }
+            .frame(maxWidth: 440)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(String(localized: "Sky chart"))
+            .accessibilityValue(SkyText.chartValue(count: list.count, miles: miles, phase: phase))
         }
-        .frame(maxWidth: 420)
-        .padding(.horizontal, 8)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "Sky chart"))
-        .accessibilityValue(String(localized: "\(list.count) planes. The list below reads them nearest first."))
 
         SkyLegend()
 
@@ -340,6 +377,7 @@ struct SkyView: View {
         }
         .padding(16)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .id(SkyShot.listAnchor)
     }
 
     private var credit: some View {
@@ -434,156 +472,7 @@ struct SkyView: View {
 
 // MARK: - Sky chart
 
-/// The round chart: rings at the horizon, 30° and 60° up; compass letters on the rim; each plane where it sits in
-/// your sky, pointing along its track, with a fading trail of the last two minutes behind it.
-private struct SkyDome: View {
-    var sightings: [SkySighting]
-    var trails: SkyTrails
-    var observer: Coord?
-    var observerAltitudeM: Double
-    var now: Date
-    var chartHeading: Double
-    var facing: Double?
-    var focusID: String?
-    var reduceMotion: Bool
-    var onTap: (String) -> Void
-
-    var body: some View {
-        GeometryReader { geo in
-            let side = min(geo.size.width, geo.size.height)
-            let r = side / 2 - 26
-            let c = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
-            ZStack {
-                Circle().fill(
-                    RadialGradient(colors: [Theme.sky.opacity(0.16), Theme.sky.opacity(0.04)], center: .center,
-                                   startRadius: 0, endRadius: r))
-                    .frame(width: r * 2, height: r * 2)
-                    .position(c)
-                ForEach([1.0, 2.0 / 3.0, 1.0 / 3.0], id: \.self) { f in
-                    Circle()
-                        .stroke(Theme.line, style: StrokeStyle(lineWidth: f == 1 ? 1.5 : 1, dash: f == 1 ? [] : [3, 5]))
-                        .frame(width: r * 2 * f, height: r * 2 * f)
-                        .position(c)
-                }
-                // Ring labels move round their ring to a spot no plane or callsign covers, or stay out.
-                let markers = sightings.map {
-                    SkyGeometry.chartPoint(bearingDeg: $0.bearingDeg, elevationDeg: $0.elevationDeg, heading: chartHeading, radius: r)
-                }
-                ForEach([60, 30], id: \.self) { deg in
-                    if let p = SkyGeometry.ringLabelPoint(ringRadius: Double(r) * Double(90 - deg) / 90, markers: markers) {
-                        Text(verbatim: "\(deg)°").font(.caption2.monospacedDigit()).foregroundStyle(Theme.muted)
-                            .padding(.horizontal, 3)
-                            .background(Theme.card.opacity(0.85), in: Capsule())
-                            .position(x: c.x + p.x, y: c.y + p.y)
-                    }
-                }
-                Circle().fill(Theme.muted).frame(width: 4, height: 4).position(c)
-
-                // Trails: the last two minutes of each plane, faint at the old end, drawn under the planes.
-                if let o = observer {
-                    Canvas { ctx, _ in
-                        for (s, m) in zip(sightings, markers) {
-                            let path = SkyTrails.chartPath(trails.trail(for: s.id, now: now), current: m, observer: o,
-                                                           observerAltitudeM: observerAltitudeM,
-                                                           heading: chartHeading, radius: Double(r))
-                            guard path.count >= 2 else { continue }
-                            let tint = SkyPalette.tint(for: s)
-                            for i in 0..<(path.count - 1) {
-                                var seg = Path()
-                                seg.move(to: CGPoint(x: c.x + path[i].x, y: c.y + path[i].y))
-                                seg.addLine(to: CGPoint(x: c.x + path[i + 1].x, y: c.y + path[i + 1].y))
-                                let a = SkyTrails.opacity(segment: i, of: path.count - 1)
-                                ctx.stroke(seg, with: .color(tint.opacity(a)),
-                                           style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                            }
-                        }
-                    }
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                }
-
-                ForEach(Array(cardinals.enumerated()), id: \.offset) { i, letter in
-                    let p = SkyGeometry.chartPoint(bearingDeg: Double(i) * 90, elevationDeg: 0, heading: chartHeading, radius: r + 14)
-                    Text(letter)
-                        .font(.system(size: 13, weight: i == 0 ? .heavy : .semibold, design: .rounded))
-                        .foregroundStyle(i == 0 ? Theme.route : Theme.muted)
-                        .position(x: c.x + p.x, y: c.y + p.y)
-                }
-
-                if let h = facing {
-                    // The way the top of the phone points: a cyan wedge on the rim.
-                    let p = SkyGeometry.chartPoint(bearingDeg: h, elevationDeg: 0, heading: chartHeading, radius: r - 2)
-                    Image(systemName: "arrowtriangle.up.fill")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(Theme.sky)
-                        .rotationEffect(.degrees(SkyGeometry.relativeBearing(h, heading: chartHeading)))
-                        .position(x: c.x + p.x, y: c.y + p.y)
-                }
-
-                ForEach(sightings) { s in
-                    let p = SkyGeometry.chartPoint(bearingDeg: s.bearingDeg, elevationDeg: s.elevationDeg,
-                                                   heading: chartHeading, radius: r)
-                    SkyMarker(sighting: s, chartHeading: chartHeading, focused: s.id == focusID)
-                        .position(x: c.x + p.x, y: c.y + p.y)
-                        .onTapGesture { onTap(s.id) }
-                }
-            }
-            .animation(reduceMotion ? nil : .linear(duration: 0.25), value: chartHeading)
-        }
-        .aspectRatio(1, contentMode: .fit)
-    }
-
-    private var cardinals: [String] {
-        [String(localized: "N", comment: "Compass letter: north"), String(localized: "E", comment: "Compass letter: east"),
-         String(localized: "S", comment: "Compass letter: south"), String(localized: "W", comment: "Compass letter: west")]
-    }
-}
-
-private struct SkyMarker: View {
-    var sighting: SkySighting
-    var chartHeading: Double
-    var focused: Bool
-
-    var body: some View {
-        let tint = SkyPalette.tint(for: sighting)
-        let band = SkyAltitudeBand.of(sighting.plane.altitudeFt)
-        VStack(spacing: 2) {
-            ZStack {
-                // The height band's shape behind the plane, so the band reads without its colour too.
-                SkyBandShape(band: band)
-                    .fill(tint.opacity(focused ? 0.26 : 0.14))
-                    .frame(width: 26, height: 26)
-                SkyBandShape(band: band)
-                    .stroke(tint.opacity(0.85), lineWidth: focused ? 1.8 : 1.2)
-                    .frame(width: 26, height: 26)
-                if focused {
-                    Circle().stroke(tint, lineWidth: 2).frame(width: 35, height: 35)
-                }
-                Image(systemName: "airplane")
-                    .font(.system(size: focused ? 15 : 13, weight: .semibold))
-                    .foregroundStyle(tint)
-                    // The symbol points east; turn it to the track as seen on the chart.
-                    .rotationEffect(.degrees(SkyGeometry.screenTrack(sighting.plane.trackDeg ?? 90, heading: chartHeading) - 90))
-            }
-            .frame(width: 36, height: 36)
-            HStack(spacing: 2) {
-                if let t = SkyTrend.of(sighting.plane.verticalRateFpm) {
-                    Image(systemName: t == .climbing ? "arrow.up" : "arrow.down")
-                        .font(.system(size: 8, weight: .heavy))
-                        .foregroundStyle(tint)
-                }
-                Text(verbatim: sighting.plane.callsign ?? sighting.plane.id.uppercased())
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .foregroundStyle(focused ? tint : Theme.muted)
-                    .lineLimit(1)
-                    .fixedSize()
-            }
-            .padding(.horizontal, 4).padding(.vertical, 1)
-            .background(Theme.card.opacity(0.85), in: Capsule())
-        }
-        .contentShape(Rectangle())
-    }
-}
+// The chart, the map and the plane outlines are in SkyChartViews.swift.
 
 /// Colours for the sky chart. Each height band also has its own shape (`SkyBandShape`) and a key in words.
 enum SkyPalette {
@@ -632,9 +521,16 @@ struct SkyBandShape: Shape {
 /// The key under the chart: each band's shape and height in words, and what the small arrows mean.
 private struct SkyLegend: View {
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 14) { entries }
-            VStack(alignment: .leading, spacing: 6) { entries }
+        VStack(spacing: 8) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) { entries }
+                VStack(alignment: .leading, spacing: 6) { entries }
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) { sizes }
+                LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)],
+                          alignment: .leading, spacing: 6) { sizes }
+            }
         }
         .font(.caption2.weight(.semibold))
         .foregroundStyle(.secondary)
@@ -659,6 +555,18 @@ private struct SkyLegend: View {
             Image(systemName: "arrow.down").font(.system(size: 9, weight: .heavy))
             Text(String(localized: "Climbing, descending")).fixedSize()
                 .padding(.leading, 2)
+        }
+    }
+
+    /// Each outline and the size of plane it stands for.
+    @ViewBuilder private var sizes: some View {
+        ForEach(SkyAircraftCategory.allCases, id: \.self) { c in
+            HStack(spacing: 5) {
+                SkyAircraftGlyph(category: c, tint: Theme.muted)
+                    .frame(width: 8 + CGFloat(c.markerSize) / 3, height: 8 + CGFloat(c.markerSize) / 3)
+                    .frame(width: 20, height: 20)
+                Text(SkyText.category(c)).fixedSize()
+            }
         }
     }
 }
@@ -784,31 +692,75 @@ private struct SkyRow: View {
 
     var body: some View {
         let p = sighting.plane
-        // The arrow points the way to look: relative to where you face when there's a compass, otherwise from north.
+        let tint = SkyPalette.tint(for: sighting)
+        let category = SkyAircraftCategory.of(typeCode: p.typeCode)
+        // Outlines and the arrow turn the way the chart does: from where you face when there's a compass, else north up.
+        let track = heading.map { SkyGeometry.screenTrack(p.trackDeg ?? 0, heading: $0) } ?? (p.trackDeg ?? 0)
         let arrow = heading.map { SkyGeometry.relativeBearing(sighting.bearingDeg, heading: $0) } ?? sighting.bearingDeg
-        HStack(spacing: 12) {
-            Image(systemName: "location.north.fill")
-                .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(selected ? Theme.sky : Theme.muted)
-                .rotationEffect(.degrees(arrow))
-                .frame(width: 28, height: 28)
-                .background(Theme.sky.opacity(selected ? 0.18 : 0.08), in: Circle())
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
+        HStack(alignment: .center, spacing: 12) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .fill(tint.opacity(selected ? 0.22 : 0.11))
+                SkyAircraftGlyph(category: category, tint: tint)
+                    .frame(width: min(32, CGFloat(category.markerSize)), height: min(32, CGFloat(category.markerSize)))
+                    .rotationEffect(.degrees(track))
+            }
+            .frame(width: 46, height: 46)
+            .overlay {
+                if selected {
+                    RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(tint, lineWidth: 1.5)
+                }
+            }
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(verbatim: p.callsign ?? p.id.uppercased())
                         .font(.system(.body, design: .rounded).weight(.bold))
+                        .lineLimit(1)
                     if let t = p.typeCode {
-                        Text(verbatim: t).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                        Text(verbatim: t)
+                            .font(.caption2.weight(.bold))
+                            .padding(.horizontal, 5).padding(.vertical, 1)
+                            .background(Theme.sky.opacity(0.14), in: Capsule())
+                            .foregroundStyle(Theme.sky)
+                    }
+                    Spacer(minLength: 4)
+                    HStack(spacing: 2) {
+                        Text(SkyText.altitude(p.altitudeFt))
+                            .font(.subheadline.weight(.semibold)).monospacedDigit()
+                            .foregroundStyle(tint)
+                        if let t = SkyTrend.of(p.verticalRateFpm) {
+                            Image(systemName: t == .climbing ? "arrow.up" : "arrow.down")
+                                .font(.system(size: 10, weight: .heavy))
+                                .foregroundStyle(tint)
+                        }
+                    }
+                    .fixedSize()
+                }
+                HStack(spacing: 6) {
+                    Text(subtitle).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                    Spacer(minLength: 4)
+                    if let kt = p.groundSpeedKt {
+                        Text(SkyDetailText.speed(knots: kt, miles: miles))
+                            .font(.caption).foregroundStyle(Theme.muted).monospacedDigit()
+                            .fixedSize()
                     }
                 }
-                Text(subtitle).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
-            }
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(SkyText.altitude(p.altitudeFt)).font(.subheadline.weight(.semibold)).monospacedDigit()
-                Text(Fmt.walkDistance(meters: sighting.groundKm * 1_000, miles: miles))
-                    .font(.caption).foregroundStyle(Theme.muted).monospacedDigit()
+                HStack(spacing: 6) {
+                    SkySideBar(sighting: sighting, tint: tint)
+                        .frame(width: 58, height: 16)
+                    Image(systemName: "location.north.fill")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(selected ? Theme.sky : Theme.muted)
+                        .rotationEffect(.degrees(arrow))
+                    Text(SkyText.distanceBearing(groundKm: sighting.groundKm, bearingDeg: sighting.bearingDeg, miles: miles))
+                        .font(.caption).monospacedDigit()
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text(SkyText.elevation(sighting.elevationDeg))
+                        .font(.caption).foregroundStyle(Theme.muted).monospacedDigit()
+                        .fixedSize()
+                }
             }
         }
         .padding(.vertical, 10)
@@ -818,13 +770,12 @@ private struct SkyRow: View {
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 
+    /// Where it's going when known, and who flies it.
     private var subtitle: String {
         var parts: [String] = []
         if let r = sighting.route { parts.append("\(r.from) → \(r.to)") }
-        if let a = sighting.airlineName { parts.append(a) }
-        if let t = SkyTrend.of(sighting.plane.verticalRateFpm) { parts.append(SkyText.trend(t)) }
-        parts.append(SkyText.direction(sighting.bearingDeg))
-        parts.append(SkyText.elevation(sighting.elevationDeg))
+        if let a = sighting.airlineName ?? sighting.plane.registration { parts.append(a) }
+        if parts.isEmpty { parts.append(SkyText.category(SkyAircraftCategory.of(typeCode: sighting.plane.typeCode))) }
         return parts.joined(separator: " · ")
     }
 }
@@ -888,6 +839,55 @@ enum SkyText {
             + String(localized: "Arrows mark planes climbing or descending.")
     }
 
+    /// The size of plane an outline stands for.
+    static func category(_ c: SkyAircraftCategory) -> String {
+        switch c {
+        case .light: return String(localized: "Light aircraft")
+        case .regional: return String(localized: "Regional or business")
+        case .narrowbody: return String(localized: "Single-aisle")
+        case .widebody: return String(localized: "Twin-aisle")
+        }
+    }
+
+    /// How light the sky is, in the chart's corner.
+    static func phase(_ p: SkyPhase) -> String {
+        switch p {
+        case .day: return String(localized: "Daylight")
+        case .lowSun: return String(localized: "Low sun")
+        case .twilight: return String(localized: "Twilight")
+        case .night: return String(localized: "Night sky")
+        }
+    }
+
+    static func phaseSymbol(_ p: SkyPhase) -> String {
+        switch p {
+        case .day: return "sun.max"
+        case .lowSun: return "sunset"
+        case .twilight: return "moon"
+        case .night: return "moon.stars"
+        }
+    }
+
+    /// The area shown: 25 nm in your units.
+    static func range(miles: Bool) -> String {
+        String(localized: "Within \(Fmt.distance(SkyChart.rangeKm, miles: miles))",
+               comment: "How far out the sky chart and map look for planes, e.g. Within 46 km")
+    }
+
+    /// How far along the ground and which way, e.g. 9.0 km at 296°.
+    static func distanceBearing(groundKm: Double, bearingDeg: Double, miles: Bool) -> String {
+        let d = Fmt.walkDistance(meters: groundKm * 1_000, miles: miles)
+        let b = Int(bearingDeg.rounded()) % 360
+        return String(localized: "\(d) at \(b)°", comment: "Distance and compass bearing to a plane, e.g. 9.0 km at 296°")
+    }
+
+    /// What VoiceOver reads for the chart or map as a whole.
+    static func chartValue(count: Int, miles: Bool, phase: SkyPhase?) -> String {
+        var parts = [String(localized: "\(count) planes. The list below reads them nearest first."), range(miles: miles)]
+        if let phase { parts.append(self.phase(phase)) }
+        return parts.joined(separator: ". ")
+    }
+
     /// The heads-up banner: a plane about to pass nearly over you.
     static func headsUp(_ name: String, seconds: Double) -> String {
         let s = Int(seconds.rounded())
@@ -902,8 +902,10 @@ enum SkyText {
         if let r = s.route { parts.append(String(localized: "from \(r.from) to \(r.to)")); parts.append(routeOwner(r)) }
         if let a = s.airlineName { parts.append(a) }
         if let t = s.plane.typeCode { parts.append(t) }
+        parts.append(category(SkyAircraftCategory.of(typeCode: s.plane.typeCode)))
         parts.append(altitude(s.plane.altitudeFt))
         if let t = SkyTrend.of(s.plane.verticalRateFpm) { parts.append(trend(t)) }
+        if let kt = s.plane.groundSpeedKt { parts.append(SkyDetailText.speed(knots: kt, miles: miles)) }
         parts.append(Fmt.walkDistance(meters: s.groundKm * 1_000, miles: miles))
         parts.append(direction(s.bearingDeg))
         parts.append(elevation(s.elevationDeg))
@@ -911,7 +913,26 @@ enum SkyText {
     }
 }
 
+/// The sky view's two ways of showing the planes.
+enum SkyMode: String, CaseIterable, Hashable {
+    case sky, map
+}
+
 // MARK: - Screenshot runs
+
+/// `-contrail.shot.skymode map` opens the sky view on the map; `-contrail.shot.skylist YES` scrolls to the list.
+enum SkyShot {
+    static let listAnchor = "sky-list"
+
+    static var mode: SkyMode? {
+        guard ScreenshotScenario.isActive else { return nil }
+        return UserDefaults.standard.string(forKey: "contrail.shot.skymode").flatMap(SkyMode.init(rawValue:))
+    }
+
+    static var showList: Bool {
+        ScreenshotScenario.isActive && UserDefaults.standard.bool(forKey: "contrail.shot.skylist")
+    }
+}
 
 /// `-contrail.shot.sky YES` opens the sky view over the app with the sample planes.
 private struct SkyViewShot: ViewModifier {
