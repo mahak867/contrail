@@ -57,6 +57,7 @@ import {
   storageKind,
 } from "./photos";
 import { type Rule, configured, enforce, minuteLimit } from "./ratelimit";
+import { accountActivityDeletes, blockActivity, captionActivity, commentActivity, followActivity, handleActivity, likeActivity } from "./activity";
 
 const SMALL_BODY = 16_384;
 export const MAX_CAPTION = 500;
@@ -230,6 +231,7 @@ export async function handleSocial(
     if (m === "DELETE") return unrelate(env, kind, await requireAccount(env, keyId), r[2], ip, now);
     throw new HttpError(405, "method_not_allowed");
   }
+  if (path.startsWith("/activity") || path === "/push") return handleActivity(req, env, url, path, keyId);
   throw new HttpError(404, "not_found");
 }
 
@@ -296,6 +298,7 @@ export async function deleteAccount(env: Env, accountId: string): Promise<void> 
     env.DB.prepare("DELETE FROM blocks WHERE blocker = ?1 OR blocked = ?1").bind(accountId),
     env.DB.prepare("DELETE FROM account_keys WHERE account_id = ?1").bind(accountId),
     env.DB.prepare("DELETE FROM accounts WHERE account_id = ?1").bind(accountId),
+    ...accountActivityDeletes(env, accountId),
   ]);
 }
 
@@ -793,6 +796,7 @@ async function createPost(env: Env, secret: string, origin: string, a: Account, 
       flight?.date ?? null, flight?.aircraft ?? null, flight?.registration ?? null, Date.now()),
   ];
   if (photoId) stmts.push(env.DB.prepare("UPDATE photos SET status = 'attached' WHERE photo_id = ?1").bind(photoId));
+  stmts.push(...(await captionActivity(env, a.account_id, id, caption, ip, now)));
   await env.DB.batch(stmts);
   await enqueue(env, "moderate", id, now);
   const row = await visiblePost(env, id, a.account_id);
@@ -851,6 +855,7 @@ async function like(env: Env, postId: string, a: Account, on: boolean, ip: strin
         : "UPDATE posts SET like_count = MAX(0, like_count - 1) WHERE post_id = ?1 AND changes() = 1",
     ).bind(postId),
     env.DB.prepare("SELECT like_count FROM posts WHERE post_id = ?1").bind(postId),
+    ...likeActivity(env, row.author, a.account_id, postId, on),
   ]);
   const likes = (counted.results as Array<{ like_count: number }>)[0]?.like_count ?? 0;
   return json({ liked: on, likes });
@@ -922,6 +927,7 @@ async function addComment(env: Env, postId: string, a: Account, body: Record<str
     env.DB.prepare("INSERT INTO comments (comment_id, post_id, author, body, status, created_at) VALUES (?1, ?2, ?3, ?4, 'visible', ?5)").bind(
       c.comment_id, postId, a.account_id, text, c.created_at),
     env.DB.prepare("UPDATE posts SET comment_count = comment_count + 1 WHERE post_id = ?1").bind(postId),
+    ...(await commentActivity(env, post.author, a.account_id, postId, c.comment_id, text, ip, now)),
   ]);
   return json({ comment: commentJSON(c, a.account_id, post.author) });
 }
@@ -1007,7 +1013,10 @@ async function relate(env: Env, kind: "follows" | "blocks", a: Account, other: s
     ]);
     if (blocked.results.length) throw new HttpError(403, "blocked");
     if (((count.results as Array<{ n: number }>)[0]?.n ?? 0) >= MAX_FOLLOWS) throw new HttpError(429, "too_many_follows");
-    await env.DB.prepare("INSERT INTO follows (follower, followee, created_at) VALUES (?1, ?2, ?3) ON CONFLICT DO NOTHING").bind(a.account_id, other, Date.now()).run();
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO follows (follower, followee, created_at) VALUES (?1, ?2, ?3) ON CONFLICT DO NOTHING").bind(a.account_id, other, Date.now()),
+      ...followActivity(env, other, a.account_id, true),
+    ]);
     return json({ following: true });
   }
   const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM (SELECT 1 FROM blocks WHERE blocker = ?1 LIMIT ?2)").bind(a.account_id, MAX_BLOCKS).first<{ n: number }>();
@@ -1016,6 +1025,7 @@ async function relate(env: Env, kind: "follows" | "blocks", a: Account, other: s
     env.DB.prepare("INSERT INTO blocks (blocker, blocked, created_at) VALUES (?1, ?2, ?3) ON CONFLICT DO NOTHING").bind(a.account_id, other, Date.now()),
     // A block ends following both ways.
     env.DB.prepare("DELETE FROM follows WHERE (follower = ?1 AND followee = ?2) OR (follower = ?2 AND followee = ?1)").bind(a.account_id, other),
+    ...blockActivity(env, a.account_id, other),
   ]);
   return json({ blocked: true });
 }
@@ -1032,7 +1042,10 @@ async function unrelate(env: Env, kind: "follows" | "blocks", a: Account, other:
   if (!ID.test(other)) throw new HttpError(400, "bad_account");
   await relationLimit(env, a, ip, now);
   if (kind === "follows") {
-    await env.DB.prepare("DELETE FROM follows WHERE follower = ?1 AND followee = ?2").bind(a.account_id, other).run();
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM follows WHERE follower = ?1 AND followee = ?2").bind(a.account_id, other),
+      ...followActivity(env, other, a.account_id, false),
+    ]);
     return json({ following: false });
   }
   await env.DB.prepare("DELETE FROM blocks WHERE blocker = ?1 AND blocked = ?2").bind(a.account_id, other).run();

@@ -218,6 +218,26 @@ final class PhoneFlowUITests: ContrailUITestCase {
         waitFor(post, "the feed again")
     }
 
+    /// The feed's Activity screen on the made-up feed: with no feed account it asks for a display name, then shows
+    /// grouped likes, comments, new followers and mentions.
+    func testFlightFeedActivity() {
+        launchWithDemoFlights()
+        waitFor(element("nextUp"), "My Flights", timeout: launchTimeout)
+        tap(element("tab.friends"), "the Friends tab")
+        tap(element("friends.feed"), "Flight feed in Friends")
+        tap(element("feed.activity"), "the feed's Activity button")
+        tap(element("feed.activity.needsName.button"), "Pick a display name on Activity")
+        let field = element("feed.name.field")
+        tap(field, "the display name field")
+        field.typeText("Roshini")
+        tap(element("feed.name.save"), "Save the display name")
+        waitFor(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "liked your post")).firstMatch,
+                "a grouped like on Activity")
+        waitFor(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "started following you")).firstMatch,
+                "new followers on Activity")
+        attachScreenshot("Activity")
+    }
+
     func testSettingsSectionsAndPages() {
         launchWithDemoFlights(["-contrail.uitest.server", "https://contrail.invalid"])
         tap(element("header.settings"), "Profile and settings", timeout: launchTimeout)

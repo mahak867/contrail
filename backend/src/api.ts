@@ -10,6 +10,7 @@ import { handleJobs } from "./jobs";
 import { handleMod } from "./modqueue";
 import { deleteShare, handleShareRead, putShare } from "./share";
 import { bearerMatches, handlePhotoRead, handleSocial, socialFeatures } from "./social";
+import { activityFeatures, afterSocialRequest } from "./activity";
 
 /** Largest sync document (base64 of the sealed JSON). */
 export const MAX_BLOB = 1_000_000;
@@ -29,6 +30,7 @@ export function features(env: Env) {
     share: true,
     // Flight feed: on once the FEED_SECRET secret is set (see README.md, "Flight feed").
     ...socialFeatures(env),
+    ...activityFeatures(env),
   };
 }
 
@@ -66,7 +68,7 @@ export async function handleFetch(req: Request, env: Env, ctx?: ExecutionContext
 
     const id = await authId(req);
     await minuteLimit(env.DB, env.KEY_LIMITER, `id:${id}`, lim.keyPerMinute, now);
-    if (url.pathname.startsWith("/v1/social/")) return await handleSocial(req, env, url, id, clientIP(req), now, ctx);
+    if (url.pathname.startsWith("/v1/social/")) return afterSocialRequest(env, req, ctx, await handleSocial(req, env, url, id, clientIP(req), now, ctx));
     const share = /^\/v1\/share\/([^/]+)$/.exec(url.pathname);
     if (share) {
       if (req.method === "PUT") return await putShare(env, share[1], id, await readJSON(req, SMALL_BODY), clientIP(req), now);
