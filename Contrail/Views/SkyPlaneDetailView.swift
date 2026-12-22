@@ -4,7 +4,9 @@ import MapKit
 // The plane detail sheet in "What's that plane?": who it is, where it's going, what it's doing and where it is from
 // you. The header carries the airline's colour, the aircraft's outline, its type and registration. When the flight's
 // route is known (one of the flights in Contrail), the map draws the whole route between the airports, solid where it
-// has flown and dashed ahead, with the track seen coloured by height band; otherwise it draws the path seen while you
+// has flown and dashed ahead, with the track seen coloured by height band. A plane on no flight in Contrail is looked
+// up by callsign in a public route database (`SkyRouteLookup`), and the route it lists is drawn the same way, labelled
+// with where it came from, when `SkyRouteCheck` finds the plane on it. Otherwise the map draws the path seen while you
 // watched (coloured the same way) and a short arrow along its track, never a line running off the map. Below come the
 // times at both ends, progress, landing and the weather there, height and speed seen this session, the plane's numbers
 // (altitude and speed change units with a tap) and where it is from you.
@@ -25,6 +27,8 @@ struct SkyPlaneDetailView: View {
     @Environment(\.dismiss) private var dismiss
     /// Recorded ADS-B tracks of your flights, for the line a known flight actually flew.
     @ObservedObject private var trackStore = TrackStore.shared
+    /// The route and aircraft looked up for this plane, and whether each lookup has finished.
+    @State private var lookup = SkyLookupResult()
 
     var body: some View {
         let s = sighting
@@ -33,24 +37,28 @@ struct SkyPlaneDetailView: View {
         let match = SkyPlaneInfo.flight(for: s, flights: flights, now: now)
         let history = sample ? SkyDetailSample.history(for: s.plane, flight: match, now: now)
                              : SkySessionLog.shared.history(for: s.plane.id)
-        let route = SkyDetailRoute.make(sighting: s, flight: match, history: history,
+        let known = SkyDetailRoute.make(sighting: s, flight: match, history: history,
                                         track: match.flatMap { trackStore.track($0.id) }, now: now)
+        let listed: SkyLookedUpRoute? = (match == nil && s.route == nil) ? lookedUpRoute : nil
+        let route: SkyDetailRoute? = known ?? Self.listedRoute(listed, sighting: s, history: history)
         let heights: [SkyHeightPoint] = route?.heights ?? SkyRouteMath.trailHeights(history, plane: s.plane)
         let weatherOn: Bool = sample || model.settings.useWeather
         NavigationStack {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(spacing: 16) {
-                        SkyDetailHeader(sighting: s, flight: match)
+                        SkyDetailHeader(sighting: s, flight: match, identity: identity, identifying: identifying,
+                                        listed: listed)
                         SkyDetailMap(plane: s.plane, isYours: s.route?.isYours ?? false, observer: observer,
                                      route: route, trail: SkyRouteMath.recentTrail(history), heights: heights,
                                      miles: miles, groundKm: s.groundKm)
-                            .id(s.id)
+                            // A route that arrives from a lookup reframes the map.
+                            .id(Self.mapKey(s, route: route))
                         if let route {
                             SkyDetailRouteCard(route: route, miles: miles, now: now)
                             SkyArrivalRow(route: route, plane: s.plane, now: now, sample: sample, weatherOn: weatherOn)
                         } else {
-                            SkyUnknownRouteNote()
+                            SkyUnknownRouteNote(kind: unknownKind(listed: listed))
                         }
                         if let f = match {
                             trackButton(f)
@@ -59,7 +67,7 @@ struct SkyPlaneDetailView: View {
                             .id(SkyDetailSample.historyAnchor)
                         SkyDetailStats(sighting: s, miles: miles)
                         SkyDetailIdentity(plane: s.plane)
-                        SkyDetailCredit()
+                        SkyDetailCredit(lookups: route?.source != nil || identity != nil)
                     }
                     .padding(16)
                     .frame(maxWidth: 720)
@@ -81,7 +89,74 @@ struct SkyPlaneDetailView: View {
                 }
             }
         }
+        .task(id: lookupKey) { await runLookups() }
         .presentationDragIndicator(.visible)
+    }
+
+    // MARK: Lookups
+
+    /// Route and aircraft lookups are on in Settings (screenshot runs use made-up answers and never ask).
+    private var lookupsOn: Bool { sample || model.settings.skyRouteLookup }
+
+    private var lookupKey: String {
+        "\(sighting.plane.id)-\(sighting.plane.callsign ?? "")-\(lookupsOn)"
+    }
+
+    /// The route a database lists for the callsign, before the check that the plane is on it.
+    private var lookedUpRoute: SkyLookedUpRoute? {
+        if sample { return SkyDetailSample.lookedUpRoute(callsign: sighting.plane.callsign) }
+        return lookup.key == lookupKey ? lookup.route : nil
+    }
+
+    private var identity: SkyAircraftIdentity? {
+        if sample { return SkyDetailSample.identity(hex: sighting.plane.id) }
+        return lookup.key == lookupKey ? lookup.identity : nil
+    }
+
+    /// True while the aircraft lookup is running.
+    private var identifying: Bool {
+        guard !sample, lookupsOn, SkyRouteParser.lookupHex(sighting.plane.id) != nil else { return false }
+        return lookup.key != lookupKey || !lookup.identityDone
+    }
+
+    /// What the note says when no route is drawn.
+    private func unknownKind(listed: SkyLookedUpRoute?) -> SkyUnknownRouteNote.Kind {
+        guard lookupsOn, SkyRouteParser.lookupCallsign(sighting.plane.callsign) != nil else { return .notLookedUp }
+        if let r = listed, let a = r.origin, let b = r.destination { return .notOnRoute(from: a.code, to: b.code) }
+        if sample || (lookup.key == lookupKey && lookup.routeDone) { return .notListed }
+        return .looking
+    }
+
+    /// The listed route as the leg the plane is on, or nil when there is none or it doesn't fit.
+    static func listedRoute(_ listed: SkyLookedUpRoute?, sighting s: SkySighting, history: [SkyLogPoint]) -> SkyDetailRoute? {
+        guard let listed else { return nil }
+        return SkyDetailRoute.make(lookedUp: listed, sighting: s, history: history)
+    }
+
+    static func mapKey(_ s: SkySighting, route: SkyDetailRoute?) -> String {
+        guard let r = route else { return s.id }
+        return "\(s.id)-\(r.from.code)-\(r.to.code)"
+    }
+
+    /// Looks the plane up when the sheet opens: its aircraft by transponder address, and its route by callsign
+    /// when it isn't on a flight in Contrail. Answers come in as they arrive; nothing waits on them.
+    private func runLookups() async {
+        let key = lookupKey
+        guard !sample, lookupsOn else { return }
+        let p = sighting.plane
+        let needsRoute: Bool = sighting.route == nil
+            && SkyPlaneInfo.flight(for: sighting, flights: model.flights, now: .now) == nil
+        lookup = SkyLookupResult(key: key)
+        async let foundIdentity: SkyAircraftIdentity? = SkyRouteLookup.shared.aircraft(hex: p.id)
+        async let foundRoute: SkyLookedUpRoute? = SkyRouteLookup.shared.route(callsign: needsRoute ? p.callsign : nil)
+        let i: SkyAircraftIdentity? = await foundIdentity
+        guard !Task.isCancelled, lookup.key == key else { return }
+        lookup.identity = i
+        lookup.identityDone = true
+        let r: SkyLookedUpRoute? = await foundRoute
+        guard !Task.isCancelled, lookup.key == key else { return }
+        lookup.route = r
+        lookup.routeDone = true
     }
 
     private func trackButton(_ f: Flight) -> some View {
@@ -105,6 +180,16 @@ struct SkyPlaneDetailView: View {
 
 // MARK: - Route
 
+/// What has been looked up for the plane in the details: the route listed for its callsign and its aircraft, and
+/// whether each lookup has finished. `key` names the plane and callsign they were asked for.
+struct SkyLookupResult {
+    var key = ""
+    var route: SkyLookedUpRoute?
+    var identity: SkyAircraftIdentity?
+    var routeDone = false
+    var identityDone = false
+}
+
 /// A known route for the details: its airports, the flight when Contrail has it, and the route split at the plane.
 struct SkyDetailRoute {
     var from: AirportRef
@@ -116,6 +201,8 @@ struct SkyDetailRoute {
     /// The track flown with its heights (the recorded track and the positions seen), oldest first, ending at the
     /// plane, for colouring the flown line by height. Empty when nothing has been recorded or seen.
     var heights: [SkyHeightPoint]
+    /// The public route database a route looked up by callsign came from; nil for a route Contrail knows.
+    var source: SkyRouteSource? = nil
 
     /// The route for this sighting: from the matching flight, else from the airports on the sighting's route. The flown
     /// part uses the flight's recorded track and the positions seen this session; nil when the route isn't known.
@@ -131,7 +218,18 @@ struct SkyDetailRoute {
             ends = nil
         }
         guard let ends else { return nil }
-        let a = ends.0, b = ends.1
+        return build(from: ends.0, to: ends.1, sighting: s, flight: flight, history: history, track: track, source: nil)
+    }
+
+    /// The route a database lists for the callsign, as the leg the plane is on; nil when `SkyRouteCheck` finds the
+    /// plane on none of its legs. The flown part uses the positions seen this session.
+    static func make(lookedUp r: SkyLookedUpRoute, sighting s: SkySighting, history: [SkyLogPoint]) -> SkyDetailRoute? {
+        guard let leg = SkyRouteCheck.leg(stops: r.stops, plane: s.plane) else { return nil }
+        return build(from: leg.from, to: leg.to, sighting: s, flight: nil, history: history, track: nil, source: r.source)
+    }
+
+    private static func build(from a: AirportRef, to b: AirportRef, sighting s: SkySighting, flight: Flight?,
+                              history: [SkyLogPoint], track: FlightTrack?, source: SkyRouteSource?) -> SkyDetailRoute? {
         guard a.code != AirportRef.unknown.code, b.code != AirportRef.unknown.code,
               GeoMath.distanceKm(a.coordinate, b.coordinate) > 1 else { return nil }
         let recorded = (track?.points ?? []).filter { !$0.gnd }
@@ -146,7 +244,7 @@ struct SkyDetailRoute {
             heights.append(SkyHeightPoint(coord: s.plane.coordinate, altitudeFt: s.plane.altitudeFt))
         }
         return SkyDetailRoute(from: a, to: b, flight: flight, split: split,
-                              expectedLanding: flight.map(FlightClock.landing), heights: heights)
+                              expectedLanding: flight.map(FlightClock.landing), heights: heights, source: source)
     }
 }
 
@@ -155,16 +253,23 @@ struct SkyDetailRoute {
 private struct SkyDetailHeader: View {
     var sighting: SkySighting
     var flight: Flight?
+    /// The aircraft as a public database knows it, when looked up.
+    var identity: SkyAircraftIdentity?
+    /// True while the aircraft is being looked up.
+    var identifying: Bool
+    /// The route a database lists for the callsign, for the airline and flight number when Contrail has neither.
+    var listed: SkyLookedUpRoute?
 
     var body: some View {
         let p = sighting.plane
         let airline = SkyRouteMath.airline(callsign: p.callsign, flight: flight)
         let isYours: Bool = sighting.route?.isYours ?? false
         let accent: Color = SkyDetailHeader.accent(code: airline?.code, isYours: isYours)
-        let number: String? = flight?.number ?? sighting.route?.flightNumber
+        let number: String? = flight?.number ?? sighting.route?.flightNumber ?? listed?.flightNumber
+        let airlineName: String? = airline?.name ?? listed?.airlineName
         VStack(alignment: .leading, spacing: 14) {
-            SkyHeaderTitle(plane: p, airlineCode: airline?.code, airlineName: airline?.name, flightNumber: number)
-            SkyHeaderAircraft(plane: p, tint: SkyPalette.tint(for: sighting))
+            SkyHeaderTitle(plane: p, airlineCode: airline?.code, airlineName: airlineName, flightNumber: number)
+            SkyHeaderAircraft(plane: p, tint: SkyPalette.tint(for: sighting), identity: identity, identifying: identifying)
             if let r = sighting.route {
                 SkyHeaderRouteLine(route: r)
             }
@@ -254,10 +359,13 @@ private struct SkyHeaderTitle: View {
 }
 
 /// The aircraft's outline (sized by its type, in its height colour) beside the type in words, its size and
-/// registration.
+/// registration. When the aircraft has been looked up, the type line is its maker, model and the airline flying it
+/// ("Boeing 737-8 MAX · Southwest Airlines"); while it is being looked up a quiet line says so.
 private struct SkyHeaderAircraft: View {
     var plane: SkyPlane
     var tint: Color
+    var identity: SkyAircraftIdentity?
+    var identifying: Bool
 
     @ScaledMetric(relativeTo: .title) private var side: CGFloat = 52
 
@@ -273,25 +381,50 @@ private struct SkyHeaderAircraft: View {
                 .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(SkyDetailText.typeName(plane.typeCode))
+                Text(typeLine)
                     .font(.headline)
                     .fixedSize(horizontal: false, vertical: true)
+                    .contentTransition(.opacity)
                 if let line = detailLine(category) {
                     Text(verbatim: line)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                }
+                if identifying && identity == nil {
+                    SkyIdentifyingLine()
                 }
             }
             Spacer(minLength: 0)
         }
     }
 
-    /// "Twin-aisle · N812VL": the size when the type is sent, and the registration.
+    /// The looked-up maker, model and airline when known, else the type designator in words.
+    private var typeLine: String {
+        identity?.summary ?? SkyDetailText.typeName(plane.typeCode)
+    }
+
+    /// "Twin-aisle · N812VL": the size when the type is sent, and the registration (the looked-up one when the plane
+    /// doesn't send it).
     private func detailLine(_ category: SkyAircraftCategory) -> String? {
         var parts: [String] = []
         if let t = plane.typeCode, !t.isEmpty { parts.append(SkyText.category(category)) }
-        if let r = plane.registration, !r.isEmpty { parts.append(r) }
+        let registration: String? = plane.registration ?? identity?.registration
+        if let r = registration, !r.isEmpty { parts.append(r) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+}
+
+/// "Identifying…" with a small spinner, under the type while the aircraft is looked up.
+private struct SkyIdentifyingLine: View {
+    var body: some View {
+        HStack(spacing: 6) {
+            ProgressView()
+                .controlSize(.mini)
+            Text(String(localized: "Identifying…"))
+                .font(.caption)
+                .foregroundStyle(Theme.muted)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -687,6 +820,9 @@ private struct SkyDetailRouteCard: View {
                 .foregroundStyle(.secondary)
                 .accessibilityElement(children: .combine)
             }
+            if let source = route.source {
+                SkyRouteSourceNote(source: source)
+            }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -866,20 +1002,69 @@ private struct SkyArrivalWeatherTile: View {
     }
 }
 
-private struct SkyUnknownRouteNote: View {
+/// Under a route looked up by callsign: which public database listed it, and that it may be out of date.
+private struct SkyRouteSourceNote: View {
+    var source: SkyRouteSource
+
     var body: some View {
+        let name: String = source.displayName
         Label {
-            Text(String(localized: "Route not known. Its callsign doesn't match a flight in Contrail, and adsb.fi doesn't send routes, so the map shows only where it has flown while you watched and where it's heading."))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+            Text(String(localized: "Route from \(name), may be out of date",
+                        comment: "Under a route looked up by callsign in a public database, e.g. Route from adsbdb, may be out of date"))
                 .fixedSize(horizontal: false, vertical: true)
         } icon: {
-            Image(systemName: "questionmark.circle").foregroundStyle(Theme.muted)
+            Image(systemName: "info.circle")
+        }
+        .font(.caption)
+        .foregroundStyle(Theme.muted)
+    }
+}
+
+/// Why the details show no route: still looking, no database lists one, the one listed doesn't fit where the plane
+/// is, or it wasn't looked up (lookups off, or a callsign that isn't an airline's).
+private struct SkyUnknownRouteNote: View {
+    enum Kind: Equatable {
+        case notLookedUp, looking, notListed
+        case notOnRoute(from: String, to: String)
+    }
+
+    var kind: Kind
+
+    var body: some View {
+        Label {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(text)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if kind == .looking {
+                    Spacer(minLength: 0)
+                    ProgressView()
+                        .controlSize(.small)
+                        .accessibilityHidden(true)
+                }
+            }
+        } icon: {
+            Image(systemName: kind == .looking ? "magnifyingglass" : "questionmark.circle").foregroundStyle(Theme.muted)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityElement(children: .combine)
+    }
+
+    private var text: String {
+        switch kind {
+        case .notLookedUp:
+            return String(localized: "Route not known. Its callsign doesn't match a flight in Contrail, and adsb.fi doesn't send routes, so the map shows only where it has flown while you watched and where it's heading.")
+        case .looking:
+            return String(localized: "Looking up its route…")
+        case .notListed:
+            return String(localized: "Route not known. Its callsign doesn't match a flight in Contrail or a public route database, so the map shows only where it has flown while you watched and where it's heading.")
+        case .notOnRoute(let from, let to):
+            return String(localized: "A public route database lists \(from) to \(to) for this callsign, but the plane isn't on that route now, so the map shows only where it has flown while you watched and where it's heading.",
+                          comment: "A route database's listed route doesn't fit the plane, e.g. lists PDX to ANC for this callsign")
+        }
     }
 }
 
@@ -1129,13 +1314,22 @@ private struct SkySquawkValue: View {
     }
 }
 
-/// Where the positions come from, as adsb.fi asks to be credited.
+/// Where the positions come from, as adsb.fi asks to be credited, and the route databases when they were used.
 private struct SkyDetailCredit: View {
+    /// True when a route or the aircraft shown came from adsbdb or hexdb.io.
+    var lookups = false
+
     var body: some View {
         VStack(spacing: 4) {
             Label(String(localized: "Data from adsb.fi, community receivers"), systemImage: "antenna.radiowaves.left.and.right")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.secondary)
+            if lookups {
+                Text(String(localized: "Routes and aircraft details from adsbdb and hexdb.io"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
             Text(String(localized: "Positions come from volunteers' receivers, so a plane can drop out where none hears it."))
                 .font(.caption)
                 .foregroundStyle(Theme.muted)
@@ -1354,7 +1548,8 @@ enum SkyDetailText {
 // MARK: - Screenshot runs
 
 /// `-contrail.shot.sky YES -contrail.shot.skydetail VLA12` opens the sky view with that sample plane's details;
-/// `-contrail.shot.skydetailpart history` scrolls them to the height and speed seen this session.
+/// `-contrail.shot.skydetailpart history` scrolls them to the height and speed seen this session. DAL481 shows a
+/// route looked up by callsign, ASA331 a listed route that doesn't fit, and SWA2210 the unknown-route note.
 enum SkyDetailSample {
     /// The part of the sheet the history card starts, for scrolling to it.
     static let historyAnchor = "history"
@@ -1388,6 +1583,52 @@ enum SkyDetailSample {
     /// A made-up forecast for landing in screenshot runs: no network.
     static func weather(landing: Date) -> ArrivalWeather.Forecast {
         ArrivalWeather.Forecast(time: landing, tempC: 7.6, precipitationChance: 10, code: 2)
+    }
+
+    /// Made-up answers from the route databases in screenshot runs: no network. DAL481, east of the city heading
+    /// west at cruise height, is listed from Salt Lake City to Honolulu, which fits where it is, so its route is drawn.
+    /// ASA331 is listed from Portland to Anchorage, which doesn't, so its details say so. Any other plane is listed
+    /// nowhere and keeps the unknown-route note.
+    static func lookedUpRoute(callsign: String?) -> SkyLookedUpRoute? {
+        let db = AirportDatabase.shared
+        switch callsign {
+        case "DAL481":
+            guard let a = db.airport("SLC"), let b = db.airport("HNL") else { return nil }
+            return SkyLookedUpRoute(callsign: "DAL481", stops: [a, b], airlineName: "Delta Air Lines",
+                                    flightNumber: "DL 481", source: .adsbdb)
+        case "ASA331":
+            guard let a = db.airport("PDX"), let b = db.airport("ANC") else { return nil }
+            return SkyLookedUpRoute(callsign: "ASA331", stops: [a, b], airlineName: nil, flightNumber: nil, source: .hexdb)
+        default:
+            return nil
+        }
+    }
+
+    /// Made-up aircraft records for the sample planes in screenshot runs: no network. The fictional airline's plane
+    /// has none, so its header keeps the type in words.
+    static func identity(hex: String) -> SkyAircraftIdentity? {
+        switch hex {
+        case "a4d5e6":
+            return SkyAircraftIdentity(manufacturer: "Airbus", model: "A321-211", icaoType: "A321", registration: "N381DN",
+                                       owner: "Delta Air Lines", operatorCode: "DAL")
+        case "a7f001":
+            return SkyAircraftIdentity(manufacturer: "Boeing", model: "737-8 MAX", icaoType: "B38M", registration: "N8710M",
+                                       owner: "Southwest Airlines", operatorCode: "SWA")
+        case "a2b3c4":
+            return SkyAircraftIdentity(manufacturer: "Boeing", model: "737-8 MAX", icaoType: "B38M", registration: "N37502",
+                                       owner: "United Airlines", operatorCode: "UAL")
+        case "ab12ef":
+            return SkyAircraftIdentity(manufacturer: "Boeing", model: "737-990ER", icaoType: "B739", registration: "N928AK",
+                                       owner: "Alaska Airlines", operatorCode: "ASA")
+        case "a5e7f2":
+            return SkyAircraftIdentity(manufacturer: "Embraer", model: "ERJ 170-200 LR", icaoType: "E75L",
+                                       registration: "N621SK", owner: "SkyWest Airlines", operatorCode: "SKW")
+        case "a0c9e2":
+            return SkyAircraftIdentity(manufacturer: "Cessna", model: "172S Skyhawk", icaoType: "C172", registration: "N172SF",
+                                       owner: nil, operatorCode: nil)
+        default:
+            return nil
+        }
     }
 
     /// Made-up positions seen this session, ending just before the plane's own reading, which the charts add last. A

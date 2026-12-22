@@ -137,6 +137,8 @@ Demo mode works with no key. For live data, get a free AeroDataBox key on RapidA
 - AeroDataBox via RapidAPI (your own key).
 - [adsb.fi](https://adsb.fi) open data (ADS-B positions from community receivers; free for personal, non-commercial use, credited with a link as its terms ask). API: https://github.com/adsbfi/opendata
 - [adsb.lol](https://adsb.lol) (ADS-B positions, same format; off by default because its terms for this use aren't confirmed yet).
+- [adsbdb](https://www.adsbdb.com) (routes by callsign and aircraft by transponder address for planes in What's that plane? that aren't on a flight in Contrail; free, no key; switch off under Settings > Plane details).
+- [hexdb.io](https://hexdb.io) (routes by callsign, asked when adsbdb has none).
 - OpenSky Network (ADS-B positions, last fallback; non-commercial terms).
 - aviationweather.gov (METAR/TAF).
 - FAA NAS Status.
@@ -171,4 +173,4 @@ Everything stays on your device. Shared links strip seat and PNR. If you deploy 
 
 ## Licence and AI use
 
-Contrail is proprietary: all rights reserved (see [LICENSE](LICENSE)). Copying, redistributing or making derivative works needs written permission. Using any part of this repository to train or evaluate AI models, adding it to datasets or retrieval indexes, or letting AI agents and crawlers read or reproduce it is not allowed, except for work done for the copyright holder. Third-party data keeps its own licence (see Data sources & credits).
+Contrail is proprietary: all rights reserved (see [LICENSE](LICENSE)). Copying, redistributing or making derivative works needs written permission. Using any part of this repository to train or evaluate AI models, adding it to datasets or retrieval indexes, or letting AI agents and crawlers read or reproduce it is not allowed, except for work done for the copyright holder. Third-party data keeps its own licence (see Data sources & credits), and third-party code notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -686,6 +686,12 @@ struct SettingsView: View {
             }
 
             Section {
+                Toggle(String(localized: "Look up routes and aircraft"), isOn: $model.settings.skyRouteLookup)
+            } header: { Text(String(localized: "Plane details")).accessibilityAddTraits(.isHeader) } footer: {
+                Text(String(localized: "When you open a plane in What's that plane? that isn't on a flight in Contrail, Contrail asks adsbdb, then hexdb.io, for the route listed for its callsign, and adsbdb for its aircraft. Both are free community databases; only the callsign and transponder address are sent. A listed route is drawn only when the plane is where that route would put it."))
+            }
+
+            Section {
                 TextField("FAA NOTAM client ID", text: $notamID)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                     .submitLabel(.done)
