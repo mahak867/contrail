@@ -11,7 +11,12 @@ export default defineConfig({
           TEST_MIGRATIONS: await readD1Migrations("./migrations"),
           EMAIL_DOMAIN: "example.com",
           KEY_WRAP_SECRET: "test-wrap-secret-not-real",
+          FEED_SECRET: "test-feed-secret-not-real",
+          JOBS_TOKEN: "test-jobs-token-not-real-0123456789abcdef",
+          MOD_TOKEN: "test-mod-token-not-real-0123456789abcdefgh",
         },
+        // The flight feed's optional photo bucket. Tests without it pass PHOTOS: undefined (photos in D1).
+        r2Buckets: ["PHOTOS"],
       },
     })),
   ],

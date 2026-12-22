@@ -9,6 +9,9 @@ struct FriendRoute: Hashable { var name: String }
 struct FriendsView: View {
     @EnvironmentObject var model: AppModel
     @State private var pendingRemoval: String?
+    /// The flight feed, opened from the row at the top (or by a screenshot run).
+    @State private var showsFeed = false
+    @State private var openedFeedForShot = false
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.shell) private var shell
 
@@ -66,6 +69,12 @@ struct FriendsView: View {
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                     }
+                }
+                Section {
+                    Button { showsFeed = true } label: { FlightFeedEntryRow() }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("friends.feed")
+                        .friendListRow(separator: false)
                 }
                 Section {
                     FriendsSectionTitle(title: String(localized: "You"), avatarName: nil)
@@ -203,8 +212,16 @@ struct FriendsView: View {
         .navigationTitle("Friends")
         .navigationDestination(for: UUID.self) { FlightDetailView(flightID: $0) }
         .navigationDestination(for: FriendRoute.self) { FriendDetailView(name: $0.name) }
+        .navigationDestination(isPresented: $showsFeed) { FlightFeedView() }
         .toolbar { if !shell.isShell { ToolbarItem(placement: .topBarTrailing) { EditButton() } } }
-        .onAppear { syncPeople(); pushToMap() }
+        .onAppear {
+            syncPeople()
+            pushToMap()
+            if ScreenshotScenario.feedScreen != nil, !openedFeedForShot {
+                openedFeedForShot = true
+                showsFeed = true
+            }
+        }
         .onChange(of: model.friendFlights.count) { _, _ in syncPeople() }
         .onChange(of: model.friendFlights.map(\.id)) { _, _ in pushToMap() }
         .onChange(of: model.focusFilter) { _, _ in pushToMap() }

@@ -120,6 +120,12 @@ shot widgets-02-countdown-print dark -contrail.shot.tab flights -contrail.shot.w
 # Lock Screen widgets (trip countdown, Today's trip) on a Lock Screen mock-up, in the Lock Screen's one-colour style.
 shot widgets-03-lock-screen dark -contrail.shot.tab flights -contrail.shot.widgets lock
 shot widgets-04-lock-screen-trip dark -contrail.shot.tab flights -contrail.shot.widgets lockTrip
+# Flight feed (Friends > Flight feed) with made-up posts: the feed in dark and light, a post's comments, and a new post
+# from one of your flights.
+shot feed-01-flight-feed dark -contrail.shot.tab friends -contrail.shot.feed list
+shot feed-02-flight-feed-light light -contrail.shot.tab friends -contrail.shot.feed list
+shot feed-03-comments dark -contrail.shot.tab friends -contrail.shot.feed comments
+shot feed-04-new-post light -contrail.shot.tab friends -contrail.shot.feed compose
 # First run: the welcome, What's new and an empty My Flights (the demo flights come back on the next launch).
 shot 18-onboard-welcome dark -contrail.shot.launch welcome
 shot 19-onboard-whats-new light -contrail.shot.launch whatsNew

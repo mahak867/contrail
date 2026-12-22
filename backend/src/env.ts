@@ -16,4 +16,16 @@ export interface Env {
   NEAR_POLL_MINUTES?: string;
   /** Provider lookups per key per UTC day. Default 25. */
   DAILY_POLL_BUDGET?: string;
+
+  // Flight feed (src/social.ts). Off until FEED_SECRET is set.
+  /** Secret. Signs photo upload and read URLs; setting it turns the flight feed on. */
+  FEED_SECRET?: string;
+  /** Optional R2 bucket for feed photos. Without it, photos are stored in D1. */
+  PHOTOS?: R2Bucket;
+  /** Secret. Bearer token of the optional background helper (oracle/). Unset: no background jobs are queued. */
+  JOBS_TOKEN?: string;
+  /** Secret. Bearer token for the moderation routes (/v1/mod/...). Unset: only the automatic rules run. */
+  MOD_TOKEN?: string;
+  /** Distinct reports that hide a post or comment until it is reviewed. Default 3. */
+  REPORT_HIDE_THRESHOLD?: string;
 }
