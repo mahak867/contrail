@@ -478,3 +478,92 @@ enum SkyLabelLayout {
         return out
     }
 }
+
+// MARK: - Map markers
+
+/// Keeps plane markers on the map from sitting on top of each other. Planes close together in the air (or one over
+/// another at different heights) would draw as one blob, so each marker after the first that would overlap one
+/// already placed is nudged out to the nearest clear spot, and a short line joins it to where the plane really is.
+/// The plane that matters most goes first and never moves. When the map zooms in far enough to part them, the nudges
+/// go back to zero.
+enum SkyMapDeclutter {
+    struct Marker: Hashable {
+        var id: String
+        /// Where the plane really is, in points.
+        var anchor: SkyPoint
+        /// Half the marker's drawn size.
+        var radius: Double
+    }
+
+    /// Room left between two markers.
+    static let gap = 3.0
+    /// Directions tried round a marker, in degrees either side of the way out from what it overlaps.
+    static let turnStep = 30.0
+    /// Distances tried, as multiples of the marker's radius; a marker moves no further than the last.
+    static let reach: [Double] = [0.7, 1.1, 1.5, 2.0, 2.6, 3.2]
+
+    /// Whether two markers' circles, at `a` and `b`, keep `gap` apart.
+    static func clear(_ a: SkyPoint, _ ra: Double, _ b: SkyPoint, _ rb: Double) -> Bool {
+        hypot(a.x - b.x, a.y - b.y) >= ra + rb + gap
+    }
+
+    /// How far to move each marker from its plane, by id, in the order given (put the selected plane first, then the
+    /// nearest). Markers that need no move are left out. `obstacles` are fixed circles to keep clear of too, such as
+    /// your own spot; `bounds` keeps a moved marker on screen.
+    static func offsets(_ markers: [Marker], bounds: SkyBox? = nil,
+                        obstacles: [(center: SkyPoint, radius: Double)] = []) -> [String: SkyPoint] {
+        var placed: [(center: SkyPoint, radius: Double)] = []
+        var out: [String: SkyPoint] = [:]
+        for m in markers {
+            let spot = position(for: m, placed: placed, obstacles: obstacles, bounds: bounds)
+            placed.append((center: spot, radius: m.radius))
+            let dx = spot.x - m.anchor.x
+            let dy = spot.y - m.anchor.y
+            if abs(dx) > 0.01 || abs(dy) > 0.01 { out[m.id] = SkyPoint(x: dx, y: dy) }
+        }
+        return out
+    }
+
+    /// Where one marker goes: its own place when that overlaps nothing, else the first clear spot tried, else its own
+    /// place.
+    private static func position(for m: Marker, placed: [(center: SkyPoint, radius: Double)],
+                                 obstacles: [(center: SkyPoint, radius: Double)], bounds: SkyBox?) -> SkyPoint {
+        let others = placed + obstacles
+        // A marker that overlaps nothing stays put, even part off screen; only a moved one is kept inside `bounds`.
+        if others.allSatisfy({ clear(m.anchor, m.radius, $0.center, $0.radius) }) { return m.anchor }
+        func isClear(_ p: SkyPoint) -> Bool {
+            if let b = bounds, !b.contains(SkyBox(center: p, w: m.radius * 2, h: m.radius * 2)) { return false }
+            return others.allSatisfy { clear(p, m.radius, $0.center, $0.radius) }
+        }
+        let firstBlock = placed.first { !clear(m.anchor, m.radius, $0.center, $0.radius) }
+        // Push away from the marker it overlaps first; straight up when they sit exactly on top of each other.
+        var away = -90.0
+        if let o = firstBlock {
+            let dx = m.anchor.x - o.center.x
+            let dy = m.anchor.y - o.center.y
+            if hypot(dx, dy) > 0.5 { away = atan2(dy, dx) * 180 / .pi }
+        }
+        for k in reach {
+            let d = k * m.radius
+            for turn in turns {
+                let a = (away + turn) * .pi / 180
+                let p = SkyPoint(x: m.anchor.x + d * cos(a), y: m.anchor.y + d * sin(a))
+                if isClear(p) { return p }
+            }
+        }
+        return m.anchor
+    }
+
+    /// 0, then +30, -30, +60, -60 and so on round to 180.
+    private static var turns: [Double] {
+        var out: [Double] = [0]
+        var t = turnStep
+        while t < 180 {
+            out.append(t)
+            out.append(-t)
+            t += turnStep
+        }
+        out.append(180)
+        return out
+    }
+}

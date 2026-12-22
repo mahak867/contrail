@@ -313,6 +313,65 @@ final class SkyChartTests: XCTestCase {
         XCTAssertEqual(SkyBox(center: SkyPoint(x: 5, y: 5), w: 10, h: 10), a)
     }
 
+    // MARK: Map markers
+
+    private func marker(_ id: String, _ x: Double, _ y: Double, r: Double = 16) -> SkyMapDeclutter.Marker {
+        SkyMapDeclutter.Marker(id: id, anchor: SkyPoint(x: x, y: y), radius: r)
+    }
+
+    private func drawn(_ m: SkyMapDeclutter.Marker, _ offsets: [String: SkyPoint]) -> SkyPoint {
+        let o = offsets[m.id] ?? SkyPoint(x: 0, y: 0)
+        return SkyPoint(x: m.anchor.x + o.x, y: m.anchor.y + o.y)
+    }
+
+    func testMarkersApartAreLeftWhereTheyAre() {
+        let markers = [marker("a", 50, 50), marker("b", 150, 50), marker("c", 50, 150)]
+        XCTAssertTrue(SkyMapDeclutter.offsets(markers).isEmpty)
+    }
+
+    func testCrowdedMarkersArePushedApartAndTheFirstStaysPut() {
+        // Three planes almost on one spot, as near the middle of the map: the selected one first.
+        let markers = [marker("sel", 100, 100, r: 18), marker("b", 108, 104), marker("c", 102, 116, r: 12),
+                       marker("d", 100, 100)]
+        let offsets = SkyMapDeclutter.offsets(markers)
+        XCTAssertNil(offsets["sel"], "the selected plane never moves")
+        for i in 0..<markers.count {
+            for j in (i + 1)..<markers.count {
+                let a = markers[i], b = markers[j]
+                XCTAssertTrue(SkyMapDeclutter.clear(drawn(a, offsets), a.radius, drawn(b, offsets), b.radius),
+                              "\(a.id) and \(b.id) still overlap")
+            }
+        }
+        for m in markers {
+            let o = offsets[m.id] ?? SkyPoint(x: 0, y: 0)
+            XCTAssertLessThanOrEqual(hypot(o.x, o.y), (SkyMapDeclutter.reach.last ?? 0) * m.radius + 1e-9)
+        }
+        XCTAssertEqual(SkyMapDeclutter.offsets(markers), offsets, "the same answer every time, so nothing jitters")
+    }
+
+    func testAPartlyOverlappingMarkerMovesAwayFromTheOther() {
+        let offsets = SkyMapDeclutter.offsets([marker("a", 100, 100), marker("b", 120, 100)])
+        let o = try? XCTUnwrap(offsets["b"])
+        XCTAssertNotNil(o)
+        if let o { XCTAssertGreaterThan(o.x, 0, "pushed on out to the right") }
+    }
+
+    func testNudgedMarkersStayInsideTheBoundsAndOffYourSpot() {
+        let bounds = SkyBox(x: 0, y: 0, w: 200, h: 200)
+        let you = (center: SkyPoint(x: 100, y: 100), radius: 11.0)
+        let markers = [marker("a", 100, 100), marker("edge", 190, 190), marker("edge2", 188, 186)]
+        let offsets = SkyMapDeclutter.offsets(markers, bounds: bounds, obstacles: [you])
+        XCTAssertNil(offsets["edge"], "a plane near the edge that overlaps nothing isn't moved")
+        XCTAssertNotNil(offsets["edge2"])
+        for m in markers {
+            let p = drawn(m, offsets)
+            XCTAssertTrue(SkyMapDeclutter.clear(p, m.radius, you.center, you.radius), "\(m.id) covers your spot")
+            if m.id != "edge" {
+                XCTAssertTrue(bounds.contains(SkyBox(center: p, w: m.radius * 2, h: m.radius * 2)), "\(m.id) off screen")
+            }
+        }
+    }
+
     // MARK: Sample
 
     func testSampleSkyHasEverySizeOfPlane() {

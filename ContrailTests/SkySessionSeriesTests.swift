@@ -116,12 +116,45 @@ final class SkySessionSeriesTests: XCTestCase {
     }
 
     func testTimeTicksEndNowOnRoundMinutes() {
-        XCTAssertEqual(SkySessionSeries.timeTicks(series(minutes: 9, every: 10) { $0 }), [-5, 0])
+        XCTAssertEqual(SkySessionSeries.timeTicks(series(minutes: 9, every: 10) { $0 }), [-9, -6, -3, 0])
         XCTAssertEqual(SkySessionSeries.timeTicks(series(minutes: 12, every: 10) { $0 }), [-10, -5, 0])
         XCTAssertEqual(SkySessionSeries.timeTicks(series(minutes: 30, every: 10) { $0 }), [-30, -20, -10, 0])
+        XCTAssertEqual(SkySessionSeries.timeTicks(series(minutes: 4, every: 10) { $0 }), [-4, -2, 0])
+        XCTAssertEqual(SkySessionSeries.timeTicks(series(minutes: 1.5, every: 5) { $0 }), [-1, 0])
         XCTAssertEqual(SkySessionSeries.timeTicks(series(minutes: 0.5, every: 5) { $0 }), [0])
-        XCTAssertEqual(SkySessionSeries.timeTicks(series(minutes: 200, every: 60) { $0 }), [-120, 0])
+        XCTAssertEqual(SkySessionSeries.timeTicks(series(minutes: 200, every: 60) { $0 }), [-180, -120, -60, 0])
         XCTAssertEqual(SkySessionSeries.timeDomain(series(minutes: 9, every: 10) { $0 }), -9...0)
+    }
+
+    func testTimeTicksAreEvenAndThreeOrFourOnceTheSessionIsAFewMinutesLong() {
+        for minutes in [3.0, 5, 7, 9, 12, 18, 25, 45, 90] {
+            let ticks = SkySessionSeries.timeTicks(series(minutes: minutes, every: 15) { $0 })
+            XCTAssertEqual(ticks.last, 0, "ends now (\(minutes)m)")
+            XCTAssertTrue((3...4).contains(ticks.count), "\(ticks) over \(minutes)m")
+            let steps = zip(ticks.dropFirst(), ticks).map { $0 - $1 }
+            XCTAssertEqual(Set(steps).count, 1, "evenly spaced: \(ticks)")
+            XCTAssertGreaterThanOrEqual(ticks.first ?? 0, -minutes - 1e-9, "inside the axis")
+        }
+    }
+
+    func testEndTickLabelsStayInsideThePlot() {
+        let domain: ClosedRange<Double> = -9...0
+        XCTAssertEqual(SkySessionSeries.tickEdge(0, domain: domain), .trailing)
+        XCTAssertEqual(SkySessionSeries.tickEdge(-9, domain: domain), .leading)
+        XCTAssertEqual(SkySessionSeries.tickEdge(-6, domain: domain), .center)
+        XCTAssertEqual(SkySessionSeries.tickEdge(-3, domain: domain), .center)
+        XCTAssertEqual(SkySessionSeries.tickEdge(-10, domain: -12...0), .center)
+        XCTAssertEqual(SkySessionSeries.tickEdge(0, domain: 0...0), .trailing)
+    }
+
+    func testOnlyWideStretchesCarryTheirName() {
+        let bands = [
+            SkyPhaseBand(id: 0, trend: .climbing, startMinutes: -9, endMinutes: -6),
+            SkyPhaseBand(id: 1, trend: .level, startMinutes: -6, endMinutes: -5),
+            SkyPhaseBand(id: 2, trend: .climbing, startMinutes: -5, endMinutes: 0),
+        ]
+        XCTAssertEqual(SkySessionSeries.labelledBands(bands, domain: -9...0).map(\.id), [0, 2])
+        XCTAssertTrue(SkySessionSeries.labelledBands(bands, domain: 0...0).isEmpty)
     }
 
     // MARK: Phases
