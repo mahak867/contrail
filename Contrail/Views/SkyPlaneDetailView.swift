@@ -83,6 +83,9 @@ struct SkyPlaneDetailView: View {
             .background(Theme.ground.ignoresSafeArea())
             .navigationTitle(String(localized: "Plane details"))
             .navigationBarTitleDisplayMode(.inline)
+            // A solid bar: scrolled cards don't show through the title half legible.
+            .toolbarBackground(Theme.ground, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(String(localized: "Done")) { dismiss() }

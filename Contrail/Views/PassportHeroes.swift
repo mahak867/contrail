@@ -223,7 +223,8 @@ struct AircraftHero: View {
                 AirlinerIllustration()
                     .frame(width: 340)
                     .offset(x: 70)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    // minWidth 0 keeps the wide drawing from widening the card (and with it the whole Passport column).
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .trailing)
                     .padding(.top, 8).padding(.bottom, 10)
             }
             NavigationLink {

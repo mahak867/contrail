@@ -36,6 +36,10 @@ struct PassportView: View {
                                 onShare: { showReview = true },
                                 onProfile: shell.openSettings)
                     inlineSearch
+                } else {
+                    // iPad and Mac: the title sits in the same column as the chips and cards, not out at the window's
+                    // edge where the navigation bar's large title put it.
+                    SheetHeader(title: String(localized: "Passport"), onShare: { showReview = true })
                 }
                 if model.hasSampleTrip { SampleTripBanner() }
                 yearChips
@@ -225,6 +229,13 @@ private struct PassportChrome: ViewModifier {
         } else {
             content
                 .navigationTitle("Passport")
+                // The large title is drawn in the content column instead; the bar keeps only the search field.
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .principal) {
+                        Color.clear.frame(width: 1, height: 1).accessibilityHidden(true)
+                    }
+                }
                 .searchable(text: $query, prompt: "Try “longest flight this year” or “to Tokyo”")
         }
     }

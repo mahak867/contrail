@@ -4,6 +4,7 @@ struct FlightDetailView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) var dismiss
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var flightID: UUID
     @State private var editing = false
@@ -198,7 +199,7 @@ struct FlightDetailView: View {
                 } content: {
                     cardList(f, now: now, ph: ph, bottomInset: bottom)
                 }
-                .padding(.top, wide ? top + 8 : 0)
+                .padding(.top, wide ? sidebarTop(safeTop: top) : 0)
                 .padding(.bottom, wide ? bottom + 8 : 0)
                 .padding(.leading, wide ? 12 : 0)
             }
@@ -206,6 +207,14 @@ struct FlightDetailView: View {
         }
         .ignoresSafeArea()
         .background(Theme.sheet)
+    }
+
+    /// Where the side panel starts: below the navigation bar and its floating close, share and more buttons. A split
+    /// view column on iPad can report no top safe area here, so the status bar's height is assumed there; a phone in
+    /// landscape has no status bar.
+    private func sidebarTop(safeTop: CGFloat) -> CGFloat {
+        let status = verticalSizeClass == .compact ? safeTop : max(safeTop, 24)
+        return status + DetailPanelMetrics.toolbarReserve
     }
 
     private func cardList(_ f: Flight, now: Date, ph: FlightPhase, bottomInset: CGFloat) -> some View {
@@ -226,7 +235,11 @@ struct FlightDetailView: View {
                     // One container per card, so UI tests (and VoiceOver's rotor) can find each card as a whole.
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("card.\(kind.rawValue)")
+                    // The scroll target reaches 12 points above the card, so a card scrolled to the top keeps a gap
+                    // under the pinned header instead of touching it.
+                    .padding(.top, 12)
                     .id(kind)
+                    .padding(.top, -12)
                     .accessibilityRotorEntry(id: AccessibilityRotors.cardID(kind), in: rotorSpace)
             }
             AlertsArmedLine().padding(.top, 4)
