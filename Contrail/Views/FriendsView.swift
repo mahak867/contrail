@@ -137,7 +137,7 @@ struct FriendsView: View {
                             Label("Invite a friend", systemImage: "person.badge.plus")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.borderedProminent).tint(Theme.routeFill)
                         .friendListRow(separator: false)
                     }
                 }
@@ -651,7 +651,7 @@ struct SettingsView: View {
                     Button {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     } label: { Label("Open Settings", systemImage: "gearshape") }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.borderedProminent).tint(Theme.routeFill)
                 }
                 .accessibilityElement(children: .contain)
             }

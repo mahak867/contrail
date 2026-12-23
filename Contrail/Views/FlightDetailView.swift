@@ -322,42 +322,27 @@ struct HeaderCard: View {
     var flight: Flight
     var now: Date
     var history: [Flight] = []
-    @Environment(\.dynamicTypeSize) var dynamicTypeSize
 
     var body: some View {
         let f = flight
-        let dTZ = f.departure.airport.timeZone, aTZ = f.arrival.airport.timeZone
         let ph = FlightClock.phase(f, at: now)
-        let stacked = dynamicTypeSize.isAccessibilitySize
-        let predicted = f.departure.gate == nil ? GatePredictor.likelyGate(f, history: history)?.gate : nil
         let delay = ph.hasDeparted ? f.arrival.delayMinutes : f.departure.delayMinutes
+        // The strip pinned above already shows the route, times, status and gate in large type, so this card keeps
+        // to what it adds: who flies it, the flight time, progress, the status in words and every time in detail.
         DetailCard(accent: Theme.color(for: ph, delay: delay)) {
             VStack(alignment: .leading, spacing: 12) {
-                HStack {
+                HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(f.airlineName.isEmpty ? f.airlineIATA : f.airlineName).font(.subheadline).foregroundStyle(Theme.muted)
                         if let friend = f.friendName { Label("\(friend)'s flight", systemImage: "person.fill").font(.caption.weight(.semibold)).foregroundStyle(Theme.sky) }
                     }
-                    Spacer()
+                    Spacer(minLength: 8)
                     if f.source == .demo { DemoBadge() }
-                    StatusPill(flight: f, now: now)
                 }
                 CodeshareLine(flight: f)
-                AdaptiveRoute(alignment: .top) {
-                    EndpointColumn(endpoint: f.departure, tz: dTZ, label: String(localized: "Departs"), alignment: .leading, showDelay: true,
-                                   now: now, timeChangedAt: f.lastTimeChange, gateChangedAt: f.lastGateChange, terminalChangedAt: f.lastTerminalChange,
-                                   predictedGate: predicted, showGateEmpty: ph != .cancelled && !ph.hasDeparted)
-                } mid: {
-                    VStack(spacing: 4) {
-                        Image(systemName: "airplane").foregroundStyle(Theme.route).accessibilityHidden(true)
-                        Text(Fmt.duration(f.bestDuration)).font(.caption.monospacedDigit()).foregroundStyle(Theme.muted)
-                    }.padding(.top, stacked ? 0 : 14)
-                } arr: {
-                    EndpointColumn(endpoint: f.arrival, tz: aTZ, label: String(localized: "Arrives"), alignment: stacked ? .leading : .trailing, showDelay: true,
-                                   dayOffset: Fmt.dayOffset(from: f.departure.best, aTZ: dTZ, to: f.arrival.best, bTZ: aTZ),
-                                   now: now, timeChangedAt: f.lastTimeChange, gateChangedAt: f.lastGateChange,
-                                   // Arrival gates come out around departure; only say "not yet" while one is due.
-                                   showGateEmpty: ph == .taxiOut || ph == .enRoute || ph == .landed)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("Flight time").font(.subheadline).foregroundStyle(Theme.muted)
+                    Text(Fmt.duration(f.bestDuration)).font(.subheadline.monospacedDigit().weight(.semibold))
                 }
                 FlightArcProgress(flight: f, now: now)
                 Text(f.statusLine(now: now)).font(.headline)

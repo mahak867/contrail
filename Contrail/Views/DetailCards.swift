@@ -43,7 +43,12 @@ struct DetailCard<Content: View>: View {
             }
         }
         .overlay(alignment: .leading) {
-            if let accent { Rectangle().fill(accent).frame(width: 4).accessibilityHidden(true) }
+            // Inset from the rounded corners so the bar stays straight instead of bending round them.
+            if let accent {
+                Capsule().fill(accent).frame(width: 4)
+                    .padding(.vertical, 16).padding(.leading, 6)
+                    .accessibilityHidden(true)
+            }
         }
         .clipShape(shape)
         .overlay(shape.strokeBorder(Theme.hairline, lineWidth: 1))
@@ -441,12 +446,8 @@ struct GateCard: View {
         let f = flight
         let predicted = f.departure.gate == nil ? GatePredictor.likelyGate(f, history: history) : nil
         let departed = FlightClock.phase(f, at: now).hasDeparted
-        let nextGate = departed ? f.arrival.gate : f.departure.gate
-        let nextTerminal = departed ? f.arrival.terminal : f.departure.terminal
         DetailCard(title: String(localized: "Gates and bags"), systemImage: "door.right.hand.open") {
-            if nextGate != nil {
-                GateBadge(gate: nextGate, terminal: nextTerminal, size: .regular)
-            }
+            // No gate tile here: the strip pinned at the top already shows the next gate as one.
             // Only what is known; the strip at the top already says when the gate isn't published yet.
             if let p = predicted, !departed {
                 AdaptiveRow {

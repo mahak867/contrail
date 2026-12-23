@@ -45,7 +45,7 @@ struct PassportView: View {
                         EmptyStateView(symbol: "book.closed", title: String(localized: "Your Passport is empty"),
                                        message: String(localized: "Every flight you take adds its distance, airports, countries and aircraft here. Bring in past trips to fill it now."))
                         Button { importing = true } label: { Label("Import past flights (CSV)", systemImage: "square.and.arrow.down") }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(.borderedProminent).tint(Theme.routeFill)
                     }
                     .padding(.vertical, 24)
                 } else {
@@ -207,7 +207,7 @@ struct PassportView: View {
                     importMessage = String(localized: "Added \(importFound.count) flights.")
                     importFound = []
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.borderedProminent).tint(Theme.routeFill)
                 .sensoryFeedback(.success, trigger: importMessage)
             }
         }

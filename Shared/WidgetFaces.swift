@@ -249,28 +249,34 @@ struct PrintSketchFace: View {
 
     var body: some View {
         if let s = sketch {
-            let ink: Color = renderingMode == .fullColor && s.landingSky.inkIsDark ? WidgetPalette.hex(0x0B1220) : .white
             VStack(alignment: .leading, spacing: 4) {
+                // Each corner takes its ink from the sky under it (the route and number from takeoff, the logbook
+                // number and date from landing), on a small tag of that sky so text that crosses into the next
+                // band stays readable.
                 HStack(alignment: .firstTextBaseline) {
-                    Text("\(s.fromCode) → \(s.toCode)").font(.system(.subheadline, design: .rounded).weight(.bold))
-                        .widgetAccentable()
+                    onSky(Text("\(s.fromCode) → \(s.toCode)").font(.system(.subheadline, design: .rounded).weight(.bold))
+                            .widgetAccentable(), s.departureSky)
                     Spacer(minLength: 2)
-                    Text("No. \(s.sealLabel)").font(.caption2.monospacedDigit().weight(.semibold)).opacity(0.85)
+                    onSky(Text("No. \(s.sealLabel)").font(.caption2.monospacedDigit().weight(.semibold)), s.landingSky)
                 }
                 GeometryReader { g in
                     let side = min(g.size.width, g.size.height * (wide ? 2.4 : 1.3))
                     let rect = CGRect(x: (g.size.width - side) / 2, y: 0, width: side, height: g.size.height)
                     ZStack {
                         PrintSketchTrail(points: s.points)
-                            .stroke(ink.opacity(0.35), style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
+                            .stroke(trailStyle(s, rect: rect, width: g.size.width, opacity: 0.35),
+                                    style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
                             .blur(radius: 3)
                         PrintSketchTrail(points: s.points)
-                            .stroke(ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round, dash: s.diverted ? [5, 4] : []))
+                            .stroke(trailStyle(s, rect: rect, width: g.size.width, opacity: 1),
+                                    style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round, dash: s.diverted ? [5, 4] : []))
                             .widgetAccentable()
                         ForEach(0..<s.loops, id: \.self) { i in
                             if let q = loopPoint(s, i) {
-                                Circle().stroke(ink.opacity(0.8), lineWidth: 1.2).frame(width: 9, height: 9)
-                                    .position(x: rect.minX + q.x * rect.width, y: rect.minY + q.y * rect.height - 7)
+                                let x = rect.minX + q.x * rect.width
+                                Circle().stroke(ink(s.sky(at: g.size.width > 0 ? Double(x / g.size.width) : 0)).opacity(0.8), lineWidth: 1.2)
+                                    .frame(width: 9, height: 9)
+                                    .position(x: x - rect.minX, y: rect.minY + q.y * rect.height - 7)
                             }
                         }
                     }
@@ -278,13 +284,11 @@ struct PrintSketchFace: View {
                     .position(x: g.size.width / 2, y: g.size.height / 2)
                 }
                 HStack {
-                    Text(s.number).font(.caption2.weight(.semibold))
+                    onSky(Text(s.number).font(.caption2.weight(.semibold)), s.departureSky)
                     Spacer(minLength: 2)
-                    Text(Fmt.dayYear(s.date, tz: s.timeZone)).font(.caption2)
+                    onSky(Text(Fmt.dayYear(s.date, tz: s.timeZone)).font(.caption2), s.landingSky)
                 }
-                .opacity(0.9)
             }
-            .foregroundStyle(ink)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Contrail Print number \(s.sealLabel): \(s.number) from \(s.fromCode) to \(s.toCode), \(Fmt.dayYear(s.date, tz: s.timeZone))."))
         } else {
@@ -297,6 +301,33 @@ struct PrintSketchFace: View {
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    /// Navy on the pale day sky, white on the rest; white everywhere on tinted and clear Home Screens, which drop
+    /// the sky behind.
+    private func ink(_ sky: PrintSketch.Sky) -> Color {
+        renderingMode == .fullColor && sky.inkIsDark ? WidgetPalette.hex(0x0B1220) : .white
+    }
+
+    /// A label in its corner's ink, on a tag of that corner's sky (only in full colour, where the sky is drawn).
+    private func onSky<V: View>(_ label: V, _ sky: PrintSketch.Sky) -> some View {
+        label
+            .foregroundStyle(ink(sky))
+            .padding(.horizontal, 5).padding(.vertical, 1)
+            .background(WidgetPalette.hex(sky.hex).opacity(renderingMode == .fullColor ? 0.95 : 0), in: Capsule())
+            .padding(.horizontal, -5)
+    }
+
+    /// The trail's ink follows the skies under it, so it shows on the night half as well as the day half. The gradient
+    /// spans the whole widget width (`width`), as the background does, though the trail is drawn in `rect`.
+    private func trailStyle(_ s: PrintSketch, rect: CGRect, width: CGFloat, opacity: Double) -> AnyShapeStyle {
+        guard renderingMode == .fullColor, s.skies.count > 1, rect.width > 0 else {
+            return AnyShapeStyle(ink(s.landingSky).opacity(opacity))
+        }
+        let colors: [Color] = s.skies.map { ink($0).opacity(opacity) }
+        let start = UnitPoint(x: -rect.minX / rect.width, y: 0.5)
+        let end = UnitPoint(x: (width - rect.minX) / rect.width, y: 0.5)
+        return AnyShapeStyle(LinearGradient(colors: colors, startPoint: start, endPoint: end))
     }
 
     /// Where the i-th holding loop sits on the trail: near the start, as on the print.

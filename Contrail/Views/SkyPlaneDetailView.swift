@@ -170,7 +170,7 @@ struct SkyPlaneDetailView: View {
                     .padding(.vertical, 4)
             }
             .buttonStyle(.borderedProminent)
-            .tint(Theme.route)
+            .tint(Theme.routeFill)
             Text(String(localized: "Opens \(f.number) with its live map."))
                 .font(.footnote).foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)

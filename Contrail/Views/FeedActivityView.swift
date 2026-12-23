@@ -33,7 +33,7 @@ struct FeedActivityButton: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 5)
                 .frame(minWidth: 18, minHeight: 18)
-                .background(Theme.route, in: Capsule())
+                .background(Theme.routeFill, in: Capsule())
                 .overlay(Capsule().stroke(Theme.sheet, lineWidth: 1.5))
                 .offset(x: 11, y: -9)
                 .transition(.scale.combined(with: .opacity))
@@ -369,7 +369,7 @@ struct FeedActivityStateView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.capsule)
-                    .tint(Theme.route)
+                    .tint(Theme.routeFill)
                     .accessibilityIdentifier("\(identifier).button")
                 }
             }

@@ -78,6 +78,11 @@ struct FollowFlightSheet: View {
     @Environment(\.dismiss) private var dismiss
     let offer: FlightOffer
     @ScaledMetric(relativeTo: .largeTitle) private var iconSize: CGFloat = 54
+    /// The content's measured height, so the sheet ends just under the buttons instead of leaving half a screen empty.
+    /// Starts from a typical height and is measured on first layout.
+    @State private var contentHeight: CGFloat = 520
+    /// Room for the bar with Not now, the grabber and the home indicator above and below the content.
+    @ScaledMetric(relativeTo: .body) private var chrome: CGFloat = 96
 
     var body: some View {
         let f = offer.flight
@@ -114,13 +119,13 @@ struct FollowFlightSheet: View {
                                 m.selectedFlightID = id
                             }
                         } label: { Text("Show flight").frame(maxWidth: .infinity) }
-                            .buttonStyle(.borderedProminent).controlSize(.large)
+                            .buttonStyle(.borderedProminent).controlSize(.large).tint(Theme.routeFill)
                     } else {
                         Button {
                             model.add(f)
                             dismiss()
                         } label: { Text("Follow this flight").frame(maxWidth: .infinity) }
-                            .buttonStyle(.borderedProminent).controlSize(.large)
+                            .buttonStyle(.borderedProminent).controlSize(.large).tint(Theme.routeFill)
                     }
                     if let page = offer.livePage {
                         Link(destination: page) {
@@ -130,10 +135,18 @@ struct FollowFlightSheet: View {
                     }
                 }
                 .padding(24)
+                .background {
+                    GeometryReader { g in
+                        Color.clear
+                            .onAppear { contentHeight = g.size.height }
+                            .onChange(of: g.size.height) { _, h in contentHeight = h }
+                    }
+                }
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Not now") { dismiss() } } }
         }
-        .presentationDetents([.large])
+        .presentationDetents([.height(contentHeight + chrome), .large])
+        .presentationBackground(Theme.sheet)
         .onAppear { ScreenshotScenario.markReady() }
     }
 

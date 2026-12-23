@@ -240,8 +240,9 @@ struct PhraseShowView: View {
                     phrasePage(p).tag(p)
                 }
             }
-            .tabViewStyle(.page(indexDisplayMode: .always))
-            .indexViewStyle(.page(backgroundDisplayMode: .always))
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            // Our own dots: the system's white current dot disappears on the light background.
+            .overlay(alignment: .bottom) { pageDots }
             Button { dismiss() } label: {
                 Image(systemName: "xmark")
                     .font(.title3.weight(.semibold))
@@ -257,6 +258,31 @@ struct PhraseShowView: View {
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .onAppear { ScreenshotScenario.markReady() }
+    }
+
+    /// Current phrase as a magenta bar, the others as muted dots; VoiceOver can swipe up or down on it to turn pages.
+    private var pageDots: some View {
+        let all: [Phrasebook.Phrase] = Phrasebook.Phrase.allCases
+        let index: Int = all.firstIndex(of: page) ?? 0
+        return HStack(spacing: 8) {
+            ForEach(all) { p in
+                Capsule()
+                    .fill(p == page ? Theme.route : Theme.muted.opacity(0.5))
+                    .frame(width: p == page ? 18 : 7, height: 7)
+            }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .contrailAnimation(Theme.Motion.snappy, value: page)
+        .padding(.bottom, 14)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Phrase \(index + 1) of \(all.count)"))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: if index + 1 < all.count { page = all[index + 1] }
+            case .decrement: if index > 0 { page = all[index - 1] }
+            @unknown default: break
+            }
+        }
     }
 
     private func phrasePage(_ p: Phrasebook.Phrase) -> some View {

@@ -18,6 +18,9 @@ enum Theme {
     }
 
     static let route = dyn(0xC2187A, 0xFF4FB8)      // FMS magenta
+    /// Magenta for filled buttons and badges that carry white text. Bright `route` stays for lines, icons and text;
+    /// white on it is only 3.0:1 in dark mode. White on this: light 5.7:1, dark 4.8:1 (Increase Contrast 7.4:1, 5.7:1).
+    static let routeFill = dyn(0xC2187A, 0xD81B7F, highContrast: 0xA3126A, 0xC2187A)
     static let sky = dyn(0x0B7DA3, 0x4FD2FF)        // altitude / live data cyan
     static let ok = dyn(0x1A7F4B, 0x3CCF8E)
     static let warn = dyn(0x9A5B00, 0xFFB547)  // light: 5.4:1 on white, 4.8:1 on ground (WCAG AA for small text)
@@ -27,10 +30,11 @@ enum Theme {
     // Increase Contrast: darker (light mode) or brighter (dark mode) secondary text and dividers.
     static let line = dyn(0xD5DBE3, 0x223044, highContrast: 0x9AA5B4, 0x4A5D78)
     static let muted = dyn(0x5A6678, 0x8B98AB, highContrast: 0x38424F, 0xC3CCD8)
-    /// Gate tile: near-black on light, near-white on dark, so it stands apart from cards.
-    /// Contrast of `gateInk` on `gateTile`: light 0xFFFFFF on 0x0B1220 = 18.8:1; dark 0x070B12 on 0xF2F5FA = 17.6:1.
-    static let gateTile = dyn(0x0B1220, 0xF2F5FA)
-    static let gateInk = dyn(0xFFFFFF, 0x070B12)
+    /// Gate tile: near-black on light; in dark mode a raised navy tile with a cyan edge (`GateBadge`), so it stands
+    /// apart from the cards without the glare of a white block at night.
+    /// Contrast of `gateInk` on `gateTile`: light 0xFFFFFF on 0x0B1220 = 18.8:1; dark 0xFFFFFF on 0x1B2738 = 15.1:1.
+    static let gateTile = dyn(0x0B1220, 0x1B2738)
+    static let gateInk = dyn(0xFFFFFF, 0xFFFFFF)
 
     static func color(for phase: FlightPhase, delay: Int) -> Color {
         switch phase {
@@ -547,6 +551,67 @@ struct ContrailGlassGroup<Content: View>: View {
     }
 }
 
+// MARK: - Filter chips
+
+/// The one filter chip used across the app (print gallery, airport guide, sky filters, trending posts): a capsule
+/// with an optional symbol and count. Picked: a soft magenta fill and a magenta edge, the count in magenta.
+/// Callers add their own accessibility label, hint and identifier after it.
+struct FilterChip: View {
+    var title: String
+    var systemImage: String? = nil
+    var count: Int? = nil
+    /// Colour for the symbol (aircraft in cyan, airports in magenta); muted when nil.
+    var symbolTint: Color? = nil
+    /// Airport codes and aircraft families in the heavy rounded type.
+    var codeStyle = false
+    var selected: Bool
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                if let systemImage {
+                    Image(systemName: systemImage)
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(symbolTint ?? (selected ? Color.primary : Theme.muted))
+                        .accessibilityHidden(true)
+                }
+                Text(verbatim: title)
+                    .font(codeStyle ? Font.system(.subheadline, design: .rounded).weight(.heavy) : Font.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.primary)
+                    .lineLimit(1)
+                if let count {
+                    Text(verbatim: Fmt.number(Double(count)))
+                        .font(.footnote.weight(.bold).monospacedDigit())
+                        .foregroundStyle(selected ? Theme.route : Theme.muted)
+                }
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 34)
+            // 12%: the magenta count on it stays at 4.6:1 or more in light mode (5.1:1 in dark).
+            .background(selected ? Theme.route.opacity(0.12) : Theme.card, in: Capsule())
+            .overlay(Capsule().strokeBorder(selected ? Theme.route : Theme.line, lineWidth: selected ? 1.5 : 1))
+            // A full-height touch target round the smaller capsule.
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .contrailAnimation(Theme.Motion.snappy, value: selected)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+extension View {
+    /// For a horizontal row of chips inside content padded by `inset`: the row runs to the screen edge and scrolls
+    /// there, while its first and last chips still line up with the content.
+    func chipRowBleed(_ inset: CGFloat = 16) -> some View {
+        self
+            .contentMargins(.horizontal, inset, for: .scrollContent)
+            .padding(.horizontal, -inset)
+    }
+}
+
 // MARK: - Gate badge
 
 /// Solid high-contrast gate tile: "GATE" over a heavy monospaced number, optional terminal segment.
@@ -560,6 +625,7 @@ struct GateBadge: View {
     var action: (() -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @ScaledMetric(relativeTo: .caption) private var compactNumber: CGFloat = 17
     @ScaledMetric(relativeTo: .title2) private var regularNumber: CGFloat = 26
     @ScaledMetric(relativeTo: .largeTitle) private var heroNumber: CGFloat = 44
@@ -620,6 +686,11 @@ struct GateBadge: View {
         .foregroundStyle(Theme.gateInk)
         .padding(.horizontal, pad + 2).padding(.vertical, pad - 2)
         .background(Theme.gateTile, in: RoundedRectangle(cornerRadius: corner, style: .continuous))
+        // Dark mode: a cyan edge lifts the navy tile off the card.
+        .overlay(
+            RoundedRectangle(cornerRadius: corner, style: .continuous)
+                .strokeBorder(Theme.sky.opacity(colorScheme == .dark ? 0.7 : 0), lineWidth: 1)
+        )
         .overlay(
             RoundedRectangle(cornerRadius: corner + 2, style: .continuous)
                 .stroke(Theme.warn, lineWidth: 3)

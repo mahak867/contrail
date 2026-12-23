@@ -654,11 +654,11 @@ private struct GatePinView: View {
                 .font(.caption.weight(.bold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 8).padding(.vertical, 4)
-                .background(Theme.route, in: Capsule())
+                .background(Theme.routeFill, in: Capsule())
                 .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
             Image(systemName: "arrowtriangle.down.fill")
                 .font(.system(size: 9))
-                .foregroundStyle(Theme.route)
+                .foregroundStyle(Theme.routeFill)
                 .offset(y: -1)
         }
         .accessibilityHidden(true)

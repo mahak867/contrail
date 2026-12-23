@@ -72,8 +72,8 @@ struct FeedTrendingRow: View {
                             }
                         }
                     }
-                    .padding(.horizontal, 2)
                 }
+                .chipRowBleed()
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text("Trending"))
@@ -99,40 +99,18 @@ struct FeedTrendingRow: View {
     }
 }
 
-/// One trending airport or aircraft family: its symbol, code and post count, filled in when picked.
+/// One trending airport or aircraft family: its symbol, code and post count, in the app's shared chip style.
 private struct FeedTrendChipButton: View {
     let chip: FeedTrendChip
     var selected: Bool
     var action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 5) {
-                Image(systemName: chip.symbol)
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(tint)
-                Text(verbatim: chip.label)
-                    .font(.system(.footnote, design: .rounded).weight(.heavy))
-                    .foregroundStyle(selected ? Color.primary : Color.secondary)
-                    .lineLimit(1)
-                Text(verbatim: Fmt.number(Double(chip.posts)))
-                    .font(.caption.weight(.bold).monospacedDigit())
-                    .foregroundStyle(selected ? tint : Theme.muted)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(selected ? tint.opacity(0.16) : Theme.card, in: Capsule())
-            .overlay(Capsule().stroke(selected ? tint.opacity(0.8) : Theme.line, lineWidth: selected ? 1.5 : 1))
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .fixedSize()
-        .contrailAnimation(Theme.Motion.snappy, value: selected)
-        .accessibilityLabel(chip.spokenLabel)
-        .accessibilityHint(selected ? String(localized: "Shows every post again") : String(localized: "Shows only these posts in For You"))
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier("feed.trend.\(chip.id)")
+        FilterChip(title: chip.label, systemImage: chip.symbol, count: chip.posts, symbolTint: tint, codeStyle: true,
+                   selected: selected, action: action)
+            .accessibilityLabel(chip.spokenLabel)
+            .accessibilityHint(selected ? String(localized: "Shows every post again") : String(localized: "Shows only these posts in For You"))
+            .accessibilityIdentifier("feed.trend.\(chip.id)")
     }
 
     /// Airports in the route's magenta, aircraft in the sky cyan.

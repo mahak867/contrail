@@ -389,7 +389,7 @@ struct FlightsView: View {
     private var emptyActions: some View {
         VStack(spacing: 10) {
             Button { openAdd() } label: { Text("Add a flight").frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent).tint(Theme.route).controlSize(.large)
+                .buttonStyle(.borderedProminent).tint(Theme.routeFill).controlSize(.large)
                 .accessibilityIdentifier("flights.add")
             if offersDemoTrip {
                 Button {
@@ -541,7 +541,7 @@ struct NextUpCard: View {
                     Text("NEXT UP").font(.caption.weight(.semibold)).kerning(0.8).foregroundStyle(style.secondaryInk)
                     Text(f.number).font(.caption.weight(.semibold)).foregroundStyle(style.secondaryInk)
                     Spacer()
-                    StatusPill(flight: f, now: now)
+                    StatusPill(flight: f, now: now).heroChipBacking(style)
                 }
                 AdaptiveRoute {
                     VStack(alignment: .leading, spacing: 2) {
@@ -559,7 +559,7 @@ struct NextUpCard: View {
                         HStack(spacing: 2) {
                             Text(Fmt.timeWithZone(f.arrival.best, tz: aTZ)).font(.subheadline.monospacedDigit())
                                 .contrailNumeric(value: Fmt.time(f.arrival.best, tz: aTZ))
-                            if let offset { DayOffsetBadge(offset: offset) }
+                            if let offset { DayOffsetBadge(offset: offset, onHero: true) }
                         }
                     }
                 }

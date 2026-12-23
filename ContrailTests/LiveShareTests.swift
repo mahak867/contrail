@@ -200,6 +200,16 @@ private func longTrack(_ f: Flight, count: Int) -> FlightTrack {
     return t
 }
 
+final class LiveLinkTextTests: XCTestCase {
+    func testShowsTheHostAndPathStartWithoutTheKey() throws {
+        let url = try XCTUnwrap(URL(string: "https://contrail-backend.example.workers.dev/s/Q29udHJhaWxEZW1v#98KDHFgk10kGvdMRY8"))
+        XCTAssertEqual(LiveLinkText.short(url), "contrail-backend.example.workers.dev/s/\u{2026}")
+        XCTAssertFalse(LiveLinkText.short(url).contains("98KDH"))
+        let bare = try XCTUnwrap(URL(string: "https://example.dev"))
+        XCTAssertEqual(LiveLinkText.short(bare), "example.dev")
+    }
+}
+
 final class LivePageMapTests: XCTestCase {
     func testAirportPlacesAndTheArrivalBelt() {
         let (f, now) = flyingFlight()
@@ -286,7 +296,9 @@ final class LivePageMapTests: XCTestCase {
         XCTAssertEqual(rows.map(\.label), ["Status", "Departure", "Arrival", "Landing estimate", "Map"])
         XCTAssertEqual(rows[0].value, "In the air")
         XCTAssertTrue(rows[1].value.hasPrefix("SFO · "), rows[1].value)
-        XCTAssertTrue(rows[2].value.hasSuffix("Belt 7"), rows[2].value)
+        XCTAssertTrue(rows[2].value.hasPrefix("NRT · "), rows[2].value)
+        XCTAssertEqual(rows[2].details.last, "Belt 7")      // each of terminal, gate and belt on its own line
+        XCTAssertFalse(rows[2].value.contains("Belt"), rows[2].value)
         XCTAssertTrue(rows[3].value.hasSuffix("from its speed and distance"), rows[3].value)
         XCTAssertEqual(rows[4].value, "Live position and the path flown")
         var waiting = f

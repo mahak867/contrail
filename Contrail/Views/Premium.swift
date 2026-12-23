@@ -71,6 +71,9 @@ struct HeroCard<Content: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(20)
                 .foregroundStyle(style.ink)
+                // The card keeps its own night (or dawn) colours in either appearance, so pills, badges and gate
+                // tiles inside take the palette made for that surface, not the light-mode one.
+                .environment(\.colorScheme, style.isLight ? .light : .dark)
             if let shareTitle {
                 Button { render(shareTitle) } label: {
                     Image(systemName: "square.and.arrow.up")
@@ -96,6 +99,7 @@ struct HeroCard<Content: View>: View {
     private func render(_ title: String) {
         let card = VStack(alignment: .leading, spacing: 0) { content }
             .environment(\.isHeroSnapshot, true)
+            .environment(\.colorScheme, style.isLight ? .light : .dark)
             .frame(width: 360, alignment: .leading)
             .padding(24)
             .foregroundStyle(style.ink)
@@ -106,6 +110,14 @@ struct HeroCard<Content: View>: View {
         let r = ImageRenderer(content: card)
         r.scale = 3
         if let ui = r.uiImage { shareImage = ShareableImage(image: ui, title: title) }
+    }
+}
+
+extension View {
+    /// A soft dark backing for a tinted pill or badge on a dark hero, so its text stays readable where the glow is
+    /// brightest (cyan "In the air" on the Next up card: 4.6:1 or more with it, under 3:1 without). Nothing on `.sky`.
+    func heroChipBacking(_ style: Theme.Hero) -> some View {
+        background(Color.black.opacity(style.isLight ? 0 : 0.35), in: Capsule())
     }
 }
 

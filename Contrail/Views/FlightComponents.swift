@@ -86,6 +86,8 @@ struct PredictedChip: View {
 /// "+1" or "−1" raised next to a time when the local date differs from the departure date.
 struct DayOffsetBadge: View {
     var offset: String
+    /// On a dark hero card: a dark backing keeps the amber readable over the card's glow.
+    var onHero = false
 
     var body: some View {
         Text(Fmt.signedOffset(offset))
@@ -93,6 +95,7 @@ struct DayOffsetBadge: View {
             .foregroundStyle(Theme.warn)
             .padding(.horizontal, 4).padding(.vertical, 1)
             .background(Theme.warn.opacity(0.14), in: Capsule())
+            .background(Color.black.opacity(onHero ? 0.35 : 0), in: Capsule())
             .offset(y: -5)
             .accessibilityLabel(Fmt.spokenOffset(offset))
     }

@@ -96,30 +96,14 @@ struct PrintGalleryView: View {
 
     private func chips(_ traits: [PrintTrait]) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                chip(String(localized: "All"), symbol: nil, on: filter == nil) { filter = nil }
+            HStack(spacing: 8) {
+                FilterChip(title: String(localized: "All"), selected: filter == nil) { filter = nil }
                 ForEach(traits) { t in
-                    chip(t.title, symbol: t.symbol, on: filter == t) { filter = filter == t ? nil : t }
+                    FilterChip(title: t.title, systemImage: t.symbol, selected: filter == t) { filter = filter == t ? nil : t }
                 }
             }
         }
-    }
-
-    private func chip(_ title: String, symbol: String?, on: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                if let symbol { Image(systemName: symbol).accessibilityHidden(true) }
-                Text(title)
-            }
-            .font(.subheadline.weight(.semibold))
-            .padding(.horizontal, 12).frame(minHeight: 36)
-            .foregroundStyle(on ? Color.white : Color.primary)
-            .background(Capsule().fill(on ? Theme.route : Theme.card))
-            .overlay(Capsule().strokeBorder(Theme.line, lineWidth: on ? 0 : 1))
-        }
-        .buttonStyle(.plain)
-        .frame(minHeight: 44)
-        .accessibilityAddTraits(on ? .isSelected : [])
+        .chipRowBleed()
     }
 }
 
