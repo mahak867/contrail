@@ -267,27 +267,39 @@ struct AirportDetailView: View {
     @State private var boardError: String?
     @State private var loadingBoard = false
     @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .subheadline) private var timeWidth: CGFloat = 64
+    /// Wide enough for "12:59 PM" in semibold, so the time never wraps and every row's place name starts at one x.
+    @ScaledMetric(relativeTo: .subheadline) private var timeWidth: CGFloat = 84
 
     var isFavorite: Bool { model.settings.favoriteAirports.contains(airport.code) }
 
-    private static func windText(_ w: AirportWeather) -> String {
-        guard let kt = w.windKt else { return "—" }
-        var s = ""
-        if let d = w.windDir { s += "\(Int(d))° " }
-        s += "\(Int(kt)) kt"
-        if let g = w.gustKt { s += " " + String(localized: "gusting \(Int(g))") }
-        return s
-    }
-
-    /// `windText` with the unit in words ("12 knots", not "12 kt").
-    private static func spokenWind(_ w: AirportWeather) -> String? {
-        guard let kt = w.windKt else { return nil }
-        var s = ""
-        if let d = w.windDir { s += "\(Int(d))° " }
-        s += Fmt.spokenMeasurement(kt.rounded(), UnitSpeed.knots)
-        if let g = w.gustKt { s += " " + String(localized: "gusting \(Int(g))") }
-        return s
+    /// The weather report in everyday words and the user's units; the pilots' codes stay under "Pilot details".
+    private func weatherNow(_ w: AirportWeather) -> some View {
+        let miles = model.settings.usesMiles
+        let notReported = String(localized: "Not reported")
+        let sky = KeyValue(key: String(localized: "Sky"), value: ConditionsCard.skyText(w.category) ?? notReported)
+        let temp = KeyValue(key: String(localized: "Temperature"), value: w.tempC.map { ArrivalWeatherStrip.temperature($0) } ?? notReported, mono: true)
+        let wind = KeyValue(key: String(localized: "Wind"), value: w.windKt.map { Fmt.wind(knots: $0, gustKnots: w.gustKt, miles: miles) } ?? notReported, mono: true)
+        let vis = KeyValue(key: String(localized: "Visibility"), value: w.visibilitySM.map { Fmt.visibility(statuteMiles: $0, miles: miles) } ?? notReported, mono: true)
+        return VStack(alignment: .leading, spacing: 8) {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) { sky; temp; wind; vis }
+            } else {
+                HStack(alignment: .top) { sky; temp }
+                HStack(alignment: .top) { wind; vis }
+            }
+            if !w.concerns.isEmpty { Label(w.concerns.joined(separator: " · "), systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Theme.warn) }
+            DisclosureGroup {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(w.raw).font(.caption.monospaced()).foregroundStyle(Theme.muted).textSelection(.enabled)
+                    if let taf = w.taf { Text(taf).font(.caption2.monospaced()).foregroundStyle(Theme.muted).textSelection(.enabled) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 4)
+            } label: {
+                Text("Pilot details").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            }
+            .tint(Theme.muted)
+        }
     }
 
     private func spokenRow(_ r: BoardRow, late: Int, tz: TimeZone) -> String {
@@ -356,12 +368,12 @@ struct AirportDetailView: View {
                     }
                     ViewThatFits(in: .horizontal) {
                         HStack {
-                            KeyValue(key: String(localized: "Local time"), value: "\(Fmt.time(.now, tz: a.timeZone)) \(Fmt.tzAbbrev(.now, tz: a.timeZone))", mono: true,
+                            KeyValue(key: String(localized: "Local time"), value: "\(Fmt.time(.now, tz: a.timeZone)) \(Fmt.tzAbbrev(.now, tz: a.timeZone, place: a.city))", mono: true,
                                      spoken: Fmt.spokenTime(.now, tz: a.timeZone))
                             KeyValue(key: String(localized: "Daylight"), value: SunMath.isDaylight(at: a.coordinate, date: .now) ? String(localized: "Day") : String(localized: "Night"))
                         }
                         VStack(alignment: .leading, spacing: 8) {
-                            KeyValue(key: String(localized: "Local time"), value: "\(Fmt.time(.now, tz: a.timeZone)) \(Fmt.tzAbbrev(.now, tz: a.timeZone))", mono: true,
+                            KeyValue(key: String(localized: "Local time"), value: "\(Fmt.time(.now, tz: a.timeZone)) \(Fmt.tzAbbrev(.now, tz: a.timeZone, place: a.city))", mono: true,
                                      spoken: Fmt.spokenTime(.now, tz: a.timeZone))
                             KeyValue(key: String(localized: "Daylight"), value: SunMath.isDaylight(at: a.coordinate, date: .now) ? String(localized: "Day") : String(localized: "Night"))
                         }
@@ -374,22 +386,9 @@ struct AirportDetailView: View {
                 }
                 .id("outlook")
 
-                Card(title: String(localized: "Weather (METAR / TAF)"), systemImage: "cloud.sun.rain") {
+                Card(title: String(localized: "Weather now"), systemImage: "cloud.sun.rain") {
                     if let w = model.weather[a.code] {
-                        let category = KeyValue(key: String(localized: "Flight category"), value: w.category ?? "—")
-                        let temp = KeyValue(key: String(localized: "Temperature"), value: w.tempC.map { "\(Int($0))°C" } ?? "—", mono: true)
-                        let wind = KeyValue(key: String(localized: "Wind"), value: Self.windText(w), mono: true, spoken: Self.spokenWind(w))
-                        let vis = KeyValue(key: String(localized: "Visibility"), value: w.visibilitySM.map { "\(Fmt.number($0, digits: 0)) mi" } ?? "—", mono: true,
-                                           spoken: w.visibilitySM.map { Fmt.spokenMeasurement($0.rounded(), UnitLength.miles) })
-                        if typeSize.isAccessibilitySize {
-                            VStack(alignment: .leading, spacing: 8) { category; temp; wind; vis }
-                        } else {
-                            HStack { category; temp }
-                            HStack { wind; vis }
-                        }
-                        if !w.concerns.isEmpty { Label(w.concerns.joined(separator: " · "), systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Theme.warn) }
-                        Text(w.raw).font(.caption.monospaced()).foregroundStyle(Theme.muted).textSelection(.enabled)
-                        if let taf = w.taf { Text(taf).font(.caption2.monospaced()).foregroundStyle(Theme.muted).textSelection(.enabled) }
+                        weatherNow(w)
                     } else {
                         Text(a.icao.isEmpty ? String(localized: "No weather station code for this airport.") : String(localized: "Loading weather…")).font(.footnote).foregroundStyle(Theme.muted)
                     }
@@ -406,19 +405,20 @@ struct AirportDetailView: View {
                             let stacked = typeSize.isAccessibilitySize
                             let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
                             layout {
-                                HStack(spacing: 4) {
-                                    if late >= 15 { Image(systemName: "exclamationmark.triangle.fill").font(.caption2).foregroundStyle(Theme.warn) }
-                                    Text(Fmt.time(r.best, tz: a.timeZone)).font(.subheadline.monospacedDigit().weight(.semibold))
-                                        .foregroundStyle(late >= 15 ? Theme.warn : .primary)
-                                }
-                                .frame(width: stacked ? nil : timeWidth, alignment: .leading)
+                                Text(Fmt.time(r.best, tz: a.timeZone)).font(.subheadline.monospacedDigit().weight(.semibold))
+                                    .foregroundStyle(late >= 15 ? Theme.warn : .primary)
+                                    .lineLimit(1).fixedSize()
+                                    .frame(width: stacked ? nil : timeWidth, alignment: .leading)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text("\(r.other.city.isEmpty ? r.other.code : r.other.city) (\(r.other.code))").font(.subheadline)
                                     Text("\(r.number) · \(r.airline)").font(.caption).foregroundStyle(Theme.muted)
                                 }
                                 if !stacked { Spacer() }
                                 VStack(alignment: stacked ? .leading : .trailing, spacing: 1) {
-                                    Text(r.statusLabel).font(.caption.weight(.semibold))
+                                    HStack(spacing: 3) {
+                                        if late >= 15 { Image(systemName: "exclamationmark.triangle.fill").font(.caption2).foregroundStyle(Theme.warn) }
+                                        Text(r.statusLabel).font(.caption.weight(.semibold))
+                                    }
                                     if let g = r.gate { Text("Gate \(g)").font(.caption).foregroundStyle(Theme.muted) }
                                 }
                             }

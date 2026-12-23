@@ -110,7 +110,7 @@ struct AirportWeather: Hashable {
         if wx.contains("SN") || wx.contains("FZ") { c.append(String(localized: "Snow or freezing precipitation (de-icing likely)")) }
         if wx.contains("FG") { c.append(String(localized: "Fog")) }
         if let g = gustKt, g >= 30 { c.append(String(localized: "Gusts to \(Int(g)) kt")) } else if let w = windKt, w >= 25 { c.append(String(localized: "Strong wind \(Int(w)) kt")) }
-        if category == "IFR" || category == "LIFR" { c.append(String(localized: "Low clouds or visibility (\(category!))")) }
+        if category == "IFR" || category == "LIFR" { c.append(String(localized: "Low cloud or poor visibility")) }
         return c
     }
 

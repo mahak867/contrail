@@ -183,7 +183,7 @@ struct OutlookCard: View {
             }
             OutlookSection(airport: f.arrival.airport, weather: model.weather[f.arrival.airport.code], weatherOn: model.settings.useWeather,
                            moment: FlightClock.landing(f),
-                           momentTitle: String(localized: "Landing \(Fmt.time(FlightClock.landing(f), tz: f.arrival.airport.timeZone))"), now: now)
+                           momentTitle: String(localized: "Wheels down \(Fmt.time(FlightClock.landing(f), tz: f.arrival.airport.timeZone))", comment: "Outlook: the runway landing time, which is earlier than the at-the-gate arrival time shown above"), now: now)
             Text("From each airport's official forecast (TAF). The magenta mark is your time. A forecast can change, so check again closer to the day.")
                 .font(.caption2).foregroundStyle(Theme.muted)
         }

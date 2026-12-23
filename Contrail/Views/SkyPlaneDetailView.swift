@@ -312,7 +312,9 @@ private struct SkyHeaderBackground: View {
     }
 }
 
-/// The callsign, the airline's code tile and name with the flight number, and the type designator.
+/// The flight number people know ("DL 481") as the headline, with the airline's code tile, and the airline and the
+/// radio callsign ("DAL481") small underneath. A plane with no known flight number leads with its callsign. The type
+/// is not repeated here as a code: the line below names the model in words.
 private struct SkyHeaderTitle: View {
     var plane: SkyPlane
     var airlineCode: String?
@@ -320,41 +322,26 @@ private struct SkyHeaderTitle: View {
     var flightNumber: String?
 
     var body: some View {
+        let t = SkyDetailText.headerTitles(callsign: plane.callsign, id: plane.id, airlineName: airlineName, flightNumber: flightNumber)
         HStack(alignment: .center, spacing: 12) {
             if let code = airlineCode {
                 AirlineBadge(iata: code, name: airlineName ?? code, size: 44)
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: plane.callsign ?? plane.id.uppercased())
+                Text(verbatim: t.headline)
                     .scaledRoundedFont(32, weight: .heavy, relativeTo: .largeTitle)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                if let line = subtitle {
+                if let line = t.subtitle {
                     Text(verbatim: line)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
             }
-            Spacer(minLength: 8)
-            if let t = plane.typeCode {
-                Text(verbatim: t)
-                    .font(.system(.subheadline, design: .rounded).weight(.bold))
-                    .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background(Theme.sky.opacity(0.16), in: Capsule())
-                    .foregroundStyle(Theme.sky)
-                    .accessibilityHidden(true)
-            }
+            Spacer(minLength: 0)
         }
-    }
-
-    /// "Vela Airlines · VL 12", either part alone, or nil.
-    private var subtitle: String? {
-        var parts: [String] = []
-        if let a = airlineName, !a.isEmpty { parts.append(a) }
-        if let n = flightNumber, !n.isEmpty { parts.append(n) }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
 
@@ -1080,7 +1067,14 @@ private struct SkyDetailStats: View {
     var miles: Bool
 
     @State private var altitudeUnit: SkyAltitudeUnit = .feet
-    @State private var speedUnit: SkySpeedUnit = .knots
+    /// Starts in the unit the rest of the app uses (km/h, or mph with miles), with knots in small print under it.
+    @State private var speedUnit: SkySpeedUnit
+
+    init(sighting: SkySighting, miles: Bool) {
+        self.sighting = sighting
+        self.miles = miles
+        _speedUnit = State(initialValue: miles ? .mph : .kmh)
+    }
 
     private var columns: [GridItem] {
         [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
@@ -1348,6 +1342,24 @@ private struct SkyDetailCredit: View {
 
 /// Words for the plane detail sheet and the camera view.
 enum SkyDetailText {
+    /// The header's big line and small line: the flight number with "Airline · CALLSIGN" under it, or, with no flight
+    /// number, the callsign (else the transponder id) with the airline under it. The callsign is left out of the small
+    /// line when it is only the flight number without its space.
+    static func headerTitles(callsign: String?, id: String, airlineName: String?, flightNumber: String?) -> (headline: String, subtitle: String?) {
+        let sign = callsign?.trimmingCharacters(in: .whitespaces).uppercased() ?? ""
+        let airline = airlineName?.trimmingCharacters(in: .whitespaces) ?? ""
+        let number = flightNumber?.trimmingCharacters(in: .whitespaces) ?? ""
+        if !number.isEmpty {
+            var parts: [String] = []
+            if !airline.isEmpty { parts.append(airline) }
+            let squashed = number.replacingOccurrences(of: " ", with: "").uppercased()
+            if !sign.isEmpty && sign != squashed { parts.append(sign) }
+            return (number, parts.isEmpty ? nil : parts.joined(separator: " · "))
+        }
+        let headline = sign.isEmpty ? id.uppercased() : sign
+        return (headline, airline.isEmpty ? nil : airline)
+    }
+
     static func trend(_ t: SkyTrend) -> String {
         switch t {
         case .climbing: return String(localized: "Climbing")

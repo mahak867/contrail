@@ -504,6 +504,7 @@ struct FeedPostCard: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: post.author.displayName).font(.subheadline.weight(.semibold)).lineLimit(1)
                 Text(verbatim: FeedTime.label(post.created)).font(.caption).foregroundStyle(Theme.muted).monospacedDigit()
+                    .accessibilityLabel(Text(verbatim: FeedTime.spoken(post.created)))
             }
         }
     }
@@ -609,11 +610,36 @@ struct FeedFlightStrip: View {
 }
 
 enum FeedTime {
-    /// "2 hr. ago" style, from the system's formatter in the reader's language.
-    static func label(_ date: Date, now: Date = .now) -> String {
+    /// Compact, the way social apps show it: "Just now", "12m", "2h", "3d", then the date ("Dec 14", with the year
+    /// once it is another year). The units come from the system in the reader's language.
+    static func label(_ date: Date, now: Date = .now, calendar: Calendar = .current, locale: Locale = .current) -> String {
+        let s = now.timeIntervalSince(date)
+        if s < 60 { return String(localized: "Just now") }
+        let minutes = Int(s / 60)
+        if minutes < 60 { return narrow(minutes * 60, .minutes, locale: locale) }
+        let hours = minutes / 60
+        if hours < 24 { return narrow(hours * 3_600, .hours, locale: locale) }
+        let days = hours / 24
+        if days < 7 { return narrow(days * 86_400, .days, locale: locale) }
+        var style = Date.FormatStyle.dateTime.month(.abbreviated).day().locale(locale)
+        if calendar.component(.year, from: date) != calendar.component(.year, from: now) { style = style.year() }
+        style.calendar = calendar
+        style.timeZone = calendar.timeZone
+        return date.formatted(style)
+    }
+
+    /// "12m", "2h", "3d": one unit, narrow, in the given language.
+    private static func narrow(_ seconds: Int, _ unit: Duration.UnitsFormatStyle.Unit, locale: Locale) -> String {
+        var style = Duration.UnitsFormatStyle(allowedUnits: [unit], width: .narrow)
+        style.locale = locale
+        return Duration.seconds(seconds).formatted(style)
+    }
+
+    /// The same moment in full words for VoiceOver: "2 hours ago", "12 minutes ago".
+    static func spoken(_ date: Date, now: Date = .now) -> String {
         if now.timeIntervalSince(date) < 60 { return String(localized: "Just now") }
         let f = RelativeDateTimeFormatter()
-        f.unitsStyle = .short
+        f.unitsStyle = .full
         return f.localizedString(for: date, relativeTo: now)
     }
 }
@@ -1224,6 +1250,7 @@ struct FeedCommentsSheet: View {
             FeedWaitingMark()
         } else {
             Text(verbatim: FeedTime.label(c.created)).font(.caption).foregroundStyle(Theme.muted)
+                .accessibilityLabel(Text(verbatim: FeedTime.spoken(c.created)))
         }
     }
 

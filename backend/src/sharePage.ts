@@ -96,7 +96,9 @@ const JS = String.raw`
   var LAND_PATH = "/s/map/land-v1.json";
   var PLANE = "M12 1.5c.8 0 1.3.9 1.3 2.2v5.2l8.2 4.6v2.1l-8.2-2.4v5l2.4 1.8v1.6L12 20.7l-3.7.9V20l2.4-1.8v-5l-8.2 2.4v-2.1l8.2-4.6V3.7c0-1.3.5-2.2 1.3-2.2z";
   var RAD = Math.PI / 180, EARTH_KM = 6371;
-  var MILES = /^en-(US|LR)|^my\b/i.test(navigator.language || "");
+  // The sharer's unit when the app sends one (summary.units), else the viewer's language.
+  var LOCALE_MILES = /^en-(US|LR)|^my\b/i.test(navigator.language || "");
+  var MILES = LOCALE_MILES;
   var path = location.pathname.replace(/\/+$/, "");
   var match = /\/s\/([A-Za-z0-9_-]{22})$/.exec(path);
   var id = match ? match[1] : null;
@@ -123,13 +125,18 @@ const JS = String.raw`
     }
   }
   function clock(ms, tz) { return fmt(ms, tz, { hour: "numeric", minute: "2-digit" }); }
-  function zoneName(ms, tz) {
+  // "EST", "BST", "GMT", or the place ("Delhi time") where the browser only has an offset like "GMT+5:30".
+  function zoneName(ms, tz, city) {
     if (!num(ms) || !tz) return "";
+    var name = "";
     try {
       var parts = new Intl.DateTimeFormat(undefined, { timeZone: tz, timeZoneName: "short" }).formatToParts(new Date(ms));
-      for (var i = 0; i < parts.length; i++) if (parts[i].type === "timeZoneName") return parts[i].value;
+      for (var i = 0; i < parts.length; i++) if (parts[i].type === "timeZoneName") name = parts[i].value;
     } catch (e) {}
-    return "";
+    if (!name || !/^(GMT|UTC)?[+\-\u2212]/.test(name)) return name;
+    if (/^(GMT|UTC)[+\-\u2212]0?0?(:?00)?$/.test(name)) return "GMT";
+    var place = city || (tz.indexOf("/") > 0 && tz.indexOf("Etc/") !== 0 ? tz.slice(tz.lastIndexOf("/") + 1).replace(/_/g, " ") : "");
+    return place ? place + " time" : name;
   }
   function duration(min) {
     min = Math.abs(Math.round(min));
@@ -144,6 +151,10 @@ const JS = String.raw`
   function distance(km) {
     var v = MILES ? km / 1.609344 : km;
     return Math.round(v).toLocaleString() + (MILES ? " mi" : " km");
+  }
+  // Ground speed in the same system as the distances: mph with miles, km/h otherwise.
+  function speed(kt) {
+    return Math.round(MILES ? kt * 1.150779 : kt * 1.852).toLocaleString() + (MILES ? " mph" : " km/h");
   }
   function best(e) { return e.act || e.est || e.sched; }
   function landed(s) { return s.status === "landed" || s.status === "arrived"; }
@@ -483,7 +494,7 @@ const JS = String.raw`
     var moved = num(e.sched) && num(b) && Math.abs(b - e.sched) >= 60000;
     text(q("was"), moved ? clock(e.sched, e.tz) : "");
     q("was").hidden = !moved;
-    var zone = zoneName(b, e.tz);
+    var zone = zoneName(b, e.tz, e.city);
     text(q("date"), fmt(b, e.tz, { weekday: "short", day: "numeric", month: "short" }) + (zone ? " · " + zone : ""));
     text(q("terminal"), e.terminal || "-");
     text(q("gate"), e.gate || "-");
@@ -514,6 +525,7 @@ const JS = String.raw`
 
   function render() {
     var s = summary, now = Date.now();
+    MILES = s.units === "mi" ? true : s.units === "km" ? false : LOCALE_MILES;
     var gone = departed(s);
     var delay = Math.round((gone ? s.arr.delay : s.dep.delay) || 0);
     var tone = s.status === "cancelled" || s.status === "diverted" ? "bad" : delay >= 15 ? "warn" : inAir(s) ? "sky" : "ok";
@@ -556,7 +568,9 @@ const JS = String.raw`
     var eta = s.eta;
     if (eta && num(eta.at) && gone && !landed(s) && s.status !== "diverted") {
       text($("etaTime"), clock(eta.at, s.arr.tz));
-      var why = "From its speed and distance" + (num(eta.km) ? ", " + distance(eta.km) + " out" : "") + ".";
+      // One distance for the whole page: the same "to go" figure as the position line when the plane's place is known.
+      var left = s.pos && num(s.pos.lat) && num(s.pos.lon) && hasPlace(s.arr) ? distKm([s.pos.lat, s.pos.lon], [s.arr.lat, s.arr.lon]) : eta.km;
+      var why = "From its speed and distance" + (num(left) ? ", " + distance(left) + " to go" : "") + ".";
       if (num(s.ldg) && Math.abs(s.ldg - eta.at) > 10 * 60000) why += " The airline's time is " + clock(s.ldg, s.arr.tz) + ".";
       text($("etaWhy"), why);
       $("eta").hidden = false;
@@ -568,7 +582,7 @@ const JS = String.raw`
     if (pos && num(pos.lat) && num(pos.lon) && !landed(s)) {
       var parts = [];
       if (num(pos.alt)) parts.push(Math.round(pos.alt).toLocaleString() + " ft");
-      if (num(pos.kt)) parts.push(Math.round(pos.kt) + " kt");
+      if (num(pos.kt)) parts.push(speed(pos.kt));
       if (hasPlace(s.arr)) parts.push(distance(distKm([pos.lat, pos.lon], [s.arr.lat, s.arr.lon])) + " to go");
       else parts.push(Math.abs(pos.lat).toFixed(2) + "°" + (pos.lat >= 0 ? "N" : "S") + ", " + Math.abs(pos.lon).toFixed(2) + "°" + (pos.lon >= 0 ? "E" : "W"));
       if (num(pos.at)) parts.push("seen " + ago(pos.at));

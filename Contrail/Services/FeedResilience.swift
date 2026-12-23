@@ -261,10 +261,11 @@ enum FeedFreshness {
     /// Fresher than this, the line stays hidden while online.
     static let quietFor: TimeInterval = 60
 
+    /// In full words ("Updated 5 minutes ago"), unlike the compact post times: it is a sentence, not a stamp.
     static func label(updated: Date, now: Date = .now) -> String {
         if now.timeIntervalSince(updated) < 60 { return String(localized: "Updated just now") }
         let f = RelativeDateTimeFormatter()
-        f.unitsStyle = .short
+        f.unitsStyle = .full
         return String(localized: "Updated \(f.localizedString(for: updated, relativeTo: now))")
     }
 

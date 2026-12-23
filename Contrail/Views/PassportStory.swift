@@ -81,9 +81,10 @@ extension YearStory {
             speech: String(localized: "\(y): you flew \(distance). \(lapsText)."))
 
         // 2. Hours in the air.
-        let hours = Fmt.hours(stats.airborneHours)
+        // The same figure and rounding as the logbook's "Flight time" (Fmt.flightTime), so the two never disagree.
+        let hours = Fmt.flightTime(hours: stats.airborneHours)
         let days = String(localized: "About \(Fmt.number(daysAloft, digits: 1)) days aloft")
-        add(eyebrow: String(localized: "Time"), big: hours, count: stats.airborneHours, format: { Fmt.hours($0) },
+        add(eyebrow: String(localized: "Time"), big: hours, count: stats.airborneHours, format: { Fmt.flightTime(hours: $0) },
             title: String(localized: "above the clouds"), detail: days,
             visual: .routes(stats.flights),
             speech: String(localized: "\(y): \(Fmt.number(stats.airborneHours)) hours in the air. \(days)."))

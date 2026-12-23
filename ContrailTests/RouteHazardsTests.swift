@@ -263,16 +263,16 @@ final class RouteHazardsTests: XCTestCase {
 
     func testPlainWords() {
         let r = sigmet([Coord(lat: 0, lon: 0)])
-        XCTAssertEqual(HazardText.levels(r), "FL300–FL400")
-        XCTAssertEqual(HazardText.levels(pirep(Coord(lat: 0, lon: 0))), "FL350")
-        XCTAssertEqual(HazardText.levels(sigmet([], base: 0, top: 24_000)), "Surface–FL240")
+        XCTAssertEqual(HazardText.levels(r), "Between 30,000 and 40,000 ft")
+        XCTAssertEqual(HazardText.levels(pirep(Coord(lat: 0, lon: 0))), "At 35,000 ft")
+        XCTAssertEqual(HazardText.levels(sigmet([], base: 0, top: 24_000)), "Up to 24,000 ft")
         XCTAssertNil(HazardText.levels(sigmet([], base: nil, top: nil)))
         XCTAssertEqual(HazardText.title(.turbulence, .severe), "Severe turbulence")
         XCTAssertEqual(HazardText.title(.icing, .moderate), "Moderate icing")
         let finding = RouteHazards.Finding(report: r, startMinutes: 70, durationMinutes: 20, fraction: 0.4, coord: Coord(lat: 0, lon: 0), distanceKm: 0)
         XCTAssertEqual(HazardText.timing(finding, takeoff: t0, now: now, airborne: false), "About 1h 10m after takeoff, for about 20m")
         XCTAssertEqual(HazardText.timing(finding, takeoff: t0, now: t0.addingTimeInterval(70 * 60), airborne: true), "On your route now, for about 20m")
-        XCTAssertTrue(HazardText.detail(finding, place: "Denver", now: now).hasPrefix("Near Denver · SIGMET"))
+        XCTAssertTrue(HazardText.detail(finding, place: "Denver", now: now).hasPrefix("Near Denver · Pilot warning"))
         // Never claims a smooth flight.
         for c in [RouteHazards.Coverage(gairmet: true, pireps: true), RouteHazards.Coverage(gairmet: false, pireps: false)] {
             XCTAssertFalse(HazardText.checked(c).lowercased().contains("smooth"))

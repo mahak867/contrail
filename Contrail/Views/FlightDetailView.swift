@@ -433,7 +433,7 @@ struct EndpointColumn: View {
                 Text(Fmt.time(e.scheduled, tz: tz)).font(.caption.monospacedDigit()).strikethrough().foregroundStyle(Theme.muted)
                     .accessibilityLabel("Originally scheduled \(Fmt.time(e.scheduled, tz: tz))")
             }
-            Text("\(timeState) · \(Fmt.tzAbbrev(e.best, tz: tz)) · \(Fmt.day(e.best, tz: tz))")
+            Text("\(timeState) · \(Fmt.tzAbbrev(e.best, tz: tz, place: e.airport.city)) · \(Fmt.day(e.best, tz: tz))")
                 .font(.caption).foregroundStyle(Theme.muted)
                 .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
             VStack(alignment: alignment, spacing: 4) {

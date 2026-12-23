@@ -454,7 +454,7 @@ enum FlightActivityUI {
             if s.group(at: now) == .boarding, let doors = s.doorsCloseAt, doors > now {
                 t = t + Text("Doors close in ") + Text(doors, style: .relative) + Text(". ")
             } else if let leave = s.leaveBy, leave > now {
-                t = t + Text("Leave by \(Fmt.time(leave, tz: .current)). ")
+                t = t + Text("Leave by \(time(leave, a.fromTZ)). ")
             }
             if s.departure > now {
                 t = t + Text("Departs in ") + Text(s.departure, style: .relative)
@@ -1022,7 +1022,7 @@ struct LockScreenActivity: View {
                 if let leave = s.leaveBy, leave > now {
                     VStack(alignment: .trailing, spacing: 1) {
                         Text("Leave by").font(.caption2).foregroundStyle(.secondary)
-                        Text(Fmt.time(leave, tz: .current)).font(.headline.monospacedDigit()).foregroundStyle(WTheme.warn)
+                        Text(t(leave, a.fromTZ)).font(.headline.monospacedDigit()).foregroundStyle(WTheme.warn)
                     }
                 } else {
                     VStack(alignment: .trailing, spacing: 1) {

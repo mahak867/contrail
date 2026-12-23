@@ -5,8 +5,56 @@ enum Fmt {
         FormatterCache.shared.date(template: "jmm", tz: tz).string(from: d)
     }
 
-    static func tzAbbrev(_ d: Date, tz: TimeZone) -> String {
-        tz.abbreviation(for: d) ?? tz.identifier
+    /// A short, readable name for the zone a clock time is in: the system's abbreviation when it is a real one
+    /// ("EST", "BST", "GMT"), "GMT" for any zone on UTC+0, otherwise the place ("Tokyo time") instead of a raw offset
+    /// such as "GMT+9" or "GMT+5:30". Pass an airport's city as `place` to name it ("Delhi time") rather than the
+    /// zone's own city ("Kolkata time").
+    static func tzAbbrev(_ d: Date, tz: TimeZone, place: String? = nil) -> String {
+        zoneLabel(abbreviation: tz.abbreviation(for: d), identifier: tz.identifier,
+                  offsetSeconds: tz.secondsFromGMT(for: d), place: place)
+    }
+
+    /// The pure part of `tzAbbrev`, so it can be tested without depending on the device's zone names.
+    static func zoneLabel(abbreviation: String?, identifier: String, offsetSeconds: Int, place: String? = nil) -> String {
+        let abbr = abbreviation ?? ""
+        if !abbr.isEmpty && !isOffsetAbbreviation(abbr) { return abbr }
+        if offsetSeconds == 0 { return "GMT" }
+        let named = place?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let city: String? = named.isEmpty ? zoneCity(identifier) : named
+        if let city {
+            return String(localized: "\(city) time", comment: "Time zone named by its place, after a clock time, e.g. Tokyo time")
+        }
+        return abbr.isEmpty ? identifier : abbr
+    }
+
+    /// True for abbreviations that are only an offset: "GMT+9", "GMT-3", "UTC+05:30", "+0530".
+    static func isOffsetAbbreviation(_ a: String) -> Bool {
+        let up = a.uppercased()
+        if up.hasPrefix("+") || up.hasPrefix("-") || up.hasPrefix("\u{2212}") { return true }
+        guard up.hasPrefix("GMT") || up.hasPrefix("UTC"), up.count > 3 else { return false }
+        let sign = up[up.index(up.startIndex, offsetBy: 3)]
+        return sign == "+" || sign == "-" || sign == "\u{2212}"
+    }
+
+    /// The city a zone identifier names: "Asia/Tokyo" gives "Tokyo", "America/Argentina/Buenos_Aires" gives
+    /// "Buenos Aires". Nil for identifiers that name no place ("GMT", "Etc/GMT-9").
+    static func zoneCity(_ identifier: String) -> String? {
+        let parts = identifier.split(separator: "/")
+        guard parts.count >= 2, let first = parts.first, first != "Etc", first != "SystemV", let last = parts.last else { return nil }
+        let raw = String(last)
+        // Older identifiers still in use for a few cities that have since changed their English names.
+        let renamed: [String: String] = ["Calcutta": "Kolkata", "Saigon": "Ho Chi Minh", "Katmandu": "Kathmandu",
+                                         "Rangoon": "Yangon", "Kiev": "Kyiv"]
+        let city = (renamed[raw] ?? raw).replacingOccurrences(of: "_", with: " ")
+        return city.isEmpty ? nil : city
+    }
+
+    /// A clock time in `tz` that names its zone only when that zone's clock differs from the phone's: "3:52 AM" at
+    /// home, "3:52 AM Amsterdam time" when the airport is somewhere else.
+    static func timeNamingZoneIfAway(_ d: Date, tz: TimeZone, place: String? = nil, device: TimeZone = .current) -> String {
+        let t = time(d, tz: tz)
+        if tz.secondsFromGMT(for: d) == device.secondsFromGMT(for: d) { return t }
+        return "\(t) \(tzAbbrev(d, tz: tz, place: place))"
     }
 
     static func day(_ d: Date, tz: TimeZone) -> String {
@@ -22,6 +70,13 @@ enum Fmt {
         let m = Int((abs(seconds) / 60).rounded())
         if m < 60 { return String(localized: "\(m)m", comment: "Short duration in minutes, e.g. 45m") }
         return String(localized: "\(m / 60)h \(String(format: "%02d", m % 60))m", comment: "Short duration, hours and zero-padded minutes, e.g. 2h 05m")
+    }
+
+    /// "38 min" under an hour, "2h 30m" from an hour up: a wait or a trip where "150 min" would make people do sums.
+    static func minutes(_ m: Int) -> String {
+        let m = max(0, m)
+        if m < 60 { return String(localized: "\(m) min") }
+        return duration(Double(m) * 60)
     }
 
     /// "in 2h 05m" / "2h 05m ago"
@@ -52,7 +107,7 @@ enum Fmt {
         n.maximumFractionDigits = 0
         let f = MeasurementFormatter()
         f.unitOptions = .providedUnit
-        f.unitStyle = .short
+        f.unitStyle = .medium  // "36,081 km", with the space; .short drops it in English
         f.numberFormatter = n
         let m = Measurement(value: km, unit: UnitLength.kilometers)
         return f.string(from: miles ? m.converted(to: .miles) : m)
@@ -66,7 +121,7 @@ enum Fmt {
         n.maximumFractionDigits = digits
         let f = MeasurementFormatter()
         f.unitOptions = .providedUnit
-        f.unitStyle = .short
+        f.unitStyle = .medium  // "36,081 km", with the space; .short drops it in English
         f.numberFormatter = n
         return f.string(from: Measurement(value: value, unit: unit))
     }
@@ -83,9 +138,72 @@ enum Fmt {
         return (meters / 1_000, .kilometers, 1)
     }
 
+    /// How far you can see, in the unit people use (`miles` follows Settings): "300 m", "2.5 km", "10 km or more",
+    /// "0.2 mi", "10 mi or more". Weather reports give statute miles; "0 mi" for fog says nothing useful.
+    static func visibility(statuteMiles: Double, miles: Bool) -> String {
+        let p = visibilityParts(statuteMiles: statuteMiles, miles: miles)
+        let n = NumberFormatter()
+        n.numberStyle = .decimal
+        n.minimumFractionDigits = 0
+        n.maximumFractionDigits = p.fractionDigits
+        let f = MeasurementFormatter()
+        f.unitOptions = .providedUnit
+        f.unitStyle = .medium
+        f.numberFormatter = n
+        let text = f.string(from: Measurement(value: p.value, unit: p.unit))
+        return p.orMore ? String(localized: "\(text) or more", comment: "Visibility at the top of the scale, e.g. 10 km or more") : text
+    }
+
+    /// The number, unit and decimals `visibility` shows. Metric: metres to the nearest 100 under 1 km, then km (one
+    /// decimal under 5 km), capped at "10 km or more" (reports top out at 9,999 m). Miles: one decimal under 3 mi,
+    /// capped at "10 mi or more".
+    static func visibilityParts(statuteMiles: Double, miles: Bool) -> (value: Double, unit: UnitLength, fractionDigits: Int, orMore: Bool) {
+        let sm = max(0, statuteMiles)
+        if miles {
+            if sm >= 10 { return (10, .miles, 0, true) }
+            if sm < 3 { return (max(0.1, (sm * 10).rounded() / 10), .miles, 1, false) }
+            return (sm.rounded(), .miles, 0, false)
+        }
+        let m = sm * 1_609.344
+        if m >= 9_900 { return (10, .kilometers, 0, true) }
+        if m < 1_000 { return (max(100, (m / 100).rounded() * 100), .meters, 0, false) }
+        if m < 5_000 { return ((m / 100).rounded() / 10, .kilometers, 1, false) }
+        return ((m / 1_000).rounded(), .kilometers, 0, false)
+    }
+
+    /// Wind for travellers, from a report in knots: "Calm", "15 km/h", "9 mph gusting 25". Pilots' knots and the
+    /// compass bearing stay in the raw report.
+    static func wind(knots: Double, gustKnots: Double? = nil, miles: Bool) -> String {
+        let unit: UnitSpeed = miles ? .milesPerHour : .kilometersPerHour
+        let speed = Measurement(value: knots, unit: UnitSpeed.knots).converted(to: unit).value.rounded()
+        if speed < 1 { return String(localized: "Calm", comment: "No wind") }
+        let n = NumberFormatter()
+        n.numberStyle = .decimal
+        n.maximumFractionDigits = 0
+        let f = MeasurementFormatter()
+        f.unitOptions = .providedUnit
+        f.unitStyle = .medium
+        f.numberFormatter = n
+        let text = f.string(from: Measurement(value: speed, unit: unit))
+        guard let g = gustKnots else { return text }
+        let gust = Int(Measurement(value: g, unit: UnitSpeed.knots).converted(to: unit).value.rounded())
+        return gust > Int(speed) ? text + " " + String(localized: "gusting \(gust)") : text
+    }
+
     /// "3 flights", with the right plural form for the language.
     static func flights(_ n: Int) -> String {
         String(localized: "\(n) flights", comment: "Count of flights; plural")
+    }
+
+    /// Total time in the air, one way everywhere (logbook, year in review): "5h 12m" under a day, whole hours from a
+    /// day up ("46h"), since "1d 21h" next to "46 h" elsewhere read as two different numbers.
+    static func flightTime(hours: Double) -> String {
+        let totalMinutes = max(0, Int((hours * 60).rounded()))
+        if totalMinutes >= 24 * 60 {
+            let h = Int((Double(totalMinutes) / 60).rounded())
+            return String(localized: "\(h)h", comment: "Flight time in whole hours, e.g. 46h")
+        }
+        return String(localized: "\(totalMinutes / 60)h \(totalMinutes % 60)m", comment: "Flight time: hours and minutes, e.g. 5h 12m")
     }
 
     /// "12.5 h": hours with the locale's abbreviation.

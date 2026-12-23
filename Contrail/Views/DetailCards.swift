@@ -191,15 +191,15 @@ struct InboundCard: View {
                         .fixedSize()
                 }
                 AdaptiveRow {
-                    KeyValue(key: String(localized: "Lands here"), value: Fmt.timeWithZone(inb.arrival, tz: tz), mono: true,
+                    KeyValue(key: String(localized: "Lands here"), value: Fmt.timeWithZone(inb.arrival, tz: tz, place: flight.departure.airport.city), mono: true,
                              spoken: Fmt.spokenTime(inb.arrival, tz: tz))
-                    KeyValue(key: String(localized: "Time on the ground"), value: slack > 0 ? Fmt.duration(Double(slack) * 60) : String(localized: "None"), mono: true,
+                    KeyValue(key: String(localized: "On the ground"), value: slack > 0 ? Fmt.duration(Double(slack) * 60) : String(localized: "None"), mono: true,
                              spoken: slack > 0 ? Fmt.spokenDuration(Double(slack) * 60) : nil)
-                    KeyValue(key: String(localized: "Ready to board by"), value: Fmt.timeWithZone(ready, tz: tz), mono: true,
+                    KeyValue(key: String(localized: "Ready to board by"), value: Fmt.timeWithZone(ready, tz: tz, place: flight.departure.airport.city), mono: true,
                              spoken: Fmt.spokenTime(ready, tz: tz))
                 }
                 if ready > flight.departure.best {
-                    Label("Your plane can't be ready before \(Fmt.timeWithZone(ready, tz: tz)). Expect a later departure.", systemImage: "exclamationmark.triangle.fill")
+                    Label("Your plane can't be ready before \(Fmt.timeWithZone(ready, tz: tz, place: flight.departure.airport.city)). Expect a later departure.", systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote).foregroundStyle(Theme.warn)
                 }
                 let legs = PlaneDay.legs(inb, to: flight.departure.airport)
@@ -288,16 +288,44 @@ struct ConnectionCard: View {
         if let a = await a, let b = await b { gates = (a, b) } else { gates = nil }
     }
 
+    private func ratingLabel(_ c: ConnectionPlan) -> some View {
+        Label(c.rating.label, systemImage: c.rating == .risky ? "exclamationmark.triangle.fill" : (c.rating == .tight ? "exclamationmark.circle" : "checkmark.circle"))
+            .font(.title3.bold()).foregroundStyle(Theme.rating(c.rating))
+            .lineLimit(1).fixedSize()
+    }
+
+    private func layoverText(_ c: ConnectionPlan) -> some View {
+        Text("\(Fmt.duration(Double(c.layoverMinutes) * 60)) layover").font(.subheadline)
+    }
+
+    private func minimumText(_ c: ConnectionPlan) -> some View {
+        Text("Minimum \(c.minimumConnection) min").font(.caption).foregroundStyle(Theme.muted)
+    }
+
     var body: some View {
         let c = walk.map(plan.withGateWalk) ?? plan
         let hub = c.first.arrival.airport
         DetailCard(title: incoming ? String(localized: "Arriving from \(c.first.number)") : String(localized: "Connection at \(hub.code)"), systemImage: "arrow.triangle.branch", accent: Theme.rating(c.rating), glow: Theme.Hero.routes.glow) {
-            HStack(alignment: .firstTextBaseline) {
-                Label(c.rating.label, systemImage: c.rating == .risky ? "exclamationmark.triangle.fill" : (c.rating == .tight ? "exclamationmark.circle" : "checkmark.circle"))
-                    .font(.title3.bold()).foregroundStyle(Theme.rating(c.rating))
-                Text("\(Fmt.duration(Double(c.layoverMinutes) * 60)) layover").font(.subheadline)
-                Spacer()
-                Text("Minimum \(c.minimumConnection) min").font(.caption).foregroundStyle(Theme.muted)
+            // One line when it fits; otherwise the minimum moves under the rating, so "Relaxed" never breaks mid-word.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                    ratingLabel(c)
+                    layoverText(c)
+                    Spacer(minLength: 8)
+                    minimumText(c)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline) {
+                        ratingLabel(c)
+                        layoverText(c)
+                    }
+                    minimumText(c)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    ratingLabel(c)
+                    layoverText(c)
+                    minimumText(c)
+                }
             }
             Text(Self.gatesSentence(c))
                 .font(.footnote).foregroundStyle(Theme.muted)
@@ -610,20 +638,42 @@ struct LeaveCard: View {
         return String(localized: "Uses your location and live traffic to work out when to set off, with a \(buffer) min airport buffer (change it in Settings).")
     }
 
+    /// "3:52 AM", or "3:52 AM Amsterdam time" when the departure airport's clock differs from the phone's.
+    static func leaveTime(_ d: Date, _ flight: Flight, device: TimeZone = .current) -> String {
+        Fmt.timeNamingZoneIfAway(d, tz: flight.departure.airport.timeZone, place: flight.departure.airport.city, device: device)
+    }
+
+    /// "38 min drive in expected traffic, then 2h 30m at the airport before departure. You'll get a reminder."
+    static func planSentence(drive: Int, buffer: Int, transit: Bool) -> String {
+        let trip = Fmt.minutes(drive), wait = Fmt.minutes(buffer)
+        return transit
+            ? String(localized: "\(trip) by transit in expected traffic, then \(wait) at the airport before departure. You'll get a reminder.", comment: "Leave plan; arguments are durations such as 38 min and 2h 30m")
+            : String(localized: "\(trip) drive in expected traffic, then \(wait) at the airport before departure. You'll get a reminder.", comment: "Leave plan; arguments are durations such as 38 min and 2h 30m")
+    }
+
+    /// Weekday rush hours (7 to 10 AM, 4 to 7 PM) on the clock where you set off.
+    static func isRushHour(_ d: Date, tz: TimeZone) -> Bool {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = tz
+        guard !cal.isDateInWeekend(d) else { return false }
+        let h = cal.component(.hour, from: d)
+        return (7...9).contains(h) || (16...18).contains(h)
+    }
+
     var body: some View {
         DetailCard(title: String(localized: "When to leave"), systemImage: "car") {
             if let plan = model.leavePlans[flight.id] {
-                Text("Leave at \(Fmt.timeWithZone(plan.leaveAt, tz: .current))").font(.title3.bold()).foregroundStyle(Theme.route)
-                Text(model.settings.leaveByTransit
-                     ? String(localized: "\(plan.driveMinutes) min by transit in expected traffic, then \(plan.bufferMinutes) min at the airport before departure. You'll get a reminder.")
-                     : String(localized: "\(plan.driveMinutes) min drive in expected traffic, then \(plan.bufferMinutes) min at the airport before departure. You'll get a reminder."))
+                // You set off from near the departure airport, so the time is that airport's, like every other time on
+                // the card; the zone is named only when it differs from the phone's.
+                Text("Leave at \(Self.leaveTime(plan.leaveAt, flight))").font(.title3.bold()).foregroundStyle(Theme.route)
+                Text(Self.planSentence(drive: plan.driveMinutes, buffer: plan.bufferMinutes, transit: model.settings.leaveByTransit))
                     .font(.footnote).foregroundStyle(Theme.muted)
                 if let r = plan.routine { RoutineSteps(routine: r) }
                 if let h = plan.holidayName {
                     Label("\(h) is near your departure day, so Contrail added \(plan.holidayExtraMinutes) min for busier roads and queues.", systemImage: "calendar.badge.exclamationmark")
                         .font(.footnote).foregroundStyle(Theme.warn)
                 }
-                if Calendar.current.isDateInWeekend(plan.leaveAt) == false, let h = Calendar.current.dateComponents([.hour], from: plan.leaveAt).hour, (7...9).contains(h) || (16...18).contains(h) {
+                if Self.isRushHour(plan.leaveAt, tz: flight.departure.airport.timeZone) {
                     Label("Rush hour. Traffic can change; check again before you go.", systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Theme.warn)
                 }
             } else {
@@ -768,7 +818,7 @@ struct PickupCard: View {
             Text(Self.pickupAdvice(f))
                 .font(.footnote).foregroundStyle(Theme.muted)
             if let eta {
-                Text("Leave at \(Fmt.timeWithZone(meetAt.addingTimeInterval(-eta), tz: .current)) (\(Int(eta / 60)) min drive now)").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.route)
+                Text("Leave at \(Fmt.timeNamingZoneIfAway(meetAt.addingTimeInterval(-eta), tz: f.arrival.airport.timeZone, place: f.arrival.airport.city)) (\(Int(eta / 60)) min drive now)").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.route)
             }
             Button {
                 Task {
@@ -865,7 +915,7 @@ struct HistoryCard: View {
                     .font(.footnote)
             }
             if h.isEmpty {
-                Text("See how \(flight.number) did on each of the last 7 days. This uses 7 data requests.").font(.footnote).foregroundStyle(Theme.muted)
+                Text("See how \(flight.number) did on each of the last 7 days. Uses 7 of your monthly flight lookups.").font(.footnote).foregroundStyle(Theme.muted)
                 Button {
                     loading = true
                     Task { await model.loadHistory(for: flight); loading = false }
