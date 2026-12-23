@@ -470,4 +470,25 @@ final class SkyPlaneRouteTests: XCTestCase {
         let w = SkyDetailSample.weather(landing: try XCTUnwrap(r.expectedLanding))
         XCTAssertFalse(w.summary.isEmpty)
     }
+
+    func testHeightKeyShowsOnlyWhenTheColouredTrackCanBeSeen() {
+        let short = SkyHeightRun(id: 0, band: .low, coords: [sfo, Coord(lat: 37.7, lon: -122.0)])
+        let routeKm = GeoMath.distanceKm(sfo, nrt)
+        XCTAssertFalse(SkyRouteMath.showsHeightKey(runs: [], routeKm: nil))
+        // The close view shows any coloured track.
+        XCTAssertTrue(SkyRouteMath.showsHeightKey(runs: [short], routeKm: nil))
+        // A few km of track is lost on an 8,000 km route.
+        XCTAssertFalse(SkyRouteMath.showsHeightKey(runs: [short], routeKm: routeKm))
+        let long = SkyHeightRun(id: 1, band: .high, coords: [sfo, Coord(lat: 45, lon: -140)])
+        XCTAssertTrue(SkyRouteMath.showsHeightKey(runs: [short, long], routeKm: routeKm))
+        XCTAssertEqual(SkyRouteMath.trackKm([SkyHeightRun(id: 2, band: nil, coords: [sfo])]), 0)
+    }
+
+    func testFlownLineIsNamedOnlyOnceItCanBeSeen() {
+        let start = SkyRouteSplit(flown: [sfo], remaining: [sfo, nrt], progress: 0.01, totalKm: 8_000, remainingKm: 7_950)
+        XCTAssertFalse(SkyRouteMath.showsFlown(start))
+        let later = SkyRouteSplit(flown: [sfo, lax], remaining: [lax, nrt], progress: 0.3, totalKm: 8_000, remainingKm: 5_600)
+        XCTAssertTrue(SkyRouteMath.showsFlown(later))
+        XCTAssertFalse(SkyRouteMath.showsFlown(SkyRouteSplit(flown: [], remaining: [], progress: 0, totalKm: 0, remainingKm: 0)))
+    }
 }

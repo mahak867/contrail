@@ -117,8 +117,11 @@ struct FeedFailureView: View {
             TimelineView(.periodic(from: .now, by: 30)) { context in
                 bodyText(String(localized: "The server asked for a pause after a lot of activity.") + " " + FeedRetryAfter.label(until: until, now: context.date))
             }
-        case .timedOut, .serverDown:
+        case .timedOut:
             bodyText(failure.message())
+        case .serverDown:
+            // The title already says the server is having trouble; the body says what that means for you.
+            bodyText(String(localized: "It's not your connection. Try again in a few minutes."))
         case .failed(let m), .permanent(let m):
             bodyText(m)
         }

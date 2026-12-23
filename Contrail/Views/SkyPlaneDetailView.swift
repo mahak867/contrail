@@ -272,7 +272,8 @@ private struct SkyDetailHeader: View {
         let airlineName: String? = airline?.name ?? listed?.airlineName
         VStack(alignment: .leading, spacing: 14) {
             SkyHeaderTitle(plane: p, airlineCode: airline?.code, airlineName: airlineName, flightNumber: number)
-            SkyHeaderAircraft(plane: p, tint: SkyPalette.tint(for: sighting), identity: identity, identifying: identifying)
+            SkyHeaderAircraft(plane: p, tint: SkyPalette.tint(for: sighting), identity: identity, identifying: identifying,
+                              shownAirline: airlineName)
             if let r = sighting.route {
                 SkyHeaderRouteLine(route: r)
             }
@@ -356,6 +357,8 @@ private struct SkyHeaderAircraft: View {
     var tint: Color
     var identity: SkyAircraftIdentity?
     var identifying: Bool
+    /// The airline the title above already names, so the type line doesn't say it again.
+    var shownAirline: String? = nil
 
     @ScaledMetric(relativeTo: .title) private var side: CGFloat = 52
 
@@ -390,7 +393,7 @@ private struct SkyHeaderAircraft: View {
 
     /// The looked-up maker, model and airline when known, else the type designator in words.
     private var typeLine: String {
-        identity?.summary ?? SkyDetailText.typeName(plane.typeCode)
+        identity?.summary(omittingAirline: shownAirline) ?? SkyDetailText.typeName(plane.typeCode)
     }
 
     /// "Twin-aisle · N812VL": the size when the type is sent, and the registration (the looked-up one when the plane
@@ -559,12 +562,14 @@ private struct SkyDetailMap: View {
                     withAnimation(Theme.Motion.resolve(Theme.Motion.smooth, reduceMotion: reduceMotion)) { camera = target }
                 }
             }
-            mapView(runs: runs)
-            legend(showsHeights: !runs.isEmpty)
+            let routeKm: Double? = focus == .route ? route?.split.totalKm : nil
+            let showsHeights = SkyRouteMath.showsHeightKey(runs: runs, routeKm: routeKm)
+            mapView(runs: runs, showsHeights: showsHeights)
+            legend(showsHeights: showsHeights)
         }
     }
 
-    private func mapView(runs: [SkyHeightRun]) -> some View {
+    private func mapView(runs: [SkyHeightRun], showsHeights: Bool) -> some View {
         let arrow = route == nil ? SkyRouteMath.headingArrow(plane) : nil
         let showGap = observer != nil && (route == nil || focus == .near)
         return Map(position: $camera) {
@@ -643,7 +648,7 @@ private struct SkyDetailMap: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(mapLabel)
-        .accessibilityValue(mapValue(showsHeights: !runs.isEmpty))
+        .accessibilityValue(mapValue(showsHeights: showsHeights))
     }
 
     private var mapLabel: String {
@@ -673,8 +678,11 @@ private struct SkyDetailMap: View {
     private func legend(showsHeights: Bool) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 14) {
-                if route != nil {
-                    SkyLegendSwatch(color: Theme.route, dashed: false, label: String(localized: "Flown"))
+                if let r = route {
+                    // On the whole route, a plane just off the ground has no solid line to name yet.
+                    if focus == .near || SkyRouteMath.showsFlown(r.split) {
+                        SkyLegendSwatch(color: Theme.route, dashed: false, label: String(localized: "Flown"))
+                    }
                     SkyLegendSwatch(color: Theme.route, dashed: true, label: String(localized: "To fly"))
                 } else {
                     SkyLegendSwatch(color: tint, dashed: false, label: String(localized: "Seen while you watched"))
@@ -736,9 +744,14 @@ private struct SkyLegendSwatch: View {
             if arrow {
                 Image(systemName: "arrow.right").font(.caption.weight(.bold)).foregroundStyle(color)
             } else {
-                Capsule()
-                    .stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: dashed ? [4, 4] : []))
-                    .frame(width: 22, height: 3)
+                // A plain line, inset by half its width so the round ends stay inside the frame and line up with
+                // the map's edge; dashed like the map's line still to fly.
+                Path { p in
+                    p.move(to: CGPoint(x: 1.5, y: 1.5))
+                    p.addLine(to: CGPoint(x: 20.5, y: 1.5))
+                }
+                .stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: dashed ? [2, 6] : []))
+                .frame(width: 22, height: 3)
             }
             Text(label)
                 .lineLimit(1)

@@ -148,6 +148,8 @@ struct FlightReplayView: View {
     @State private var camera: MapCameraPosition
     @State private var mapHeading = 0.0
     @State private var shareImage: ShareableImage?
+    @State private var mapSettled = false
+    @State private var mapGeneration = 0
 
     private let points: [TrackPoint]
     private let altitudes: [Double]
@@ -235,10 +237,28 @@ struct FlightReplayView: View {
         .sheet(item: $shareImage) { item in
             ActivitySheet(items: [item.image, item.title]).presentationDetents([.medium, .large])
         }
-        .onAppear { ScreenshotScenario.markReady() }
+        .task {
+            // Screenshot runs: say the screen is ready even if the map never reports its first camera.
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            ScreenshotScenario.markReady()
+        }
     }
 
     // MARK: Map
+
+    /// The pins and the plane are added while the sheet is still sliding up and the globe has not loaded. MapKit can
+    /// drop annotations added then (the light-mode replay showed the route lines but no pins or plane, and the map's own
+    /// city names took their place), and a paused replay never changes them, so nothing put them back. Once the camera
+    /// first settles, they are added again with new ids, and only then does a screenshot run call the screen ready.
+    private func mapSettledOnce() {
+        guard !mapSettled else { return }
+        mapSettled = true
+        mapGeneration += 1
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            ScreenshotScenario.markReady()
+        }
+    }
 
     private func replayMap(_ fr: ReplayFrame?) -> some View {
         let parts: (flown: [Coord], ahead: [Coord]) = fr.map { FlightReplay.split(drawn, at: $0) } ?? (flown: [], ahead: drawn.map(\.coord))
@@ -254,17 +274,26 @@ struct FlightReplayView: View {
                 MapPolyline(coordinates: parts.flown.map(\.cl))
                     .stroke(Theme.route, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
             }
-            Annotation(a.code, coordinate: a.coordinate.cl) { ReplayAirportDot() }
-            Annotation(b.code, coordinate: b.coordinate.cl) { ReplayAirportDot() }
+            // Keyed by mapGeneration, so they are put on the map again once it has settled (see mapSettledOnce).
+            ForEach(ReplayPin.pins(a, b, generation: mapGeneration), id: \.id) { pin in
+                Annotation(pin.code, coordinate: pin.coord.cl, anchor: .center) { ReplayAirportDot(code: pin.code) }
+                    .annotationTitles(.hidden)
+            }
             if let fr {
-                Annotation(flight.number, coordinate: fr.coord.cl) {
-                    AltitudePlaneMarker(heading: fr.headingDeg, mapHeading: mapHeading, altitudeFt: fr.altitudeFt,
-                                        isLive: false, reduceMotion: reduceMotion)
+                ForEach([mapGeneration], id: \.self) { _ in
+                    Annotation(flight.number, coordinate: fr.coord.cl, anchor: .center) {
+                        AltitudePlaneMarker(heading: fr.headingDeg, mapHeading: mapHeading, altitudeFt: fr.altitudeFt,
+                                            isLive: false, reduceMotion: reduceMotion)
+                    }
+                    .annotationTitles(.hidden)
                 }
             }
         }
         .contrailMapStyle(mapStyle, traffic: false)
-        .onMapCameraChange { ctx in mapHeading = ctx.camera.heading }
+        .onMapCameraChange { ctx in
+            mapHeading = ctx.camera.heading
+            mapSettledOnce()
+        }
         .mapControls {
             MapCompass()
             MapScaleView()
@@ -564,11 +593,38 @@ struct FlightReplayView: View {
     }
 }
 
+/// An airport pin on the replay map. The id changes with the generation so the pin can be put on the map again.
+struct ReplayPin {
+    var id: String
+    var code: String
+    var coord: Coord
+
+    static func pins(_ a: AirportRef, _ b: AirportRef, generation: Int) -> [ReplayPin] {
+        [ReplayPin(id: "from-\(a.code)-\(generation)", code: a.code, coord: a.coordinate),
+         ReplayPin(id: "to-\(b.code)-\(generation)", code: b.code, coord: b.coordinate)]
+    }
+}
+
+/// The dot with its code drawn below it. A hidden copy of the code above keeps the dot itself on the airport.
 private struct ReplayAirportDot: View {
+    var code: String
+
     var body: some View {
-        Circle().fill(Theme.card).frame(width: 12, height: 12)
-            .overlay(Circle().stroke(Theme.route, lineWidth: 3))
-            .accessibilityHidden(true)
+        VStack(spacing: 2) {
+            label.hidden()
+            Circle().fill(Theme.card).frame(width: 12, height: 12)
+                .overlay(Circle().stroke(Theme.route, lineWidth: 3))
+            label
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var label: some View {
+        Text(verbatim: code)
+            .font(.caption2.weight(.heavy))
+            .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.75), radius: 2)
+            .fixedSize()
     }
 }
 

@@ -294,4 +294,14 @@ final class DetailCardFactsTests: XCTestCase {
         XCTAssertNil(GateCard.nonEmpty(""))
         XCTAssertEqual(GateCard.nonEmpty("B12"), "B12")
     }
+
+    func testForecastBarIsEmptyAtZeroAndAtLeastADotOtherwise() {
+        XCTAssertEqual(ForecastCard.barWidth(0, in: 200, height: 8), 0)
+        // Rounds to 0%, so nothing is drawn beside the "0%".
+        XCTAssertEqual(ForecastCard.barWidth(0.004, in: 200, height: 8), 0)
+        XCTAssertEqual(ForecastCard.barWidth(0.01, in: 200, height: 8), 8)
+        XCTAssertEqual(ForecastCard.barWidth(0.42, in: 200, height: 8), 84, accuracy: 0.001)
+        XCTAssertEqual(ForecastCard.barWidth(1, in: 200, height: 8), 200)
+        XCTAssertEqual(ForecastCard.barWidth(0.5, in: 0, height: 8), 0)
+    }
 }

@@ -246,7 +246,8 @@ struct AirportGuideView: View {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(r.stop.airport.code)
                     .font(.system(size: 34, weight: .bold, design: .rounded))
-                Text(AirportGuide.roleTitle(r.stop)).font(.headline).foregroundStyle(Theme.muted)
+                // The code is right beside it, so one word says the rest ("ORD  Connection").
+                Text(AirportGuide.roleWord(r.stop)).font(.headline).foregroundStyle(Theme.muted)
             }
             Text(r.stop.airport.name).font(.subheadline).foregroundStyle(Theme.muted)
             Text(AirportGuide.whereLine(r.stop)).font(.title3.weight(.semibold)).padding(.top, 4)

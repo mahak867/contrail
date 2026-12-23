@@ -353,6 +353,15 @@ enum AirportGuide {
         }
     }
 
+    /// One word for the stop, beside its code where the code is already shown large: "Departure", "Connection".
+    static func roleWord(_ s: Stop) -> String {
+        switch s.role {
+        case .departure: return String(localized: "Departure")
+        case .connection: return String(localized: "Connection")
+        case .arrival: return String(localized: "Arrival")
+        }
+    }
+
     /// "Terminal 1 · Gate D14", "Gate D14", "Terminal 1 · Gate not published yet".
     static func whereLine(_ s: Stop) -> String {
         let gate = s.gate.map { String(localized: "Gate \($0)") } ?? String(localized: "Gate not published yet")

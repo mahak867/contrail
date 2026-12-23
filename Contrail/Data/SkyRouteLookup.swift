@@ -69,7 +69,17 @@ struct SkyAircraftIdentity: Hashable {
 
     /// "Boeing 737-8 MAX · Southwest Airlines", either part alone, or nil.
     var summary: String? {
-        let parts: [String] = [modelLine, operatorName].compactMap { $0 }
+        summary(omittingAirline: nil)
+    }
+
+    /// The summary without the airline when the screen already names the same one just above it.
+    func summary(omittingAirline shown: String?) -> String? {
+        var op: String? = operatorName
+        if let o = op, let s = shown?.trimmingCharacters(in: .whitespaces), !s.isEmpty,
+           o.compare(s, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame {
+            op = nil
+        }
+        let parts: [String] = [modelLine, op].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }

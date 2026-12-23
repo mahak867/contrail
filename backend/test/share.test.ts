@@ -242,6 +242,18 @@ describe("the live page's map", () => {
     // Offset-only zone names ("GMT+5:30") become the place, like the app.
     expect(script).toContain('place + " time"');
   });
+
+  it("gives every legend entry a visible swatch", () => {
+    const css = /<style>([\s\S]*?)<\/style>/.exec(pageHTML)![1];
+    // The legend's "Flown" line once picked up the progress track's absolute, zero-width rule and vanished.
+    // So no bare class rule may share a name with a swatch class.
+    for (const sw of ["flown", "plan", "dot", "est"]) {
+      expect(css).not.toMatch(new RegExp(`(^|[}\\s,])\\.${sw}[{,]`));
+      expect(css).toMatch(new RegExp(`\\.sw(\\.\\w+)*\\.${sw}[{\\s.]`));
+    }
+    expect(pageHTML).toContain('<span class="sw flown"></span>Flown');
+    expect(pageHTML).toContain('<div class="track-flown"></div>');
+  });
 });
 
 describe("encryption format shared with the app", () => {

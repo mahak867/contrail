@@ -450,12 +450,19 @@ struct AirportDetailView: View {
                     }
                 }
 
-                Button {
-                    let item = MKMapItem(placemark: MKPlacemark(coordinate: a.coordinate.cl))
-                    item.name = a.name
-                    item.openInMaps()
-                } label: { Label("Open in Maps (terminal maps and directions)", systemImage: "map").frame(maxWidth: .infinity) }
-                .buttonStyle(.bordered)
+                VStack(spacing: 6) {
+                    Button {
+                        let item = MKMapItem(placemark: MKPlacemark(coordinate: a.coordinate.cl))
+                        item.name = a.name
+                        item.openInMaps()
+                    } label: { Label("Open in Maps", systemImage: "map") }
+                    .buttonStyle(.bordered)
+                    Text("Terminal maps and directions.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
             }
             .padding(16)
             .readableWidth()
