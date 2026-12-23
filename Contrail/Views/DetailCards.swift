@@ -57,6 +57,7 @@ struct ForecastCard: View {
     var forecast: DelayForecast
     @State var barsIn = false
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
+    @Environment(\.accessibilityDifferentiateWithoutColor) var differentiateWithoutColor
 
     var body: some View {
         let fo = forecast
@@ -120,18 +121,26 @@ extension ForecastCard {
         }
     }
 
+    /// The filled part of a bucket's bar: nothing at 0%, at least a round dot (the bar's height) for a small share.
+    static func barWidth(_ p: Double, in width: CGFloat, height: CGFloat) -> CGFloat {
+        guard Int((p * 100).rounded()) > 0, width > 0 else { return 0 }
+        return min(width, max(height, width * CGFloat(p)))
+    }
+
     func bucketRow(index: Int, label: String, p: Double) -> some View {
         let style = Self.bucketStyle(index: index)
         let pct = Int((p * 100).rounded())
+        // The icon beside each row already says which bucket it is; with Differentiate Without Colour on, the late
+        // and cancelled bars also get diagonal stripes.
+        let hatched: Bool = differentiateWithoutColor && index != 0
         let bar = GeometryReader { g in
             ZStack(alignment: .leading) {
                 Capsule().fill(Theme.line)
                 Capsule().fill(style.tint)
-                    .overlay(
-                        // Diagonal hatching on the non-green bars adds a pattern cue on top of the colour.
-                        Capsule().stroke(Color.white.opacity(index == 0 ? 0 : 0.5), style: StrokeStyle(lineWidth: 2, dash: [2, 3]))
-                    )
-                    .frame(width: barsIn ? max(2, g.size.width * p) : 2)
+                    .overlay { if hatched { ForecastBarHatching() } }
+                    .clipShape(Capsule())
+                    .frame(width: barsIn ? Self.barWidth(p, in: g.size.width, height: 8) : 0)
+                    .opacity(pct > 0 ? 1 : 0)
             }
         }
         .frame(height: 8)
@@ -157,6 +166,24 @@ extension ForecastCard {
         .accessibilityLabel("\(label)")
         .accessibilityValue("\(pct) percent")
         .onAppear { barsIn = true }
+    }
+}
+
+/// Thin diagonal stripes for a forecast bar, drawn across its whole frame and clipped by the bar.
+private struct ForecastBarHatching: View {
+    var body: some View {
+        Canvas { ctx, size in
+            var p = Path()
+            var x: CGFloat = -size.height
+            while x < size.width {
+                p.move(to: CGPoint(x: x, y: size.height))
+                p.addLine(to: CGPoint(x: x + size.height, y: 0))
+                x += 5
+            }
+            ctx.stroke(p, with: .color(Color.white.opacity(0.55)), lineWidth: 1.5)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

@@ -49,7 +49,7 @@ h1{margin:0;font-size:26px;font-weight:800;line-height:1.1;letter-spacing:-.01em
 .iata{font-size:36px;font-weight:800;line-height:1;letter-spacing:-.02em}
 .track{position:relative;flex:1;height:24px;--p:0}
 .track::before{content:"";position:absolute;left:0;right:0;top:11px;border-top:2px dashed var(--line)}
-.flown{position:absolute;left:0;top:11px;height:2px;width:calc(var(--p) * 100%);border-radius:1px;background:var(--route);transition:width .6s ease}
+.track-flown{position:absolute;left:0;top:11px;height:2px;width:calc(var(--p) * 100%);border-radius:1px;background:var(--route);transition:width .6s ease}
 .plane{position:absolute;top:0;left:calc(var(--p) * 100% - 12px);width:24px;height:24px;fill:var(--route);transform:rotate(90deg);transition:left .6s ease}
 .delay{margin:12px 0 0;font-weight:700}
 .count{margin:4px 0 0;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
@@ -84,7 +84,7 @@ footer{text-align:center;font-size:14px}
 footer p{margin:4px 0}
 [hidden]{display:none!important}
 @media (max-width:360px){.times{grid-template-columns:1fr}.iata{font-size:30px}}
-@media (prefers-reduced-motion:reduce){.live::before{animation:none}.flown,.plane{transition:none}}
+@media (prefers-reduced-motion:reduce){.live::before{animation:none}.track-flown,.plane{transition:none}}
 `;
 
 const JS = String.raw`
@@ -688,7 +688,7 @@ export const pageHTML = `<!doctype html>
 <section class="card msg" id="msg"><p id="msgText">Loading the flight…</p></section>
 <section class="card" id="flight" hidden>
 <div class="head"><span class="badge" id="code" aria-hidden="true"></span><div class="title"><h1 id="number"></h1><p class="muted" id="airline"></p></div><span class="pill" id="status"></span></div>
-<div class="route"><div class="end"><div class="iata" id="fromCode"></div><div class="muted" id="fromCity"></div></div><div class="track" id="track" aria-hidden="true"><div class="flown"></div><svg class="plane" viewBox="0 0 24 24"><path d="M12 1.5c.8 0 1.3.9 1.3 2.2v5.2l8.2 4.6v2.1l-8.2-2.4v5l2.4 1.8v1.6L12 20.7l-3.7.9V20l2.4-1.8v-5l-8.2 2.4v-2.1l8.2-4.6V3.7c0-1.3.5-2.2 1.3-2.2z"/></svg></div><div class="end right"><div class="iata" id="toCode"></div><div class="muted" id="toCity"></div></div></div>
+<div class="route"><div class="end"><div class="iata" id="fromCode"></div><div class="muted" id="fromCity"></div></div><div class="track" id="track" aria-hidden="true"><div class="track-flown"></div><svg class="plane" viewBox="0 0 24 24"><path d="M12 1.5c.8 0 1.3.9 1.3 2.2v5.2l8.2 4.6v2.1l-8.2-2.4v5l2.4 1.8v1.6L12 20.7l-3.7.9V20l2.4-1.8v-5l-8.2 2.4v-2.1l8.2-4.6V3.7c0-1.3.5-2.2 1.3-2.2z"/></svg></div><div class="end right"><div class="iata" id="toCode"></div><div class="muted" id="toCity"></div></div></div>
 <p class="delay" id="delay"></p>
 <p class="count" id="count" hidden></p>
 <div class="times">${sideHTML("dep", "Departure", false)}${sideHTML("arr", "Arrival", true)}</div>

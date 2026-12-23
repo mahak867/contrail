@@ -424,3 +424,31 @@ enum SkyRouteMath {
         return (a.iata.isEmpty ? a.icao : a.iata, a.name)
     }
 }
+
+extension SkyRouteMath {
+    /// On the whole-route map, a stretch shorter than this share of the route is too small to see.
+    static let visibleRouteShare = 0.04
+
+    /// Length of the height-coloured track, km.
+    static func trackKm(_ runs: [SkyHeightRun]) -> Double {
+        var km = 0.0
+        for run in runs where run.coords.count >= 2 {
+            for i in 1..<run.coords.count { km += GeoMath.distanceKm(run.coords[i - 1], run.coords[i]) }
+        }
+        return km
+    }
+
+    /// Whether the height key belongs under the map: only when the coloured track can be seen. `routeKm` is the route's
+    /// length when the map shows the whole route, nil on the close view, where any coloured track shows.
+    static func showsHeightKey(runs: [SkyHeightRun], routeKm: Double?) -> Bool {
+        guard !runs.isEmpty else { return false }
+        guard let routeKm, routeKm > 0 else { return true }
+        return trackKm(runs) >= routeKm * visibleRouteShare
+    }
+
+    /// Whether the solid "flown" line is long enough to see on the whole-route map, so the legend can name it.
+    static func showsFlown(_ split: SkyRouteSplit) -> Bool {
+        split.totalKm > 0 && split.flownKm >= split.totalKm * visibleRouteShare
+    }
+}
+

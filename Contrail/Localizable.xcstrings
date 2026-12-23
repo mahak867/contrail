@@ -32243,46 +32243,6 @@
         }
       }
     },
-    "Each bar is one hour's flights; the amber part is running 15+ min late. The number above is the median delay in minutes." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada barra son los vuelos de una hora; la parte ámbar va con 15+ min de retraso. El número de arriba es el retraso mediano en minutos."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chaque barre représente les vols d'une heure ; la partie ambre a 15 min de retard ou plus. Le nombre au-dessus est le retard médian en minutes."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jeder Balken zeigt die Flüge einer Stunde; der bernsteinfarbene Teil ist 15+ Min. verspätet. Die Zahl darüber ist die mittlere Verspätung in Minuten."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "各バーは1時間の便数で、琥珀色の部分は15分以上の遅れです。上の数字は遅延の中央値（分）です。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "हर बार एक घंटे की उड़ानें है; एम्बर हिस्सा 15+ मिनट लेट है। ऊपर की संख्या मिनटों में माध्यिका देरी है।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每根柱代表一小时的航班；琥珀色部分晚点 15 分钟以上。上方数字为延误中位数（分钟）。"
-          }
-        }
-      }
-    },
     "Each flight you finish becomes a print." : {
       "localizations" : {
         "es" : {
@@ -58675,46 +58635,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开航班"
-          }
-        }
-      }
-    },
-    "Open in Maps (terminal maps and directions)" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir en Mapas (planos de terminales e indicaciones)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir dans Plans (plans de terminaux et itinéraires)"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In Karten öffnen (Terminalpläne und Wegbeschreibungen)"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "マップで開く（ターミナルマップと経路案内）"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Maps में खोलें (टर्मिनल नक्शे और दिशा-निर्देश)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在“地图”中打开（航站楼地图和路线）"
           }
         }
       }
@@ -114490,6 +114410,206 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在帖子或个人资料上轻点“关注”，对方的帖子就会显示在这里。"
+          }
+        }
+      }
+    },
+    "Each bar is one hour's flights, with the count on top. The amber part is running 15+ min late." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada barra son los vuelos de una hora, con el número arriba. La parte ámbar va con 15+ min de retraso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque barre représente les vols d'une heure, avec leur nombre au-dessus. La partie ambre a 15 min de retard ou plus."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder Balken zeigt die Flüge einer Stunde, mit der Anzahl darüber. Der bernsteinfarbene Teil ist 15+ Min. verspätet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各バーは1時間の便数で、上の数字が便数です。琥珀色の部分は15分以上の遅れです。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हर बार एक घंटे की उड़ानें है, ऊपर उनकी गिनती है। एम्बर हिस्सा 15+ मिनट लेट है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每根柱代表一小时的航班，上方数字为航班数。琥珀色部分晚点 15 分钟以上。"
+          }
+        }
+      }
+    },
+    "Open in Maps" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir en Mapas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir dans Plans"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Karten öffnen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マップで開く"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maps में खोलें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“地图”中打开"
+          }
+        }
+      }
+    },
+    "Terminal maps and directions." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planos de terminales e indicaciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plans des terminaux et itinéraires."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminalpläne und Wegbeschreibungen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ターミナルマップと経路案内。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टर्मिनल नक्शे और दिशा-निर्देश।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "航站楼地图和路线。"
+          }
+        }
+      }
+    },
+    "Connection" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conexión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correspondance"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umstieg"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "乗り継ぎ"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कनेक्शन"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转机"
+          }
+        }
+      }
+    },
+    "It's not your connection. Try again in a few minutes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No es tu conexión. Vuelve a intentarlo en unos minutos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce n'est pas votre connexion. Réessayez dans quelques minutes."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es liegt nicht an deiner Verbindung. Versuch es in ein paar Minuten noch mal."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お使いの接続の問題ではありません。数分後にもう一度お試しください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह आपके कनेक्शन की समस्या नहीं है। कुछ मिनट बाद फिर कोशिश करें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不是你的网络问题。请过几分钟再试。"
           }
         }
       }

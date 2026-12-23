@@ -228,6 +228,18 @@ describe("the live page's map", () => {
     for (const id of ["lgFlown", "lgPlan", "lgLive", "lgEst", "mapNote", "eta", "count", "stale"]) expect(pageHTML).toContain(`id="${id}"`);
     expect(pageHTML).toContain("Map: Natural Earth.");
   });
+
+  it("gives every legend entry a visible swatch", () => {
+    const css = /<style>([\s\S]*?)<\/style>/.exec(pageHTML)![1];
+    // The legend's "Flown" line once picked up the progress track's absolute, zero-width rule and vanished.
+    // So no bare class rule may share a name with a swatch class.
+    for (const sw of ["flown", "plan", "dot", "est"]) {
+      expect(css).not.toMatch(new RegExp(`(^|[}\\s,])\\.${sw}[{,]`));
+      expect(css).toMatch(new RegExp(`\\.sw(\\.\\w+)*\\.${sw}[{\\s.]`));
+    }
+    expect(pageHTML).toContain('<span class="sw flown"></span>Flown');
+    expect(pageHTML).toContain('<div class="track-flown"></div>');
+  });
 });
 
 describe("encryption format shared with the app", () => {

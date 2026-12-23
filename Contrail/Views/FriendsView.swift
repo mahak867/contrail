@@ -77,18 +77,24 @@ struct FriendsView: View {
                         .friendListRow(separator: false)
                 }
                 Section {
-                    FriendsSectionTitle(title: String(localized: "You"), avatarName: nil)
+                    // The section is already called You, so the rows don't say it again, and when every flight here
+                    // is a demo the title says so once instead of each row.
+                    let mine: [Flight] = model.settings.showMyFlightsWithFriends ? model.active(now: now) : []
+                    let mineAllDemo: Bool = !mine.isEmpty && mine.allSatisfy { $0.source == .demo }
+                    FriendsSectionTitle(title: String(localized: "You"), avatarName: nil, showsDemo: mineAllDemo)
                     Toggle("Show my flights here", isOn: $model.settings.showMyFlightsWithFriends)
                         .friendListRow()
                     if model.settings.showMyFlightsWithFriends {
-                        let mine = model.active(now: now)
                         if mine.isEmpty {
                             Text("No upcoming flights of yours.").font(.footnote).foregroundStyle(Theme.muted)
                                 .friendListRow()
                         }
                         ForEach(mine) { f in
-                            NavigationLink(value: f.id) { FriendRow(flight: f, now: now, name: String(localized: "You")) }
-                                .friendListRow()
+                            NavigationLink(value: f.id) {
+                                FriendRow(flight: f, now: now, name: String(localized: "You"), showsName: false,
+                                          showsDemoBadge: !mineAllDemo)
+                            }
+                            .friendListRow()
                         }
                     }
                 }
@@ -294,12 +300,15 @@ private struct FriendsSectionTitle: View {
     var avatarName: String?
     var verbatim = false
     var showsEdit = false
+    /// A DEMO badge beside the title, when every flight in the section is demo data.
+    var showsDemo = false
 
     var body: some View {
         HStack(spacing: 10) {
             if let avatarName { FriendAvatar(name: avatarName, size: 28) }
             Text(verbatim: title).font(.title3.weight(.bold)).lineLimit(2).minimumScaleFactor(0.8)
                 .accessibilityAddTraits(.isHeader)
+            if showsDemo { DemoBadge() }
             Spacer(minLength: 8)
             if showsEdit { EditButton().frame(minWidth: 44, minHeight: 44) }
         }
@@ -582,6 +591,9 @@ struct FriendRow: View {
     var now: Date
     /// Shown instead of the friend's name, e.g. "You".
     var name: String?
+    /// False where the section title already says whose flight it is; VoiceOver still hears the name.
+    var showsName = true
+    var showsDemoBadge = true
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var sentence: String {
@@ -592,22 +604,27 @@ struct FriendRow: View {
         return String(localized: "\(who), flight \(flight.number) from \(flight.departure.airport.code) to \(flight.arrival.airport.code). \(status). Lands \(Fmt.time(flight.arrival.best, tz: flight.arrival.airport.timeZone)) local, \(Fmt.spokenRelative(flight.arrival.best, now: now)).", comment: "VoiceOver sentence about a friend's flight")
     }
 
-    init(flight: Flight, now: Date, name: String? = nil) {
+    init(flight: Flight, now: Date, name: String? = nil, showsName: Bool = true, showsDemoBadge: Bool = true) {
         self.flight = flight
         self.now = now
         self.name = name
+        self.showsName = showsName
+        self.showsDemoBadge = showsDemoBadge
     }
 
     var body: some View {
         let who = name ?? flight.friendName ?? String(localized: "Friend")
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 8) {
-                FriendAvatar(name: name == nil ? who : nil, size: 24)
-                Text(verbatim: who).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                Spacer(minLength: 0)
+            if showsName {
+                HStack(spacing: 8) {
+                    FriendAvatar(name: name == nil ? who : nil, size: 24)
+                    Text(verbatim: who).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                    Spacer(minLength: 0)
+                }
+                .padding(.top, 6)
             }
-            .padding(.top, 6)
-            FlightRow(flight: flight, now: now)
+            FlightRow(flight: flight, now: now, showsDemoBadge: showsDemoBadge)
+                .padding(.top, showsName ? 0 : 6)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(sentence)

@@ -294,6 +294,9 @@ final class AirportGuideTests: XCTestCase {
     func testLines() {
         let dep = AirportGuide.Stop(role: .departure, airport: SFO, terminal: "T1", gate: "D14")
         XCTAssertEqual(AirportGuide.roleTitle(dep), String(localized: "Leaving from SFO"))
+        XCTAssertEqual(AirportGuide.roleWord(dep), String(localized: "Departure"))
+        XCTAssertEqual(AirportGuide.roleWord(AirportGuide.Stop(role: .connection, airport: ORD, terminal: nil, gate: nil)),
+                       String(localized: "Connection"))
         XCTAssertEqual(AirportGuide.whereLine(dep), String(localized: "Terminal 1") + " · " + String(localized: "Gate D14"))
         let noGate = AirportGuide.Stop(role: .arrival, airport: ORD, terminal: nil, gate: nil)
         XCTAssertEqual(AirportGuide.whereLine(noGate), String(localized: "Gate not published yet"))

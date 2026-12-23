@@ -167,10 +167,12 @@ final class YearRecapTests: XCTestCase {
     func testRecapHasEveryTotalTheRecordsAndWhatWasNew() throws {
         let s = YearStory(year: 2026, flights: flights, now: now, calendar: utc)
         let r = try XCTUnwrap(s.recap(miles: false))
-        XCTAssertEqual(r.totals.map(\.label), ["Flights", "Distance", "Hours", "Airports", "Countries", "On time"])
-        XCTAssertEqual(r.totals[0].value, "4")
+        // The headline says the flight count, so the grid doesn't repeat it; the spoken recap still does.
+        XCTAssertEqual(r.totals.map(\.label), ["Distance", "Hours", "Airports", "Countries", "Airlines", "On time"])
+        XCTAssertEqual(r.totals[2].value, "3")
         XCTAssertEqual(r.totals[3].value, "3")
-        XCTAssertEqual(r.totals[4].value, "3")
+        XCTAssertEqual(r.totals[4].value, "\(s.stats.airlines.count)")
+        XCTAssertTrue(r.speech.contains(Fmt.flights(4)), r.speech)
         XCTAssertEqual(r.records.map(\.label), ["Longest flight", "Most delayed"])
         XCTAssertTrue(r.records[0].value.contains("SIN"), r.records[0].value)
         XCTAssertTrue(r.records[1].value.hasPrefix("LHR \u{2192} SIN"), r.records[1].value)

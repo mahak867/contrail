@@ -223,6 +223,38 @@ final class TripGroupingTests: XCTestCase {
         XCTAssertEqual(TripSketch.wrap(-190), 170)
         XCTAssertTrue(TripSketch.layout([], in: size).legs.isEmpty)
     }
+
+    func testSketchPutsACodeBelowItsDotWhereTheLinesComeInFromAbove() {
+        // An arc down into a valley, then up again: the valley's code goes below, the high stops keep theirs above.
+        let first: [CGPoint] = [CGPoint(x: 0, y: 40), CGPoint(x: 10, y: 20), CGPoint(x: 20, y: 10), CGPoint(x: 30, y: 20), CGPoint(x: 40, y: 80)]
+        let second: [CGPoint] = [CGPoint(x: 40, y: 80), CGPoint(x: 50, y: 60), CGPoint(x: 60, y: 55), CGPoint(x: 70, y: 60), CGPoint(x: 80, y: 90)]
+        let legs = [first, second]
+        XCTAssertTrue(TripSketch.labelBelow(CGPoint(x: 40, y: 80), legs: legs))
+        // The first stop, where the line rises away from the dot, puts its code below too.
+        XCTAssertTrue(TripSketch.labelBelow(CGPoint(x: 0, y: 40), legs: legs))
+        // A stop on a hilltop, with the line going down on both sides, keeps its code above.
+        let hill: [[CGPoint]] = [[CGPoint(x: 0, y: 50), CGPoint(x: 5, y: 30), CGPoint(x: 8, y: 20), CGPoint(x: 10, y: 10)],
+                                 [CGPoint(x: 10, y: 10), CGPoint(x: 12, y: 20), CGPoint(x: 15, y: 30), CGPoint(x: 20, y: 50)]]
+        XCTAssertFalse(TripSketch.labelBelow(CGPoint(x: 10, y: 10), legs: hill))
+        // A flat line keeps it above; a point on no leg too.
+        XCTAssertFalse(TripSketch.labelBelow(CGPoint(x: 0, y: 0), legs: [[CGPoint(x: 0, y: 0), CGPoint(x: 10, y: 0)]]))
+        XCTAssertFalse(TripSketch.labelBelow(CGPoint(x: 99, y: 99), legs: legs))
+    }
+
+    func testSketchArrowPointsTheWayTheLastLegFlies() throws {
+        // Flying right to left: the tip is left of the rest of the head and short of the last stop.
+        let head = try XCTUnwrap(TripSketch.arrowhead([[CGPoint(x: 100, y: 50), CGPoint(x: 50, y: 50), CGPoint(x: 0, y: 50)]]))
+        XCTAssertEqual(head.count, 3)
+        XCTAssertEqual(head[0].x, 6, accuracy: 0.001)
+        XCTAssertTrue(head[1].x > head[0].x && head[2].x > head[0].x)
+        XCTAssertNil(TripSketch.arrowhead([]))
+        XCTAssertNil(TripSketch.arrowhead([[CGPoint(x: 1, y: 1), CGPoint(x: 1, y: 1)]]))
+        // The real trip in the screenshot, London to New York to Tokyo: New York sits in a valley.
+        let l = TripSketch.layout([leg("A", LHR, JFK, dep: 0, block: 8), leg("B", JFK, HND, dep: 30, block: 14)],
+                                  in: CGSize(width: 300, height: 120), inset: 20)
+        let jfk = try XCTUnwrap(l.stops.first { $0.code == "JFK" })
+        XCTAssertTrue(TripSketch.labelBelow(jfk.point, legs: l.legs))
+    }
 }
 
 // MARK: - Long logbooks
