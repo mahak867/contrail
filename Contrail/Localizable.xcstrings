@@ -101061,46 +101061,6 @@
         }
       }
     },
-    "Follow people from a post's menu and their posts show here." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sigue a gente desde el menú de una publicación y sus publicaciones aparecerán aquí."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suivez des personnes depuis le menu d'une publication et leurs publications s'afficheront ici."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Folge Leuten über das Menü eines Beitrags, dann erscheinen ihre Beiträge hier."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "投稿のメニューからフォローすると、その人の投稿がここに表示されます。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "किसी पोस्ट के मेन्यू से लोगों को फ़ॉलो करें, उनकी पोस्ट यहाँ दिखेंगी।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从帖子菜单关注别人，他们的帖子会显示在这里。"
-          }
-        }
-      }
-    },
     "Add flights to Contrail and posts on the same routes show here." : {
       "localizations" : {
         "es" : {
@@ -109015,52 +108975,6 @@
         }
       }
     },
-    "activity.button.following" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Following"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Siguiendo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous suivez"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du folgst"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フォロー中"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "फ़ॉलो कर रहे हैं"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已关注"
-          }
-        }
-      }
-    },
     "Love the coast on that approach. Which side were you on?" : {
       "localizations" : {
         "es" : {
@@ -114496,6 +114410,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "航空公司调整你的航班时（有航班数据密钥时可提前数周）以及航班在到达地附近盘旋等待时，都会通知你。"
+          }
+        }
+      }
+    },
+    "Thanks. Comments reported by several people are hidden until they're checked." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gracias. Los comentarios denunciados por varias personas se ocultan hasta que se revisan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merci. Les commentaires signalés par plusieurs personnes sont masqués jusqu'à leur vérification."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danke. Kommentare, die mehrere Leute melden, werden bis zur Prüfung ausgeblendet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ありがとうございます。複数の人から報告されたコメントは、確認されるまで非表示になります。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "धन्यवाद। कई लोगों की रिपोर्ट वाली टिप्पणियाँ जाँच होने तक छिपी रहती हैं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "谢谢。被多人举报的评论会在审核前隐藏。"
+          }
+        }
+      }
+    },
+    "Tap Follow on a post or a profile and their posts show here." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca Seguir en una publicación o un perfil y sus publicaciones aparecerán aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez Suivre sur une publication ou un profil, et ses publications s'afficheront ici."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe bei einem Beitrag oder Profil auf Folgen, dann erscheinen die Beiträge hier."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "投稿やプロフィールで「フォロー」をタップすると、その人の投稿がここに表示されます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "किसी पोस्ट या प्रोफ़ाइल पर फ़ॉलो करें पर टैप करें, फिर उनकी पोस्ट यहाँ दिखेंगी।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在帖子或个人资料上轻点“关注”，对方的帖子就会显示在这里。"
           }
         }
       }

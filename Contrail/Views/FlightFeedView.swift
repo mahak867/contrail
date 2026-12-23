@@ -83,7 +83,7 @@ struct FlightFeedView: View {
                     Button(reason.title) {
                         Task {
                             if await store.report(post, reason: reason) {
-                                notice = String(localized: "Thanks. Posts reported by several people are hidden until they're checked.")
+                                store.toast = FeedToast.reported(String(localized: "Thanks. Posts reported by several people are hidden until they're checked."))
                             }
                         }
                     }
@@ -252,7 +252,7 @@ struct FlightFeedView: View {
         }
 
         if store.scope == .following {
-            FeedSuggestedPeople { profileFor = $0 }
+            FeedSuggestedPeople(onOpen: { profileFor = $0 }, withAccount: { withAccount($0) })
         }
 
         if store.posts.isEmpty {
@@ -288,10 +288,10 @@ struct FlightFeedView: View {
         }
     }
 
-    /// Posts waiting to go up show where your posts do. For You never shows your own posts, so not there.
+    /// Posts waiting to go up, on top of every scope, so a post made offline is never out of sight (For You, where a
+    /// new person starts, keeps your new posts on top too).
     private var waitingPosts: [FeedOutboxItem] {
-        guard store.scope == .everyone || store.scope == .mine else { return [] }
-        return outbox.posts
+        outbox.posts
     }
 
     /// Likes, comments and posts still to send, for the offline banner.
@@ -354,7 +354,7 @@ struct FlightFeedView: View {
         switch store.scope {
         case .forYou: return String(localized: "The best posts from the last few days show here, with more from people and places you follow and fly.")
         case .everyone: return String(localized: "Be the first: tap + and post a photo from one of your flights.")
-        case .following: return String(localized: "Follow people from a post's menu and their posts show here.")
+        case .following: return String(localized: "Tap Follow on a post or a profile and their posts show here.")
         case .myRoutes: return routes.isEmpty
             ? String(localized: "Add flights to Contrail and posts on the same routes show here.")
             : String(localized: "Posts from people who flew the routes in your Passport show here.")
@@ -500,7 +500,7 @@ struct FeedPostCard: View {
 
     private var who: some View {
         HStack(spacing: 10) {
-            FeedAvatar(author: post.author)
+            FeedAvatarImage(author: post.author)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: post.author.displayName).font(.subheadline.weight(.semibold)).lineLimit(1)
                 Text(verbatim: FeedTime.label(post.created)).font(.caption).foregroundStyle(Theme.muted).monospacedDigit()
@@ -1091,7 +1091,10 @@ struct FeedCommentsSheet: View {
                 }) {
                     FeedNameSheet().environmentObject(model)
                 }
-                .sheet(isPresented: $showsRules) {
+                .sheet(isPresented: $showsRules, onDismiss: {
+                    // Agreed and still without a name: straight on to picking one, the last step before commenting.
+                    if !needsRules && store.account == nil { naming = true }
+                }) {
                     FeedRulesSheet().environmentObject(model)
                 }
                 .confirmationDialog(Text("Report this comment?"), isPresented: present($reporting),
@@ -1176,6 +1179,7 @@ struct FeedCommentsSheet: View {
     private func report(_ c: FeedComment, reason: FeedReportReason) async {
         if await store.report(kind: "comment", id: c.id, reason: reason) {
             failure = nil
+            toast = FeedToast.reported(String(localized: "Thanks. Comments reported by several people are hidden until they're checked."))
         } else {
             failure = store.lastError
         }
@@ -1195,7 +1199,7 @@ struct FeedCommentsSheet: View {
     private func row(_ c: FeedComment) -> some View {
         let pending = isPending(c) || isWaiting(c)
         return HStack(alignment: .top, spacing: 10) {
-            FeedAvatar(author: c.author, size: 30)
+            FeedAvatarImage(author: c.author, size: 30)
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
                     Text(verbatim: c.author.displayName).font(.subheadline.weight(.semibold))
@@ -1347,7 +1351,7 @@ struct FeedBlockedSheet: View {
                 }
                 ForEach(people) { p in
                     HStack {
-                        FeedAvatar(author: p, size: 30)
+                        FeedAvatarImage(author: p, size: 30)
                         Text(verbatim: p.displayName)
                         Spacer()
                         Button("Unblock") {

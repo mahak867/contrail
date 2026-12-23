@@ -459,6 +459,19 @@ final class FeedPagingAndCacheTests: XCTestCase {
         XCTAssertEqual(FeedPaging.newOnTop(fresh: merged.posts, existing: shown), 1)
     }
 
+    func testForYouKeepsYourNewPostsOnTopForAnHour() {
+        let now = t0.addingTimeInterval(7200)
+        let ranked = [feedPost("ranked1", created: t0), feedPost("ranked2", created: t0)]
+        let older = feedPost("mine-old", mine: true, created: now.addingTimeInterval(-3700))
+        let first = feedPost("mine-1", mine: true, created: now.addingTimeInterval(-600))
+        let second = feedPost("mine-2", mine: true, created: now.addingTimeInterval(-60))
+        let kept = FeedPaging.keepingOwn([first, older, second, second], on: ranked, now: now)
+        XCTAssertEqual(kept.map(\.id), ["mine-2", "mine-1", "ranked1", "ranked2"], "newest first, each once, older than an hour gone")
+        // A post the ranked page already has isn't shown twice.
+        XCTAssertEqual(FeedPaging.keepingOwn([first], on: [feedPost("ranked1"), first], now: now).map(\.id), ["mine-1", "ranked1"])
+        XCTAssertEqual(FeedPaging.keepingOwn([], on: ranked, now: now).map(\.id), ["ranked1", "ranked2"])
+    }
+
     func testANextPageNeverRepeatsAPost() {
         let shown = [feedPost("a"), feedPost("b")]
         let page = [feedPost("b"), feedPost("c"), feedPost("c")]

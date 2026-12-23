@@ -172,6 +172,18 @@ final class FeedRateLimitClock: @unchecked Sendable {
 enum FeedPaging {
     /// Start loading the next page when a post this close to the end appears.
     static let prefetchThreshold = 5
+    /// How long a post you made stays on top of For You.
+    static let keepOwnFor: TimeInterval = 3600
+
+    /// For You leaves out your own posts, so one you just made would vanish on the next refresh. Your posts from the
+    /// last hour stay on top of it instead, newest first and each once.
+    static func keepingOwn(_ own: [FeedPost], on posts: [FeedPost], now: Date = .now, keep: TimeInterval = keepOwnFor) -> [FeedPost] {
+        let cutoff = now.addingTimeInterval(-keep)
+        let recent = unique(own.filter { $0.created >= cutoff }.sorted { $0.createdAt > $1.createdAt })
+        guard !recent.isEmpty else { return posts }
+        let ids = Set(recent.map(\.id))
+        return recent + posts.filter { !ids.contains($0.id) }
+    }
 
     /// Each post once, the first copy kept (a post moves to the next page when newer ones arrive in between).
     static func unique(_ posts: [FeedPost]) -> [FeedPost] {
@@ -350,5 +362,10 @@ struct FeedToast: Identifiable, Equatable {
     /// Something was saved to send later.
     static func queued(_ message: String) -> FeedToast {
         FeedToast(message: message, symbol: "tray.and.arrow.up", style: .info)
+    }
+
+    /// A report went in.
+    static func reported(_ message: String) -> FeedToast {
+        FeedToast(message: message, symbol: "checkmark.circle", style: .info)
     }
 }

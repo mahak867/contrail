@@ -57,12 +57,12 @@ extension FlightFeedSamples {
             f.dateFormat = "yyyy-MM-dd"
             return f.string(from: now.addingTimeInterval(-hoursAgo * 3600))
         }
-        let ana = FeedAuthor(id: "localana00000000000000", displayName: "Ana Lima")
-        let kenji = FeedAuthor(id: "localkenji000000000000", displayName: "Kenji")
+        let ana = FeedAuthor(id: "localana00000000000000", displayName: "Ana Lima", avatar: FeedAvatarPhoto(url: "sample:0", thumbURL: nil))
+        let kenji = FeedAuthor(id: "localkenji000000000000", displayName: "Kenji", avatar: FeedAvatarPhoto(url: "sample:1", thumbURL: nil))
         let priya = FeedAuthor(id: "localpriya000000000000", displayName: "Priya S")
-        let sam = FeedAuthor(id: "localsam00000000000000", displayName: "Sam Rivera")
-        let mei = FeedAuthor(id: "localmei00000000000000", displayName: "Mei Tan")
-        let luca = FeedAuthor(id: "localluca0000000000000", displayName: "Luca B")
+        let sam = FeedAuthor(id: "localsam00000000000000", displayName: "Sam Rivera", avatar: FeedAvatarPhoto(url: "sample:4", thumbURL: nil))
+        let mei = FeedAuthor(id: "localmei00000000000000", displayName: "Mei Tan", avatar: FeedAvatarPhoto(url: "sample:2", thumbURL: nil))
+        let luca = FeedAuthor(id: "localluca0000000000000", displayName: "Luca B", avatar: FeedAvatarPhoto(url: "sample:3", thumbURL: nil))
         let omar = FeedAuthor(id: "localomar0000000000000", displayName: "Omar F")
         func post(_ n: Int, _ author: FeedAuthor, _ caption: String, _ flight: FeedFlightTag, _ size: (Int, Int),
                   likes: Int, comments: Int, hoursAgo: Double) -> FeedPost {
