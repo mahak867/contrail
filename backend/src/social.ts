@@ -26,6 +26,9 @@
 //   PUT    /v1/social/blocks/<account>    block; DELETE to unblock; GET /v1/social/blocks lists them
 //   GET    /ph/<photo>/<full|thumb>?exp&sig  a photo, no auth (signed URLs from the posts above)
 //
+// A new post, comment or upload ticket may carry an Idempotency-Key header; a repeat with the same key within 24 hours
+// gets the first answer back instead of a second post or comment (idempotency.ts).
+//
 // Built for the free plans (README.md, "Scaling the flight feed"): every list is a keyset page on an index
 // (migrations/0004_feed_scale.sql) with a hard size cap, counters change by one in the same batch as the row they
 // count, and the first page of "Everyone" and the photos are served from the edge cache when it is available.
@@ -58,10 +61,11 @@ import {
   signUpload,
   storageKind,
 } from "./photos";
-import { type Rule, configured, enforce, minuteLimit } from "./ratelimit";
+import { type Rule, add, configured, current, enforce, minuteLimit, retryAfter } from "./ratelimit";
 import { handleRanking } from "./ranking";
 import { accountActivityDeletes, blockActivity, captionActivity, commentActivity, followActivity, handleActivity, likeActivity } from "./activity";
 import { handleProfiles } from "./profiles";
+import { type Claim, idempotencyKey, once } from "./idempotency";
 
 const SMALL_BODY = 16_384;
 export const MAX_CAPTION = 500;
@@ -108,6 +112,11 @@ export const SOCIAL_LIMITS = {
   followsPerHourPerIp: 300,
   /** Photo reads per minute from one IP that miss the edge cache (a feed page shows up to 20 photos). */
   photoReadsPerMinute: 600,
+  /**
+   * D1 rows one account's "Following" pages may read in a day on the per-followee path (see queryPage). About 35 to
+   * 80 of the dearest pages (1,000 quiet follows), hundreds for most people; 4% of the free plan's 5 million a day.
+   */
+  feedRowsPerDay: 200_000,
 };
 
 /** SOCIAL_LIMITS with the Worker's RATE_* overrides. */
@@ -199,7 +208,12 @@ export async function handleSocial(
     if (m === "DELETE") return deleteMe(env, keyId);
     throw new HttpError(405, "method_not_allowed");
   }
-  if (path === "/uploads" && m === "POST") return newUpload(env, secret, origin, await requireAccount(env, keyId), await readJSON(req, SMALL_BODY), ip, now);
+  if (path === "/uploads" && m === "POST") {
+    const a = await requireAccount(env, keyId);
+    return once(env, a.account_id, idempotencyKey(req), "upload", now,
+      async (claim) => newUpload(env, secret, origin, a, await readJSON(req, SMALL_BODY), ip, now, claim),
+      (r: { photoId: string }) => replayUpload(env, secret, origin, a, r.photoId, now));
+  }
   if ((r = /^\/uploads\/([^/]+)$/.exec(path)) && m === "PUT") {
     // Refuse an oversize or wrongly typed photo before touching D1 or reading a byte of it.
     precheckUpload(req);
@@ -211,7 +225,12 @@ export async function handleSocial(
   if (ranked) return ranked;
   if (path === "/posts") {
     if (m === "GET") return listPosts(env, secret, origin, url, await viewerId(env, keyId), now, ctx);
-    if (m === "POST") return createPost(env, secret, origin, await requireAccount(env, keyId), await readJSON(req, SMALL_BODY), ip, now);
+    if (m === "POST") {
+      const a = await requireAccount(env, keyId);
+      return once(env, a.account_id, idempotencyKey(req), "post", now,
+        async (claim) => createPost(env, secret, origin, a, await readJSON(req, SMALL_BODY), ip, now, claim),
+        (r: { postId: string }) => replayPost(env, secret, origin, a, r.postId, now));
+    }
     throw new HttpError(405, "method_not_allowed");
   }
   if ((r = /^\/posts\/([^/]+)$/.exec(path))) {
@@ -225,7 +244,13 @@ export async function handleSocial(
   }
   if ((r = /^\/posts\/([^/]+)\/comments$/.exec(path))) {
     if (m === "GET") return listComments(env, r[1], url, await viewerId(env, keyId));
-    if (m === "POST") return addComment(env, r[1], await requireAccount(env, keyId), await readJSON(req, SMALL_BODY), ip, now);
+    if (m === "POST") {
+      const a = await requireAccount(env, keyId);
+      const postId = r[1];
+      return once(env, a.account_id, idempotencyKey(req), `comment:${postId}`, now,
+        async (claim) => addComment(env, postId, a, await readJSON(req, SMALL_BODY), ip, now, claim),
+        async (stored: { comment: unknown }) => json({ comment: stored.comment }));
+    }
     throw new HttpError(405, "method_not_allowed");
   }
   if ((r = /^\/comments\/([^/]+)$/.exec(path)) && m === "DELETE") return deleteComment(env, r[1], await requireAccount(env, keyId));
@@ -318,7 +343,7 @@ async function deleteMe(env: Env, keyId: string): Promise<Response> {
 
 // MARK: Photos
 
-async function newUpload(env: Env, secret: string, origin: string, a: Account, body: Record<string, unknown>, ip: string, now: number): Promise<Response> {
+async function newUpload(env: Env, secret: string, origin: string, a: Account, body: Record<string, unknown>, ip: string, now: number, claim: Claim | null = null): Promise<Response> {
   const { type, bytes, width, height } = body;
   if (typeof type !== "string" || !(PHOTO_TYPES as readonly string[]).includes(type)) throw new HttpError(400, "bad_type");
   if (typeof bytes !== "number" || !Number.isInteger(bytes) || bytes < 100 || bytes > MAX_PHOTO_BYTES) throw new HttpError(400, "bad_size");
@@ -338,14 +363,27 @@ async function newUpload(env: Env, secret: string, origin: string, a: Account, b
     .first<{ n: number }>();
   if ((pending?.n ?? 0) >= MAX_UNPOSTED_UPLOADS) throw new HttpError(429, "too_many_uploads");
   const id = newId();
-  await env.DB.prepare(
+  const insert = env.DB.prepare(
     "INSERT INTO photos (photo_id, owner, status, content_type, bytes, width, height, storage, created_at, tint) VALUES (?1, ?2, 'pending', ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-  )
-    .bind(id, a.account_id, type, bytes, width, height, storageKind(env), now, photoTint(body.tint))
-    .run();
+  ).bind(id, a.account_id, type, bytes, width, height, storageKind(env), now, photoTint(body.tint));
+  await env.DB.batch(claim ? [insert, claim.done({ photoId: id })] : [insert]);
+  return uploadTicket(secret, origin, a, id, now);
+}
+
+async function uploadTicket(secret: string, origin: string, a: Account, id: string, now: number): Promise<Response> {
   const exp = now + UPLOAD_TTL;
   const sig = await signUpload(secret, id, a.account_id, exp);
   return json({ photoId: id, uploadURL: `${origin}/v1/social/uploads/${id}?exp=${exp}&sig=${sig}`, thumbUploadURL: thumbUploadURL(origin, id, exp, sig), expiresAt: exp * 1000 });
+}
+
+/**
+ * A repeated upload ticket: the same photo with freshly signed URLs while it still waits for its bytes. Once the
+ * bytes are in (or the photo is gone) the old ticket is no use, and null has the request make a new one.
+ */
+async function replayUpload(env: Env, secret: string, origin: string, a: Account, photoId: string, now: number): Promise<Response | null> {
+  const row = await env.DB.prepare("SELECT owner, status FROM photos WHERE photo_id = ?1").bind(photoId).first<{ owner: string; status: string }>();
+  if (!row || row.owner !== a.account_id || row.status !== "pending") return null;
+  return uploadTicket(secret, origin, a, photoId, now);
 }
 
 function uploadType(req: Request): string {
@@ -604,15 +642,25 @@ export const FOLLOWING_WALK_MIN = 20;
 
 const NEWEST_FIRST = "ORDER BY q.created_at DESC, q.post_id DESC";
 
+/**
+ * `author` is not blocked by the reader and hasn't blocked them. Most people block nobody, so the two lists are first
+ * checked for being empty (two lookups, once per query) and probed per post only when they aren't.
+ */
+function notBlocked(viewer: string, author: string): Sql {
+  return new Sql().add(
+    ` AND ((NOT EXISTS (SELECT 1 FROM blocks WHERE blocker = ?) AND NOT EXISTS (SELECT 1 FROM blocks WHERE blocked = ?))` +
+      ` OR (${author} NOT IN (SELECT blocked FROM blocks WHERE blocker = ?) AND ${author} NOT IN (SELECT blocker FROM blocks WHERE blocked = ?)))`,
+    viewer, viewer, viewer, viewer,
+  );
+}
+
 /** Conditions on posts `q` that every branch of a page shares. `skip` leaves out the one its driving loop already applies. */
-function postConditions(viewer: string, f: FeedFilter, opts: { skip?: "routes" | "following"; blocks?: boolean; active?: boolean } = {}): Sql {
+function postConditions(viewer: string, f: FeedFilter, opts: { skip?: "routes" | "following"; blocks?: boolean } = {}): Sql {
   // A lookup per post, not EXISTS: once D1 has table statistics (ANALYZE), EXISTS lets the planner build a bloom
   // filter over the whole accounts table on every page, thousands of rows read for 20 posts. See LOADTEST.md.
   const s = new Sql();
-  if (opts.active !== false) s.add(" AND (SELECT x.status FROM accounts x WHERE x.account_id = q.author) = 'active'");
-  if (viewer && opts.blocks !== false) {
-    s.add(" AND q.author NOT IN (SELECT blocked FROM blocks WHERE blocker = ?) AND q.author NOT IN (SELECT blocker FROM blocks WHERE blocked = ?)", viewer, viewer);
-  }
+  s.add(" AND (SELECT x.status FROM accounts x WHERE x.account_id = q.author) = 'active'");
+  if (viewer && opts.blocks !== false) s.append(notBlocked(viewer, "q.author"));
   if (f.author) s.add(" AND q.author = ?", f.author);
   if (f.scope === "following" && opts.skip !== "following") s.add(" AND q.author IN (SELECT followee FROM follows WHERE follower = ?)", viewer);
   if (f.routes && opts.skip !== "routes") s.add(" AND (q.dep || '-' || q.arr) IN (SELECT value FROM json_each(?))", JSON.stringify(f.routes));
@@ -622,19 +670,27 @@ function postConditions(viewer: string, f: FeedFilter, opts: { skip?: "routes" |
 }
 
 /**
- * Row ids of the visible posts on one page. Each shape reads through an index in feed order and stops after n
- * rows; "Following" and "Your routes" read at most n per followed account or per route, never a whole history.
+ * Row ids of the visible posts on one page. Each shape reads through an index in feed order and stops after about n
+ * rows, never a whole history.
  */
 function visibleIds(viewer: string, f: FeedFilter): Sql {
   const s = new Sql();
   if (f.routes && !f.author && f.scope !== "mine") {
-    s.add(
-      // "+q.status": keeps the planner off posts_feed here, so each route reads its own index range.
-      "SELECT p2.rowid FROM json_each(?) r JOIN posts p2 ON p2.rowid IN (SELECT q.rowid FROM posts q WHERE q.dep = substr(r.value, 1, 3) AND q.arr = substr(r.value, 5, 3) AND +q.status = 'visible'",
-      JSON.stringify(f.routes),
-    );
-    s.append(postConditions(viewer, f, { skip: "routes" }));
-    return s.add(` ${NEWEST_FIRST} LIMIT ?)`, f.n);
+    // A merge of one index range per route and direction (posts_route_feed), newest first, as a recursive query
+    // whose queue is ordered by time: it starts with each route's newest visible post, and every post taken from the
+    // front brings in the next older one on its route. It stops after n, so a page reads about n posts plus one per
+    // route and direction, where reading up to n from every range read up to 80 times that. (A UNION of one arm per
+    // route would do the same, but D1 allows only 5 terms in a compound SELECT.) "+q.status" keeps each step on its
+    // route's range rather than on posts_feed.
+    const conditions = postConditions(viewer, f, { skip: "routes" });
+    const step = postConditions(viewer, { ...f, cursor: null }, { skip: "routes" });
+    s.add("WITH RECURSIVE m(rid, t, pid, dep, arr) AS (SELECT p.rowid, p.created_at, p.post_id, p.dep, p.arr FROM json_each(?) r", JSON.stringify(f.routes));
+    s.add(" JOIN posts p ON p.rowid = (SELECT q.rowid FROM posts q WHERE q.dep = substr(r.value, 1, 3) AND q.arr = substr(r.value, 5, 3) AND +q.status = 'visible'");
+    s.append(conditions).add(` ${NEWEST_FIRST} LIMIT 1)`);
+    s.add(" UNION ALL SELECT p.rowid, p.created_at, p.post_id, p.dep, p.arr FROM m JOIN posts p ON p.rowid = (SELECT q.rowid FROM posts q");
+    s.add(" WHERE q.dep = m.dep AND q.arr = m.arr AND +q.status = 'visible' AND (q.created_at, q.post_id) < (m.t, m.pid)");
+    s.append(step).add(` ${NEWEST_FIRST} LIMIT 1)`);
+    return s.add(" ORDER BY 2 DESC, 3 DESC LIMIT ?) SELECT rid FROM m", f.n);
   }
   if (f.scope === "following" && !f.author && f.window) {
     // Walk the newest `window` visible posts before the cursor and keep the followed ones: about n / (their share
@@ -647,12 +703,20 @@ function visibleIds(viewer: string, f: FeedFilter): Sql {
     return s.add(` ${NEWEST_FIRST} LIMIT ?)`, f.n);
   }
   if (f.scope === "following" && !f.author) {
-    // The author is the followee, so their status is checked once per followee instead of once per post, and only
-    // the newest n of the candidates (up to n per followee) go on to the joins in feedQuery.
-    s.add("SELECT rid FROM (SELECT p2.rowid AS rid FROM follows fo JOIN accounts fa ON fa.account_id = fo.followee AND fa.status = 'active'");
-    s.add(" JOIN posts p2 ON p2.rowid IN (SELECT q.rowid FROM posts q WHERE q.author = fo.followee AND q.status = 'visible'");
-    s.append(postConditions(viewer, f, { skip: "following", active: false }));
-    return s.add(` ${NEWEST_FIRST} LIMIT ?) WHERE fo.follower = ? ORDER BY p2.created_at DESC, p2.post_id DESC LIMIT ?)`, f.n, viewer, f.n);
+    // The same merge over the followed accounts' ranges of posts_author_feed: the queue starts with each followee's
+    // newest visible post before the cursor and takes the next older one from whoever's post was taken. A page reads
+    // the follow and one index entry per followee, and for followees with a post that post's row and the account's
+    // status, plus the page; reading up to n posts from every followee read up to n times as much.
+    // CROSS JOIN fixes the order, so the status is looked up and the blocks checked only for followees with a post.
+    const cursor = f.cursor ? new Sql().add(" AND (q.created_at, q.post_id) < (?, ?)", f.cursor.t, f.cursor.id) : new Sql();
+    s.add("WITH RECURSIVE m(rid, t, pid, author) AS (SELECT p.rowid, p.created_at, p.post_id, p.author FROM follows fo");
+    s.add(" CROSS JOIN posts p ON p.rowid = (SELECT q.rowid FROM posts q WHERE q.author = fo.followee AND q.status = 'visible'").append(cursor);
+    s.add(` ${NEWEST_FIRST} LIMIT 1)`);
+    s.add(" CROSS JOIN accounts fa ON fa.account_id = fo.followee AND fa.status = 'active' WHERE fo.follower = ?", viewer);
+    s.append(notBlocked(viewer, "p.author"));
+    s.add(" UNION ALL SELECT p.rowid, p.created_at, p.post_id, p.author FROM m JOIN posts p ON p.rowid = (SELECT q.rowid FROM posts q");
+    s.add(` WHERE q.author = m.author AND q.status = 'visible' AND (q.created_at, q.post_id) < (m.t, m.pid) ${NEWEST_FIRST} LIMIT 1)`);
+    return s.add(" ORDER BY 2 DESC, 3 DESC LIMIT ?) SELECT rid FROM m", f.n);
   }
   s.add("SELECT rid FROM (SELECT q.rowid AS rid FROM posts q WHERE q.status = 'visible'");
   if (f.scope === "mine") s.add(" AND q.author = ?", viewer);
@@ -676,25 +740,57 @@ export function feedQuery(viewer: string, f: FeedFilter): { text: string; params
   const own = ownHeldIds(viewer, f);
   if (own) q.add(" UNION ALL ").append(own);
   q.add(") ORDER BY p.created_at DESC, p.post_id DESC LIMIT ?", f.n);
-  return { text: q.text, params: q.params };
+  return numbered(q);
+}
+
+/**
+ * The query with every "?" numbered, the same value always getting the same number, so a value the query repeats
+ * (the reader's id, the cursor, the page size) is bound once: fewer bound parameters, well under D1's 100.
+ */
+function numbered(q: Sql): { text: string; params: unknown[] } {
+  const values: unknown[] = [];
+  let i = 0;
+  const text = q.text.replace(/\?(?!\d)/g, () => {
+    const v = q.params[i++];
+    let k = values.indexOf(v);
+    if (k < 0) k = values.push(v) - 1;
+    return `?${k + 1}`;
+  });
+  if (i !== q.params.length) throw new Error("parameter count mismatch");
+  return { text, params: values };
 }
 
 /** One page of posts as `viewer` sees them ("" = no account). */
 async function queryPage(env: Env, secret: string, origin: string, viewer: string, f: FeedFilter, now: number): Promise<{ posts: PostOut[]; next: string | null }> {
   if ((f.scope === "mine" || f.scope === "following") && !viewer) return { posts: [], next: null };
+  let spent = 0;
   const read = async (g: FeedFilter): Promise<PostRow[]> => {
     const q = feedQuery(viewer, g);
-    return (await env.DB.prepare(q.text).bind(...q.params).all<PostRow>()).results;
+    const r = await env.DB.prepare(q.text).bind(...q.params).all<PostRow>();
+    spent += r.meta?.rows_read ?? 0;
+    return r.results;
   };
   let rows: PostRow[];
   if (f.scope === "following" && !f.author && !f.routes && f.window === undefined) {
-    // The walk is exact once it finds n posts; otherwise the per-followee read (bounded by n per followee) decides.
-    // Someone who follows only a few accounts skips the walk: reading each of them is cheaper than a failed walk.
+    // The walk is exact once it finds n posts; otherwise the per-followee read decides. Someone who follows only a
+    // few accounts skips the walk: reading each of them is cheaper than a failed walk.
     const few = await env.DB.prepare("SELECT count(*) AS n FROM (SELECT 1 FROM follows WHERE follower = ?1 LIMIT ?2)")
       .bind(viewer, FOLLOWING_WALK_MIN)
       .first<{ n: number }>();
-    rows = (few?.n ?? 0) >= FOLLOWING_WALK_MIN ? await read({ ...f, window: FOLLOWING_WINDOW }) : [];
-    if (rows.length < f.n) rows = await read({ ...f, window: 0 });
+    const many = (few?.n ?? 0) >= FOLLOWING_WALK_MIN;
+    rows = many ? await read({ ...f, window: FOLLOWING_WINDOW }) : [];
+    if (rows.length < f.n) {
+      // The per-followee read costs about two rows per followed account, so for someone who follows hundreds of
+      // quiet accounts it is the dearest page in the app. Those pages draw on a daily budget of rows per account
+      // (FEED_ROWS_PER_DAY): far more than anyone reads by hand, small enough that one account paging on purpose
+      // can't spend the database's day. Past it, "Following" answers 429 until the day ends (UTC).
+      const bucket = `feedrows:${viewer}`;
+      if (many && (await current(env.DB, bucket, 86400, now)) >= socialLimits(env).feedRowsPerDay) {
+        throw new HttpError(429, "feed_budget", retryAfter(now, 86400));
+      }
+      rows = await read({ ...f, window: 0 });
+      if (many) await add(env.DB, bucket, spent, 86400, now);
+    }
   } else {
     rows = await read(f);
   }
@@ -825,7 +921,7 @@ async function postText(raw: unknown, max: number, allowEmpty: boolean): Promise
   return check.text;
 }
 
-async function createPost(env: Env, secret: string, origin: string, a: Account, body: Record<string, unknown>, ip: string, now: number): Promise<Response> {
+async function createPost(env: Env, secret: string, origin: string, a: Account, body: Record<string, unknown>, ip: string, now: number, claim: Claim | null = null): Promise<Response> {
   const caption = await postText(body.caption ?? "", MAX_CAPTION, true);
   const flight = parseFlight(body.flight);
   const photoId = body.photoId == null ? null : body.photoId;
@@ -851,10 +947,19 @@ async function createPost(env: Env, secret: string, origin: string, a: Account, 
   ];
   if (photoId) stmts.push(env.DB.prepare("UPDATE photos SET status = 'attached' WHERE photo_id = ?1").bind(photoId));
   stmts.push(...(await captionActivity(env, a.account_id, id, caption, ip, now)));
+  if (claim) stmts.push(claim.done({ postId: id }));
   await env.DB.batch(stmts);
   await enqueue(env, "moderate", id, now);
   const row = await visiblePost(env, id, a.account_id);
   return json({ post: await postJSON(row!, a.account_id, secret, origin, now) });
+}
+
+/** A repeated new post: the post the first request made, as it is now. */
+async function replayPost(env: Env, secret: string, origin: string, a: Account, postId: string, now: number): Promise<Response> {
+  const row = await visiblePost(env, postId, a.account_id);
+  // Deleted since, or removed by a moderator: say so rather than post it again.
+  if (!row) throw new HttpError(404, "post_not_found");
+  return json({ post: await postJSON(row, a.account_id, secret, origin, now) });
 }
 
 /** Deletes a post with its photo, likes, comments, reports and jobs. */
@@ -967,7 +1072,7 @@ async function listComments(env: Env, postId: string, url: URL, viewer: string):
   });
 }
 
-async function addComment(env: Env, postId: string, a: Account, body: Record<string, unknown>, ip: string, now: number): Promise<Response> {
+async function addComment(env: Env, postId: string, a: Account, body: Record<string, unknown>, ip: string, now: number, claim: Claim | null = null): Promise<Response> {
   const post = await visiblePost(env, postId, a.account_id);
   if (!post || post.status !== "visible") throw new HttpError(404, "post_not_found");
   const text = await postText(body.text, MAX_COMMENT, false);
@@ -977,13 +1082,15 @@ async function addComment(env: Env, postId: string, a: Account, body: Record<str
     [`cmt:ip:${ip}`, lim.commentsPerHourPerIp, 3600],
   ]);
   const c: CommentRow = { comment_id: newId(), post_id: postId, author: a.account_id, author_name: a.display_name, body: text, status: "visible", created_at: Date.now() };
+  const out = commentJSON(c, a.account_id, post.author);
   await env.DB.batch([
     env.DB.prepare("INSERT INTO comments (comment_id, post_id, author, body, status, created_at) VALUES (?1, ?2, ?3, ?4, 'visible', ?5)").bind(
       c.comment_id, postId, a.account_id, text, c.created_at),
     env.DB.prepare("UPDATE posts SET comment_count = comment_count + 1 WHERE post_id = ?1").bind(postId),
     ...(await commentActivity(env, post.author, a.account_id, postId, c.comment_id, text, ip, now)),
+    ...(claim ? [claim.done({ comment: out })] : []),
   ]);
-  return json({ comment: commentJSON(c, a.account_id, post.author) });
+  return json({ comment: out });
 }
 
 /** Sets a post's comment count from its visible comments. For moderation, which is rare; everyday paths add or take one. */

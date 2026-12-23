@@ -7,6 +7,7 @@
 
 import { unwrapSecret } from "./crypto";
 import type { Env } from "./env";
+import { IDEMPOTENCY_TTL } from "./idempotency";
 import { lookupPath, nextPoll, statusSignature, utcDay } from "./schedule";
 
 /** Provider calls per cron run: leaves room in the 50-subrequest limit for the D1 queries. */
@@ -22,8 +23,8 @@ type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 export const RATE_CLEANUP_ROWS = 5000;
 
 /**
- * Deletes what has expired. `hourly` adds the slow-moving tables (rate counters, inbox items, old sync data,
- * budgets): those deletes read their whole table (an index on rate.win would cost a write on every request), so the
+ * Deletes what has expired. `hourly` adds the slow-moving tables (rate counters, idempotency keys, inbox items,
+ * old sync data, budgets): those deletes read their whole table (an index on rate.win would cost a write on every request), so the
  * cron runs them once an hour instead of every ten minutes, which keeps them a small share of the daily read budget.
  */
 export async function cleanup(env: Env, now: number, hourly = true): Promise<void> {
@@ -41,6 +42,10 @@ export async function cleanup(env: Env, now: number, hourly = true): Promise<voi
       env.DB.prepare("DELETE FROM sync_docs WHERE updated_at < ?1").bind(nowMs - 400 * 86400_000),
       env.DB.prepare("DELETE FROM rate WHERE rowid IN (SELECT rowid FROM rate WHERE win < ?1 LIMIT ?2)").bind(now - 2 * 86400, RATE_CLEANUP_ROWS),
       env.DB.prepare("DELETE FROM budgets WHERE day < ?1").bind(utcDay(now - 3 * 86400)),
+      // Idempotency keys past their 24 hours (src/idempotency.ts), in batches like the rate rows.
+      env.DB.prepare(
+        "DELETE FROM idempotency WHERE (account_id, idem_key) IN (SELECT account_id, idem_key FROM idempotency WHERE created_at < ?1 LIMIT ?2)",
+      ).bind(now - IDEMPOTENCY_TTL, RATE_CLEANUP_ROWS),
     );
   }
   await env.DB.batch(statements);

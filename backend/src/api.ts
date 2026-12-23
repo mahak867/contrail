@@ -4,7 +4,7 @@
 import { fromBase64, wrapSecret } from "./crypto";
 import type { Env } from "./env";
 import { HttpError, authId, checkCors, clientIP, errorResponse, json, readJSON } from "./http";
-import { check, limits, minuteLimit } from "./ratelimit";
+import { check, limits, minuteLimit, minuteLimits } from "./ratelimit";
 import { validateWatches } from "./schedule";
 import { handleJobs } from "./jobs";
 import { handleMod } from "./modqueue";
@@ -45,9 +45,13 @@ export async function handleFetch(req: Request, env: Env, ctx?: ExecutionContext
     // Feed photos have their own, larger allowance (one feed page shows up to 20 of them), counted only when the
     // edge cache can't answer: a cached photo costs no D1 write and no D1 read.
     if (isPhoto) return await handlePhotoRead(req, env, url, clientIP(req), now, ctx);
-    await minuteLimit(env.DB, env.IP_LIMITER, `ip:${clientIP(req)}`, lim.ipPerMinute, now);
+    const isInfo = url.pathname === "/v1/info" && req.method === "GET";
+    const isHelper = url.pathname.startsWith("/v1/jobs/") || url.pathname.startsWith("/v1/mod/");
+    // A device request counts its IP and its key together below, all or nothing, so a refused one writes no row.
+    const isDevice = url.pathname.startsWith("/v1/") && !isInfo && !isHelper;
+    if (!isDevice) await minuteLimit(env.DB, env.IP_LIMITER, `ip:${clientIP(req)}`, lim.ipPerMinute, now);
 
-    if (url.pathname === "/v1/info" && req.method === "GET") {
+    if (isInfo) {
       const domain = env.EMAIL_DOMAIN?.trim().toLowerCase() || null;
       return json({ api: API_VERSION, features: features(env), email: domain ? { local: env.EMAIL_LOCAL?.trim() || "trips", domain } : null });
     }
@@ -66,8 +70,12 @@ export async function handleFetch(req: Request, env: Env, ctx?: ExecutionContext
       return await handleMod(req, env, url);
     }
 
+    // A missing or malformed token is refused before D1 is touched.
     const id = await authId(req);
-    await minuteLimit(env.DB, env.KEY_LIMITER, `id:${id}`, lim.keyPerMinute, now);
+    await minuteLimits(env.DB, now, [
+      [env.IP_LIMITER, `ip:${clientIP(req)}`, lim.ipPerMinute],
+      [env.KEY_LIMITER, `id:${id}`, lim.keyPerMinute],
+    ]);
     if (url.pathname.startsWith("/v1/social/")) return afterSocialRequest(env, req, ctx, await handleSocial(req, env, url, id, clientIP(req), now, ctx));
     const share = /^\/v1\/share\/([^/]+)$/.exec(url.pathname);
     if (share) {
