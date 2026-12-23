@@ -13,7 +13,10 @@ private func solidImage(width: Int, height: Int, red: CGFloat, green: CGFloat, b
     guard let space = CGColorSpace(name: CGColorSpace.sRGB),
           let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
                               bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
-    ctx.setFillColor(CGColor(red: red, green: green, blue: blue, alpha: 1))
+    // The fill is given in the context's own sRGB space; CGColor(red:green:blue:alpha:) would be converted from
+    // another RGB space and land on different pixel values.
+    guard let fill = CGColor(colorSpace: space, components: [red, green, blue, 1]) else { return nil }
+    ctx.setFillColor(fill)
     ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
     return ctx.makeImage()
 }
