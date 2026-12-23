@@ -85,19 +85,19 @@ final class IntentAnswerTests: XCTestCase {
         let f = flight(inHours: 6)   // domestic: both ends in the United Kingdom
         let leave = f.departure.best.addingTimeInterval(-Double(60 + 45) * 60)
         let line = WhenToLeaveIntent.answer(flights: [f], now: T0, bufferDomestic: 60, bufferInternational: 200)
-        XCTAssertTrue(line.contains("aim to leave around \(Fmt.time(leave, tz: .current))"), line)
+        XCTAssertTrue(line.contains("aim to leave around \(WhenToLeaveIntent.leaveTime(leave, f))"), line)
 
         let abroad = flight(inHours: 6, to: port("CDG", country: "France", tz: "Europe/Paris"))
         let leaveAbroad = abroad.departure.best.addingTimeInterval(-Double(200 + 45) * 60)
         let line2 = WhenToLeaveIntent.answer(flights: [abroad], now: T0, bufferDomestic: 60, bufferInternational: 200)
-        XCTAssertTrue(line2.contains("aim to leave around \(Fmt.time(leaveAbroad, tz: .current))"), line2)
+        XCTAssertTrue(line2.contains("aim to leave around \(WhenToLeaveIntent.leaveTime(leaveAbroad, abroad))"), line2)
     }
 
     func testWhenToLeaveUsesThePlanWorkedOutInTheApp() {
         let f = flight(inHours: 6)
         let planned = f.departure.best.addingTimeInterval(-3 * 3600 - 7 * 60)
         let line = WhenToLeaveIntent.answer(flights: [f], now: T0, plannedLeave: [f.id: planned])
-        XCTAssertTrue(line.contains("leave at \(Fmt.time(planned, tz: .current))"), line)
+        XCTAssertTrue(line.contains("leave at \(WhenToLeaveIntent.leaveTime(planned, f))"), line)
         XCTAssertTrue(line.contains("includes the traffic"), line)
     }
 

@@ -8503,86 +8503,6 @@
         }
       }
     },
-    "%lld min by transit in expected traffic, then %lld min at the airport before departure. You'll get a reminder." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld min en transporte público con el tráfico previsto y luego %lld min en el aeropuerto antes de la salida. Recibirás un recordatorio."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld min en transports en commun selon la circulation prévue, puis %lld min à l'aéroport avant le départ. Vous recevrez un rappel."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld Min. mit öffentlichen Verkehrsmitteln bei erwartetem Verkehr, danach %lld Min. am Flughafen vor dem Abflug. Sie erhalten eine Erinnerung."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "予想される交通状況で公共交通機関に%lld分、出発前に空港で%lld分。リマインダーが届きます。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "अनुमानित ट्रैफ़िक में सार्वजनिक परिवहन से %lld मिनट, फिर प्रस्थान से पहले हवाई अड्डे पर %lld मिनट। आपको रिमाइंडर मिलेगा।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按预计路况乘坐公共交通约 %lld 分钟，再加上出发前在机场的 %lld 分钟。你会收到提醒。"
-          }
-        }
-      }
-    },
-    "%lld min drive in expected traffic, then %lld min at the airport before departure. You'll get a reminder." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld min en coche con el tráfico previsto y luego %lld min en el aeropuerto antes de la salida. Recibirás un recordatorio."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld min en voiture selon la circulation prévue, puis %lld min à l'aéroport avant le départ. Vous recevrez un rappel."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld Min. Fahrt bei erwartetem Verkehr, danach %lld Min. am Flughafen vor dem Abflug. Sie erhalten eine Erinnerung."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "予想される交通状況で車で%lld分、出発前に空港で%lld分。リマインダーが届きます。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "अनुमानित ट्रैफ़िक में गाड़ी से %lld मिनट, फिर प्रस्थान से पहले हवाई अड्डे पर %lld मिनट। आपको रिमाइंडर मिलेगा।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按预计路况驾车约 %lld 分钟，再加上出发前在机场的 %lld 分钟。你会收到提醒。"
-          }
-        }
-      }
-    },
     "%lld min earlier" : {
       "localizations" : {
         "es" : {
@@ -10247,86 +10167,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld天"
-          }
-        }
-      }
-    },
-    "%lldd %@h" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld d %@ h"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld j %@ h"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld T %@ Std."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld日%@時間"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld दिन %@ घं"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld天%@小时"
-          }
-        }
-      }
-    },
-    "%lldd %lldh" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld d %lld h"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld j %lld h"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld T %lld Std."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld日%lld時間"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld दिन %lld घं"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld天%lld小时"
           }
         }
       }
@@ -12127,46 +11967,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "比航空公司的时间晚约 %lld 分钟，该时间最后确认于此情况发生之前。"
-          }
-        }
-      }
-    },
-    "Above %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Por encima de %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Au-dessus de %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Über %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@より上"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ से ऊपर"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 以上"
           }
         }
       }
@@ -22759,46 +22559,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "追逐太阳"
-          }
-        }
-      }
-    },
-    "Check %@'s departures for the next %lld hours. This uses 1 data request." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Consulta las salidas de %1$@ de las próximas %2$lld horas. Usa 1 solicitud de datos."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Consultez les départs de %1$@ pour les %2$lld prochaines heures. Cela utilise 1 requête de données."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prüfe die Abflüge in %1$@ für die nächsten %2$lld Stunden. Das kostet 1 Datenabfrage."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@の今後%2$lld時間の出発便を確認します。データリクエストを1回使います。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ से अगले %2$lld घंटों की उड़ानें देखें। इसमें 1 डेटा अनुरोध लगता है।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "查看%1$@未来%2$lld小时的出发航班。这会使用1次数据请求。"
           }
         }
       }
@@ -35681,46 +35441,6 @@
         }
       }
     },
-    "Flight category" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Categoría de vuelo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Catégorie de vol"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flugkategorie"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "飛行カテゴリー"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "उड़ान श्रेणी"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "飞行类别"
-          }
-        }
-      }
-    },
     "Flight data" : {
       "localizations" : {
         "es" : {
@@ -38041,46 +37761,6 @@
         }
       }
     },
-    "Forecast area (SIGMET or G-AIRMET)" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Área prevista (SIGMET o G-AIRMET)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zone prévue (SIGMET ou G-AIRMET)"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vorhersagegebiet (SIGMET oder G-AIRMET)"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "予報エリア（SIGMET または G-AIRMET）"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "पूर्वानुमान क्षेत्र (SIGMET या G-AIRMET)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "预报区域（SIGMET 或 G-AIRMET）"
-          }
-        }
-      }
-    },
     "Forecast delay about %lld min." : {
       "localizations" : {
         "es" : {
@@ -39675,126 +39355,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "完全展开"
-          }
-        }
-      }
-    },
-    "G-AIRMET forecast" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pronóstico G-AIRMET"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prévision G-AIRMET"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "G-AIRMET-Vorhersage"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "G-AIRMET予報"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "G-AIRMET पूर्वानुमान"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "G-AIRMET 预报"
-          }
-        }
-      }
-    },
-    "G-AIRMETs couldn't be loaded this time." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta vez no se pudieron cargar los G-AIRMET."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les G-AIRMET n'ont pas pu être chargés cette fois."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "G-AIRMETs konnten diesmal nicht geladen werden."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今回はG-AIRMETを読み込めませんでした。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "इस बार G-AIRMET लोड नहीं हो सके।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这次未能加载 G-AIRMET。"
-          }
-        }
-      }
-    },
-    "G-AIRMETs for the US" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "los G-AIRMET de EE. UU."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "les G-AIRMET des États-Unis"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "G-AIRMETs für die USA"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "米国のG-AIRMET"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "अमेरिका के G-AIRMET"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "美国 G-AIRMET"
           }
         }
       }
@@ -46199,46 +45759,6 @@
         }
       }
     },
-    "Landing %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aterrizaje %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atterrissage %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Landung %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "着陸 %@"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "लैंडिंग %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "降落 %@"
-          }
-        }
-      }
-    },
     "Landing with this added" : {
       "localizations" : {
         "es" : {
@@ -49835,46 +49355,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "低云"
-          }
-        }
-      }
-    },
-    "Low clouds or visibility (%@)" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nubes bajas o poca visibilidad (%@)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nuages bas ou visibilité réduite (%@)"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiefe Wolken oder geringe Sicht (%@)"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "低い雲または視程不良（%@）"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "नीचे बादल या कम दृश्यता (%@)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "低云或能见度低（%@）"
           }
         }
       }
@@ -66359,86 +65839,6 @@
         }
       }
     },
-    "SIGMET forecast" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pronóstico SIGMET"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prévision SIGMET"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SIGMET-Vorhersage"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SIGMET予報"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SIGMET पूर्वानुमान"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SIGMET 预报"
-          }
-        }
-      }
-    },
-    "SIGMETs worldwide" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "los SIGMET de todo el mundo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "les SIGMET du monde entier"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SIGMETs weltweit"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "世界のSIGMET"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "दुनिया भर के SIGMET"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全球 SIGMET"
-          }
-        }
-      }
-    },
     "Same airline" : {
       "localizations" : {
         "es" : {
@@ -67999,46 +67399,6 @@
         }
       }
     },
-    "Searches the departures board at the origin airport. Uses 2 data requests." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Busca en el panel de salidas del aeropuerto de origen. Usa 2 solicitudes de datos."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recherche dans le tableau des départs de l'aéroport d'origine. Utilise 2 requêtes de données."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Durchsucht die Abflugtafel des Startflughafens. Verbraucht 2 Datenanfragen."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "出発空港の出発案内板を検索します。データリクエストを2回使用します。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "मूल हवाई अड्डे के प्रस्थान बोर्ड में खोजता है। 2 डेटा अनुरोध इस्तेमाल करता है।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在出发机场的出发信息屏中搜索。会使用 2 次数据请求。"
-          }
-        }
-      }
-    },
     "Searches this flight again" : {
       "localizations" : {
         "es" : {
@@ -68795,46 +68155,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查看快捷指令配方"
-          }
-        }
-      }
-    },
-    "See how %@ did on each of the last 7 days. This uses 7 data requests." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mira cómo le fue a %@ en cada uno de los últimos 7 días. Usa 7 solicitudes de datos."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voyez comment %@ s'est comporté chacun des 7 derniers jours. Utilise 7 requêtes de données."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sehen Sie, wie %@ an jedem der letzten 7 Tage abgeschnitten hat. Verbraucht 7 Datenanfragen."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "過去7日間の%@の運航状況を日ごとに確認できます。データリクエストを7回使用します。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "देखें कि पिछले 7 दिनों में से हर दिन %@ का प्रदर्शन कैसा रहा। 7 डेटा अनुरोध इस्तेमाल होते हैं।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "查看%@在最近 7 天中每天的表现。会使用 7 次数据请求。"
           }
         }
       }
@@ -79279,46 +78599,6 @@
         }
       }
     },
-    "Time on the ground" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiempo en tierra"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Temps au sol"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zeit am Boden"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "地上での時間"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "जमीन पर समय"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "地面停留时间"
-          }
-        }
-      }
-    },
     "Time since the first fix" : {
       "localizations" : {
         "es" : {
@@ -84355,46 +83635,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "表盘"
-          }
-        }
-      }
-    },
-    "Weather (METAR / TAF)" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiempo (METAR / TAF)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Météo (METAR / TAF)"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wetter (METAR / TAF)"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "気象（METAR / TAF）"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "मौसम (METAR / TAF)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "天气（METAR / TAF）"
           }
         }
       }
@@ -114490,6 +113730,846 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在帖子或个人资料上轻点“关注”，对方的帖子就会显示在这里。"
+          }
+        }
+      }
+    },
+    "Check %@'s departures for the next %lld hours. Uses 1 of your monthly flight lookups." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consulta las salidas de %1$@ de las próximas %2$lld horas. Usa 1 de tus consultas de vuelos mensuales."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consultez les départs de %1$@ pour les %2$lld prochaines heures. Cela utilise 1 de vos recherches de vols mensuelles."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfe die Abflüge in %1$@ für die nächsten %2$lld Stunden. Das kostet 1 deiner monatlichen Flugabfragen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@の今後%2$lld時間の出発便を確認します。毎月のフライト照会を1回使います。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ से अगले %2$lld घंटों की उड़ानें देखें। इसमें आपके मासिक उड़ान लुकअप में से 1 लगता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看%1$@未来%2$lld小时的出发航班。这会使用每月航班查询次数中的 1 次。"
+          }
+        }
+      }
+    },
+    "Searches the departures board at the origin airport. Uses 2 of your monthly flight lookups." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca en el panel de salidas del aeropuerto de origen. Usa 2 de tus consultas de vuelos mensuales."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche dans le tableau des départs de l'aéroport d'origine. Utilise 2 de vos recherches de vols mensuelles."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durchsucht die Abflugtafel des Startflughafens. Verbraucht 2 deiner monatlichen Flugabfragen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出発空港の出発案内板を検索します。毎月のフライト照会を2回使用します。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मूल हवाई अड्डे के प्रस्थान बोर्ड में खोजता है। आपके मासिक उड़ान लुकअप में से 2 इस्तेमाल करता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在出发机场的出发信息屏中搜索。会使用每月航班查询次数中的 2 次。"
+          }
+        }
+      }
+    },
+    "See how %@ did on each of the last 7 days. Uses 7 of your monthly flight lookups." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mira cómo le fue a %@ en cada uno de los últimos 7 días. Usa 7 de tus consultas de vuelos mensuales."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voyez comment %@ s'est comporté chacun des 7 derniers jours. Utilise 7 de vos recherches de vols mensuelles."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sehen Sie, wie %@ an jedem der letzten 7 Tage abgeschnitten hat. Verbraucht 7 Ihrer monatlichen Flugabfragen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過去7日間の%@の運航状況を日ごとに確認できます。毎月のフライト照会を7回使用します。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "देखें कि पिछले 7 दिनों में से हर दिन %@ का प्रदर्शन कैसा रहा। आपके मासिक उड़ान लुकअप में से 7 इस्तेमाल होते हैं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看%@在最近 7 天中每天的表现。会使用每月航班查询次数中的 7 次。"
+          }
+        }
+      }
+    },
+    "%@ time" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hora de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "heure de %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ortszeit %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@時間"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ समय"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@时间"
+          }
+        }
+      }
+    },
+    "%@ drive in expected traffic, then %@ at the airport before departure. You'll get a reminder." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ en coche con el tráfico previsto y luego %2$@ en el aeropuerto antes de la salida. Recibirás un recordatorio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ en voiture selon la circulation prévue, puis %2$@ à l'aéroport avant le départ. Vous recevrez un rappel."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ Fahrt bei erwartetem Verkehr, danach %2$@ am Flughafen vor dem Abflug. Sie erhalten eine Erinnerung."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予想される交通状況で車で%1$@、出発前に空港で%2$@。リマインダーが届きます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अनुमानित ट्रैफ़िक में गाड़ी से %1$@, फिर प्रस्थान से पहले हवाई अड्डे पर %2$@। आपको रिमाइंडर मिलेगा।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按预计路况驾车约 %1$@，再加上出发前在机场的 %2$@。你会收到提醒。"
+          }
+        }
+      }
+    },
+    "%@ by transit in expected traffic, then %@ at the airport before departure. You'll get a reminder." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ en transporte público con el tráfico previsto y luego %2$@ en el aeropuerto antes de la salida. Recibirás un recordatorio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ en transports en commun selon la circulation prévue, puis %2$@ à l'aéroport avant le départ. Vous recevrez un rappel."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ mit öffentlichen Verkehrsmitteln bei erwartetem Verkehr, danach %2$@ am Flughafen vor dem Abflug. Sie erhalten eine Erinnerung."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予想される交通状況で公共交通機関に%1$@、出発前に空港で%2$@。リマインダーが届きます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अनुमानित ट्रैफ़िक में सार्वजनिक परिवहन से %1$@, फिर प्रस्थान से पहले हवाई अड्डे पर %2$@। आपको रिमाइंडर मिलेगा।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按预计路况乘坐公共交通约 %1$@，再加上出发前在机场的 %2$@。你会收到提醒。"
+          }
+        }
+      }
+    },
+    "%@ or more" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ o más"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ou plus"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ oder mehr"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@以上"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ या अधिक"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@或以上"
+          }
+        }
+      }
+    },
+    "Calm" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calma"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calme"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windstill"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無風"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शांत"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无风"
+          }
+        }
+      }
+    },
+    "Weather now" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El tiempo ahora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Météo actuelle"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wetter jetzt"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在の天気"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी का मौसम"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前天气"
+          }
+        }
+      }
+    },
+    "Pilot details" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datos para pilotos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détails pour les pilotes"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details für Piloten"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パイロット向けの詳細"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पायलटों के लिए विवरण"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "飞行员详情"
+          }
+        }
+      }
+    },
+    "At %@ ft" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A %@ ft"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À %@ ft"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@ ft"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高度%@ ft"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ft पर"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高度 %@ ft"
+          }
+        }
+      }
+    },
+    "Up to %@ ft" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta %@ ft"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jusqu'à %@ ft"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis %@ ft"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高度%@ ftまで"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ft तक"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高 %@ ft"
+          }
+        }
+      }
+    },
+    "Between %@ and %@ ft" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entre %1$@ y %2$@ ft"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entre %1$@ et %2$@ ft"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischen %1$@ und %2$@ ft"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高度%1$@〜%2$@ ft"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ से %2$@ ft के बीच"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 至 %2$@ ft 之间"
+          }
+        }
+      }
+    },
+    "Above %@ ft" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por encima de %@ ft"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Au-dessus de %@ ft"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über %@ ft"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高度%@ ft以上"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ft से ऊपर"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ft 以上"
+          }
+        }
+      }
+    },
+    "Pilot warning" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aviso para pilotos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alerte pour les pilotes"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilotenwarnung"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パイロット向け警報"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पायलट चेतावनी"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "飞行员警告"
+          }
+        }
+      }
+    },
+    "Pilot forecast" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previsión para pilotos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prévision pour les pilotes"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilotenvorhersage"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パイロット向け予報"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पायलट पूर्वानुमान"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "飞行员预报"
+          }
+        }
+      }
+    },
+    "pilot warnings worldwide" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "los avisos para pilotos de todo el mundo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "les alertes pour les pilotes du monde entier"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilotenwarnungen weltweit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "世界のパイロット向け警報"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दुनिया भर की पायलट चेतावनियाँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全球飞行员警告"
+          }
+        }
+      }
+    },
+    "US pilot forecasts" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "las previsiones para pilotos de EE. UU."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "les prévisions pour les pilotes aux États-Unis"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "US-Pilotenvorhersagen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "米国のパイロット向け予報"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अमेरिका के पायलट पूर्वानुमान"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "美国飞行员预报"
+          }
+        }
+      }
+    },
+    "US pilot forecasts couldn't be loaded this time." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta vez no se pudieron cargar las previsiones para pilotos de EE. UU."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les prévisions pour les pilotes aux États-Unis n'ont pas pu être chargées cette fois."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die US-Pilotenvorhersagen konnten diesmal nicht geladen werden."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今回は米国のパイロット向け予報を読み込めませんでした。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस बार अमेरिका के पायलट पूर्वानुमान लोड नहीं हो सके।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这次未能加载美国飞行员预报。"
+          }
+        }
+      }
+    },
+    "Pilot warning or forecast area" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona de aviso o previsión para pilotos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zone d'alerte ou de prévision pour les pilotes"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebiet mit Pilotenwarnung oder -vorhersage"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パイロット向け警報・予報の範囲"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पायलट चेतावनी या पूर्वानुमान क्षेत्र"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "飞行员警告或预报区域"
+          }
+        }
+      }
+    },
+    "Wheels down %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toma de tierra %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toucher des roues %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufsetzen %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "着陸 %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रनवे पर उतरना %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "着陆 %@"
           }
         }
       }

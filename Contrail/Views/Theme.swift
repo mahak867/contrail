@@ -84,6 +84,7 @@ struct StatusPill: View {
     var flight: Flight
     var now: Date = .now
     @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     static func symbol(for ph: FlightPhase) -> String {
         switch ph {
@@ -124,20 +125,26 @@ struct StatusPill: View {
         let tint = Theme.color(for: ph, delay: d)
         let boarding = ph == .boarding || ph == .gateClosed
         HStack(spacing: 4) {
-            Image(systemName: StatusPill.symbol(for: ph, delay: d))
-                .font(.caption2.weight(.bold))
-                .contentTransition(.symbolEffect(.replace))
-                .symbolEffect(.pulse, isActive: boarding && !reduceMotion && !ScreenshotScenario.calmMotion)
-                // One bounce when the phase changes (boarding, departed, landed); never under Reduce Motion.
-                .symbolEffect(.bounce, value: MotionPlan.phaseEffectKey(ph, reduceMotion: reduceMotion))
+            // At accessibility text sizes the words matter more than the symbol, so the symbol steps aside.
+            if !typeSize.isAccessibilitySize {
+                Image(systemName: StatusPill.symbol(for: ph, delay: d))
+                    .font(.caption2.weight(.bold))
+                    .contentTransition(.symbolEffect(.replace))
+                    .symbolEffect(.pulse, isActive: boarding && !reduceMotion && !ScreenshotScenario.calmMotion)
+                    // One bounce when the phase changes (boarding, departed, landed); never under Reduce Motion.
+                    .symbolEffect(.bounce, value: MotionPlan.phaseEffectKey(ph, reduceMotion: reduceMotion))
+            }
+            // One line always: a pill that breaks "In the air" one word per line is harder to read than a smaller one.
             Text(text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .contentTransition(.numericText())
         }
         .font(.caption.weight(.semibold))
         .padding(.horizontal, 10).padding(.vertical, 4)
         .foregroundStyle(tint)
         .background(tint.opacity(0.14), in: Capsule())
-        .fixedSize(horizontal: false, vertical: true)
+        .layoutPriority(1)
         .contrailAnimation(Theme.Motion.snappy, value: text)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Status: \(StatusPill.spokenText(phase: ph, delay: d))")

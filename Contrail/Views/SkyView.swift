@@ -831,13 +831,6 @@ private struct SkyFocusCard: View {
                 Text(verbatim: p.callsign ?? p.id.uppercased())
                     .font(.system(size: 30, weight: .heavy, design: .rounded))
                 Spacer()
-                if let t = p.typeCode {
-                    Text(verbatim: t)
-                        .font(.system(.subheadline, design: .rounded).weight(.bold))
-                        .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(Theme.sky.opacity(0.16), in: Capsule())
-                        .foregroundStyle(Theme.sky)
-                }
             }
             if let who = whoLine {
                 Text(verbatim: who).font(.subheadline).foregroundStyle(.secondary)
@@ -863,8 +856,7 @@ private struct SkyFocusCard: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Who flies it and what it is in words, e.g. "United Airlines · Boeing 737-800", so the type code in the chip
-    /// isn't the only clue.
+    /// Who flies it and what it is in words, e.g. "United Airlines · Boeing 737-800" (never the type code "B738").
     private var whoLine: String? {
         var parts: [String] = []
         if let a = sighting.airlineName ?? sighting.plane.registration { parts.append(a) }
@@ -925,13 +917,6 @@ private struct SkyRow: View {
                             .foregroundStyle(.secondary)
                             .accessibilityHidden(true)
                     }
-                    if let t = p.typeCode {
-                        Text(verbatim: t)
-                            .font(.caption2.weight(.bold))
-                            .padding(.horizontal, 5).padding(.vertical, 1)
-                            .background(Theme.sky.opacity(0.14), in: Capsule())
-                            .foregroundStyle(Theme.sky)
-                    }
                     Spacer(minLength: 4)
                     HStack(spacing: 2) {
                         Text(SkyText.altitude(p.altitudeFt))
@@ -980,19 +965,28 @@ private struct SkyRow: View {
 
     private var isMilitary: Bool { SkyPlaneGroup.of(sighting.plane) == .military }
 
-    /// Where it's going when known, and who flies it.
+    /// Where it's going when known, the model in words, and who flies it.
     private var subtitle: String {
-        var parts: [String] = []
-        if let r = sighting.route { parts.append("\(r.from) → \(r.to)") }
-        if let a = sighting.airlineName { parts.append(a) } else if let reg = sighting.plane.registration,
-                                                                    reg != sighting.plane.callsign { parts.append(reg) }
-        if parts.isEmpty { parts.append(SkyText.category(SkyAircraftCategory.of(typeCode: sighting.plane.typeCode))) }
-        return parts.joined(separator: " · ")
+        SkyText.rowSubtitle(route: sighting.route.map { "\($0.from) → \($0.to)" }, airline: sighting.airlineName,
+                            registration: sighting.plane.registration, callsign: sighting.plane.callsign,
+                            typeCode: sighting.plane.typeCode)
     }
 }
 
 /// Words for the sky view.
 enum SkyText {
+    /// A list row's second line: "SFO → NRT · Boeing 787-9 · Vela Airlines", "United Airlines · Boeing 737 MAX 8",
+    /// or the plane's size ("Light aircraft") when nothing else is known. The model in words stands in for the ICAO
+    /// type code ("B789"), which means nothing to most people.
+    static func rowSubtitle(route: String?, airline: String?, registration: String?, callsign: String?, typeCode: String?) -> String {
+        var parts: [String] = []
+        if let r = route, !r.isEmpty { parts.append(r) }
+        if let words = AircraftTypeNames.name(for: typeCode) { parts.append(words) }
+        if let a = airline, !a.isEmpty { parts.append(a) } else if let reg = registration, !reg.isEmpty, reg != callsign { parts.append(reg) }
+        if parts.isEmpty { parts.append(category(SkyAircraftCategory.of(typeCode: typeCode))) }
+        return parts.joined(separator: " · ")
+    }
+
     static func altitude(_ ft: Double?) -> String {
         guard let ft else { return String(localized: "Altitude unknown") }
         return String(localized: "\(Fmt.number((ft / 100).rounded() * 100)) ft", comment: "Altitude in feet, e.g. 11,500 ft")

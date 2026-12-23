@@ -110,6 +110,7 @@ struct HazardLegend: View {
             } label: {
                 HStack(spacing: 6) {
                     Label("Hazards", systemImage: "wind").font(.footnote.weight(.semibold))
+                        .lineLimit(1).fixedSize()
                     if state == .ready && !overlays.isEmpty {
                         Text(verbatim: "\(overlays.count)")
                             .font(.caption2.weight(.bold).monospacedDigit())
@@ -148,7 +149,9 @@ struct HazardLegend: View {
             }
         }
         .padding(.horizontal, 10).padding(.vertical, 8)
-        .frame(maxWidth: expanded ? 220 : 150, alignment: .leading)
+        // Folded, the legend hugs its one line so "Hazards" never breaks; unfolded it keeps a readable column.
+        .frame(maxWidth: expanded ? 220 : nil, alignment: .leading)
+        .fixedSize(horizontal: !expanded, vertical: false)
         .contrailGlass(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityElement(children: .contain)
     }
@@ -201,7 +204,7 @@ struct HazardLegend: View {
 
     private func text(_ item: HazardMapLayer.LegendItem) -> String {
         switch item {
-        case .forecastArea: return String(localized: "Forecast area (SIGMET or G-AIRMET)")
+        case .forecastArea: return String(localized: "Pilot warning or forecast area")
         case .pilotReport: return String(localized: "Pilot report, with its age")
         case .severity(let s): return HazardMapLayer.severityWord(s)
         }

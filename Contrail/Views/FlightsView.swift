@@ -515,11 +515,15 @@ struct NextUpCard: View {
         }
     }
 
-    /// "0:42:10", or "2d 05h" when more than a day away.
+    /// "0:42:10", or "2d 5h" (just "1d" on the hour) when a day or more away: no zero-padded "00h".
     static func clock(_ seconds: TimeInterval) -> String {
         let total = max(0, Int(seconds.rounded(.down)))
         let h = total / 3600, m = (total % 3600) / 60, s = total % 60
-        if h >= 24 { return String(localized: "\(h / 24)d \(String(format: "%02d", h % 24))h", comment: "Countdown, days and zero-padded hours, e.g. 2d 05h") }
+        if h >= 24 {
+            let days = h / 24, hours = h % 24
+            let units: Set<Duration.UnitsFormatStyle.Unit> = hours == 0 ? [.days] : [.days, .hours]
+            return Duration.seconds(days * 86_400 + hours * 3_600).formatted(.units(allowed: units, width: .narrow))
+        }
         return "\(h):\(String(format: "%02d", m)):\(String(format: "%02d", s))"
     }
 
@@ -547,7 +551,8 @@ struct NextUpCard: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(f.departure.airport.code).font(.system(size: codeSize, weight: .bold, design: .rounded))
                             .lineLimit(1).minimumScaleFactor(0.6)
-                        Text(Fmt.timeWithZone(f.departure.best, tz: dTZ)).font(.subheadline.monospacedDigit())
+                        Text(Fmt.timeWithZone(f.departure.best, tz: dTZ, place: f.departure.airport.city)).font(.subheadline.monospacedDigit())
+                            .lineLimit(1).minimumScaleFactor(0.75)
                             .contrailNumeric(value: Fmt.time(f.departure.best, tz: dTZ))
                     }
                 } mid: {
@@ -557,7 +562,8 @@ struct NextUpCard: View {
                         Text(f.arrival.airport.code).font(.system(size: codeSize, weight: .bold, design: .rounded))
                             .lineLimit(1).minimumScaleFactor(0.6)
                         HStack(spacing: 2) {
-                            Text(Fmt.timeWithZone(f.arrival.best, tz: aTZ)).font(.subheadline.monospacedDigit())
+                            Text(Fmt.timeWithZone(f.arrival.best, tz: aTZ, place: f.arrival.airport.city)).font(.subheadline.monospacedDigit())
+                                .lineLimit(1).minimumScaleFactor(0.75)
                                 .contrailNumeric(value: Fmt.time(f.arrival.best, tz: aTZ))
                             if let offset { DayOffsetBadge(offset: offset) }
                         }

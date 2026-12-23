@@ -80,8 +80,8 @@ final class LiveShareTests: XCTestCase {
             XCTAssertFalse(json.contains(secret), "summary contains \(secret)")
         }
         let obj = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
-        // ldg (the landing time) is new; the map's fields (places, track, estimate) need airports with a known place.
-        XCTAssertEqual(Set(obj.keys), ["v", "number", "airline", "airlineCode", "status", "dep", "arr", "updated", "ldg"])
+        // ldg (the landing time) and units are new; the map's fields (places, track, estimate) need airports with a known place.
+        XCTAssertEqual(Set(obj.keys), ["v", "number", "airline", "airlineCode", "status", "dep", "arr", "updated", "ldg", "units"])
     }
 
     func testSummaryCarriesTheFlight() throws {

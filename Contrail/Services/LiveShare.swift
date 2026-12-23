@@ -70,6 +70,9 @@ struct LiveShareSummary: Codable, Equatable {
     var trk: [[Double]]? = nil
     /// The airport it diverted to.
     var div: String? = nil
+    /// The sharer's distance unit, "km" or "mi", so the page reads like the app (older apps send none and the page
+    /// goes by the viewer's language).
+    var units: String? = nil
 }
 
 /// One live page this device made. Kept in the Keychain, because the write token controls the page.
@@ -199,7 +202,7 @@ enum LiveShare {
 
     /// The minimal summary the page shows. Nothing personal: see the note at the top of this file. `track` is the
     /// flight's recorded ADS-B track (TrackStore); it is sent only once the plane has left.
-    static func summary(for f: Flight, now: Date = .now, track: FlightTrack? = nil) -> LiveShareSummary {
+    static func summary(for f: Flight, now: Date = .now, track: FlightTrack? = nil, miles: Bool = SharedStore.usesMiles) -> LiveShareSummary {
         let phase = FlightClock.phase(f, at: now)
         var pos: LiveShareSummary.Position?
         if let p = f.position, !p.onGround, now.timeIntervalSince(p.reportedAt) < 30 * 60, phase == .enRoute || phase == .taxiOut {
@@ -217,7 +220,7 @@ enum LiveShare {
         let div = phase == .diverted ? f.divertedTo?.code : nil
         return LiveShareSummary(number: f.number, airline: String(f.airlineName.prefix(60)), airlineCode: code, status: phase.rawValue,
                                 dep: end(f.departure), arr: end(f.arrival, belt: true), pos: pos, updated: ms(min(confirmed, now)),
-                                ldg: ldg, eta: eta, trk: trk, div: div)
+                                ldg: ldg, eta: eta, trk: trk, div: div, units: miles ? "mi" : "km")
     }
 
     static func encode(_ s: LiveShareSummary) throws -> Data {

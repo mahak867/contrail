@@ -53,7 +53,7 @@ struct TodayTripFace: View {
         if let day {
             VStack(alignment: .leading, spacing: 8) {
                 header(day)
-                if let leave = day.leaveBy { leaveRow(leave) }
+                if let leave = day.leaveBy { leaveRow(leave, tz: day.leaveTimeZone) }
                 let shown = TripOverview.visibleLegs(count: day.legs.count, current: day.currentIndex, limit: rowLimit)
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(shown, id: \.self) { i in
@@ -98,10 +98,10 @@ struct TodayTripFace: View {
         }
     }
 
-    private func leaveRow(_ leave: Date) -> some View {
+    private func leaveRow(_ leave: Date, tz: TimeZone) -> some View {
         HStack(spacing: 6) {
             Image(systemName: "car.fill").foregroundStyle(WidgetPalette.sky)
-            Text("Leave by \(Fmt.time(leave, tz: .current))").font(.subheadline.weight(.semibold).monospacedDigit())
+            Text(LockScreenLines.leaveBy(leave, tz: tz)).font(.subheadline.weight(.semibold).monospacedDigit())
                 .widgetAccentable()
             Spacer(minLength: 4)
             if leave > now {
@@ -412,7 +412,7 @@ struct TodayTripRectangularFace: View {
         case .leaveBy(let leave):
             HStack(spacing: 3) {
                 Image(systemName: "car.fill")
-                Text(LockScreenLines.leaveBy(leave)).monospacedDigit()
+                Text(LockScreenLines.leaveBy(leave, tz: day.leaveTimeZone)).monospacedDigit()
             }
             .widgetAccentable()
         case .connection(let c):

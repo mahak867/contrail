@@ -45,15 +45,26 @@ enum HazardText {
         }
     }
 
-    /// "FL300–FL390", "Surface–FL240", "FL350". Nil when the report gives no heights.
+    /// Heights in feet, as the crew announce them, not pilots' flight levels: "Between 30,000 and 39,000 ft",
+    /// "Up to 24,000 ft", "At 35,000 ft". Nil when the report gives no heights.
     static func levels(_ r: RouteHazards.Report) -> String? {
-        func fl(_ ft: Double) -> String { ft <= 0 ? String(localized: "Surface") : "FL" + String(format: "%03d", Int32((ft / 100).rounded())) }
+        func ft(_ v: Double) -> String { Fmt.number((v / 100).rounded() * 100) }
         switch (r.baseFt, r.topFt) {
-        case (let b?, let t?) where abs(b - t) < 100: return fl(b)
-        case (let b?, let t?): return "\(fl(b))–\(fl(t))"
-        case (nil, let t?): return "\(fl(0))–\(fl(t))"
-        case (let b?, nil): return String(localized: "Above \(fl(b))")
+        case (let b?, let t?) where abs(b - t) < 100: return String(localized: "At \(ft(b)) ft", comment: "Hazard height, e.g. At 35,000 ft")
+        case (let b?, let t?) where b <= 0: return String(localized: "Up to \(ft(t)) ft", comment: "Hazard height from the ground up, e.g. Up to 24,000 ft")
+        case (let b?, let t?): return String(localized: "Between \(ft(b)) and \(ft(t)) ft", comment: "Hazard heights, e.g. Between 30,000 and 39,000 ft")
+        case (nil, let t?): return String(localized: "Up to \(ft(t)) ft", comment: "Hazard height from the ground up, e.g. Up to 24,000 ft")
+        case (let b?, nil): return String(localized: "Above \(ft(b)) ft", comment: "Hazard height, e.g. Above 30,000 ft")
         default: return nil
+        }
+    }
+
+    /// Where a report comes from, in words: a warning or a forecast issued for pilots, or a report from a crew.
+    static func sourceName(_ s: RouteHazards.Source) -> String {
+        switch s {
+        case .sigmet: return String(localized: "Pilot warning", comment: "An official weather warning issued for pilots (a SIGMET)")
+        case .gairmet: return String(localized: "Pilot forecast", comment: "A US weather forecast issued for pilots (a G-AIRMET)")
+        case .pirep: return String(localized: "Pilot report")
         }
     }
 
@@ -73,17 +84,18 @@ enum HazardText {
         return String(localized: "\(lead), for about \(Fmt.duration(Double(f.durationMinutes) * 60))", comment: "Hazard timing and how long, e.g. About 1h 10m after takeoff, for about 20m")
     }
 
-    /// "Near Denver · SIGMET · FL300–FL390" or "Near Denver · Pilot report, B738, 38m ago · FL350".
+    /// "Near Denver · Pilot warning · Between 30,000 and 39,000 ft" or
+    /// "Near Denver · Pilot report, Boeing 737-800, 38m ago · At 35,000 ft".
     static func detail(_ f: RouteHazards.Finding, place: String?, now: Date) -> String {
         let r = f.report
         var parts: [String] = []
         if let place { parts.append(String(localized: "Near \(place)")) }
         switch r.source {
-        case .sigmet: parts.append(String(localized: "SIGMET forecast"))
-        case .gairmet: parts.append(String(localized: "G-AIRMET forecast"))
+        case .sigmet, .gairmet: parts.append(sourceName(r.source))
         case .pirep:
             var s = f.count > 1 ? String(localized: "\(f.count) pilot reports") : String(localized: "Pilot report")
-            if let ac = r.aircraftType, !ac.isEmpty { s += ", \(ac)" }
+            // The plane's model in words ("Boeing 737-800"), not its type code ("B738"); unknown codes are left out.
+            if let name = AircraftTypeNames.name(for: r.aircraftType) { s += ", \(name)" }
             if let o = r.observed { s += ", " + Fmt.ago(o, now: now) }
             parts.append(s)
         }
@@ -91,10 +103,10 @@ enum HazardText {
         return parts.joined(separator: " · ")
     }
 
-    /// "Checked SIGMETs worldwide, G-AIRMETs for the US and pilot reports."
+    /// "Checked pilot warnings worldwide, US pilot forecasts and recent pilot reports."
     static func checked(_ c: RouteHazards.Coverage) -> String {
-        var parts = [String(localized: "SIGMETs worldwide")]
-        if c.gairmet { parts.append(String(localized: "G-AIRMETs for the US")) }
+        var parts = [String(localized: "pilot warnings worldwide")]
+        if c.gairmet { parts.append(String(localized: "US pilot forecasts")) }
         if c.pireps { parts.append(String(localized: "recent pilot reports")) }
         return String(localized: "Checked \(ListFormatter.localizedString(byJoining: parts)).", comment: "Which hazard feeds were checked")
     }
@@ -172,7 +184,7 @@ struct RouteHazardsCard: View {
                 Text("Pilot reports come mainly from the US and the North Atlantic, so this route has none to check.")
             }
             if r.failed.contains(.pirep) { Text("Pilot reports couldn't be loaded this time.") }
-            if r.failed.contains(.gairmet) { Text("G-AIRMETs couldn't be loaded this time.") }
+            if r.failed.contains(.gairmet) { Text("US pilot forecasts couldn't be loaded this time.") }
             if let at = checkedAt { Text("Checked \(Fmt.time(at, tz: .current))") }
         }
         .font(.caption).foregroundStyle(Theme.muted)

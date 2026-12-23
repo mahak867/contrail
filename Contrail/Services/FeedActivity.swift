@@ -155,7 +155,7 @@ enum FeedActivityText {
 
     /// Everything VoiceOver reads for one line: what happened, when, and the comment.
     static func spoken(_ g: FeedActivityGroup, now: Date = .now) -> String {
-        var parts = [headline(g), FeedTime.label(g.created, now: now)]
+        var parts = [headline(g), FeedTime.spoken(g.created, now: now)]
         if let q = quote(g) { parts.append(q) }
         return parts.joined(separator: ", ")
     }
