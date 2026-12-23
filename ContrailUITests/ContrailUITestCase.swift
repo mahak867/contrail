@@ -121,13 +121,7 @@ class ContrailUITestCase: XCTestCase {
         let deadline = Date().addingTimeInterval(10)
         while !isOnScreen(e) && Date() < deadline { usleep(250_000) }
         waitUntilSettled(e)
-        if isOnScreen(e) && !isUnderKeyboard(e) {
-            // Tap the middle of its frame: the frame is known good, while e.tap() asks for hittability again and can
-            // fail the same way.
-            e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        } else {
-            e.tap()
-        }
+        e.tap()
     }
 
     /// Waits until `e` stops moving (a list still gliding after a drag, a sheet still sliding in), up to 3 seconds. A
@@ -181,24 +175,9 @@ class ContrailUITestCase: XCTestCase {
         let window: CGRect = app.windows.firstMatch.frame
         let centre = CGPoint(x: frame.midX, y: frame.midY)
         if !window.isEmpty && !window.contains(centre) { return false }
-        // A row that slid under the navigation bar is laid out in the window but covered.
-        let nav = app.navigationBars.firstMatch
-        if nav.exists {
-            let bar: CGRect = nav.frame
-            if !bar.isEmpty && centre.y < bar.maxY && !bar.contains(frame) { return false }
-        }
-        // No isHittable here: for a row whose activation point XCTest can't work out yet, asking fails the test
-        // ("Failed to determine hittability") instead of answering false.
+        // Frame only, no isHittable: asking it about a row that is still being laid out or scrolled fails the test
+        // ("Failed to determine hittability") instead of answering false. e.tap() checks hittability itself.
         return true
-    }
-
-    /// True when the keyboard is up over the middle of `e`; a tap there would type, so `e.tap()` handles it instead.
-    private func isUnderKeyboard(_ e: XCUIElement) -> Bool {
-        let keyboard = app.keyboards.firstMatch
-        guard keyboard.exists else { return false }
-        let kb: CGRect = keyboard.frame
-        let frame: CGRect = e.frame
-        return !kb.isEmpty && kb.contains(CGPoint(x: frame.midX, y: frame.midY))
     }
 
     private func isClearOfTabBar(_ e: XCUIElement) -> Bool {
