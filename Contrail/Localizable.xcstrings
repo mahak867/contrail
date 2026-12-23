@@ -27443,46 +27443,6 @@
         }
       }
     },
-    "Couldn't reach adsb.fi. Contrail tries again every few seconds." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo conectar con adsb.fi. Contrail lo vuelve a intentar cada pocos segundos."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible de joindre adsb.fi. Contrail réessaie toutes les quelques secondes."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "adsb.fi ist nicht erreichbar. Contrail versucht es alle paar Sekunden erneut."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "adsb.fiに接続できませんでした。数秒ごとに再試行します。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "adsb.fi तक नहीं पहुँच सका। Contrail हर कुछ सेकंड में फिर कोशिश करता है।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法连接 adsb.fi。Contrail 每隔几秒会重试一次。"
-          }
-        }
-      }
-    },
     "Couldn't reach the Aviation Weather Center. It will try again in a while." : {
       "localizations" : {
         "es" : {
@@ -55959,46 +55919,6 @@
         }
       }
     },
-    "No planes within 25 nm right now. Contrail keeps looking while this screen is open." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ahora no hay aviones a menos de 25 nm. Contrail sigue buscando mientras esta pantalla está abierta."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun avion à moins de 25 nm pour l'instant. Contrail continue de chercher tant que cet écran est ouvert."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Im Moment keine Flugzeuge im Umkreis von 25 nm. Contrail sucht weiter, solange dieser Bildschirm offen ist."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "現在25 nm以内に飛行機はいません。この画面を開いている間は探し続けます。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "अभी 25 nm के भीतर कोई विमान नहीं है। यह स्क्रीन खुली रहने तक Contrail खोजता रहता है।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "目前 25 海里内没有飞机。此屏幕打开期间 Contrail 会持续查找。"
-          }
-        }
-      }
-    },
     "No prints with this trait yet." : {
       "localizations" : {
         "es" : {
@@ -75559,46 +75479,6 @@
         }
       }
     },
-    "Switch on “Live positions from adsb.fi” in Settings to see the planes over you." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activa «Posiciones en vivo de adsb.fi» en Ajustes para ver los aviones que pasan sobre ti."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez « Positions en direct d'adsb.fi » dans les Réglages pour voir les avions au-dessus de vous."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schalten Sie in den Einstellungen „Live-Positionen von adsb.fi“ ein, um die Flugzeuge über Ihnen zu sehen."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "頭上の飛行機を見るには、設定で「adsb.fiのライブ位置」をオンにしてください。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "अपने ऊपर से गुज़रते विमान देखने के लिए सेटिंग्स में “adsb.fi से लाइव स्थिति” चालू करें।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在设置中打开“来自 adsb.fi 的实时位置”，即可查看你头顶上的飞机。"
-          }
-        }
-      }
-    },
     "Switch to satellite map" : {
       "localizations" : {
         "es" : {
@@ -82515,46 +82395,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在此 iPhone 上翻译成%@…"
-          }
-        }
-      }
-    },
-    "Transponder" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transpondedor"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transpondeur"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transponder"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "トランスポンダー"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ट्रांसपोंडर"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "应答机"
           }
         }
       }
@@ -96745,46 +96585,6 @@
         }
       }
     },
-    "Squawk" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Squawk"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Squawk"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Squawk"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "スコーク"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "स्क्वॉक"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "应答机编码"
-          }
-        }
-      }
-    },
     "Not sent" : {
       "localizations" : {
         "es" : {
@@ -96941,126 +96741,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开 adsb.fi"
-          }
-        }
-      }
-    },
-    "Squawking 7500: unlawful interference" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Squawk 7500: interferencia ilícita"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Squawk 7500 : intervention illicite"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Squawk 7500: widerrechtlicher Eingriff"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "スコーク7500：不法妨害"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "स्क्वॉक 7500: गैरकानूनी हस्तक्षेप"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "应答 7500：非法干扰"
-          }
-        }
-      }
-    },
-    "Squawking 7600: radio failure" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Squawk 7600: fallo de radio"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Squawk 7600 : panne radio"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Squawk 7600: Funkausfall"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "スコーク7600：無線故障"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "स्क्वॉक 7600: रेडियो खराब"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "应答 7600：无线电失效"
-          }
-        }
-      }
-    },
-    "Squawking 7700: emergency" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Squawk 7700: emergencia"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Squawk 7700 : urgence"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Squawk 7700: Notfall"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "スコーク7700：緊急事態"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "स्क्वॉक 7700: आपातकाल"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "应答 7700：紧急情况"
           }
         }
       }
@@ -113773,6 +113453,567 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你待发布的帖子已发布。"
+          }
+        }
+      }
+    },
+    "Live positions are switched off, so Contrail can't see the planes over you. Turning them on asks adsb.fi, a free community service, for the planes around where you are." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las posiciones en vivo están desactivadas, así que Contrail no puede ver los aviones sobre ti. Al activarlas, Contrail pide a adsb.fi, un servicio comunitario gratuito, los aviones que hay a tu alrededor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les positions en direct sont désactivées, donc Contrail ne voit pas les avions au-dessus de vous. Les activer demande à adsb.fi, un service communautaire gratuit, les avions autour de vous."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-Positionen sind ausgeschaltet, deshalb sieht Contrail die Flugzeuge über dir nicht. Wenn du sie einschaltest, fragt Contrail bei adsb.fi, einem kostenlosen Community-Dienst, nach den Flugzeugen in deiner Nähe."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブ位置がオフのため、Contrailはあなたの上空の飛行機を表示できません。オンにすると、無料のコミュニティサービスadsb.fiに周辺の飛行機を問い合わせます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लाइव पोज़िशन बंद हैं, इसलिए Contrail आपके ऊपर के विमान नहीं देख सकता। इन्हें चालू करने पर Contrail मुफ़्त सामुदायिक सेवा adsb.fi से आपके आसपास के विमान पूछता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时位置已关闭，因此 Contrail 看不到你上空的飞机。开启后，Contrail 会向免费社区服务 adsb.fi 查询你周围的飞机。"
+          }
+        }
+      }
+    },
+    "Turn on live positions" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar posiciones en vivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer les positions en direct"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-Positionen einschalten"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブ位置をオンにする"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लाइव पोज़िशन चालू करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启实时位置"
+          }
+        }
+      }
+    },
+    "Still finding where you are. Near a window or outside, this goes faster." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todavía buscando dónde estás. Cerca de una ventana o al aire libre es más rápido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche de votre position en cours. Près d'une fenêtre ou dehors, c'est plus rapide."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Standort wird noch gesucht. Am Fenster oder draußen geht es schneller."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ現在地を探しています。窓の近くや屋外だと早く見つかります。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी भी आपकी जगह ढूँढ रहे हैं। खिड़की के पास या बाहर यह जल्दी होता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍在确定你的位置。靠近窗户或在室外会更快。"
+          }
+        }
+      }
+    },
+    "Can't reach the live plane data right now. Check your connection, or try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora no se pueden obtener los datos de aviones en vivo. Comprueba tu conexión o inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d'obtenir les données des avions en direct pour l'instant. Vérifiez votre connexion ou réessayez."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Live-Flugzeugdaten sind gerade nicht erreichbar. Prüfe deine Verbindung oder versuche es noch einmal."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在ライブの飛行機データに接続できません。接続を確認するか、もう一度お試しください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी लाइव विमान डेटा तक नहीं पहुँच पा रहे। अपना कनेक्शन जाँचें या फिर से कोशिश करें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在无法获取实时飞机数据。请检查网络连接，或再试一次。"
+          }
+        }
+      }
+    },
+    "The live plane data is busy right now. Contrail will ask again shortly." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los datos de aviones en vivo están saturados ahora mismo. Contrail volverá a preguntar en breve."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les données des avions en direct sont surchargées pour l'instant. Contrail redemandera bientôt."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Live-Flugzeugdaten sind gerade ausgelastet. Contrail fragt gleich noch einmal."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在ライブの飛行機データが混み合っています。Contrailはまもなく再度問い合わせます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लाइव विमान डेटा अभी व्यस्त है। Contrail थोड़ी देर में फिर पूछेगा।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时飞机数据当前繁忙。Contrail 稍后会再次查询。"
+          }
+        }
+      }
+    },
+    "The live plane data is busy. The planes shown are where they were last seen." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los datos de aviones en vivo están saturados. Los aviones aparecen donde se vieron por última vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les données des avions en direct sont surchargées. Les avions sont affichés là où ils ont été vus pour la dernière fois."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Live-Flugzeugdaten sind ausgelastet. Die Flugzeuge stehen dort, wo sie zuletzt gesehen wurden."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブの飛行機データが混み合っています。表示中の飛行機は最後に確認された位置です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लाइव विमान डेटा व्यस्त है। दिखाए गए विमान वहीं हैं जहाँ वे आख़िरी बार दिखे थे।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时飞机数据繁忙。显示的飞机位于最后一次看到的位置。"
+          }
+        }
+      }
+    },
+    "Can't reach the live plane data. The planes shown are where they were last seen." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pueden obtener los datos de aviones en vivo. Los aviones aparecen donde se vieron por última vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d'obtenir les données des avions en direct. Les avions sont affichés là où ils ont été vus pour la dernière fois."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Live-Flugzeugdaten sind nicht erreichbar. Die Flugzeuge stehen dort, wo sie zuletzt gesehen wurden."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブの飛行機データに接続できません。表示中の飛行機は最後に確認された位置です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लाइव विमान डेटा तक नहीं पहुँच पा रहे। दिखाए गए विमान वहीं हैं जहाँ वे आख़िरी बार दिखे थे।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法获取实时飞机数据。显示的飞机位于最后一次看到的位置。"
+          }
+        }
+      }
+    },
+    "Precise location is off, so planes can sit a little out of place on the chart and the map." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ubicación exacta está desactivada, así que los aviones pueden aparecer algo desplazados en el gráfico y en el mapa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La position exacte est désactivée, donc les avions peuvent être un peu décalés sur le ciel et sur la carte."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der genaue Standort ist aus, daher können Flugzeuge auf der Himmelskarte und der Karte etwas versetzt sein."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正確な位置情報がオフのため、チャートや地図上の飛行機の位置が少しずれることがあります。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सटीक लोकेशन बंद है, इसलिए चार्ट और मैप पर विमान थोड़ा हटकर दिख सकते हैं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精确位置已关闭，因此飞机在星图和地图上的位置可能略有偏差。"
+          }
+        }
+      }
+    },
+    "No planes within %@ right now. Contrail keeps looking while this screen is open." : {
+      "comment" : "Sky view with no planes about, e.g. No planes within 46 km right now",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora no hay aviones a menos de %@. Contrail sigue buscando mientras esta pantalla está abierta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun avion à moins de %@ pour l'instant. Contrail continue de chercher tant que cet écran est ouvert."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Moment keine Flugzeuge im Umkreis von %@. Contrail sucht weiter, solange dieser Bildschirm offen ist."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在%@以内に飛行機はいません。この画面を開いている間は探し続けます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी %@ के भीतर कोई विमान नहीं है। यह स्क्रीन खुली रहने तक Contrail खोजता रहेगा।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前 %@ 范围内没有飞机。此页面打开期间 Contrail 会持续查找。"
+          }
+        }
+      }
+    },
+    "Aircraft address" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dirección de la aeronave"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse de l'avion"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flugzeugadresse"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "機体アドレス"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "विमान का पता"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "飞机地址"
+          }
+        }
+      }
+    },
+    "Transponder code" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código del transpondedor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code transpondeur"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transpondercode"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トランスポンダーコード"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ट्रांसपोंडर कोड"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应答机编码"
+          }
+        }
+      }
+    },
+    "Code 7500: hijacking reported" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código 7500: aviso de secuestro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code 7500 : détournement signalé"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code 7500: Entführung gemeldet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コード7500：ハイジャック通報"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोड 7500: अपहरण की सूचना"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代码 7500：报告劫机"
+          }
+        }
+      }
+    },
+    "Code 7600: lost radio contact" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código 7600: sin contacto por radio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code 7600 : perte de contact radio"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code 7600: Funkkontakt verloren"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コード7600：無線途絶"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोड 7600: रेडियो संपर्क टूटा"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代码 7600：无线电失联"
+          }
+        }
+      }
+    },
+    "Code 7700: emergency" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código 7700: emergencia"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code 7700 : urgence"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code 7700: Notfall"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コード7700：緊急事態"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोड 7700: आपातकाल"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代码 7700：紧急情况"
           }
         }
       }
