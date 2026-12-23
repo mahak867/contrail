@@ -141,10 +141,13 @@ final class FirstRunTests: XCTestCase {
 
     func testWhatsNewListsEachRecentFeatureOnce() {
         let items = FirstRun.whatsNew
-        XCTAssertEqual(items.count, 8)
+        // Short enough to read on one screen, and it names this release's features.
+        XCTAssertFalse(items.isEmpty)
+        XCTAssertLessThanOrEqual(items.count, 6)
         XCTAssertEqual(Set(items.map(\.id)).count, items.count)
         XCTAssertTrue(items.allSatisfy { !$0.title.isEmpty && !$0.detail.isEmpty && !$0.symbol.isEmpty })
-        XCTAssertGreaterThanOrEqual(FirstRun.whatsNewVersion, 1)
+        XCTAssertTrue(items.contains { $0.id == "feed" })
+        XCTAssertGreaterThanOrEqual(FirstRun.whatsNewVersion, 2)
     }
 
     func testFirstRunFlagsLoadWithDefaultsFromOlderSettings() throws {

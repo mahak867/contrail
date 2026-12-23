@@ -161,8 +161,13 @@ struct FlightsView: View {
                     .listRowInsets(rowInsets).listRowSeparator(.hidden).listRowBackground(Color.clear)
             }
             if let err = model.lastError {
-                Label(err, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Theme.warn)
-                    .listRowInsets(rowInsets).listRowSeparator(.hidden).listRowBackground(Color.clear)
+                RefreshProblemRow(message: err, refreshing: model.isRefreshing) {
+                    Task {
+                        await model.refreshAll(force: true)
+                        refreshTick += 1
+                    }
+                }
+                .listRowInsets(rowInsets).listRowSeparator(.hidden).listRowBackground(Color.clear)
             }
             if let card {
                 FlightLink(id: card.id) {
@@ -313,13 +318,30 @@ struct FlightsView: View {
         return tracked.min { $0.departure.best < $1.departure.best }
     }
 
+    /// Says the times are simulated, and (on iPhone) opens Settings, where the key goes, in one tap.
+    @ViewBuilder
     private var demoRow: some View {
-        HStack(alignment: .top, spacing: 12) {
+        let row = HStack(alignment: .top, spacing: 12) {
             DemoBadge()
-            Text("You're seeing demo data. Add a free flight-data key in Settings to track real flights.")
+            Text("You're seeing demo data. Add a free flight-data key in Settings > Flight data to track real flights.")
                 .font(.footnote).foregroundStyle(Theme.muted)
+                .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+            if shell.isShell {
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .accessibilityHidden(true)
+            }
         }
-        .listRowInsets(rowInsets).listRowSeparator(.hidden).listRowBackground(Color.clear)
+        if shell.isShell {
+            Button { shell.openSettings() } label: { row.contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens Settings")
+                .listRowInsets(rowInsets).listRowSeparator(.hidden).listRowBackground(Color.clear)
+        } else {
+            row
+                .listRowInsets(rowInsets).listRowSeparator(.hidden).listRowBackground(Color.clear)
+        }
     }
 
     /// The demo trip is offered only to someone with nothing saved yet.
@@ -377,6 +399,42 @@ struct FlightsView: View {
                     .accessibilityIdentifier("flights.demoTrip")
             }
         }
+    }
+}
+
+/// A refresh that failed: what went wrong in plain words, and a way to try again without hunting for pull to refresh.
+private struct RefreshProblemRow: View {
+    var message: String
+    var refreshing: Bool
+    var retry: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
+        layout {
+            Label {
+                Text(message)
+                    .font(.footnote).foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warn)
+            }
+            .padding(.vertical, 8)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(String(localized: "Warning: \(message)"))
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
+            Button("Try again", action: retry)
+                .font(.footnote.weight(.semibold))
+                .buttonStyle(.borderless).tint(Theme.route)
+                .disabled(refreshing)
+                .frame(minHeight: 44)
+        }
+        .padding(.horizontal, 12)
+        .background(Theme.warn.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("flights.refreshProblem")
     }
 }
 

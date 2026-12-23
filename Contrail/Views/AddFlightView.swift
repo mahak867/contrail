@@ -97,6 +97,9 @@ struct AddFlightView: View {
                 case .manual:
                     ManualEntry()
                         .navigationTitle("Enter manually").navigationBarTitleDisplayMode(.inline)
+                case .manualFor(let number, let date):
+                    ManualEntry(number: number, date: date)
+                        .navigationTitle("Enter manually").navigationBarTitleDisplayMode(.inline)
                 case .airports:
                     AirportsView()
                 }
@@ -112,8 +115,9 @@ struct AddFlightView: View {
         .task { await model.syncCalendarFeeds() }
         .onChange(of: path) { old, new in
             if old.isEmpty && !new.isEmpty { baseline = model.myFlights.count }
-            // A pushed screen pops itself after adding a flight; close the whole sheet then.
-            if new.isEmpty && !old.isEmpty && model.myFlights.count > baseline { dismiss() }
+            // A pushed screen pops itself after adding a flight; close the whole sheet then (also when manual entry
+            // was opened from a lookup, so one pop leaves the lookup underneath).
+            if new.count < old.count && model.myFlights.count > baseline { dismiss() }
         }
     }
 }
@@ -284,7 +288,7 @@ struct NumberSearch: View {
                 recents = RecentSearches.load()
                 AccessibilityNotification.Announcement(results.count > 1 ? String(localized: "\(results.count) flights found. Which flight?") : String(localized: "Flight found")).post()
             }
-        } catch { message = error.localizedDescription }
+        } catch { message = FriendlyError.message(for: error) }
     }
 }
 
@@ -323,7 +327,7 @@ struct RouteSearch: View {
                             if rows.isEmpty { message = String(localized: "No direct flights found that day.") }
                             else { AccessibilityNotification.Announcement(String(localized: "\(rows.count) flights found. Which flight?")).post() }
                         }
-                        catch { message = error.localizedDescription }
+                        catch { message = FriendlyError.message(for: error) }
                         searching = false
                     }
                 }
@@ -585,6 +589,15 @@ struct ManualEntry: View {
     @State private var seat = ""
     @FocusState private var focus: Field?
     private enum Field { case number, airline, seat }
+
+    init() {}
+
+    /// Starts with a number and day already in place (from a lookup that found nothing).
+    init(number: String, date: Date) {
+        _number = State(initialValue: number)
+        _dep = State(initialValue: date)
+        _arr = State(initialValue: date.addingTimeInterval(3 * 3600))
+    }
 
     private var numberLooksWrong: Bool { !number.trimmingCharacters(in: .whitespaces).isEmpty && FlightNumber.parse(number) == nil }
 

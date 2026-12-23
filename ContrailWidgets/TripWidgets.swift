@@ -19,11 +19,17 @@ struct TodayTripEntry: TimelineEntry {
 }
 
 struct TodayTripTimeline: TimelineProvider {
-    func placeholder(in context: Context) -> TodayTripEntry { TodayTripEntry(date: .now, day: nil) }
+    /// The gallery and the loading placeholder show a made-up trip (WidgetSample) when there is nothing real yet.
+    func placeholder(in context: Context) -> TodayTripEntry {
+        let now = Date()
+        return TodayTripEntry(date: now, day: TodayTrip.day(WidgetSample.today(now: now), now: now))
+    }
 
     func getSnapshot(in context: Context, completion: @escaping (TodayTripEntry) -> Void) {
         let now = Date()
-        completion(TodayTripEntry(date: now, day: TodayTrip.day(SharedStore.loadFlights(), now: now, buffers: TodayTrip.storedBuffers())))
+        let day = TodayTrip.day(SharedStore.loadFlights(), now: now, buffers: TodayTrip.storedBuffers())
+        if context.isPreview && day == nil { completion(placeholder(in: context)); return }
+        completion(TodayTripEntry(date: now, day: day))
     }
 
     /// Same cadence as the Next flight widget: 5-minute entries around a flight, hourly otherwise.
@@ -116,11 +122,16 @@ struct TripCountdownEntry: TimelineEntry {
 }
 
 struct TripCountdownTimeline: TimelineProvider {
-    func placeholder(in context: Context) -> TripCountdownEntry { TripCountdownEntry(date: .now, state: nil) }
+    func placeholder(in context: Context) -> TripCountdownEntry {
+        let now = Date()
+        return TripCountdownEntry(date: now, state: TripCountdown.state(WidgetSample.later(now: now), now: now))
+    }
 
     func getSnapshot(in context: Context, completion: @escaping (TripCountdownEntry) -> Void) {
         let now = Date()
-        completion(TripCountdownEntry(date: now, state: TripCountdown.state(SharedStore.loadFlights(), now: now)))
+        let state = TripCountdown.state(SharedStore.loadFlights(), now: now)
+        if context.isPreview && state == nil { completion(placeholder(in: context)); return }
+        completion(TripCountdownEntry(date: now, state: state))
     }
 
     /// Counting down, one entry at each midnight at the departure airport; on travel day, the live widget's cadence.
@@ -215,11 +226,16 @@ struct LatestPrintEntry: TimelineEntry {
 }
 
 struct LatestPrintTimeline: TimelineProvider {
-    func placeholder(in context: Context) -> LatestPrintEntry { LatestPrintEntry(date: .now, sketch: nil) }
+    func placeholder(in context: Context) -> LatestPrintEntry {
+        let now = Date()
+        return LatestPrintEntry(date: now, sketch: PrintSketch.newest(WidgetSample.landed(now: now), now: now))
+    }
 
     func getSnapshot(in context: Context, completion: @escaping (LatestPrintEntry) -> Void) {
         let now = Date()
-        completion(LatestPrintEntry(date: now, sketch: PrintSketch.newest(SharedStore.loadFlights(), now: now)))
+        let sketch = PrintSketch.newest(SharedStore.loadFlights(), now: now)
+        if context.isPreview && sketch == nil { completion(placeholder(in: context)); return }
+        completion(LatestPrintEntry(date: now, sketch: sketch))
     }
 
     /// The print only changes when another flight finishes, so one entry and a rebuild at that moment.

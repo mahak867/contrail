@@ -4,7 +4,7 @@ import Foundation
 /// the sample trip is. Pure functions, so they are unit-tested; the views only read the answers.
 enum FirstRun {
     /// Bump when `whatsNew` changes. Anyone who finished the welcome on an older version sees the list once.
-    static let whatsNewVersion = 1
+    static let whatsNewVersion = 2
 
     enum LaunchSheet: Equatable { case none, welcome, whatsNew }
 
@@ -96,33 +96,25 @@ enum FirstRun {
         var detail: String
     }
 
-    /// Recent features, newest work first. Change `whatsNewVersion` when this list changes.
+    /// Recent features, newest work first. Change `whatsNewVersion` when this list changes. Kept short enough to read
+    /// on one screen.
     static var whatsNew: [Feature] {
         [
-            Feature(id: "outlook", symbol: "cloud.sun",
-                    title: String(localized: "Weather outlook"),
-                    detail: String(localized: "A plain forecast for both airports around your times, with fog, storm and snow warnings.")),
-            Feature(id: "planeDay", symbol: "airplane.circle",
-                    title: String(localized: "Your plane's day"),
-                    detail: String(localized: "The legs your aircraft flies before yours, and whether it is losing or making up time.")),
-            Feature(id: "windowSide", symbol: "sun.max",
-                    title: String(localized: "Window side"),
-                    detail: String(localized: "Which side of the cabin gets the sun, so you can pick a seat for the view or the shade.")),
-            Feature(id: "alertLevels", symbol: "bell.badge",
-                    title: String(localized: "Alert levels"),
-                    detail: String(localized: "Everything, the basics, just landed or nothing, for each flight and each friend.")),
-            Feature(id: "helpers", symbol: "suitcase",
-                    title: String(localized: "Trip helpers"),
-                    detail: String(localized: "Check-in, a ride, the weather where you land and sending the flight to a chat, in one card.")),
-            Feature(id: "notams", symbol: "text.bubble",
-                    title: String(localized: "NOTAMs in plain words"),
-                    detail: String(localized: "Airport notices turned into short sentences, with your own free FAA key.")),
-            Feature(id: "watch", symbol: "applewatch",
-                    title: String(localized: "Apple Watch glance"),
-                    detail: String(localized: "Your next flight, gate, connection and rights on your wrist.")),
-            Feature(id: "sync", symbol: "arrow.triangle.2.circlepath",
-                    title: String(localized: "Server sync"),
-                    detail: String(localized: "Your own free Cloudflare server keeps your devices in step and checks flights on a schedule.")),
+            Feature(id: "feed", symbol: "photo.on.rectangle",
+                    title: String(localized: "Flight feed"),
+                    detail: String(localized: "Post a photo from a flight with its route and plane filled in, and see what others are flying. Open it from the top of Friends.")),
+            Feature(id: "profiles", symbol: "person.crop.circle",
+                    title: String(localized: "Profiles"),
+                    detail: String(localized: "Follow people and see their airports, routes and photos on one page.")),
+            Feature(id: "sky", symbol: "binoculars",
+                    title: String(localized: "What's that plane?"),
+                    detail: String(localized: "On a flight's map, tap Nearby traffic, then What's flying over me?, to see the planes around you, how high they are and where they're going.")),
+            Feature(id: "guide", symbol: "figure.walk",
+                    title: String(localized: "Airport guide"),
+                    detail: String(localized: "Your gate, the walk to it and the nearest lounge, food and charging, in each flight's details.")),
+            Feature(id: "scheduleAlerts", symbol: "calendar.badge.exclamationmark",
+                    title: String(localized: "Schedule and arrival alerts"),
+                    detail: String(localized: "Hear when the airline moves your flight, weeks ahead with a flight-data key, and when it's holding near the arrival.")),
         ]
     }
 }

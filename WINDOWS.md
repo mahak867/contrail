@@ -91,7 +91,7 @@ The first build takes several minutes. Then on the iPhone:
 - Turn on **Settings › Privacy & Security › Developer Mode** (the phone restarts).
 - If iOS says the developer isn't trusted: **Settings › General › VPN & Device Management**, tap your Apple ID, **Trust**.
 
-Contrail opens with sample flights marked DEMO. Add your AeroDataBox key in Settings for live data.
+Contrail opens with sample flights marked DEMO. Add your AeroDataBox key in Settings > Flight data for live data.
 
 `./dev.sh build` builds without a phone. Always edit the real sources in `Contrail/`, `Shared/` and `ContrailWidgets/`. `xtool-build/Sources/` is a throwaway copy that `dev.sh` makes on each run.
 

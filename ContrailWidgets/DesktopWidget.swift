@@ -27,11 +27,16 @@ struct DesktopTripEntry: TimelineEntry {
 }
 
 struct DesktopTripTimeline: TimelineProvider {
-    func placeholder(in context: Context) -> DesktopTripEntry { DesktopTripEntry(date: .now, trip: nil) }
+    func placeholder(in context: Context) -> DesktopTripEntry {
+        let now = Date()
+        return DesktopTripEntry(date: now, trip: TripOverview.trip(WidgetSample.today(now: now), now: now))
+    }
 
     func getSnapshot(in context: Context, completion: @escaping (DesktopTripEntry) -> Void) {
         let now = Date()
-        completion(DesktopTripEntry(date: now, trip: TripOverview.trip(SharedStore.loadFlights(), now: now)))
+        let trip = TripOverview.trip(SharedStore.loadFlights(), now: now)
+        if context.isPreview && trip == nil { completion(placeholder(in: context)); return }
+        completion(DesktopTripEntry(date: now, trip: trip))
     }
 
     /// Same cadence as the Next Flight widget: 5-minute entries around a flight, hourly otherwise.

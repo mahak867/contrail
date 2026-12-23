@@ -5,6 +5,8 @@ enum AddRoute: Hashable {
     case lookup(number: String, date: Date)
     case route(from: AirportRef?)
     case scan, paste, calendar, manual, airports
+    /// Manual entry started from a lookup that found nothing, with the number and day already filled in.
+    case manualFor(number: String, date: Date)
 }
 
 // MARK: - History
@@ -489,7 +491,9 @@ struct AddFlightSearchRoot: View {
 
 // MARK: - Lookup by number and date
 
-/// Looks one flight number up for a date and lets the person tap the flight they're taking.
+/// Looks one flight number up for a date and lets the person tap the flight they're taking. When nothing turns up it
+/// never dead-ends: the days either side are one tap away, a failed lookup can be tried again, and the flight can be
+/// entered by hand with the number and day already filled in.
 struct FlightLookupView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
@@ -499,12 +503,19 @@ struct FlightLookupView: View {
     @State var date: Date
     @State private var results: [Flight] = []
     @State private var searching = true
-    @State private var message: String?
+    @State private var outcome: LookupOutcome?
     @State private var added: UUID?
+    /// Bumped by Try again, so the lookup runs again for the same day.
+    @State private var attempt = 0
 
     init(number: String, date: Date) {
         self.number = number
         _date = State(initialValue: date)
+    }
+
+    private struct SearchKey: Equatable {
+        var date: Date
+        var attempt: Int
     }
 
     var body: some View {
@@ -524,7 +535,7 @@ struct FlightLookupView: View {
                 LookupSkeleton(label: String(localized: "Searching"))
                     .transition(.opacity)
             }
-            if let message { Section { InlineNotice(text: message) } }
+            if let outcome, !searching { outcomeSection(outcome) }
             if !results.isEmpty {
                 Section {
                     ForEach(results) { f in row(f) }
@@ -536,7 +547,35 @@ struct FlightLookupView: View {
             }
         }
         .navigationTitle("Flight lookup").navigationBarTitleDisplayMode(.inline)
-        .task(id: date) { await search() }
+        .task(id: SearchKey(date: date, attempt: attempt)) { await search() }
+    }
+
+    /// Nothing found, or the lookup failed: what happened in plain words, then the ways on.
+    @ViewBuilder
+    private func outcomeSection(_ outcome: LookupOutcome) -> some View {
+        Section {
+            InlineNotice(text: outcome.message, tone: outcome.isFailure ? .warning : .info)
+            if outcome.isFailure {
+                Button {
+                    attempt += 1
+                } label: { Label("Try again", systemImage: "arrow.clockwise") }
+                .accessibilityIdentifier("lookup.retry")
+            } else if outcome.offersOtherDays {
+                ForEach(LookupOutcome.nearbyDays(around: date), id: \.self) { day in
+                    Button {
+                        date = day
+                    } label: {
+                        Label(String(localized: "Try \(day.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)))",
+                                     comment: "Looks the flight up again on another day, e.g. Try Thursday 24 Dec"),
+                              systemImage: "calendar")
+                    }
+                }
+            }
+            NavigationLink(value: AddRoute.manualFor(number: FlightNumber.display(number), date: date)) {
+                Label("Enter it by hand", systemImage: "square.and.pencil")
+            }
+            .accessibilityIdentifier("lookup.manual")
+        }
     }
 
     private func row(_ f: Flight) -> some View {
@@ -553,7 +592,10 @@ struct FlightLookupView: View {
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("\(f.number)  \(f.departure.airport.code) → \(f.arrival.airport.code)").font(.headline)
+                    HStack(spacing: 8) {
+                        Text("\(f.number)  \(f.departure.airport.code) → \(f.arrival.airport.code)").font(.headline)
+                        if f.source == .demo { DemoBadge() }
+                    }
                     Text("\(f.departure.airport.city) to \(f.arrival.airport.city)").font(.subheadline).foregroundStyle(Theme.muted)
                     Text("Departs \(Fmt.time(f.departure.best, tz: f.departure.airport.timeZone)) \(Fmt.day(f.departure.best, tz: f.departure.airport.timeZone)) · \(f.airlineName)")
                         .font(.caption).foregroundStyle(Theme.muted)
@@ -569,7 +611,7 @@ struct FlightLookupView: View {
         .foregroundStyle(.primary)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "\(f.number), \(f.departure.airport.city) to \(f.arrival.airport.city), departs \(Fmt.time(f.departure.best, tz: f.departure.airport.timeZone)) \(Fmt.day(f.departure.best, tz: f.departure.airport.timeZone)), \(f.airlineName)", comment: "VoiceOver: flight number, cities, departure time and date, airline"))
-        .accessibilityValue(added == f.id ? String(localized: "Added") : "")
+        .accessibilityValue(added == f.id ? String(localized: "Added") : (f.source == .demo ? String(localized: "Demo data") : ""))
         .accessibilityHint("Adds this flight")
         .accessibilityIdentifier("lookup.result.\(f.number)")
     }
@@ -577,11 +619,11 @@ struct FlightLookupView: View {
     @MainActor
     private func search() async {
         guard FlightNumber.parse(number) != nil else {
-            message = String(localized: "Enter an airline code and number, like BA 117")
+            outcome = .invalidNumber
             searching = false
             return
         }
-        searching = true; message = nil; results = []
+        searching = true; outcome = nil; results = []
         defer { searching = false }
         let day = Calendar.current.dateComponents([.year, .month, .day], from: date)
         do {
@@ -589,13 +631,55 @@ struct FlightLookupView: View {
             if Task.isCancelled { return }
             results = found
             if found.isEmpty {
-                message = String(localized: "No flights found for \(FlightNumber.display(number)) on that date. Check the number and date.")
+                outcome = .nothingFound(FlightNumber.display(number))
             } else {
                 RecentSearches.remember(number)
                 AccessibilityNotification.Announcement(found.count > 1 ? String(localized: "\(found.count) flights found. Which flight?") : String(localized: "Flight found")).post()
             }
+        } catch NetError.notFound {
+            if !Task.isCancelled { outcome = .nothingFound(FlightNumber.display(number)) }
         } catch {
-            if !Task.isCancelled { message = error.localizedDescription }
+            if !Task.isCancelled { outcome = .failed(FriendlyError.message(for: error)) }
         }
+        if let outcome, !Task.isCancelled {
+            AccessibilityNotification.Announcement(outcome.message).post()
+        }
+    }
+}
+
+/// What a lookup that found no flight says, and which days it offers next. Pure, so it is unit-tested.
+enum LookupOutcome: Equatable {
+    case invalidNumber
+    case nothingFound(String)
+    case failed(String)
+
+    var message: String {
+        switch self {
+        case .invalidNumber:
+            return String(localized: "Enter an airline code and number, like BA 117")
+        case .nothingFound(let number):
+            return String(localized: "No \(number) found on that day. It may fly on the day before or after, or under another number.")
+        case .failed(let message):
+            return message
+        }
+    }
+
+    /// A failed lookup offers Try again; an empty answer offers other days instead.
+    var isFailure: Bool {
+        if case .failed = self { return true }
+        return false
+    }
+
+    /// Only an empty answer for a valid number is worth another day.
+    var offersOtherDays: Bool {
+        if case .nothingFound = self { return true }
+        return false
+    }
+
+    /// The day before and the day after `date`, for a quick second look (overnight and early flights are often filed
+    /// under the neighbouring day).
+    static func nearbyDays(around date: Date, calendar: Calendar = .current) -> [Date] {
+        let start = calendar.startOfDay(for: date)
+        return [-1, 1].compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
     }
 }

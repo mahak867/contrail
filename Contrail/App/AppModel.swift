@@ -354,7 +354,7 @@ final class AppModel: ObservableObject {
         } catch NetError.notFound {
             // Keep what we have; manual and imported flights often aren't in the data source.
         } catch {
-            lastError = error.localizedDescription
+            lastError = FriendlyError.message(for: error)
         }
 
         let hoursToDep = f.departure.best.timeIntervalSinceNow / 3600
