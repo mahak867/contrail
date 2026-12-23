@@ -121,7 +121,13 @@ class ContrailUITestCase: XCTestCase {
         let deadline = Date().addingTimeInterval(10)
         while !isOnScreen(e) && Date() < deadline { usleep(250_000) }
         waitUntilSettled(e)
-        e.tap()
+        if isOnScreen(e) {
+            // Tap the middle of its frame: the frame is known good, while e.tap() asks for hittability again and can
+            // fail the same way.
+            e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        } else {
+            e.tap()
+        }
     }
 
     /// Waits until `e` stops moving (a list still gliding after a drag, a sheet still sliding in), up to 3 seconds. A
@@ -175,7 +181,15 @@ class ContrailUITestCase: XCTestCase {
         let window: CGRect = app.windows.firstMatch.frame
         let centre = CGPoint(x: frame.midX, y: frame.midY)
         if !window.isEmpty && !window.contains(centre) { return false }
-        return e.isHittable
+        // A row that slid under the navigation bar is laid out in the window but covered.
+        let nav = app.navigationBars.firstMatch
+        if nav.exists {
+            let bar: CGRect = nav.frame
+            if !bar.isEmpty && centre.y < bar.maxY && !bar.contains(frame) { return false }
+        }
+        // No isHittable here: for a row whose activation point XCTest can't work out yet, asking fails the test
+        // ("Failed to determine hittability") instead of answering false.
+        return true
     }
 
     private func isClearOfTabBar(_ e: XCUIElement) -> Bool {
