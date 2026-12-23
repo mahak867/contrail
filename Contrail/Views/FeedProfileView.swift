@@ -308,10 +308,17 @@ struct FeedProfileHeader: View {
 /// Flights, airports, routes and countries from the person's flight posts, or a note when the profile is private.
 struct FeedTravelStrip: View {
     let profile: FeedProfile
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    /// Two by two on a phone, one row of four on wide windows, so the four tiles never split three and one.
+    private var tileColumns: [GridItem] {
+        let n: Int = sizeClass == .regular ? 4 : 2
+        return Array(repeating: GridItem(.flexible(), spacing: 8), count: n)
+    }
 
     var body: some View {
         if profile.viewer.canSeeDetails {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], spacing: 8) {
+            LazyVGrid(columns: tileColumns, spacing: 8) {
                 tile(symbol: "airplane", value: profile.stats.flights, label: String(localized: "Flights"), tint: Theme.route)
                 tile(symbol: "building.2", value: profile.stats.airports, label: String(localized: "Airports"), tint: Theme.sky)
                 tile(symbol: "point.topleft.down.to.point.bottomright.curvepath", value: profile.stats.routes,
