@@ -248,10 +248,20 @@ final class PhoneFlowUITests: ContrailUITestCase {
         tap(element("header.settings"), "Profile and settings", timeout: launchTimeout)
         waitFor(navigationBar("Settings"), "Settings")
 
-        for header in ["Flight data", "Airport notices (NOTAMs)", "Alerts: changes to your flight", "Alerts: your journey",
-                       "Alerts: friends and live view", "Trip planning"] {
-            XCTAssertTrue(reveal(text(header)), "Settings has no \(header) section")
+        // Alerts and flight data are one row each on the first page, with their switches and keys a tap away.
+        openSettingsPage(element("settings.alerts"), title: "Alerts") {
+            for header in ["Alerts: changes to your flight", "Alerts: schedule and arrival", "Alerts: your journey",
+                           "Alerts: friends and live view"] {
+                XCTAssertTrue(self.reveal(self.text(header)), "Alerts has no \(header) section")
+            }
+            XCTAssertTrue(self.reveal(self.button("Send test alert")), "Alerts has no Send test alert")
         }
+        openSettingsPage(element("settings.flightData"), title: "Flight data") {
+            for header in ["Flight data", "Live positions", "Plane details", "Airport notices (NOTAMs)"] {
+                XCTAssertTrue(self.reveal(self.text(header)), "Flight data has no \(header) section")
+            }
+        }
+        XCTAssertTrue(reveal(text("Trip planning")), "Settings has no Trip planning section")
         openSettingsPage(button("Airport routine"), title: "Airport routine")
 
         XCTAssertTrue(reveal(text("Calendar")), "Settings has no Calendar section")

@@ -91,7 +91,7 @@ struct OnboardingView: View {
             PromiseRow(symbol: "clock.badge.checkmark", title: "Source and age on every time",
                        detail: "If we don't know, we say so. Never shown as on time.")
             PromiseRow(symbol: "key", title: "Live times with a free key",
-                       detail: "Add a free flight-data key in Settings for live times. Without one, flights use simulated times marked Demo.")
+                       detail: "Add a free flight-data key in Settings > Flight data for live times. Until then, flights use simulated times marked Demo.")
         }
     }
 
