@@ -61,7 +61,7 @@ struct AlertsAskCard: View {
                 Button {
                     Task { await turnOn() }
                 } label: { Text("Turn on alerts") }
-                    .buttonStyle(.borderedProminent).tint(Theme.route)
+                    .buttonStyle(.borderedProminent).tint(Theme.routeFill)
                     .disabled(asking)
                 Button("Not now") {
                     model.settings.alertsAskDone = true

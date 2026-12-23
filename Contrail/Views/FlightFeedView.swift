@@ -587,7 +587,7 @@ struct FeedFlightStrip: View {
                 .font(.caption.weight(.bold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 8).padding(.vertical, 4)
-                .background(Theme.route, in: Capsule())
+                .background(Theme.routeFill, in: Capsule())
             HStack(spacing: 4) {
                 Text(verbatim: tag.from)
                 Image(systemName: "airplane").font(.caption2).foregroundStyle(Theme.route).accessibilityHidden(true)
@@ -1103,6 +1103,9 @@ struct FeedCommentsSheet: View {
         NavigationStack {
             list
                 .listStyle(.plain)
+                // The app's night navy (or light sheet), opaque, instead of see-through glass over the post.
+                .scrollContentBackground(.hidden)
+                .background(Theme.sheet)
                 .safeAreaInset(edge: .bottom) { inputBar }
                 .feedToast($toast)
                 .navigationTitle(Text("Comments"))
@@ -1137,19 +1140,24 @@ struct FeedCommentsSheet: View {
                 }
         }
         .presentationDetents([.medium, .large])
+        .presentationBackground(Theme.sheet)
         .accessibilityIdentifier("feed.commentsSheet")
     }
 
     private var list: some View {
         List {
             listStatus
+                .listRowBackground(Color.clear)
             ForEach(shown) { c in
                 row(c)
                     .swipeActions { swipeButtons(c) }
                     .contextMenu { menu(for: c) }
+                    .listRowBackground(Color.clear)
+                    .listRowSeparatorTint(Theme.hairline)
             }
             if let failure {
                 Text(failure).font(.footnote).foregroundStyle(Theme.bad)
+                    .listRowBackground(Color.clear)
             }
         }
     }
@@ -1259,7 +1267,7 @@ struct FeedCommentsSheet: View {
             Button(role: .destructive) { outbox.cancel(id) } label: { Text("Delete") }
             if isStopped(c) {
                 Button { outbox.retry(id) } label: { Text("Try again") }
-                    .tint(Theme.route)
+                    .tint(Theme.routeFill)
             }
         } else if !isPending(c) {
             if c.canDelete {
@@ -1309,24 +1317,30 @@ struct FeedCommentsSheet: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
             } else {
+                let canSend = FeedRules.cleanComment(text) != nil
                 TextField("Add a comment", text: $text, axis: .vertical)
                     .lineLimit(1...4)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.plain)
+                    .padding(.horizontal, 14).padding(.vertical, 10)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
                     .accessibilityIdentifier("feed.comment.field")
                 Button {
                     Task { await send() }
                 } label: {
                     Image(systemName: "arrow.up.circle.fill").font(.title2)
+                        .foregroundStyle(canSend ? Theme.route : Theme.muted)
                         .frame(width: 44, height: 44)
                 }
-                .disabled(FeedRules.cleanComment(text) == nil)
+                .disabled(!canSend)
                 .accessibilityLabel(Text("Send"))
                 .accessibilityIdentifier("feed.comment.send")
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
-        .background(.bar)
+        .background(Theme.sheet)
+        .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 1).accessibilityHidden(true) }
     }
 
     /// Shows the comment at once (dimmed, "Sending…"), then swaps in the server's copy. Offline (or while the server

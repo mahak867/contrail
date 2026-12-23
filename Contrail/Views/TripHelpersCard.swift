@@ -29,7 +29,8 @@ struct TripHelpersCard: View {
                     .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 HStack {
                     ForEach(rides, id: \.service) { r in
-                        Button(r.service.name) { openURL(r.url) }.buttonStyle(.bordered)
+                        Button { openURL(r.url) } label: { Label(r.service.name, systemImage: "car.fill") }
+                            .modifier(HelperButton())
                     }
                 }
             }
@@ -39,18 +40,22 @@ struct TripHelpersCard: View {
                 let text = f.shareText(now: now) + "\n\n" + String(localized: "Track it in Contrail: ") + link.absoluteString
                 Text("Send your flight").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 HStack {
-                    if let u = TripLinks.whatsApp(text: text) { Button("WhatsApp") { openURL(u) }.buttonStyle(.bordered) }
-                    if let u = TripLinks.telegram(text: f.shareText(now: now), link: link) { Button("Telegram") { openURL(u) }.buttonStyle(.bordered) }
+                    if let u = TripLinks.whatsApp(text: text) {
+                        Button { openURL(u) } label: { Label("WhatsApp", systemImage: "bubble.left.fill") }.modifier(HelperButton())
+                    }
+                    if let u = TripLinks.telegram(text: f.shareText(now: now), link: link) {
+                        Button { openURL(u) } label: { Label("Telegram", systemImage: "paperplane.fill") }.modifier(HelperButton())
+                    }
                 }
 
                 if !departed {
                     if TripLinks.checkInOpen(for: f, now: now), let u = TripLinks.checkIn(for: f) {
                         Button { openURL(u) } label: { Label("Find \(f.airlineName.isEmpty ? f.airlineIATA : f.airlineName) check-in", systemImage: "checkmark.seal") }
-                            .buttonStyle(.bordered)
+                            .modifier(HelperButton())
                     }
                     if TripLinks.digiYatraApplies(to: f) {
                         Button { openURL(TripLinks.digiYatraAppStore) } label: { Label("DigiYatra for faster entry", systemImage: "faceid") }
-                            .buttonStyle(.bordered)
+                            .modifier(HelperButton())
                     }
                 }
             }
@@ -67,5 +72,17 @@ struct TripHelpersCard: View {
             return String(localized: "\(w.summary) and \(temp) in \(city) when you land, \(p)% chance of rain")
         }
         return String(localized: "\(w.summary) and \(temp) in \(city) when you land")
+    }
+}
+
+/// Every helper the same: an icon and its name in one bordered capsule of one size.
+private struct HelperButton: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .font(.subheadline.weight(.semibold))
+            .labelStyle(.titleAndIcon)
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .controlSize(.regular)
     }
 }

@@ -479,7 +479,7 @@ struct AddFlightSearchRoot: View {
                 } label: {
                     Text("Search").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.borderedProminent).tint(Theme.routeFill)
                 .padding(16)
             }
             .navigationTitle("Departure date").navigationBarTitleDisplayMode(.inline)

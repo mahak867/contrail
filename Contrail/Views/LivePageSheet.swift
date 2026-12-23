@@ -29,6 +29,7 @@ struct LivePageSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .presentationBackground(Theme.sheet)
     }
 
     @ViewBuilder
@@ -36,19 +37,29 @@ struct LivePageSheet: View {
         List {
             if let r = shares.record(for: f.id), let url = r.link {
                 Section {
-                    Text(url.absoluteString)
-                        .font(.footnote.monospaced())
-                        .lineLimit(3)
-                        .textSelection(.enabled)
-                        .accessibilityLabel("Link to the live page")
+                    // The link's address in short, on one line, with Copy beside it; the long key stays out of sight.
+                    HStack(spacing: 12) {
+                        Text(verbatim: LiveLinkText.short(url))
+                            .font(.footnote)
+                            .foregroundStyle(Theme.muted)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .accessibilityLabel("Link to the live page")
+                            .accessibilityValue(Text(verbatim: LiveLinkText.short(url)))
+                        Spacer(minLength: 0)
+                        Button {
+                            UIPasteboard.general.url = url
+                            copied = true
+                        } label: {
+                            Label(copied ? String(localized: "Copied") : String(localized: "Copy link"), systemImage: copied ? "checkmark" : "doc.on.doc")
+                                .font(.subheadline.weight(.semibold))
+                        }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .tint(Theme.route)
+                    }
                     ShareLink(item: url, subject: Text("Follow \(f.number) live"), message: Text("Follow \(f.number) live")) {
                         Label("Share link", systemImage: "square.and.arrow.up")
-                    }
-                    Button {
-                        UIPasteboard.general.url = url
-                        copied = true
-                    } label: {
-                        Label(copied ? String(localized: "Copied") : String(localized: "Copy link"), systemImage: copied ? "checkmark" : "doc.on.doc")
                     }
                     DisclosureGroup(isExpanded: $showQR) {
                         qrCode(url)
@@ -60,6 +71,7 @@ struct LivePageSheet: View {
                 } footer: {
                     Text("Ends \(r.expiresAt.formatted(.dateTime.weekday(.abbreviated).hour().minute())).")
                 }
+                .listRowBackground(Theme.card)
                 previewSection(f, title: String(localized: "What the page shows now"), record: r)
                 Section {
                     Button(role: .destructive) {
@@ -67,6 +79,7 @@ struct LivePageSheet: View {
                     } label: { Label("Stop sharing", systemImage: "stop.circle") }
                     .disabled(working)
                 }
+                .listRowBackground(Theme.card)
                 about(f)
             } else {
                 Section {
@@ -81,14 +94,19 @@ struct LivePageSheet: View {
                     }
                     .disabled(working)
                 }
+                .listRowBackground(Theme.card)
                 about(f)
                 previewSection(f, title: String(localized: "What the page will show"), record: nil)
             }
 
             if let errorText {
                 Section { Text(errorText).foregroundStyle(Theme.warn).font(.subheadline) }
+                    .listRowBackground(Theme.card)
             }
         }
+        // The app's sheet colours instead of the system's grouped grey.
+        .scrollContentBackground(.hidden)
+        .background(Theme.sheet)
         .sensoryFeedback(.success, trigger: shares.record(for: f.id) != nil) { _, on in on }
     }
 
@@ -109,6 +127,7 @@ struct LivePageSheet: View {
             } icon: { Image(systemName: "clock").foregroundStyle(Theme.muted) }
         }
         .font(.subheadline)
+        .listRowBackground(Theme.card)
     }
 
     /// The page's content as rows, from the very summary that is sent, with when it was last sent.
@@ -118,7 +137,12 @@ struct LivePageSheet: View {
         Section {
             ForEach(preview.rows) { row in
                 LabeledContent(row.label) {
-                    Text(row.value).multilineTextAlignment(.trailing)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(row.value).multilineTextAlignment(.trailing)
+                        ForEach(row.details, id: \.self) { line in
+                            Text(line).font(.subheadline).multilineTextAlignment(.trailing)
+                        }
+                    }
                 }
             }
             if let record {
@@ -145,6 +169,7 @@ struct LivePageSheet: View {
                 Text("Contrail sends the page the flight after each refresh in which it changed. Between updates the page moves the plane on at its last speed and marks it as estimated.")
             }
         }
+        .listRowBackground(Theme.card)
     }
 
     private func qrCode(_ url: URL) -> some View {
@@ -187,5 +212,16 @@ struct LivePageSheet: View {
         errorText = nil
         copied = false
         do { try await shares.stop(flightID: f.id) } catch { errorText = error.localizedDescription }
+    }
+}
+
+/// How the live page's link reads on screen: the host and the start of the path ("contrail.example.dev/s/…"),
+/// since the rest is an encryption key nobody needs to read.
+enum LiveLinkText {
+    static func short(_ url: URL) -> String {
+        let host = url.host ?? url.absoluteString
+        let first = url.path.split(separator: "/").first.map(String.init)
+        guard let first else { return host }
+        return "\(host)/\(first)/\u{2026}"
     }
 }

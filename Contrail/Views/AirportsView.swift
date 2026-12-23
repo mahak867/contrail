@@ -170,7 +170,7 @@ struct AirportsView: View {
                             EmptyStateView(symbol: "star.circle", title: String(localized: "No airports yet"),
                                            message: String(localized: "The airports on your flights appear here, along with any you star. Search for one to start."))
                             Button { searching = true } label: { Label("Find an airport", systemImage: "magnifyingglass") }
-                                .buttonStyle(.borderedProminent)
+                                .buttonStyle(.borderedProminent).tint(Theme.routeFill)
                         }
                         .padding(.vertical, 12)
                         .listRowSeparator(.hidden)

@@ -98,6 +98,13 @@ enum FirstRun {
 
     /// Recent features, newest work first. Change `whatsNewVersion` when this list changes. Kept short enough to read
     /// on one screen.
+    /// How many What's new items the launch sheet shows before See all: four, so the list and its Continue button
+    /// fit one screen. All of them once asked for, and never a See all that would add just one.
+    static func whatsNewShownFirst(total: Int, showsAll: Bool) -> Int {
+        if showsAll || total <= 5 { return total }
+        return 4
+    }
+
     static var whatsNew: [Feature] {
         [
             Feature(id: "feed", symbol: "photo.on.rectangle",

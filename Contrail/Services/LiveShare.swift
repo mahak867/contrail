@@ -287,6 +287,8 @@ struct LivePagePreview: Equatable {
         var id: String { label }
         var label: String
         var value: String
+        /// Lines shown under the value, one each (terminal, gate, belt), so none is left dangling on a wrapped line.
+        var details: [String] = []
     }
 
     var rows: [Row]
@@ -297,12 +299,13 @@ struct LivePagePreview: Equatable {
         Fmt.time(date(ms), tz: TimeZone(identifier: tz) ?? .current)
     }
 
-    private static func end(_ e: LiveShareSummary.End) -> String {
-        var parts = [time(e.act ?? e.est ?? e.sched, tz: e.tz)]
-        if let t = e.terminal { parts.append(String(localized: "Terminal \(t)")) }
-        if let g = e.gate { parts.append(String(localized: "Gate \(g)")) }
-        if let b = e.belt { parts.append(String(localized: "Belt \(b)")) }
-        return parts.joined(separator: " · ")
+    /// "SFO · 10:43 PM", with the terminal, gate and belt as separate lines.
+    private static func end(_ e: LiveShareSummary.End, label: String) -> Row {
+        var details: [String] = []
+        if let t = e.terminal { details.append(String(localized: "Terminal \(t)")) }
+        if let g = e.gate { details.append(String(localized: "Gate \(g)")) }
+        if let b = e.belt { details.append(String(localized: "Belt \(b)")) }
+        return Row(label: label, value: "\(e.code) · " + time(e.act ?? e.est ?? e.sched, tz: e.tz), details: details)
     }
 
     static func make(_ s: LiveShareSummary) -> LivePagePreview {
@@ -312,8 +315,8 @@ struct LivePagePreview: Equatable {
         if phase != .cancelled, phase != .diverted, abs(delay) >= 5 { status += " · " + Fmt.delay(delay) }
         if phase == .diverted, let to = s.div { status = String(localized: "Diverted to \(to)", comment: "Status line; argument is an airport code") }
         var rows = [Row(label: String(localized: "Status"), value: status),
-                    Row(label: String(localized: "Departure"), value: "\(s.dep.code) · " + end(s.dep)),
-                    Row(label: String(localized: "Arrival"), value: "\(s.arr.code) · " + end(s.arr))]
+                    end(s.dep, label: String(localized: "Departure")),
+                    end(s.arr, label: String(localized: "Arrival"))]
         if let eta = s.eta {
             rows.append(Row(label: String(localized: "Landing estimate"),
                             value: String(localized: "\(time(eta.at, tz: s.arr.tz)), from its speed and distance",

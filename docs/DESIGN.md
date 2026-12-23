@@ -44,6 +44,9 @@ Airlines appear as a two-letter code on a colour tile (`AirlineBadge`), never as
 ## Tokens
 
 **Colour** (already in `Theme`): `route` magenta, `sky` cyan, `ok`, `warn`, `bad`, `card`, `ground`, `line`, `muted`.
+- `routeFill` is the magenta for anything filled that carries white text (prominent buttons, Follow, count badges, the gate pin): a deeper magenta in dark mode, so white reads at 4.8:1 (bright `route` gives only 3.0:1). Bright `route` stays for lines, icons, tints and text.
+- The gate tile is near-black in light mode and a raised navy tile with a thin cyan edge in dark mode, never a white block at night.
+- Hero cards keep their own colours in both appearances, so what sits on them (pills, badges, gate tiles) uses the palette for that surface: the dark palette on dark heroes, the light one on `sky`.
 
 **Type**
 - Airport codes and hero numbers: SF Pro Rounded, heavy (`.system(size:, weight: .bold, design: .rounded)`).
@@ -112,6 +115,9 @@ With Reduce Motion on, every token becomes `.easeInOut(duration: 0.2)` (opacity-
 
 ## Rules
 
+- Filter chips everywhere are one component (`FilterChip`): a capsule on `Theme.card` with a hairline edge; picked, a soft magenta fill (12%), a magenta edge and the count in magenta. A row of chips runs to the screen edge (`chipRowBleed`) while its first chip lines up with the content.
+- A status colour on a detail card is a short inset bar on the leading edge, clear of the rounded corners.
+- Sheets use `Theme.sheet` as their background (`presentationBackground`), never the system grey, and size to their content when it is short.
 - Sky screens share one card surface (`skyCard()`): `Theme.card`, an 18-point continuous corner and a 1-point `Theme.line` edge (magenta for your own flight, cyan for the heads-up banner). Spacing keeps to multiples of 4 and 8; figures use SF Pro Rounded, and numbers that change use `.monospacedDigit()`.
 - Flight details follow the trip: the cards come in the order that matters at each stage (days before, the day itself, boarding, in the air, just landed, done), and a card stays hidden until it has something to show, so no card is a column of "not available". The choices live in `DetailLayout` (pure and unit-tested).
 - Data credits are footnotes, not features: the links in `DataCredits.swift` (caption2, underlined, `Theme.muted`) sit right beside the data whose terms ask for them (Open-Meteo forecasts, OpenStreetMap gates and places, AeroDataBox flight data). [DATA-SOURCES.md](DATA-SOURCES.md) lists where each one goes.

@@ -27,7 +27,7 @@ struct AlertsSettingsView: View {
                     Button {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     } label: { Label("Open Settings", systemImage: "gearshape") }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.borderedProminent).tint(Theme.routeFill)
                 }
                 .accessibilityElement(children: .contain)
             }

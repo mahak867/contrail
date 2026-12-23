@@ -118,7 +118,7 @@ struct FeedFollowButton: View {
     }
 
     private var background: Color {
-        if !isFollowing { return Theme.route }
+        if !isFollowing { return Theme.routeFill }
         return onHero ? Color.white.opacity(0.14) : Theme.card
     }
 

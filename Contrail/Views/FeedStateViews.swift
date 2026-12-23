@@ -523,7 +523,7 @@ struct FeedNewPostsPill: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 36)
-                .background(Theme.route, in: Capsule())
+                .background(Theme.routeFill, in: Capsule())
                 .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
         }
         .buttonStyle(.plain)
