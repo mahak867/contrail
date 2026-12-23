@@ -71,7 +71,7 @@ final class PhoneFlowUITests: ContrailUITestCase {
     func testFlightInTheAirShowsItsPosition() {
         launchWithDemoFlights(["-contrail.shot.flight", "VL 12", "-contrail.shot.detent", "full"])
         let telemetry = waitFor(card("telemetry"), "VL 12's position card", timeout: launchTimeout)
-        let live = telemetry.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Live from ADS-B")).firstMatch
+        let live = telemetry.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Live position")).firstMatch
         let estimated = telemetry.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Estimated position")).firstMatch
         XCTAssertTrue(live.exists || estimated.exists, "The position card has no title")
         assertCards([("header", nil), ("arrivalForecast", "Arrival forecast"), ("footprint", "Distance and footprint")],

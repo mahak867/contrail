@@ -111,6 +111,7 @@ With Reduce Motion on, every token becomes `.easeInOut(duration: 0.2)` (opacity-
 ## Rules
 
 - Sky screens share one card surface (`skyCard()`): `Theme.card`, an 18-point continuous corner and a 1-point `Theme.line` edge (magenta for your own flight, cyan for the heads-up banner). Spacing keeps to multiples of 4 and 8; figures use SF Pro Rounded, and numbers that change use `.monospacedDigit()`.
+- Flight details follow the trip: the cards come in the order that matters at each stage (days before, the day itself, boarding, in the air, just landed, done), and a card stays hidden until it has something to show, so no card is a column of "not available". The choices live in `DetailLayout` (pure and unit-tested).
 - Data credits are footnotes, not features: the links in `DataCredits.swift` (caption2, underlined, `Theme.muted`) sit right beside the data whose terms ask for them (Open-Meteo forecasts, OpenStreetMap gates and places, AeroDataBox flight data). [DATA-SOURCES.md](DATA-SOURCES.md) lists where each one goes.
 - iOS 17 is the floor. Anything newer goes behind `if #available(iOS 18.0, *)`, wrapped in a small `ViewModifier` so call sites stay clean.
 - Animations come from state changes. No `onAppear` timers that fight the data.
