@@ -21,11 +21,15 @@ enum SkyTraffic {
         return URL(string: s)
     }
 
-    /// Asks adsb.fi for the planes within `radiusNm` of `center`. Nil when the request failed (offline, refused or
-    /// rate limited); an empty list when it worked and the sky is empty.
-    static func planes(around center: Coord, radiusNm: Double = SkyGeometry.radiusNm) async -> [SkyPlane]? {
-        guard let url = url(center: center, radiusNm: radiusNm) else { return nil }
-        if await HTTP.gate.fresh(HTTP.cacheKey(url, headers: [:])) == nil {
+    /// Asks adsb.fi for the planes within `radiusNm` of `center`: the planes (an empty list when the sky is empty), or
+    /// why there is no answer. While adsb.fi is backing Contrail off (it answered 429 or 5xx), nothing is sent and the
+    /// answer is `.busy`, never the last answer kept in memory: an old copy would come back looking fresh, and the sky
+    /// view would show it as "updated just now" while the planes in it froze and then dropped out.
+    static func fetch(around center: Coord, radiusNm: Double = SkyGeometry.radiusNm) async -> SkyFetch {
+        guard let url = url(center: center, radiusNm: radiusNm) else { return .failed(.unreachable) }
+        let key = HTTP.cacheKey(url, headers: [:])
+        if await HTTP.gate.fresh(key) == nil {
+            if await HTTP.gate.blockedError(url.host ?? "") != nil { return .failed(.busy) }
             await ADSBRequestSpacer.shared.reserve(ADSBNetwork.adsbFi.rawValue, spacing: ADSBNetwork.adsbFi.minSpacing)
         }
         do {
@@ -33,11 +37,11 @@ enum SkyTraffic {
             let found = SkyParser.planes(from: j, received: .now)
             // The plane details draw the path and the height and speed seen since Contrail opened.
             SkySessionLog.shared.record(found)
-            return found
+            return .planes(found)
         } catch NetError.notFound {
-            return []
+            return .planes([])
         } catch {
-            return nil
+            return .failed(SkyFeedProblem.of(error))
         }
     }
 }

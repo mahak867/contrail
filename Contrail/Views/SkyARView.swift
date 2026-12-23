@@ -211,7 +211,7 @@ struct SkyARView: View {
 
     private var hint: some View {
         VStack(spacing: 4) {
-            Text(sightings.isEmpty ? String(localized: "No planes within 25 nm right now. Contrail keeps looking while this screen is open.")
+            Text(sightings.isEmpty ? SkyText.noPlanes(miles: miles)
                                    : String(localized: "Hold your phone up to the sky. Arrows at the edge point to planes out of view."))
             if !motion.trueNorth {
                 Text(String(localized: "Using magnetic north, so labels can be a few degrees off."))

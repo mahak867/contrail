@@ -1287,7 +1287,7 @@ private struct SkyDetailIdentity: View {
             }
             HStack(alignment: .top, spacing: 12) {
                 SkySquawkValue(code: plane.squawk, emergency: emergency)
-                KeyValue(key: String(localized: "Transponder"), value: plane.id.uppercased(), mono: true)
+                KeyValue(key: String(localized: "Aircraft address"), value: plane.id.uppercased(), mono: true)
             }
         }
     }
@@ -1302,7 +1302,7 @@ private struct SkySquawkValue: View {
         let pad: CGFloat = emergency == nil ? 0 : 8
         let fill: Color = emergency == nil ? Color.clear : Theme.bad.opacity(0.12)
         VStack(alignment: .leading, spacing: 4) {
-            KeyValue(key: String(localized: "Squawk"), value: code ?? String(localized: "Not sent"), mono: true)
+            KeyValue(key: String(localized: "Transponder code"), value: code ?? String(localized: "Not sent"), mono: true)
             if let emergency {
                 Label(SkyDetailText.squawk(emergency), systemImage: "exclamationmark.triangle.fill")
                     .font(.caption.weight(.semibold))
@@ -1493,9 +1493,9 @@ enum SkyDetailText {
     /// Words for an emergency squawk.
     static func squawk(_ s: SkySquawk) -> String {
         switch s {
-        case .hijack: return String(localized: "Squawking 7500: unlawful interference")
-        case .radioFailure: return String(localized: "Squawking 7600: radio failure")
-        case .emergency: return String(localized: "Squawking 7700: emergency")
+        case .hijack: return String(localized: "Code 7500: hijacking reported")
+        case .radioFailure: return String(localized: "Code 7600: lost radio contact")
+        case .emergency: return String(localized: "Code 7700: emergency")
         }
     }
 
