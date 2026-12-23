@@ -179,7 +179,8 @@ actor LocalFlightFeedService: FlightFeedService {
         guard let text = FeedRules.cleanCaption(caption), FeedRules.canPost(caption: text, hasPhoto: jpeg != nil) else { throw FlightFeedError.textNotAllowed }
         let id = makeID()
         let photo = jpeg.map { _ in FeedPhoto(url: "local:\(id)", thumbURL: nil, width: pixelWidth, height: pixelHeight) }
-        let post = FeedPost(id: id, author: FeedAuthor(id: me.id, displayName: me.displayName), caption: text, flight: flight, photo: photo,
+        let author = FeedAuthor(id: me.id, displayName: me.displayName, avatar: profileBook.seeds[me.id]?.avatar)
+        let post = FeedPost(id: id, author: author, caption: text, flight: flight, photo: photo,
                             likes: 0, comments: 0, likedByMe: false, mine: true, status: "visible", createdAt: Date().timeIntervalSince1970 * 1000)
         store.append(post)
         return post
@@ -262,10 +263,10 @@ enum FlightFeedSamples {
             return f.string(from: now.addingTimeInterval(-hoursAgo * 3600))
         }
         let me = FeedAccount(id: meID, displayName: "Roshini", createdAt: ms(24 * 30))
-        let ana = FeedAuthor(id: "localana00000000000000", displayName: "Ana Lima")
-        let kenji = FeedAuthor(id: "localkenji000000000000", displayName: "Kenji")
+        let ana = FeedAuthor(id: "localana00000000000000", displayName: "Ana Lima", avatar: FeedAvatarPhoto(url: "sample:0", thumbURL: nil))
+        let kenji = FeedAuthor(id: "localkenji000000000000", displayName: "Kenji", avatar: FeedAvatarPhoto(url: "sample:1", thumbURL: nil))
         let priya = FeedAuthor(id: "localpriya000000000000", displayName: "Priya S")
-        let sam = FeedAuthor(id: "localsam00000000000000", displayName: "Sam Rivera")
+        let sam = FeedAuthor(id: "localsam00000000000000", displayName: "Sam Rivera", avatar: FeedAvatarPhoto(url: "sample:4", thumbURL: nil))
         let posts = [
             FeedPost(id: "localpost0000000000001", author: ana,
                      caption: String(localized: "Sunrise over the Alps from seat 12A. Worth the 5 a.m. alarm."),

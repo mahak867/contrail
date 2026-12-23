@@ -330,6 +330,35 @@ describe("editing", () => {
     expect(await E.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE photo_id = ?1").bind(second).first("n")).toBe(0);
   });
 
+  it("puts the author's profile photo on their posts, in the feed, For You and one post", async () => {
+    const a = await person("Face");
+    const plain = await person("No face");
+    expect((await post(plain.token)).author.avatar).toBeNull();
+    const photo = await upload(a.token);
+    await j(call("PUT", "/v1/social/me/profile", { token: a.token, body: { avatarPhotoId: photo } }));
+    const made = await post(a.token);
+    expect(made.author.avatar.url).toMatch(new RegExp(`^${BASE}/ph/${photo}/full\\?exp=\\d+&sig=[0-9a-f]{64}$`));
+    expect(made.author.avatar.thumbURL).toBeNull();
+
+    const reader = await person("Reader");
+    const everyone = await j(call("GET", "/v1/social/posts?scope=all", { token: reader.token }));
+    const shown = everyone.posts.find((p: any) => p.id === made.id);
+    expect(shown.author).toMatchObject({ id: a.id, displayName: "Face" });
+    expect(shown.author.avatar.url).toContain(`/ph/${photo}/full`);
+    expect(everyone.posts.find((p: any) => p.author.id === plain.id).author.avatar).toBeNull();
+    const forYou = await j(call("GET", "/v1/social/posts?scope=foryou", { token: reader.token }));
+    expect(forYou.posts.find((p: any) => p.id === made.id)?.author.avatar.url).toContain(`/ph/${photo}/full`);
+    const one = await j(call("GET", `/v1/social/posts/${made.id}`, { token: reader.token }));
+    expect(one.post.author.avatar.url).toContain(`/ph/${photo}/full`);
+    // The signed link opens the photo.
+    expect((await call("GET", one.post.author.avatar.url, { token: null })).status).toBe(200);
+
+    // Taking the photo off shows the initial again.
+    await j(call("PUT", "/v1/social/me/profile", { token: a.token, body: { avatarPhotoId: null } }));
+    const again = await j(call("GET", `/v1/social/posts/${made.id}`, { token: reader.token }));
+    expect(again.post.author.avatar).toBeNull();
+  });
+
   it("refuses someone else's photo, a posted photo and a missing one as the avatar", async () => {
     const a = await person("Picky");
     const b = await person("Other");

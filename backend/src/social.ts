@@ -501,13 +501,16 @@ export interface PostRow {
   height: number | null;
   has_thumb: number | null;
   tint: string | null;
+  /** The author's profile photo, if they set one (rows from an older edge cache don't have these). */
+  author_avatar?: string | null;
+  author_avatar_thumb?: number | null;
   liked: number;
 }
 
 export async function postJSON(row: PostRow, viewer: string, secret: string, origin: string, now: number) {
   return {
     id: row.post_id,
-    author: { id: row.author, displayName: row.author_name },
+    author: { id: row.author, displayName: row.author_name, avatar: await authorAvatar(row, secret, origin, now) },
     caption: row.caption,
     flight: row.flight_number
       ? { number: row.flight_number, airline: row.airline, from: row.dep, to: row.arr, date: row.flight_date, aircraft: row.aircraft, registration: row.registration }
@@ -536,10 +539,21 @@ export async function postJSON(row: PostRow, viewer: string, secret: string, ori
 
 export type PostOut = Awaited<ReturnType<typeof postJSON>>;
 
+/** The author's profile photo as signed URLs, so a post card can show their face; null for the app's initial. */
+async function authorAvatar(row: PostRow, secret: string, origin: string, now: number) {
+  if (!row.author_avatar) return null;
+  return {
+    url: origin + (await readPath(secret, row.author_avatar, "full", now)),
+    thumbURL: row.author_avatar_thumb ? origin + (await readPath(secret, row.author_avatar, "thumb", now)) : null,
+  };
+}
+
 const POST_COLUMNS = `p.post_id, p.author, a.display_name AS author_name, p.caption, p.photo_id, p.flight_number, p.airline, p.dep, p.arr,
   p.flight_date, p.aircraft, p.registration, p.status, p.like_count, p.comment_count, p.created_at,
-  ph.width, ph.height, ph.has_thumb, ph.tint`;
-const POST_FROM = "FROM posts p JOIN accounts a ON a.account_id = p.author LEFT JOIN photos ph ON ph.photo_id = p.photo_id";
+  ph.width, ph.height, ph.has_thumb, ph.tint, pf.avatar_photo_id AS author_avatar, av.has_thumb AS author_avatar_thumb`;
+// Each join is on a primary key, so the author's profile photo costs two lookups per post and no scan.
+const POST_FROM = `FROM posts p JOIN accounts a ON a.account_id = p.author LEFT JOIN photos ph ON ph.photo_id = p.photo_id
+  LEFT JOIN profiles pf ON pf.account_id = p.author LEFT JOIN photos av ON av.photo_id = pf.avatar_photo_id`;
 /** The post columns plus `liked` for the reader (one ? for the reader's id, or none with `withViewer` false). */
 export function postSelect(withViewer: boolean): string {
   const liked = withViewer ? "EXISTS (SELECT 1 FROM likes l WHERE l.post_id = p.post_id AND l.account_id = ?)" : "0";

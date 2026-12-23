@@ -7,17 +7,18 @@ import UIKit
 
 // MARK: - Avatar
 
-/// A person's avatar: their photo when they set one, otherwise the feed's coloured initial.
+/// A person's avatar: their photo when they set one, otherwise the feed's coloured initial. `avatar` defaults to the
+/// one the author carries (posts from newer servers send it).
 struct FeedAvatarImage: View {
-    var avatar: FeedAvatarPhoto?
+    var avatar: FeedAvatarPhoto? = nil
     var author: FeedAuthor
     var size: CGFloat = 36
     @ObservedObject private var store = FlightFeedStore.shared
 
     var body: some View {
         Group {
-            if let avatar {
-                photo(avatar)
+            if let shown = avatar ?? author.avatar {
+                photo(shown)
                     .frame(width: size, height: size)
                     .clipShape(Circle())
             } else {
@@ -33,15 +34,35 @@ struct FeedAvatarImage: View {
         } else if a.url.hasPrefix("local:"), store.mode == .local, let image = FeedAvatarImages.shared.local {
             Image(uiImage: image).resizable().scaledToFill()
         } else if store.canLoad(a.displayURL), let url = URL(string: a.displayURL) {
-            AsyncImage(url: url) { phase in
-                if let image = phase.image {
-                    image.resizable().scaledToFill()
-                } else {
-                    FeedAvatar(author: author, size: size)
-                }
-            }
+            FeedAvatarRemote(url: url, author: author, size: size)
         } else {
             FeedAvatar(author: author, size: size)
+        }
+    }
+}
+
+/// An avatar from the server through the feed's image cache (FeedImageLoader), so a face seen on one card is not
+/// fetched again for the next, and survives the link's signature rolling over. The initial shows until it arrives.
+struct FeedAvatarRemote: View {
+    let url: URL
+    let author: FeedAuthor
+    let size: CGFloat
+    @Environment(\.displayScale) private var displayScale
+    @State private var image: UIImage?
+
+    private var longSide: Int { max(1, Int((size * displayScale).rounded(.up))) }
+
+    var body: some View {
+        let shown: UIImage? = image ?? FeedImageLoader.shared.cachedImage(url, longSide: longSide)
+        ZStack {
+            if let shown {
+                Image(uiImage: shown).resizable().scaledToFill()
+            } else {
+                FeedAvatar(author: author, size: size)
+            }
+        }
+        .task(id: url) {
+            if let loaded = try? await FeedImageLoader.shared.image(url, longSide: longSide) { image = loaded }
         }
     }
 }
@@ -55,7 +76,15 @@ struct FeedFollowButton: View {
     var compact = false
     /// On a dark hero surface, the quiet state uses white instead of the card colours.
     var onHero = false
+    /// Words for the follow state in place of "Follow" (Activity says "Follow back").
+    var followTitle: String? = nil
     var action: () -> Void
+
+    private var title: Text {
+        if isFollowing { return Text("Following") }
+        if let followTitle { return Text(verbatim: followTitle) }
+        return Text("Follow")
+    }
 
     var body: some View {
         Button(action: action) {
@@ -63,7 +92,7 @@ struct FeedFollowButton: View {
                 Image(systemName: isFollowing ? "checkmark" : "plus")
                     .font((compact ? Font.caption : Font.subheadline).weight(.bold))
                     .contentTransition(.symbolEffect(.replace))
-                (isFollowing ? Text("Following") : Text("Follow"))
+                title
                     .lineLimit(1)
             }
             .font((compact ? Font.caption : Font.subheadline).weight(.semibold))
@@ -79,7 +108,7 @@ struct FeedFollowButton: View {
         .frame(minHeight: 44)
         .sensoryFeedback(.selection, trigger: isFollowing)
         .contrailAnimation(Theme.Motion.snappy, value: isFollowing)
-        .accessibilityLabel(isFollowing ? Text("Following") : Text("Follow"))
+        .accessibilityLabel(title)
         .accessibilityHint(isFollowing ? Text("Double-tap to unfollow.") : Text("Double-tap to follow."))
     }
 
@@ -148,7 +177,11 @@ struct FeedPeopleView: View {
     let title: String
     @StateObject private var model: FeedPeopleModel
     @ObservedObject private var store = FlightFeedStore.shared
+    /// Handed on to the name sheet, which reads the feed rules from the app's settings.
+    @EnvironmentObject private var app: AppModel
     @State private var naming = false
+    /// The follow tapped before there was an account, done once a display name is set.
+    @State private var afterName: (() -> Void)?
 
     init(kind: FeedPeopleKind, accountID: String, title: String) {
         self.title = title
@@ -168,6 +201,7 @@ struct FeedPeopleView: View {
             ForEach(model.people) { p in
                 FeedPersonRow(person: p) { on in
                     if store.account == nil {
+                        afterName = { Task { await model.setFollowing(on, p) } }
                         naming = true
                     } else {
                         Task { await model.setFollowing(on, p) }
@@ -189,7 +223,12 @@ struct FeedPeopleView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { if !model.loaded { await model.load() } }
         .refreshable { await model.load() }
-        .sheet(isPresented: $naming) { FeedNameSheet() }
+        .sheet(isPresented: $naming, onDismiss: {
+            if store.account != nil { afterName?() }
+            afterName = nil
+        }) {
+            FeedNameSheet().environmentObject(app)
+        }
         .accessibilityIdentifier("people.\(model.kind.rawValue)")
     }
 }
@@ -199,6 +238,8 @@ struct FeedPeopleView: View {
 /// A row of people to follow, side by side: from your airport, on your routes, then popular.
 struct FeedSuggestedPeople: View {
     var onOpen: (FeedAuthor) -> Void
+    /// Runs the follow now, or after the person picks a display name.
+    var withAccount: (@escaping () -> Void) -> Void
     @ObservedObject private var store = FlightFeedStore.shared
     @State private var people: [FeedPerson] = []
     @State private var loaded = false
@@ -245,11 +286,7 @@ struct FeedSuggestedPeople: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             FeedFollowButton(isFollowing: following, compact: true) {
-                guard store.account != nil else {
-                    onOpen(p.author)
-                    return
-                }
-                Task { await store.setFollowing(!following, p.author) }
+                withAccount { Task { await store.setFollowing(!following, p.author) } }
             }
         }
         .padding(12)

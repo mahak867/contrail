@@ -64,6 +64,8 @@ final class FlightFeedStore: ObservableObject {
     private var memo = FeedOfflineMemo.standard
     /// The feed opened without reaching the server: the account and follows are asked for again once it answers.
     private var accountNeedsCheck = false
+    /// Posts made on this device since the app opened, kept on top of For You for a while (FeedPaging.keepingOwn).
+    private var justPosted: [FeedPost] = []
 
     private init() {
         scope = FeedScope.initial
@@ -167,6 +169,7 @@ final class FlightFeedStore: ObservableObject {
         failure = nil
         loadMoreFailure = nil
         accountNeedsCheck = false
+        justPosted = []
         FeedOutboxCenter.shared.disconnect()
     }
 
@@ -208,6 +211,12 @@ final class FlightFeedStore: ObservableObject {
             let merged = FeedPaging.refreshed(fresh: fresh, existing: onShow, existingNext: nextCursor)
             newOnTop = FeedPaging.newOnTop(fresh: merged.posts, existing: onShow)
             posts = merged.posts
+            if requested == .forYou {
+                // The copies on show carry any like since posting.
+                let current = justPosted.map { p in onShow.first(where: { $0.id == p.id }) ?? p }
+                justPosted = current
+                posts = FeedPaging.keepingOwn(current, on: posts)
+            }
             nextCursor = merged.next
             hasMore = merged.next != nil
             loadedScope = requested
@@ -274,6 +283,7 @@ final class FlightFeedStore: ObservableObject {
             try await service.deleteAccount()
             account = nil
             posts.removeAll { $0.mine }
+            justPosted = []
             followingIDs = []
             // Nothing of the account stays on the device: no waiting items, no cached pages, no saved name.
             FeedOutboxCenter.shared.clearAll()
@@ -360,8 +370,7 @@ final class FlightFeedStore: ObservableObject {
     /// stay open with the error when the post itself is refused, or too many are waiting.
     func createPost(caption: String, jpeg: Data?, pixelWidth: Int, pixelHeight: Int, flight: FeedFlightTag?) async throws {
         guard let service else { throw FlightFeedError.noServer }
-        let mustWait = !FeedConnectivity.shared.isOnline || FeedRateLimitClock.shared.retryAt(.post) != nil
-        if mustWait || FeedOutboxCenter.shared.hasWaitingPosts {
+        if newPostWaits {
             // Offline, or posts already waiting: queue it so posts go up in the order they were written.
             try queue(caption: caption, jpeg: jpeg, pixelWidth: pixelWidth, pixelHeight: pixelHeight, flight: flight)
             return
@@ -386,17 +395,33 @@ final class FlightFeedStore: ObservableObject {
         }
     }
 
+    /// True when a new post goes into the outbox instead of up now: offline, while the server asks to wait, or behind
+    /// posts already waiting, so posts go up in the order they were written.
+    var newPostWaits: Bool {
+        !FeedConnectivity.shared.isOnline || FeedRateLimitClock.shared.retryAt(.post) != nil || FeedOutboxCenter.shared.hasWaitingPosts
+    }
+
+    /// A post the composer's upload couldn't finish for want of a connection, or because the server is down or asks to
+    /// wait: it goes into the outbox and up by itself later. `alreadyTried` when the post itself was sent and its
+    /// answer lost, so the outbox looks for it on the server before posting it again.
+    func queueUnsentPost(caption: String, jpeg: Data?, pixelWidth: Int, pixelHeight: Int, flight: FeedFlightTag?,
+                         alreadyTried: Bool) throws {
+        try queue(caption: caption, jpeg: jpeg, pixelWidth: pixelWidth, pixelHeight: pixelHeight, flight: flight,
+                  alreadyTried: alreadyTried)
+    }
+
     /// A post that went up (now, or from the outbox): on top of the feed.
     func didPublish(_ post: FeedPost, jpeg: Data?) {
         if let jpeg, mode == .local { localImages[post.id] = jpeg }
         posts.removeAll { $0.id == post.id }
         posts.insert(post, at: 0)
+        justPosted.removeAll { $0.id == post.id }
+        justPosted.insert(post, at: 0)
     }
 
     /// Puts a post made by the composer's upload (FeedUploadModel) at the top of the feed.
     func didPublish(_ post: FeedPost, localImage: Data?) {
-        if let localImage, mode == .local { localImages[post.id] = localImage }
-        posts.insert(post, at: 0)
+        didPublish(post, jpeg: localImage)
     }
 
     func delete(_ post: FeedPost) async {
@@ -404,6 +429,7 @@ final class FlightFeedStore: ObservableObject {
         do {
             try await service.deletePost(post.id)
             posts.removeAll { $0.id == post.id }
+            justPosted.removeAll { $0.id == post.id }
         } catch {
             showToast(for: error)
         }

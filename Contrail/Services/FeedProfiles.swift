@@ -49,7 +49,7 @@ struct FeedProfile: Codable, Hashable, Identifiable {
     var stats: FeedProfileStats
     var viewer: FeedViewerRelation
 
-    var author: FeedAuthor { FeedAuthor(id: id, displayName: displayName) }
+    var author: FeedAuthor { FeedAuthor(id: id, displayName: displayName, avatar: avatar) }
     var joined: Date { Date(timeIntervalSince1970: createdAt / 1000) }
 }
 
@@ -69,7 +69,7 @@ struct FeedPerson: Codable, Hashable, Identifiable {
     var reason: String?
     var reasonCode: String?
 
-    var author: FeedAuthor { FeedAuthor(id: id, displayName: displayName) }
+    var author: FeedAuthor { FeedAuthor(id: id, displayName: displayName, avatar: avatar) }
 }
 
 struct FeedPeoplePage: Decodable, Equatable {
