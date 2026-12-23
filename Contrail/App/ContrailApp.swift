@@ -16,32 +16,23 @@ struct ContrailApp: App {
         // TipKit must be configured exactly once per launch, before any tip view appears.
         ScreenshotScenario.prepareTips()
         try? Tips.configure([.displayFrequency(.daily)])
+        // Reads the airport list (5,000+ airports) off the main thread now, so the first search, import or refresh
+        // that needs it doesn't stall the screen while it loads.
+        if !LaunchEnvironment.isUnitTestHost { AirportDatabase.warmUp() }
     }
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environmentObject(model)
-                .tint(Theme.route)
-                .onOpenURL { model.handle(url: $0) }
-                .onContinueUserActivity(CSSearchableItemActionType) { act in
-                    if let id = act.userInfo?[CSSearchableItemActivityIdentifier] as? String { model.selectedFlightID = UUID(uuidString: id) }
-                }
-                // Handoff from another device (or a Siri suggestion): the flight you were looking at there.
-                .onContinueUserActivity(FlightHandoff.activityType) { act in
-                    if let id = FlightHandoff.flightID(from: act.userInfo, in: model.flights) { model.selectedFlightID = id }
-                }
-                .sheet(item: $model.pendingFlightOffer) { offer in
-                    FollowFlightSheet(offer: offer).environmentObject(model)
-                }
-                .task {
-                    WatchBridge.shared.activate()
-                    // No permission prompt at launch: alerts are asked for once you have a flight to be alerted about
-                    // (the welcome's alerts page or the card on My Flights, FirstRun.offersAlerts).
-                    await model.refreshAll()
-                }
+            if LaunchEnvironment.isUnitTestHost {
+                // The unit tests only need the process: no screens, refreshes or network work to compete with them
+                // for the main thread or to change the shared model under them.
+                Color.clear
+            } else {
+                appRoot
+            }
         }
         .onChange(of: phase) { _, p in
+            guard !LaunchEnvironment.isUnitTestHost else { return }
             if p == .active { Task { await model.refreshAll() } }
             // Likes, comments and posts made offline go out when the app comes back (only when some are waiting).
             if p == .active { Task { await FlightFeedStore.shared.resumeOutbox() } }
@@ -52,6 +43,52 @@ struct ContrailApp: App {
             }
         }
         .commands { ContrailCommands(model: model) }
+    }
+
+    private var appRoot: some View {
+        RootView()
+            .environmentObject(model)
+            .tint(Theme.route)
+            .onOpenURL { model.handle(url: $0) }
+            .onContinueUserActivity(CSSearchableItemActionType) { act in
+                if let id = act.userInfo?[CSSearchableItemActivityIdentifier] as? String { model.selectedFlightID = UUID(uuidString: id) }
+            }
+            // Handoff from another device (or a Siri suggestion): the flight you were looking at there.
+            .onContinueUserActivity(FlightHandoff.activityType) { act in
+                if let id = FlightHandoff.flightID(from: act.userInfo, in: model.flights) { model.selectedFlightID = id }
+            }
+            .sheet(item: $model.pendingFlightOffer) { offer in
+                FollowFlightSheet(offer: offer).environmentObject(model)
+            }
+            .task {
+                WatchBridge.shared.activate()
+                // No permission prompt at launch: alerts are asked for once you have a flight to be alerted about
+                // (the welcome's alerts page or the card on My Flights, FirstRun.offersAlerts).
+                await model.refreshAll()
+            }
+    }
+}
+
+/// How this process was started.
+enum LaunchEnvironment {
+    /// True when the app only hosts the unit tests (ContrailTests): it then shows nothing and starts no refresh,
+    /// network or watch work. UI tests and screenshot runs launch the app as usual. Always false in release builds.
+    static let isUnitTestHost: Bool = {
+        #if DEBUG
+        return hostsUnitTests(environment: ProcessInfo.processInfo.environment,
+                              uiTest: ScreenshotScenario.isUITest, screenshots: ScreenshotScenario.isActive)
+        #else
+        return false
+        #endif
+    }()
+
+    /// XCTest hands its configuration to a process that hosts tests in one of these (the name has changed between
+    /// Xcode versions). UI test and screenshot launches carry their own arguments and always get the full app.
+    static let testHostKeys = ["XCTestConfigurationFilePath", "XCTestBundlePath", "XCTestSessionIdentifier"]
+
+    static func hostsUnitTests(environment: [String: String], uiTest: Bool, screenshots: Bool) -> Bool {
+        guard !uiTest, !screenshots else { return false }
+        return testHostKeys.contains { environment[$0]?.isEmpty == false }
     }
 }
 

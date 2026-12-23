@@ -60,11 +60,11 @@ struct MenuBarPanel: View {
                 SyncStatusText()
                 Spacer(minLength: 6)
                 Button { Task { await store.refresh() } } label: { Image(systemName: "arrow.clockwise") }
-                    .help("Refresh now").disabled(store.isRefreshing)
+                    .help("Refresh now").accessibilityLabel("Refresh now").disabled(store.isRefreshing)
                 Button("Open Contrail") { open(nil) }
-                SettingsLink { Image(systemName: "gearshape") }.help("Settings")
+                SettingsLink { Image(systemName: "gearshape") }.help("Settings").accessibilityLabel("Settings")
                 Button { NSApplication.shared.terminate(nil) } label: { Image(systemName: "power") }
-                    .help("Quit Contrail")
+                    .help("Quit Contrail").accessibilityLabel("Quit Contrail")
             }
             .buttonStyle(.borderless)
         }

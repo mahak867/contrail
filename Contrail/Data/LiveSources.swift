@@ -6,18 +6,39 @@ enum OpenSky {
         let hex = icao24.lowercased().urlCode
         guard hex.count == 6, let url = URL(string: "https://opensky-network.org/api/states/all?icao24=\(hex)"),
               // The inbound leg and the live position can ask for the same aircraft within one refresh.
-              let j = try? await HTTP.json(url, ttl: 10) as? JSONDict,
-              let states = j["states"] as? [[Any]], let s = states.first, s.count > 10 else { return nil }
-        func d(_ i: Int) -> Double? { (s[i] as? NSNumber)?.doubleValue }
-        guard let lon = d(5), let lat = d(6) else { return nil }
-        let onGround = (s[8] as? NSNumber)?.boolValue ?? false
-        let reported = d(4).map { Date(timeIntervalSince1970: $0) } ?? .now
+              let j = try? await HTTP.json(url, ttl: 10) else { return nil }
+        return parsePosition(j)
+    }
+
+    /// The first state vector of an answer as a position, or nil when it has no usable one. A state vector is a list
+    /// read by place (4 last contact, 5 lon, 6 lat, 7 barometric height, 8 on ground, 9 speed, 10 track, 11 climb,
+    /// 13 GPS height); a short or odd one gives nil for what it lacks instead of reading past its end.
+    static func parsePosition(_ json: Any, now: Date = .now) -> LivePosition? {
+        guard let j = json as? JSONDict, let states = j["states"] as? [[Any]], let s = states.first, s.count > 10 else { return nil }
+        guard let lon = number(s, 5), let lat = number(s, 6) else { return nil }
+        let reported = number(s, 4).map { Date(timeIntervalSince1970: $0) } ?? now
         return LivePosition(lat: lat, lon: lon,
-                            altitudeFt: (d(13) ?? d(7)).map { $0 * 3.28084 },
-                            groundSpeedKt: d(9).map { $0 * 1.943844 },
-                            trackDeg: d(10),
-                            verticalRateFpm: d(11).map { $0 * 196.85 },
-                            onGround: onGround, reportedAt: reported, source: "OpenSky ADS-B")
+                            altitudeFt: (number(s, 13) ?? number(s, 7)).map { $0 * 3.28084 },
+                            groundSpeedKt: number(s, 9).map { $0 * 1.943844 },
+                            trackDeg: number(s, 10),
+                            verticalRateFpm: number(s, 11).map { $0 * 196.85 },
+                            onGround: flag(s, 8), reportedAt: reported, source: "OpenSky ADS-B")
+    }
+
+    /// The number at `index` of a state vector, or nil when the list is shorter or the value isn't a number.
+    static func number(_ state: [Any], _ index: Int) -> Double? {
+        guard state.indices.contains(index) else { return nil }
+        return (state[index] as? NSNumber)?.doubleValue
+    }
+
+    private static func text(_ state: [Any], _ index: Int) -> String? {
+        guard state.indices.contains(index) else { return nil }
+        return state[index] as? String
+    }
+
+    private static func flag(_ state: [Any], _ index: Int) -> Bool {
+        guard state.indices.contains(index) else { return false }
+        return (state[index] as? NSNumber)?.boolValue ?? false
     }
 }
 
@@ -46,17 +67,21 @@ extension OpenSky {
     static func traffic(lamin: Double, lomin: Double, lamax: Double, lomax: Double, limit: Int = 150) async -> [NearbyAircraft] {
         let q = String(format: "lamin=%.3f&lomin=%.3f&lamax=%.3f&lomax=%.3f", lamin, lomin, lamax, lomax)
         guard let url = URL(string: "https://opensky-network.org/api/states/all?\(q)"),
-              let j = try? await HTTP.json(url) as? JSONDict,
-              let states = j["states"] as? [[Any]] else { return [] }
+              let j = try? await HTTP.json(url) else { return [] }
+        return parseTraffic(j, limit: limit)
+    }
+
+    /// Every plane in an answer with a place, at most `limit`. Short or odd state vectors are read as far as they go.
+    static func parseTraffic(_ json: Any, limit: Int = 150) -> [NearbyAircraft] {
+        guard let j = json as? JSONDict, let states = j["states"] as? [[Any]] else { return [] }
         var out: [NearbyAircraft] = []
         for s in states where s.count > 10 {
-            func d(_ i: Int) -> Double? { (s[i] as? NSNumber)?.doubleValue }
-            guard let hex = s[0] as? String, let lon = d(5), let lat = d(6) else { continue }
-            let call = (s[1] as? String)?.trimmingCharacters(in: .whitespaces) ?? ""
+            guard out.count < limit else { break }
+            guard let hex = text(s, 0), let lon = number(s, 5), let lat = number(s, 6) else { continue }
+            let call = text(s, 1)?.trimmingCharacters(in: .whitespaces) ?? ""
             out.append(NearbyAircraft(id: hex, callsign: call.isEmpty ? hex.uppercased() : call, coordinate: Coord(lat: lat, lon: lon),
-                                      trackDeg: d(10), altitudeFt: (d(13) ?? d(7)).map { $0 * 3.28084 },
-                                      onGround: (s[8] as? NSNumber)?.boolValue ?? false))
-            if out.count >= limit { break }
+                                      trackDeg: number(s, 10), altitudeFt: (number(s, 13) ?? number(s, 7)).map { $0 * 3.28084 },
+                                      onGround: flag(s, 8)))
         }
         return out
     }
