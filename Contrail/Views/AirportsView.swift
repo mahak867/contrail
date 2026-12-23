@@ -463,6 +463,9 @@ struct AirportDetailView: View {
         .background(Theme.ground)
         .navigationTitle("\(a.code) · \(a.city)")
         .navigationBarTitleDisplayMode(.inline)
+        // A solid bar: scrolled rows don't show through the title half legible.
+        .toolbarBackground(Theme.ground, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
         .toolbar {
             Button {
                 if isFavorite { model.settings.favoriteAirports.removeAll { $0 == a.code } } else { model.settings.favoriteAirports.append(a.code) }

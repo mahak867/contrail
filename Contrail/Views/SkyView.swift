@@ -212,6 +212,9 @@ struct SkyView: View {
             }
             .navigationTitle(String(localized: "What's that plane?"))
             .navigationBarTitleDisplayMode(.inline)
+            // A solid bar: the list scrolling up doesn't show through the title half legible.
+            .toolbarBackground(Theme.ground, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(String(localized: "Done")) { dismiss() }
@@ -527,7 +530,7 @@ struct SkyView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity)
-            .background(Theme.ground.opacity(0.92))
+            .background(Theme.ground)
             .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.move(edge: .top).combined(with: .opacity))
         }
     }

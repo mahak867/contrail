@@ -9,6 +9,7 @@ Original work. Don't copy names, wording, icons, colours, artwork or animations 
 - **Map first.** A full-screen map sits behind everything and draws whatever the current section is about: upcoming routes on My Flights, friends' flights on Friends, every route flown on Passport.
 - **Sheet over the map.** Each section lives in a draggable sheet with two stops: peek (map on top half) and full. Only the grabber and header drag it; the content scrolls normally. VoiceOver gets "Expand" and "Show map" actions.
 - **Floating tab bar.** A glass capsule with My Flights, Friends and Passport, and a separate round search button that opens Add Flight. Settings opens from the profile button in each sheet header; airports are browsed from search.
+- **Airport labels on the map.** Airports whose codes would print over each other at the current zoom share one label: the busiest one's code and a count ("LHR +2"), the others keep their dot. Zooming in splits the group (`MapLabelGroups`, pure and tested). Map labels stop growing at xxLarge text.
 - **Settings.** The first page leads with two rows that show their state, Alerts ("All on", "9 of 14 on") and Flight data (Demo or Live), each opening a page with its switches and keys; trip planning, calendar, devices and the rest follow. The words on those rows come from `SettingsSummary` (pure and unit-tested).
 - **iPad** keeps the sidebar split view.
 

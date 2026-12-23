@@ -74,6 +74,14 @@ struct DetailPanel<Strip: View, Content: View>: View {
     /// Goes false when a drag ends or is cancelled by the system; a cancel skips onEnded, so this resets the panel.
     @GestureState private var gestureActive = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// At accessibility text sizes the summary strip alone can be taller than the screen, which pushed its top under
+    /// the floating close and share buttons. There it scrolls with the cards instead of staying pinned.
+    private var stripScrolls: Bool { typeSize.isAccessibilitySize }
+
+    /// How much of a scrolling strip the collapsed panel shows.
+    private var scrollingStripCap: CGFloat { max(120, metrics.available * 0.35) }
 
     private static var scrollSpace: String { "detailPanelScroll" }
 
@@ -98,11 +106,12 @@ struct DetailPanel<Strip: View, Content: View>: View {
     private var sheetBody: some View {
         let lo = metrics.height(.collapsed), hi = metrics.height(.full)
         let visible = Self.rubber(metrics.height(detent) - drag, lo: lo, hi: hi)
+        let scrolls = stripScrolls
         return VStack(spacing: 0) {
             VStack(spacing: 0) {
                 grabber
                     .popoverTip(DetailPanelTip())
-                strip
+                if !scrolls { strip }
             }
             .background(GeometryReader { g in Color.clear.preference(key: StripHeightKey.self, value: g.size.height) })
             .background(Theme.sheet)
@@ -119,7 +128,9 @@ struct DetailPanel<Strip: View, Content: View>: View {
                 }
             }
 
-            Rectangle().fill(Theme.hairline).frame(height: 1)
+            if !scrolls {
+                Rectangle().fill(Theme.hairline).frame(height: 1)
+            }
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(spacing: 0) {
@@ -127,12 +138,22 @@ struct DetailPanel<Strip: View, Content: View>: View {
                             Color.clear.preference(key: ScrollTopKey.self, value: g.frame(in: .named(Self.scrollSpace)).minY)
                         }
                         .frame(height: 0)
+                        if scrolls {
+                            // The collapsed panel shows the grabber and the top of the strip.
+                            strip
+                                .padding(.top, 12)
+                                .background(GeometryReader { g in
+                                    Color.clear.preference(key: StripHeightKey.self, value: 36 + min(g.size.height, scrollingStripCap))
+                                })
+                            Rectangle().fill(Theme.hairline).frame(height: 1)
+                        }
                         content
                     }
                 }
                 .accessibilityIdentifier("detail.cards")
                 .task(id: scrollTarget) { await scrollToTarget(proxy) }
             }
+            .overlay(alignment: .top) { edgeFade }
             .coordinateSpace(.named(Self.scrollSpace))
             .onPreferenceChange(ScrollTopKey.self) { y in
                 let top = y >= -1
@@ -141,7 +162,8 @@ struct DetailPanel<Strip: View, Content: View>: View {
             // Only the full detent scrolls; below it a drag moves the panel instead.
             .scrollDisabled(detent != .full || ownsDrag)
             .simultaneousGesture(panelDrag(fromContent: true))
-            .accessibilityHidden(detent == .collapsed)
+            // A scrolling strip is what the collapsed panel shows, so VoiceOver keeps it.
+            .accessibilityHidden(detent == .collapsed && !scrolls)
         }
         .onPreferenceChange(StripHeightKey.self) { onStripHeight($0) }
         .frame(height: hi, alignment: .top)
@@ -153,6 +175,14 @@ struct DetailPanel<Strip: View, Content: View>: View {
         }
         .offset(y: hi - visible)
         .sensoryFeedback(.selection, trigger: detent)
+    }
+
+    /// Cards scrolling up fade into the pinned header instead of butting against its edge.
+    private var edgeFade: some View {
+        LinearGradient(colors: [Theme.sheet, Theme.sheet.opacity(0)], startPoint: .top, endPoint: .bottom)
+            .frame(height: 12)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     private var grabber: some View {
@@ -228,14 +258,27 @@ struct DetailPanel<Strip: View, Content: View>: View {
 
     private var sidebarBody: some View {
         let card = RoundedRectangle(cornerRadius: 28, style: .continuous)
+        let scrolls = stripScrolls
         return VStack(spacing: 0) {
-            strip.background(Theme.sheet)
-            Rectangle().fill(Theme.hairline).frame(height: 1)
-            ScrollViewReader { proxy in
-                ScrollView { content }
-                    .accessibilityIdentifier("detail.cards")
-                    .task(id: scrollTarget) { await scrollToTarget(proxy) }
+            if !scrolls {
+                // The strip has no grabber above it here, so it gets its own top margin.
+                strip.padding(.top, 14).background(Theme.sheet)
+                Rectangle().fill(Theme.hairline).frame(height: 1)
             }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        if scrolls {
+                            strip.padding(.top, 14)
+                            Rectangle().fill(Theme.hairline).frame(height: 1)
+                        }
+                        content
+                    }
+                }
+                .accessibilityIdentifier("detail.cards")
+                .task(id: scrollTarget) { await scrollToTarget(proxy) }
+            }
+            .overlay(alignment: .top) { edgeFade }
         }
         .frame(width: 380)
         .frame(maxHeight: .infinity)

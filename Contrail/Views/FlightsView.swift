@@ -355,11 +355,12 @@ struct FlightsView: View {
     @ViewBuilder
     private var emptyState: some View {
         if shell.isShell {
-            VStack(spacing: 14) {
+            // Sized so both buttons end above the floating tab bar while the sheet is at its lower stop.
+            VStack(spacing: 12) {
                 Image(systemName: "airplane.departure")
-                    .font(.system(size: 72, weight: .light))
+                    .font(.system(size: 52, weight: .light))
                     .foregroundStyle(LinearGradient(colors: [Theme.route, Theme.sky], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .padding(.top, 24)
+                    .padding(.top, 4)
                     .accessibilityHidden(true)
                 Text("No upcoming flights").font(.title2.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)

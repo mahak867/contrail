@@ -320,7 +320,7 @@ struct StickerCard: View {
                 Text("Complete a flight and you can export a transparent sticker of your routes.").font(.footnote).foregroundStyle(Theme.muted)
             } else {
                 StickerView(label: label, flights: stats.flights, stats: stats, miles: miles)
-                    .frame(maxWidth: .infinity)
+                    .frame(minWidth: 0, maxWidth: .infinity)
                     .background(Color(red: 0.05, green: 0.07, blue: 0.13).opacity(0.9), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 if let image {
                     ShareLink(item: image, preview: SharePreview("My \(label.lowercased()) in the air", image: image)) {
@@ -374,7 +374,9 @@ struct YearCardShareCard: View {
                 ShareCard(label: title, stats: stats, miles: miles, scheme: scheme, hideExactDates: hideDates)
                     .frame(width: 360, height: 640)
                     .scaleEffect(0.5, anchor: .top)
-                    .frame(maxWidth: .infinity)
+                    // minWidth 0: the 360-point card must not widen the layout. It did, and pushed the whole Passport
+                    // column past the screen's edges, so the title and chips sat closer to the edge than the cards.
+                    .frame(minWidth: 0, maxWidth: .infinity)
                     .frame(height: 320)
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .accessibilityElement(children: .ignore)
