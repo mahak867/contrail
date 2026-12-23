@@ -107,16 +107,25 @@ enum TripGrouping {
             .sorted { ($0.departure.best, $0.id.uuidString) < ($1.departure.best, $1.id.uuidString) }
         var groups: [[Flight]] = []
         var groupOf: [UUID: Int] = [:]
+        // Groups that may still take a leg, by index, lowest first. Legs come in departure order, so a group whose last
+        // leg landed more than `maxGap` before this one leaves can't take any later leg either, and is dropped; a join
+        // that adds to it puts it back. A logbook of thousands of flights then checks a few groups a leg, not all.
+        var open: [Int] = []
         for leg in mine {
             let key = leg.id.uuidString
+            let departs = leg.departure.best
+            open.removeAll { i in
+                guard let last = groups[i].last else { return true }
+                return departs.timeIntervalSince(last.arrival.best) > maxGap
+            }
             var target: Int?
             if !overrides.splitBefore.contains(key) {
                 if let anchor = overrides.joins[key].flatMap(UUID.init(uuidString:)), let g = groupOf[anchor] {
                     target = g
                 } else {
                     var best: (index: Int, sameAirport: Bool, gap: TimeInterval)?
-                    for (i, g) in groups.enumerated() {
-                        guard let last = g.last, linked(last, leg, maxGap: maxGap) else { continue }
+                    for i in open {
+                        guard let last = groups[i].last, linked(last, leg, maxGap: maxGap) else { continue }
                         let same = last.arrival.airport.code == leg.departure.airport.code
                         let gap = leg.departure.best.timeIntervalSince(last.arrival.best)
                         if let b = best {
@@ -131,9 +140,14 @@ enum TripGrouping {
             if let t = target {
                 groups[t].append(leg)
                 groupOf[leg.id] = t
+                if !open.contains(t) {
+                    open.append(t)
+                    open.sort()
+                }
             } else {
                 groups.append([leg])
                 groupOf[leg.id] = groups.count - 1
+                open.append(groups.count - 1)
             }
         }
         return groups.map { legs in

@@ -224,3 +224,90 @@ final class TripGroupingTests: XCTestCase {
         XCTAssertTrue(TripSketch.layout([], in: size).legs.isEmpty)
     }
 }
+
+// MARK: - Long logbooks
+
+/// The grouping skips trips that can no longer take a leg; these check it still finds exactly the trips that looking
+/// at every earlier trip for each leg finds.
+final class TripGroupingLogbookTests: XCTestCase {
+    private struct SeededRandom: RandomNumberGenerator {
+        var state: UInt64
+        mutating func next() -> UInt64 {
+            state = state &* 6364136223846793005 &+ 1442695040888963407
+            return state
+        }
+    }
+
+    /// Every earlier trip is looked at for each leg, as the grouping did before it skipped closed trips.
+    private func everyTripLookedAt(_ flights: [Flight], overrides: TripOverrides, maxGap: TimeInterval = TripGrouping.maxGap) -> [[UUID]] {
+        let mine = flights.filter { !$0.isFriend }
+            .sorted { ($0.departure.best, $0.id.uuidString) < ($1.departure.best, $1.id.uuidString) }
+        var groups: [[Flight]] = []
+        var groupOf: [UUID: Int] = [:]
+        for f in mine {
+            let key = f.id.uuidString
+            var target: Int?
+            if !overrides.splitBefore.contains(key) {
+                if let anchor = overrides.joins[key].flatMap(UUID.init(uuidString:)), let g = groupOf[anchor] {
+                    target = g
+                } else {
+                    var best: (index: Int, sameAirport: Bool, gap: TimeInterval)?
+                    for (i, g) in groups.enumerated() {
+                        guard let last = g.last, TripGrouping.linked(last, f, maxGap: maxGap) else { continue }
+                        let same = last.arrival.airport.code == f.departure.airport.code
+                        let gap = f.departure.best.timeIntervalSince(last.arrival.best)
+                        if let b = best {
+                            if (same && !b.sameAirport) || (same == b.sameAirport && gap < b.gap) { best = (i, same, gap) }
+                        } else {
+                            best = (i, same, gap)
+                        }
+                    }
+                    target = best?.index
+                }
+            }
+            if let t = target {
+                groups[t].append(f)
+                groupOf[f.id] = t
+            } else {
+                groups.append([f])
+                groupOf[f.id] = groups.count - 1
+            }
+        }
+        return groups.map { $0.map(\.id) }
+    }
+
+    private func sortedKeys(_ groups: [[UUID]]) -> [String] {
+        groups.map { $0.map(\.uuidString).joined(separator: ",") }.sorted()
+    }
+
+    func testALongLogbookGroupsAsWhenEveryTripIsLookedAt() {
+        let places = [LHR, JFK, EWR, BOS, HND, SFO, ORD, SYD, SIN]
+        for seed in [1, 7, 42] as [UInt64] {
+            var rng = SeededRandom(state: seed)
+            var flights: [Flight] = []
+            var hours = 0.0
+            for i in 0..<400 {
+                // Mostly short hops between legs, with now and then a stay of days or weeks, and some legs that overlap.
+                let pause = [1.0, 3, 6, 20, 40, 47, 50, 120, 600][Int.random(in: 0..<9, using: &rng)]
+                hours += Double.random(in: -1...pause, using: &rng)
+                let a = places[Int.random(in: 0..<places.count, using: &rng)]
+                var b = places[Int.random(in: 0..<places.count, using: &rng)]
+                if b.code == a.code { b = places[(places.firstIndex { $0.code == a.code }! + 1) % places.count] }
+                flights.append(leg("T \(i)", a, b, dep: hours, block: Double.random(in: 1...14, using: &rng)))
+            }
+            var overrides = TripOverrides()
+            for _ in 0..<12 {
+                overrides.splitBefore.insert(flights[Int.random(in: 0..<flights.count, using: &rng)].id.uuidString)
+                let later = Int.random(in: 20..<flights.count, using: &rng)
+                let earlier = later - Int.random(in: 1...15, using: &rng)
+                overrides.joins[flights[later].id.uuidString] = flights[earlier].id.uuidString
+            }
+            let shuffled = flights.shuffled(using: &rng)
+            let found = TripGrouping.trips(shuffled, overrides: overrides).map { $0.legs.map(\.id) }
+            XCTAssertEqual(sortedKeys(found), sortedKeys(everyTripLookedAt(shuffled, overrides: overrides)), "seed \(seed)")
+            XCTAssertEqual(found.reduce(0) { $0 + $1.count }, flights.count, "every leg in exactly one trip")
+            let plain = TripGrouping.trips(shuffled).map { $0.legs.map(\.id) }
+            XCTAssertEqual(sortedKeys(plain), sortedKeys(everyTripLookedAt(shuffled, overrides: TripOverrides())), "seed \(seed), no changes")
+        }
+    }
+}

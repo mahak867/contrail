@@ -344,8 +344,8 @@ struct BadgesView: View {
                     .foregroundStyle(style.glow)
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(board.earnedCount, format: .number)
-                        .font(.system(size: 48, weight: .heavy, design: .rounded))
                         .monospacedDigit()
+                        .scaledRoundedFont(48, weight: .heavy)
                     Text("of \(board.totalCount) levels earned")
                         .font(.headline)
                         .foregroundStyle(style.secondaryInk)

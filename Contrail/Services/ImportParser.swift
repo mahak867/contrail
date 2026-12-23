@@ -35,13 +35,21 @@ enum ImportParser {
 
     // MARK: Free text (confirmation emails, itineraries, calendar notes)
 
+    // Built once and shared: a calendar scan reads every event of the year through `parseText`, and building a date
+    // detector and four patterns for each one cost more than the reading. Both kinds are safe to share across threads.
+    private static let textDateDetector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.date.rawValue)
+    private static let textFlightRx = try! NSRegularExpression(pattern: "\\b((?:[A-Z][0-9]|[0-9][A-Z]|[A-Z]{2})[A-Z]?)\\s?-?\\s?([0-9]{1,4})\\b")
+    private static let textCodeRx = try! NSRegularExpression(pattern: "\\b([A-Z]{3})\\b")
+    private static let textPNRRx = try! NSRegularExpression(pattern: "(?i)(?:confirmation|booking|record locator|pnr|reference)[^A-Z0-9]{0,20}([A-Z0-9]{6})\\b")
+    private static let textSeatRx = try! NSRegularExpression(pattern: "(?i)seat[^0-9]{0,6}([0-9]{1,2}[A-K])\\b")
+
     static func parseText(_ text: String, source: String = "Pasted text") -> [ImportCandidate] {
         let lines = text.components(separatedBy: .newlines)
-        let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.date.rawValue)
-        let flightRx = try! NSRegularExpression(pattern: "\\b((?:[A-Z][0-9]|[0-9][A-Z]|[A-Z]{2})[A-Z]?)\\s?-?\\s?([0-9]{1,4})\\b")
-        let codeRx = try! NSRegularExpression(pattern: "\\b([A-Z]{3})\\b")
-        let pnrRx = try! NSRegularExpression(pattern: "(?i)(?:confirmation|booking|record locator|pnr|reference)[^A-Z0-9]{0,20}([A-Z0-9]{6})\\b")
-        let seatRx = try! NSRegularExpression(pattern: "(?i)seat[^0-9]{0,6}([0-9]{1,2}[A-K])\\b")
+        let detector = textDateDetector
+        let flightRx = textFlightRx
+        let codeRx = textCodeRx
+        let pnrRx = textPNRRx
+        let seatRx = textSeatRx
 
         func matches(_ rx: NSRegularExpression, _ s: String) -> [[String]] {
             rx.matches(in: s, range: NSRange(s.startIndex..., in: s)).map { m in
@@ -99,12 +107,36 @@ enum ImportParser {
     // MARK: CSV (myFlightradar24, OpenFlights, App in the Air, FlightMemory, Logmyflight, JetLovers, Flighty or a spreadsheet)
 
     private static let codeRx = try! NSRegularExpression(pattern: "\\b([A-Z]{3,4})\\b")
-    private static let dateFormats: [DateFormatter] = [
+    private static let dateFormats = [
         "yyyy-MM-dd", "yyyy-MM-dd HH:mm", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd'T'HH:mm:ss", "yyyy/MM/dd",
         "dd/MM/yyyy", "dd/MM/yyyy HH:mm", "MM/dd/yyyy", "MM/dd/yyyy HH:mm", "dd.MM.yyyy", "dd.MM.yyyy HH:mm", "dd-MM-yyyy",
         "d MMM yyyy", "dd MMM yyyy", "d MMMM yyyy", "MMM d, yyyy", "MMMM d, yyyy", "dd-MMM-yy", "dd-MMM-yyyy", "EEE, d MMM yyyy", "yyyyMMdd"
-    ].map { f in
-        let x = DateFormatter(); x.locale = Locale(identifier: "en_US_POSIX"); x.dateFormat = f; return x
+    ]
+
+    /// The CSV date formatters for one time zone. Each import builds its own set per zone, once: a formatter shared
+    /// between imports and moved from zone to zone for every row was slow (each move rebuilds it) and unsafe when two
+    /// imports ran at once.
+    static func dateFormatters(in tz: TimeZone) -> [DateFormatter] {
+        dateFormats.map { f in
+            let x = DateFormatter()
+            x.locale = Locale(identifier: "en_US_POSIX")
+            x.timeZone = tz
+            x.dateFormat = f
+            return x
+        }
+    }
+
+    /// A flight list is a few hundred KB at most; a bigger file is not one, and is not read into memory.
+    static let maxCSVBytes = 10_000_000
+
+    /// The flights in a CSV logbook file, or nil when the file can't be read. Safe to call off the main thread.
+    static func readCSVFile(at url: URL) -> [ImportCandidate]? {
+        let ok = url.startAccessingSecurityScopedResource()
+        defer { if ok { url.stopAccessingSecurityScopedResource() } }
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        guard size <= maxCSVBytes, let data = try? Data(contentsOf: url),
+              let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else { return nil }
+        return parseCSV(text)
     }
 
     /// Pulls an airport out of "LHR", "EGLL", "LHR/EGLL" or "London Heathrow (LHR/EGLL)". Brackets win over loose words.
@@ -185,8 +217,16 @@ enum ImportParser {
         let cReason = col(["flight reason", "reason", "purpose", "trip type", "travel reason", "flight purpose"], avoid: ["oid"])
         guard cFrom != nil, cTo != nil else { return [] }
 
+        var formattersByZone: [String: [DateFormatter]] = [:]
         func parseDate(_ s: String, tz: TimeZone) -> Date? {
-            for d in dateFormats { d.timeZone = tz; if let x = d.date(from: s) { return x } }
+            let formatters: [DateFormatter]
+            if let made = formattersByZone[tz.identifier] {
+                formatters = made
+            } else {
+                formatters = dateFormatters(in: tz)
+                formattersByZone[tz.identifier] = formatters
+            }
+            for d in formatters { if let x = d.date(from: s) { return x } }
             return DateParse.parse(s)
         }
         func clock(_ s: String, day: Date, tz: TimeZone) -> Date? {

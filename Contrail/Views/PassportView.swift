@@ -106,15 +106,18 @@ struct PassportView: View {
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.commaSeparatedText, .plainText, .text]) { result in
             guard case .success(let url) = result else { return }
-            let ok = url.startAccessingSecurityScopedResource()
-            defer { if ok { url.stopAccessingSecurityScopedResource() } }
-            // A flight list is a few hundred KB at most; anything larger is not one, and is not read into memory.
-            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-            guard size <= 10_000_000, let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
-                importMessage = String(localized: "Couldn't read that file."); return
+            // A logbook of a few thousand rows takes a moment to read, so it is read off the main thread.
+            Task {
+                let found: [ImportCandidate]? = await Task.detached(priority: .userInitiated) { () -> [ImportCandidate]? in
+                    ImportParser.readCSVFile(at: url)
+                }.value
+                guard let found else {
+                    importMessage = String(localized: "Couldn't read that file.")
+                    return
+                }
+                importFound = found
+                importMessage = found.isEmpty ? String(localized: "No flights found. The file needs From and To columns.") : String(localized: "Found \(found.count) flights.")
             }
-            importFound = ImportParser.parseCSV(text)
-            importMessage = importFound.isEmpty ? String(localized: "No flights found. The file needs From and To columns.") : String(localized: "Found \(importFound.count) flights.")
         }
     }
 
