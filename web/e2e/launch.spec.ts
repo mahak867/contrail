@@ -73,3 +73,11 @@ test("joining on the first screen asks the next question in the dialog, and clos
   await page.keyboard.press("Escape");
   await expect(page.getByRole("banner").getByRole("link", { name: "Early access" })).toBeFocused();
 });
+
+test("every scene fits a small laptop's window and a phone with its bars showing", async ({ page, isMobile }) => {
+  test.skip(!!isMobile, "sizes are set here");
+  for (const [width, height] of [[1366, 641], [1536, 730], [1280, 720], [1920, 950], [393, 659], [360, 640]] as const) {
+    await page.setViewportSize({ width, height }); await page.goto("/early-access"); await page.waitForTimeout(300);
+    expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".scene.flat")].map((e) => e.dataset.scene)), `${width} by ${height}`).toEqual([]);
+  }
+});

@@ -241,3 +241,11 @@ html:not(.moving) .flown { display: none; }
   .moving .s-ways:not(.flat) .way-web { position: relative; z-index: 1; }
   .moving .s-ways:not(.flat) .way-web img { width: auto; max-width: 100%; max-height: 52svh; }
 }
+/* A laptop's browser window is often only 640 pixels high. */
+@media (min-width: 940px) and (max-height: 820px) {
+  .launch h1 { font-size: min(4.4vw, 8.4svh); } .pitch { gap: 14px; }
+  .gate-grid { row-gap: 14px; } .moving .s-gate:not(.flat) .steps li:not(.on) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .moving .s-gate:not(.flat) .steps li { padding-bottom: 14px; }
+  .s-aisle h2, .s-ways h2 { max-width: none; } .windows { padding-block: 34px 10px; } .window p { margin-top: 32px; }
+  .ways { grid-template-columns: 24svh 1fr 24svh; margin-top: 20px; } .ways h3 { margin-top: 6px; } .moving .s-ways:not(.flat) .way-web img { max-height: 46svh; }
+  .landing { gap: 18px; } .landing h2 { font-size: min(4.6vw, 9svh); }
+}
