@@ -438,6 +438,13 @@ struct FlightFeedClient {
         return request("POST", "/v1/social/reports", json: Self.encode(Body(kind: kind, id: id, reason: reason.rawValue)))
     }
 
+    /// A report on a person (their photo, name or bio) goes through the same reports route as posts and comments.
+    func reportAccountRequest(accountID: String, reason: FeedReportReason) -> URLRequest? {
+        guard FeedRules.isValidID(accountID) else { return nil }
+        struct Body: Encodable { var kind: String; var id: String; var reason: String }
+        return request("POST", "/v1/social/reports", json: Self.encode(Body(kind: "account", id: accountID, reason: reason.rawValue)))
+    }
+
     func followRequest(accountID: String, on: Bool) -> URLRequest? {
         guard FeedRules.isValidID(accountID) else { return nil }
         return request(on ? "PUT" : "DELETE", "/v1/social/follows/\(accountID)")

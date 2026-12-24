@@ -109,6 +109,15 @@ export async function getBytes(env: Env, storage: string, photoId: string, varia
   return row.data instanceof ArrayBuffer ? new Uint8Array(row.data) : new Uint8Array(row.data);
 }
 
+/**
+ * Drops a photo's copies from this location's edge cache (GET /ph keeps one per variant for PHOTO_EDGE_SECONDS), so
+ * a held or deleted photo stops showing here at once. Other locations keep theirs until they expire.
+ */
+export async function forgetCachedPhoto(origin: string, photoId: string): Promise<void> {
+  if (typeof caches === "undefined") return;
+  await Promise.all((["full", "thumb"] as const).map((v) => caches.default.delete(new Request(`${origin}/ph-cache/${photoId}/${v}`)).catch(() => false)));
+}
+
 /** Deletes a photo's bytes (both variants) and its row. */
 export async function deletePhoto(env: Env, photoId: string): Promise<void> {
   const row = await env.DB.prepare("SELECT storage FROM photos WHERE photo_id = ?1").bind(photoId).first<{ storage: string }>();

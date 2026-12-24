@@ -19,8 +19,8 @@
 //
 // Privacy: someone who blocked you is "not found" to you, profile and lists alike. Someone you blocked still shows
 // their header (so you can unblock them) but no posts. Suspended accounts are not found. A private profile
-// (isPrivate) shows its followers and following lists, its routes map and its travel counts (flights, airports,
-// routes, countries) only to its owner and to people the owner follows, and is never suggested. Its posts stay in
+// (isPrivate) shows its followers and following lists, its routes map, its travel counts (flights, airports,
+// routes, countries) and its home airport only to its owner and to people the owner follows, and is never suggested. Its posts stay in
 // the public feed, so the grid stays too: hiding it would only pretend.
 
 import { countCountries } from "./airportCountries";
@@ -31,6 +31,7 @@ import { checkText, cleanText } from "./moderation";
 import { ID, deletePhoto, readPath } from "./photos";
 import { configured, enforce } from "./ratelimit";
 import { cleanName } from "./social";
+import { enqueueProfileChecks } from "./jobs";
 
 export const MAX_BIO = 160;
 /** Lines a bio may have. */
@@ -232,7 +233,8 @@ async function profileJSON(env: Env, s: Signer, row: ProfileRow, rel: Relation, 
     id: row.account_id,
     displayName: row.display_name,
     bio: row.bio ?? "",
-    homeAirport: row.home_airport ?? null,
+    // Where someone is based is kept with the travel counts on a private profile.
+    homeAirport: details ? (row.home_airport ?? null) : null,
     avatar: await avatarJSON(s, row.avatar_photo_id, row.avatar_has_thumb),
     isPrivate: row.is_private === 1,
     createdAt: row.created_at,
@@ -312,6 +314,7 @@ async function editProfile(env: Env, s: Signer, accountId: string, body: Record<
     throw new HttpError(400, "nothing_to_change");
   }
   let replaced: string | null = null;
+  let newAvatar = false;
   if (avatar !== undefined) {
     const [cur, photo] = await env.DB.batch([
       env.DB.prepare("SELECT avatar_photo_id AS id FROM profiles WHERE account_id = ?1").bind(accountId),
@@ -321,6 +324,7 @@ async function editProfile(env: Env, s: Signer, accountId: string, body: Record<
     const p = (photo.results as Array<{ owner: string; status: string }>)[0];
     if (avatar !== null && avatar !== current && (!p || p.owner !== accountId || p.status !== "uploaded")) throw new HttpError(400, "bad_avatar");
     if (current && current !== avatar) replaced = current;
+    newAvatar = avatar !== null && avatar !== current;
   }
   const lim = profileLimits(env);
   await enforce(env.DB, now, [
@@ -348,9 +352,16 @@ async function editProfile(env: Env, s: Signer, accountId: string, body: Record<
     ),
   ];
   if (name !== undefined) stmts.push(env.DB.prepare("UPDATE accounts SET display_name = ?2 WHERE account_id = ?1").bind(accountId, name));
-  if (avatar) stmts.push(env.DB.prepare("UPDATE photos SET status = 'attached' WHERE photo_id = ?1 AND owner = ?2").bind(avatar, accountId));
-  await env.DB.batch(stmts);
+  // From here the photo takes no thumbnail from the app (src/media.ts), so has_thumb read here is the one to check.
+  const attachAt = stmts.length;
+  if (newAvatar) stmts.push(env.DB.prepare("UPDATE photos SET status = 'attached' WHERE photo_id = ?1 AND owner = ?2 RETURNING has_thumb").bind(avatar, accountId));
+  const results = await env.DB.batch(stmts);
   if (replaced) await deletePhoto(env, replaced);
+  // A new avatar is checked as a post's photo is (and its thumbnail, when the app sent one); so is a new bio.
+  if (newAvatar || (bio !== undefined && bio !== "")) {
+    const attached = newAvatar ? (results[attachAt].results as Array<{ has_thumb: number }>)[0] : undefined;
+    await enqueueProfileChecks(env, accountId, Boolean(attached?.has_thumb), now);
+  }
   return json({ profile: await getProfile(env, s, accountId, accountId) });
 }
 
@@ -378,12 +389,13 @@ interface PersonRow {
   avatar_has_thumb: number | null;
   followers_count: number | null;
   posts_count: number | null;
+  is_private: number | null;
   followed_by_me: number;
 }
 
 /** Columns of one account in a list, for accounts `x` with profiles `p` and avatar photos `ph`. */
 const PERSON_COLUMNS = `x.account_id, x.display_name, p.bio, p.home_airport, p.avatar_photo_id, ph.has_thumb AS avatar_has_thumb,
-  p.followers_count, p.posts_count`;
+  p.followers_count, p.posts_count, p.is_private`;
 
 /** One account in a list: enough for a row with an avatar, a name, a line of bio and a Follow button. */
 async function personJSON(s: Signer, r: PersonRow, viewer: string) {
@@ -393,7 +405,9 @@ async function personJSON(s: Signer, r: PersonRow, viewer: string) {
     displayName: r.display_name,
     avatar: await avatarJSON(s, r.avatar_photo_id, r.avatar_has_thumb),
     bio: [...firstLine].length > 80 ? [...firstLine].slice(0, 79).join("") + "…" : firstLine,
-    homeAirport: r.home_airport ?? null,
+    // A private account's home airport shows on its own profile to the people it follows; a list row doesn't know
+    // who that is, so it leaves it out for everyone but the account itself.
+    homeAirport: r.is_private === 1 && r.account_id !== viewer ? null : (r.home_airport ?? null),
     followers: r.followers_count ?? 0,
     posts: r.posts_count ?? 0,
     followedByMe: r.followed_by_me === 1,

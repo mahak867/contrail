@@ -21,17 +21,28 @@ enum FeedFailure: Error, Equatable {
     /// Won't work however often it's tried (text not allowed, suspended, too large).
     case permanent(String)
 
-    static func classify(_ error: Error, now: Date = .now, retryAt: Date? = nil) -> FeedFailure {
+    /// `deviceOnline` is FeedConnectivity's reading. A connection error only counts as offline when the device
+    /// itself has no network: with the network up, a server that can't be reached (wrong address, DNS or TLS
+    /// trouble) is an ordinary failure, so the outbox backs off and stops after its tries instead of waiting for a
+    /// connection that is already there. Left out, a connection error counts as offline, which suits a screen
+    /// that only decides whether to show saved posts.
+    static func classify(_ error: Error, now: Date = .now, retryAt: Date? = nil, deviceOnline: Bool = false) -> FeedFailure {
+        let unreachable: FeedFailure = deviceOnline ? .failed(BackendError.unreachable.localizedDescription) : .offline
         if let e = error as? BackendError {
             switch e {
-            case .unreachable: return .offline
+            case .unreachable: return unreachable
             case .http(let code, _) where code == 429: return .rateLimited(until: retryAt ?? now.addingTimeInterval(FeedRetryAfter.fallback))
             case .http(let code, _) where code >= 500: return .serverDown
             default: return .failed(e.localizedDescription)
             }
         }
         if let e = error as? URLError {
-            return e.code == .timedOut ? .timedOut : .offline
+            switch e.code {
+            case .timedOut: return .timedOut
+            // The device's own network is down or the send was cut off: always wait for a connection.
+            case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .cancelled, .internationalRoamingOff: return .offline
+            default: return unreachable
+            }
         }
         if let e = error as? FlightFeedError {
             switch e {

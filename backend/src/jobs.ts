@@ -11,10 +11,16 @@
 //   POST /v1/jobs/<id>/result      {verdict: ok|flag, labels?} for a moderation check
 //   POST /v1/jobs/<id>/fail        {error?}: put it back in the queue (given up after 5 tries)
 //   GET  /v1/jobs/stats            counts by status, for the helper's health log
+//
+// A "moderate" job's target says what it checks (checkTarget below): a post's caption and full photo (the post id,
+// as always), a post's thumbnail ("thumb:<post>"), an account's bio and avatar ("profile:<account>") or its avatar's
+// thumbnail ("profile-thumb:<account>"). Each image gets its own job, so the helper, which fetches one photo per
+// job, checks every image people see without changing. A flag holds the post, or for an account holds its avatar
+// (no longer served) and files a report for the moderation queue.
 
 import type { Env } from "./env";
 import { HttpError, json, readBody, readJSON } from "./http";
-import { MAX_THUMB_BYTES, getBytes, looksLike, newId, putBytes } from "./photos";
+import { MAX_THUMB_BYTES, forgetCachedPhoto, getBytes, looksLike, newId, putBytes } from "./photos";
 
 export const JOB_KINDS = ["thumbnail", "moderate"] as const;
 export type JobKind = (typeof JOB_KINDS)[number];
@@ -27,6 +33,68 @@ export const JOB_MAX_AGE = 3 * 86400;
 export async function enqueue(env: Env, kind: JobKind, target: string, now: number): Promise<void> {
   if (!env.JOBS_TOKEN) return;
   await env.DB.prepare("INSERT INTO jobs (job_id, kind, target, status, created_at) VALUES (?1, ?2, ?3, 'queued', ?4)").bind(newId(), kind, target, now).run();
+}
+
+/** The reporter recorded on reports filed by the helper's check rather than by a person. */
+export const CHECK_REPORTER = "check";
+
+/** What a moderation job checks. */
+export type CheckTarget =
+  | { kind: "post"; id: string; variant: "full" | "thumb" }
+  | { kind: "profile"; id: string; variant: "full" | "thumb" };
+
+const CHECK_PREFIX = { post: { full: "", thumb: "thumb:" }, profile: { full: "profile:", thumb: "profile-thumb:" } } as const;
+
+/** The job target for a check. */
+export function checkJobTarget(t: CheckTarget): string {
+  return CHECK_PREFIX[t.kind][t.variant] + t.id;
+}
+
+/** What a moderation job's target names; a bare id is a post (as every job queued before these kinds). */
+export function checkTarget(target: string): CheckTarget {
+  for (const kind of ["profile", "post"] as const) {
+    for (const variant of ["thumb", "full"] as const) {
+      const prefix = CHECK_PREFIX[kind][variant];
+      if (prefix && target.startsWith(prefix)) return { kind, id: target.slice(prefix.length), variant };
+    }
+  }
+  return { kind: "post", id: target, variant: "full" };
+}
+
+/** Queues the checks for a post: its caption and photo, and the thumbnail when the photo came with one. */
+export async function enqueuePostChecks(env: Env, postId: string, hasThumb: boolean, now: number): Promise<void> {
+  await enqueue(env, "moderate", postId, now);
+  if (hasThumb) await enqueue(env, "moderate", checkJobTarget({ kind: "post", id: postId, variant: "thumb" }), now);
+}
+
+/** Queues the checks for an account's bio and avatar, and the avatar's thumbnail when it has one. */
+export async function enqueueProfileChecks(env: Env, accountId: string, hasThumb: boolean, now: number): Promise<void> {
+  await enqueue(env, "moderate", checkJobTarget({ kind: "profile", id: accountId, variant: "full" }), now);
+  if (hasThumb) await enqueue(env, "moderate", checkJobTarget({ kind: "profile", id: accountId, variant: "thumb" }), now);
+}
+
+/** Every job target that checks this account's profile (for deleting the account). */
+export function profileJobTargets(accountId: string): string[] {
+  return (["full", "thumb"] as const).map((variant) => checkJobTarget({ kind: "profile", id: accountId, variant }));
+}
+
+/**
+ * Stops serving an account's avatar until a moderator looks at it ("held"; GET /ph answers 404 and the app shows the
+ * initial). One statement, no read first; nothing is deleted.
+ */
+export function holdAvatarStatement(env: Env, accountId: string): D1PreparedStatement {
+  return env.DB.prepare(
+    "UPDATE photos SET status = 'held' WHERE photo_id = (SELECT avatar_photo_id FROM profiles WHERE account_id = ?1) AND status = 'attached' RETURNING photo_id",
+  ).bind(accountId);
+}
+
+/** The photo a check looks at, with its variant, or null when there is none any more. */
+async function checkPhoto(env: Env, t: CheckTarget): Promise<{ photoId: string; variant: "full" | "thumb" } | null> {
+  const row =
+    t.kind === "post"
+      ? await env.DB.prepare("SELECT photo_id FROM posts WHERE post_id = ?1").bind(t.id).first<{ photo_id: string | null }>()
+      : await env.DB.prepare("SELECT avatar_photo_id AS photo_id FROM profiles WHERE account_id = ?1").bind(t.id).first<{ photo_id: string | null }>();
+  return row?.photo_id ? { photoId: row.photo_id, variant: t.variant } : null;
 }
 
 interface JobRow {
@@ -76,18 +144,19 @@ export async function handleJobs(req: Request, env: Env, url: URL, now: number):
   }
 
   if ((r = /^\/([^/]+)\/photo$/.exec(path)) && m === "GET") {
-    // A thumbnail job's target is the photo; a moderation check's is the post, whose photo it may look at.
+    // A thumbnail job's target is the photo; a moderation check's names the post or account whose image it looks at.
     const job = await leased(env, r[1], null, now);
-    const photoId =
-      job.kind === "thumbnail"
-        ? job.target
-        : (await env.DB.prepare("SELECT photo_id FROM posts WHERE post_id = ?1").bind(job.target).first<{ photo_id: string | null }>())?.photo_id ?? null;
-    const p = photoId
-      ? await env.DB.prepare("SELECT content_type, storage FROM photos WHERE photo_id = ?1 AND status <> 'pending'").bind(photoId).first<{ content_type: string; storage: string }>()
+    const pick = job.kind === "thumbnail" ? { photoId: job.target, variant: "full" as const } : await checkPhoto(env, checkTarget(job.target));
+    const p = pick
+      ? await env.DB.prepare("SELECT content_type, storage, has_thumb FROM photos WHERE photo_id = ?1 AND status <> 'pending'")
+          .bind(pick.photoId)
+          .first<{ content_type: string; storage: string; has_thumb: number }>()
       : null;
-    const bytes = p && photoId ? await getBytes(env, p.storage, photoId, "full") : null;
-    if (!p || !bytes) throw new HttpError(404, "photo_gone");
-    return new Response(bytes, { headers: { "content-type": p.content_type, "cache-control": "no-store" } });
+    const usable = p && pick && (pick.variant === "full" || p.has_thumb);
+    const bytes = usable ? await getBytes(env, p.storage, pick.photoId, pick.variant) : null;
+    if (!p || !pick || !bytes) throw new HttpError(404, "photo_gone");
+    const type = pick.variant === "thumb" ? "image/jpeg" : p.content_type;
+    return new Response(bytes, { headers: { "content-type": type, "cache-control": "no-store" } });
   }
 
   if ((r = /^\/([^/]+)\/thumb$/.exec(path)) && m === "PUT") {
@@ -112,8 +181,25 @@ export async function handleJobs(req: Request, env: Env, url: URL, now: number):
     const verdict = body.verdict;
     if (verdict !== "ok" && verdict !== "flag") throw new HttpError(400, "bad_verdict");
     const labels = Array.isArray(body.labels) ? body.labels.filter((l): l is string => typeof l === "string" && /^[a-z0-9_-]{1,32}$/.test(l)).slice(0, 10) : [];
-    // A flag holds the post for a moderator; it never deletes anything by itself.
-    if (verdict === "flag") await env.DB.prepare("UPDATE posts SET status = 'held', held_reason = 'check' WHERE post_id = ?1 AND status = 'visible'").bind(job.target).run();
+    // A flag holds the post, or the account's avatar, for a moderator; it never deletes anything by itself.
+    if (verdict === "flag") {
+      const t = checkTarget(job.target);
+      if (t.kind === "post") {
+        await env.DB.prepare("UPDATE posts SET status = 'held', held_reason = 'check' WHERE post_id = ?1 AND status = 'visible'").bind(t.id).run();
+      } else {
+        const note = `check${t.variant === "thumb" ? " (thumbnail)" : ""}: ${labels.join(", ") || "flagged"}`.slice(0, 200);
+        const [held] = await env.DB.batch([
+          holdAvatarStatement(env, t.id),
+          // One open report from the check per account; a new flag after a moderator's review opens it again.
+          env.DB.prepare(
+            `INSERT INTO reports (kind, target, reporter, reason, note, created_at) SELECT 'account', ?1, ?2, 'other', ?3, ?4
+             WHERE EXISTS (SELECT 1 FROM accounts WHERE account_id = ?1)
+             ON CONFLICT (kind, target, reporter) DO UPDATE SET resolved = 0, note = excluded.note, created_at = excluded.created_at`,
+          ).bind(t.id, CHECK_REPORTER, note, Date.now()),
+        ]);
+        for (const h of held.results as Array<{ photo_id: string }>) await forgetCachedPhoto(url.origin, h.photo_id);
+      }
+    }
     await finish(env, job.job_id, { verdict, labels });
     return json({ done: true });
   }
@@ -139,8 +225,20 @@ async function jobInput(env: Env, j: JobRow): Promise<Record<string, unknown>> {
     const p = await env.DB.prepare("SELECT content_type, width, height FROM photos WHERE photo_id = ?1").bind(j.target).first<{ content_type: string; width: number; height: number }>();
     return { photoId: j.target, contentType: p?.content_type ?? null, width: p?.width ?? null, height: p?.height ?? null };
   }
-  const post = await env.DB.prepare("SELECT caption, photo_id, dep, arr, flight_number FROM posts WHERE post_id = ?1")
-    .bind(j.target)
-    .first<{ caption: string; photo_id: string | null; dep: string | null; arr: string | null; flight_number: string | null }>();
-  return { postId: j.target, caption: post?.caption ?? null, hasPhoto: Boolean(post?.photo_id), flight: post?.flight_number ? `${post.flight_number} ${post.dep}-${post.arr}` : null };
+  const t = checkTarget(j.target);
+  if (t.kind === "profile") {
+    // The bio goes in as the caption, so the helper's text checks read it too; a thumbnail's check is the image alone.
+    const pr = await env.DB.prepare("SELECT p.bio, p.avatar_photo_id, ph.has_thumb FROM profiles p LEFT JOIN photos ph ON ph.photo_id = p.avatar_photo_id WHERE p.account_id = ?1")
+      .bind(t.id)
+      .first<{ bio: string | null; avatar_photo_id: string | null; has_thumb: number | null }>();
+    const hasPhoto = Boolean(pr?.avatar_photo_id) && (t.variant === "full" || Boolean(pr?.has_thumb));
+    return { accountId: t.id, check: t.variant === "thumb" ? "avatar_thumbnail" : "profile", caption: t.variant === "full" ? (pr?.bio ?? null) : null, hasPhoto, flight: null };
+  }
+  const post = await env.DB.prepare("SELECT p.caption, p.photo_id, p.dep, p.arr, p.flight_number, ph.has_thumb FROM posts p LEFT JOIN photos ph ON ph.photo_id = p.photo_id WHERE p.post_id = ?1")
+    .bind(t.id)
+    .first<{ caption: string; photo_id: string | null; dep: string | null; arr: string | null; flight_number: string | null; has_thumb: number | null }>();
+  if (t.variant === "thumb") {
+    return { postId: t.id, check: "thumbnail", caption: null, hasPhoto: Boolean(post?.photo_id && post.has_thumb), flight: null };
+  }
+  return { postId: t.id, caption: post?.caption ?? null, hasPhoto: Boolean(post?.photo_id), flight: post?.flight_number ? `${post.flight_number} ${post.dep}-${post.arr}` : null };
 }

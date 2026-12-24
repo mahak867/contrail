@@ -452,6 +452,18 @@ final class FlightFeedStore: ObservableObject {
         }
     }
 
+    /// Reports a person (their photo, name or bio). False when it didn't go through (see `lastError`).
+    func reportAccount(_ author: FeedAuthor, reason: FeedReportReason) async -> Bool {
+        guard let service else { return false }
+        do {
+            try await service.reportAccount(id: author.id, reason: reason)
+            return true
+        } catch {
+            lastError = error.localizedDescription
+            return false
+        }
+    }
+
     /// Blocks the author: their posts leave the feed at once. False when the server refused (see `lastError`).
     @discardableResult
     func block(_ author: FeedAuthor) async -> Bool {
