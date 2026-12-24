@@ -61,6 +61,14 @@ describe("merging", () => {
     expect(localDocument([{ ...one, seat: "1A" }], ledger, 200)).toMatchObject({ changed: true, doc: { entries: [{ updatedAt: 200 }] } });
     expect(localDocument([], ledger, 200)).toMatchObject({ changed: true, doc: { entries: [{ id: one.id, deleted: true, updatedAt: 200 }] } });
   });
+  it("counts a change made here as newer than what it changed, even in the same instant or after a clock that runs ahead", () => {
+    const deleted = { flights: {}, tombstones: { [one.id]: 500 } }, had = { flights: { [one.id]: { hash: mark(one), at: 500 } }, tombstones: {} };
+    for (const t of [500, 400]) {
+      const back = localDocument([one], deleted, t); expect(merge(back.doc, doc(entry(one, 500, true)), back.unknown).entries[0]!.deleted).toBe(false);
+      const edit = localDocument([{ ...one, seat: "3C" }], had, t); expect(merge(edit.doc, doc(entry(one, 500)), edit.unknown).entries[0]!.flight?.seat).toBe("3C");
+      const gone = localDocument([], had, t); expect(merge(gone.doc, doc(entry(one, 500))).entries[0]!.deleted).toBe(true);
+    }
+  });
   it("keeps a flight added or edited while the server was answering", () => {
     const edited = { ...one, seat: "9C" }, out = apply(doc(entry(one)), [edited, two], [one]);
     expect(out.own).toEqual([edited, two]); expect(out.ledger.flights[one.id]!.hash).toBe(mark(one));

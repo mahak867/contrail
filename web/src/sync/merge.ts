@@ -38,6 +38,9 @@ const personal = (f: Flight): string => canonical([f.number, f.seat, f.cabin, f.
  */
 export function localDocument(own: Flight[], old: Ledger, t: Secs): { doc: SyncDocument; changed: boolean; unknown: Set<string> } {
   let changed = false;
+  // A change made here comes after what it changed, whatever the clocks say: another device's may run ahead, and an
+  // Undo can land in the same millisecond as the delete.
+  const after = (last?: Secs): Secs => (last === undefined ? t : Math.max(t, last + 0.001));
   const unknown = new Set<string>();
   const entries: SyncEntry[] = [], present = new Set(own.map((f) => f.id));
   for (const f of own) {
@@ -45,12 +48,12 @@ export function localDocument(own: Flight[], old: Ledger, t: Secs): { doc: SyncD
     const h = mark(f), was = old.flights[f.id];
     if (!was && old.tombstones[f.id] === undefined) unknown.add(f.id);
     // Fresh gates and times beat the copy they were laid over, but never an edit made on another device meanwhile.
-    const at = was?.hash === h ? was.at : was && f.source === "live" && was.own === personal(f) ? was.at + 0.001 : t;
+    const at = was?.hash === h ? was.at : was && f.source === "live" && was.own === personal(f) ? was.at + 0.001 : after(was?.at ?? old.tombstones[f.id]);
     if (was?.hash !== h) changed = true;
     entries.push({ id: f.id, updatedAt: at, deleted: false, flight: f });
   }
   const gone: Record<string, Secs> = Object.fromEntries(Object.entries(old.tombstones).filter(([id, at]) => t - at < TOMBSTONE_LIFE && !present.has(id)));
-  for (const id of Object.keys(old.flights)) if (!present.has(id) && gone[id] === undefined) { gone[id] = t; changed = true; }
+  for (const id of Object.keys(old.flights)) if (!present.has(id) && gone[id] === undefined) { gone[id] = after(old.flights[id]!.at); changed = true; }
   for (const [id, at] of Object.entries(gone)) entries.push({ id, updatedAt: at, deleted: true });
   return { doc: { v: 1, entries }, changed, unknown };
 }
