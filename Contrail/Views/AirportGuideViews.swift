@@ -246,7 +246,8 @@ struct AirportGuideView: View {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(r.stop.airport.code)
                     .font(.system(size: 34, weight: .bold, design: .rounded))
-                Text(AirportGuide.roleTitle(r.stop)).font(.headline).foregroundStyle(Theme.muted)
+                // The code is right beside it, so one word says the rest ("ORD  Connection").
+                Text(AirportGuide.roleWord(r.stop)).font(.headline).foregroundStyle(Theme.muted)
             }
             Text(r.stop.airport.name).font(.subheadline).foregroundStyle(Theme.muted)
             Text(AirportGuide.whereLine(r.stop)).font(.title3.weight(.semibold)).padding(.top, 4)
@@ -302,31 +303,16 @@ struct AirportGuideView: View {
                 }
             }
         }
+        .chipRowBleed()
         .sensoryFeedback(.selection, trigger: kind)
     }
 
     private func chip(title: String, systemImage: String, count: Int, value: GuidePlaceKind?) -> some View {
-        let on = kind == value
-        return Button {
+        FilterChip(title: title, systemImage: systemImage, count: count, selected: kind == value) {
             kind = value
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: systemImage).font(.caption.weight(.semibold))
-                Text(title)
-                Text(count, format: .number).monospacedDigit().foregroundStyle(on ? Theme.route : Theme.muted)
-            }
-            .font(.subheadline.weight(on ? .semibold : .regular))
-            .padding(.horizontal, 12).padding(.vertical, 7)
-            .foregroundStyle(on ? Theme.route : Color.primary)
-            .background(on ? Theme.route.opacity(0.14) : Theme.card, in: Capsule())
-            .overlay(Capsule().strokeBorder(on ? Theme.route.opacity(0.5) : Theme.hairline, lineWidth: 1))
         }
-        .buttonStyle(.plain)
-        .frame(minHeight: 44)
         .accessibilityLabel(Text(title))
         .accessibilityValue(String(count))
-        .accessibilityAddTraits(on ? .isSelected : [])
-        .contrailAnimation(Theme.Motion.snappy, value: on)
     }
 
     private var footer: some View {

@@ -108,6 +108,8 @@ extension LocalFlightFeedService: FeedProfileService {
         }
         if let isPrivate = edit.isPrivate { seed.isPrivate = isPrivate }
         profileBook.seeds[me.id] = seed
+        // Your posts carry your face, as the server's do.
+        for i in store.indices where store[i].author.id == me.id { store[i].author.avatar = seed.avatar }
         return try await profile(accountID: me.id)
     }
 

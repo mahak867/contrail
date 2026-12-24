@@ -335,7 +335,7 @@ struct FriendImportSheet: View {
                     model.add(flight)
                     dismiss()
                 } label: { Text("Track this flight").frame(maxWidth: .infinity) }
-                    .buttonStyle(.borderedProminent).controlSize(.large)
+                    .buttonStyle(.borderedProminent).tint(Theme.routeFill).controlSize(.large)
             }
             .padding(24)
             }

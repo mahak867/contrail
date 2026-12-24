@@ -71,7 +71,7 @@ final class PhoneFlowUITests: ContrailUITestCase {
     func testFlightInTheAirShowsItsPosition() {
         launchWithDemoFlights(["-contrail.shot.flight", "VL 12", "-contrail.shot.detent", "full"])
         let telemetry = waitFor(card("telemetry"), "VL 12's position card", timeout: launchTimeout)
-        let live = telemetry.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Live from ADS-B")).firstMatch
+        let live = telemetry.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Live position")).firstMatch
         let estimated = telemetry.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Estimated position")).firstMatch
         XCTAssertTrue(live.exists || estimated.exists, "The position card has no title")
         assertCards([("header", nil), ("arrivalForecast", "Arrival forecast"), ("footprint", "Distance and footprint")],
@@ -243,15 +243,35 @@ final class PhoneFlowUITests: ContrailUITestCase {
         attachScreenshot("Activity")
     }
 
+    /// Alerts and flight data are one row each on the first page of Settings, with their switches and keys a tap away.
+    /// Kept apart from the rest of Settings so each test stays well inside the UI test time limit.
+    func testSettingsAlertsAndFlightData() {
+        launchWithDemoFlights(["-contrail.uitest.server", "https://contrail.invalid"])
+        tap(element("header.settings"), "Profile and settings", timeout: launchTimeout)
+        waitFor(navigationBar("Settings"), "Settings")
+
+        openSettingsPage(element("settings.alerts"), title: "Alerts") {
+            for header in ["Alerts: changes to your flight", "Alerts: schedule and arrival", "Alerts: your journey",
+                           "Alerts: friends and live view"] {
+                XCTAssertTrue(self.reveal(self.text(header)), "Alerts has no \(header) section")
+            }
+            XCTAssertTrue(self.reveal(self.button("Send test alert")), "Alerts has no Send test alert")
+        }
+        openSettingsPage(element("settings.flightData"), title: "Flight data") {
+            for header in ["Flight data", "Live positions", "Plane details", "Airport notices (NOTAMs)"] {
+                XCTAssertTrue(self.reveal(self.text(header)), "Flight data has no \(header) section")
+            }
+        }
+        tap(navigationBar("Settings").buttons["Done"], "Done")
+        waitGone(navigationBar("Settings"), "Settings")
+    }
+
     func testSettingsSectionsAndPages() {
         launchWithDemoFlights(["-contrail.uitest.server", "https://contrail.invalid"])
         tap(element("header.settings"), "Profile and settings", timeout: launchTimeout)
         waitFor(navigationBar("Settings"), "Settings")
 
-        for header in ["Flight data", "Airport notices (NOTAMs)", "Alerts: changes to your flight", "Alerts: your journey",
-                       "Alerts: friends and live view", "Trip planning"] {
-            XCTAssertTrue(reveal(text(header)), "Settings has no \(header) section")
-        }
+        XCTAssertTrue(reveal(text("Trip planning")), "Settings has no Trip planning section")
         openSettingsPage(button("Airport routine"), title: "Airport routine")
 
         XCTAssertTrue(reveal(text("Calendar")), "Settings has no Calendar section")

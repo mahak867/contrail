@@ -15,6 +15,8 @@ import CryptoKit
 struct FeedAuthor: Codable, Hashable, Identifiable {
     var id: String
     var displayName: String
+    /// Their profile photo, sent with posts by newer servers; nil shows the coloured initial.
+    var avatar: FeedAvatarPhoto?
 }
 
 /// The flight a post is about: filled in from one of your flights, never your seat or booking code.

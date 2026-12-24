@@ -560,7 +560,7 @@ struct PrintActions: View {
                     ShareLink(item: shareImage, preview: SharePreview(title, image: shareImage)) {
                         Label("Share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity, minHeight: 32)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.borderedProminent).tint(Theme.routeFill)
                 }
                 if let wallpaperImage {
                     ShareLink(item: wallpaperImage, preview: SharePreview(title, image: wallpaperImage)) {

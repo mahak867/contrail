@@ -29,6 +29,12 @@ final class AirportDatabase {
         searchKeys = all.map { (Self.fold($0.city), Self.fold($0.name), $0.iata.lowercased()) }
     }
 
+    /// Starts loading the list on a background thread, so the first lookup on the main thread finds it ready instead of
+    /// decoding the file there. Safe to call more than once; the list is read only once and never changes after.
+    static func warmUp() {
+        DispatchQueue.global(qos: .userInitiated).async { _ = AirportDatabase.shared }
+    }
+
     /// "Ürümqi" → "urumqi", "Málaga" → "malaga", so plain typing finds accented names.
     static func fold(_ s: String) -> String {
         s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased()

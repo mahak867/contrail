@@ -38,6 +38,10 @@ enum TodayTrip {
         var route: String
         /// True when the first leg leaves today at its airport (the title says "Today's trip").
         var isToday: Bool
+
+        /// The clock `leaveBy` is read on: the first departure airport's, since you set off from near it (and every
+        /// other time on the widget is that airport's too).
+        var leaveTimeZone: TimeZone { legs.first?.departure.airport.timeZone ?? .current }
     }
 
     /// Minutes to the airport when Contrail hasn't worked a leave time out (the same figure the wake-up alarm uses).

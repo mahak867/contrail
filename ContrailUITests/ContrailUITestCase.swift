@@ -110,6 +110,12 @@ class ContrailUITestCase: XCTestCase {
                   file: StaticString = #filePath, line: UInt = #line) {
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: e)
         if XCTWaiter().wait(for: [gone], timeout: timeout ?? self.timeout) != .completed {
+            // The CI log keeps only lines that match its filter, so each line of what is on screen carries the same
+            // prefix; it says why the element is still there (a sheet that stayed, an alert on top).
+            let lines: [Substring] = app.debugDescription.split(separator: "\n")
+            for l in lines.filter({ $0.contains("identifier:") || $0.contains("Alert") || $0.contains("Sheet") }).prefix(60) {
+                print("Never went away | \(l)")
+            }
             XCTFail("Never went away: \(what)", file: file, line: line)
         }
     }

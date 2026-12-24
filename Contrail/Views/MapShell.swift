@@ -51,6 +51,12 @@ struct MapShell: View {
     @State private var showSettings = false
     @GestureState private var dragY: CGFloat = 0
     @Namespace private var tabNS
+    /// Which airports print their code on the map, and how many nearby airports each code stands for. Nil until the
+    /// map has been measured, when every airport shows its own code.
+    @State private var labelCounts: [String: Int]?
+    /// The box an airport label covers on screen; two labels closer than this would overlap.
+    @ScaledMetric(relativeTo: .caption2) private var labelBoxWidth: CGFloat = 34
+    @ScaledMetric(relativeTo: .caption2) private var labelBoxHeight: CGFloat = 26
 
     private let peekFraction: CGFloat = 0.45
     private let stripHeight: CGFloat = 8
@@ -96,7 +102,7 @@ struct MapShell: View {
                                           peekFraction: peekFraction, strip: stripHeight)
                     ZStack(alignment: .topLeading) {
                         mapStyleButton(metrics: metrics)
-                        sheet(metrics: metrics)
+                        sheet(metrics: metrics, bottomInset: insets.bottom)
                         tabBar(bottomInset: insets.bottom)
                     }
                     .frame(width: full.width, height: full.height, alignment: .topLeading)
@@ -158,18 +164,20 @@ struct MapShell: View {
 
     // MARK: Sheet
 
-    private func sheet(metrics m: Metrics) -> some View {
+    private func sheet(metrics m: Metrics, bottomInset: CGFloat) -> some View {
         let top = liveTop(m)
         let shape = UnevenRoundedRectangle(topLeadingRadius: 32, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: 32, style: .continuous)
         return VStack(spacing: 0) {
             grabber(metrics: m)
             content
                 .environment(\.shell, actions)
+                // The end of the content stops clear of the bar and of the fade above it.
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    Color.clear.frame(height: barHeight + barBottomGap + 12)
+                    Color.clear.frame(height: barLift(bottomInset: bottomInset) + barHeight + 24)
                 }
         }
         .frame(width: m.size.width, height: max(0, m.size.height - top), alignment: .top)
+        .overlay(alignment: .bottom) { barFade(bottomInset: bottomInset) }
         .background(Theme.sheet, in: shape)
         .clipShape(shape)
         .overlay(alignment: .top) {
@@ -230,6 +238,22 @@ struct MapShell: View {
 
     // MARK: Tab bar
 
+    /// How far the bar sits above the bottom edge of the screen.
+    private func barLift(bottomInset: CGFloat) -> CGFloat { max(bottomInset - 14, barBottomGap) }
+
+    /// Behind the floating bar the sheet's content fades into the sheet colour, so text scrolling under the glass
+    /// fades out instead of showing through it half legible. Solid from the bar's middle down, fading out above it.
+    private func barFade(bottomInset: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            LinearGradient(colors: [Theme.sheet.opacity(0), Theme.sheet], startPoint: .top, endPoint: .bottom)
+                .frame(height: 56)
+            Theme.sheet
+                .frame(height: barLift(bottomInset: bottomInset) + barHeight / 2)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
     private func tabBar(bottomInset: CGFloat) -> some View {
         VStack {
             Spacer(minLength: 0)
@@ -259,7 +283,7 @@ struct MapShell: View {
             }
             .dynamicTypeSize(...DynamicTypeSize.xLarge)
             .padding(.horizontal, 16)
-            .padding(.bottom, max(bottomInset - 14, barBottomGap))
+            .padding(.bottom, barLift(bottomInset: bottomInset))
         }
     }
 
@@ -278,8 +302,9 @@ struct MapShell: View {
             .padding(.horizontal, 10)
             .background {
                 if selected {
-                    Capsule().fill(Color.black.opacity(0.22))
-                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 0.5))
+                    // A cyan tint, not a dark blob: it reads as selected on the light glass too.
+                    Capsule().fill(Theme.sky.opacity(contrast == .increased ? 0.26 : 0.16))
+                        .overlay(Capsule().strokeBorder(Theme.sky.opacity(0.28), lineWidth: 0.5))
                         .matchedGeometryEffect(id: "tabPill", in: tabNS)
                 }
             }
@@ -310,27 +335,40 @@ struct MapShell: View {
         let routes = uniqueRoutes
         let airports = uniqueAirports
         let airborne = mapFlights.prefix(80).filter { FlightClock.phase($0, at: now) == .enRoute }
-        return Map(position: $camera) {
-            ForEach(routes, id: \.key) { r in
-                GlowRoute(from: r.from, to: r.to, progress: r.progress)
-            }
-            ForEach(airports, id: \.code) { a in
-                Annotation(a.code, coordinate: a.coord.cl) { ShellAirportDot(code: a.code) }
-                    .annotationTitles(.hidden)
-            }
-            ForEach(airborne) { f in
-                let pos = FlightClock.position(f, at: now)
-                let heading = GeoMath.bearing(pos.coord, (f.divertedTo ?? f.arrival.airport).coordinate)
-                Annotation(f.number, coordinate: pos.coord.cl) {
-                    AltitudePlaneMarker(heading: heading, mapHeading: mapHeading,
-                                        altitudeFt: FlightClock.estimatedTelemetry(f, at: now).altitudeFt,
-                                        isLive: pos.isLive, estimated: !pos.isLive, reduceMotion: reduceMotion, size: 20)
+        let counts = labelCounts
+        return MapReader { proxy in
+            Map(position: $camera) {
+                ForEach(routes, id: \.key) { r in
+                    GlowRoute(from: r.from, to: r.to, progress: r.progress)
                 }
-                .annotationTitles(.hidden)
+                ForEach(airports, id: \.code) { a in
+                    // Before the map is measured every airport shows its code; after, only each group's lead does.
+                    let more: Int? = counts == nil ? 0 : counts?[a.code]
+                    Annotation(a.code, coordinate: a.coord.cl) { ShellAirportDot(code: a.code, more: more) }
+                        .annotationTitles(.hidden)
+                }
+                ForEach(airborne) { f in
+                    let pos = FlightClock.position(f, at: now)
+                    let heading = GeoMath.bearing(pos.coord, (f.divertedTo ?? f.arrival.airport).coordinate)
+                    Annotation(f.number, coordinate: pos.coord.cl) {
+                        AltitudePlaneMarker(heading: heading, mapHeading: mapHeading,
+                                            altitudeFt: FlightClock.estimatedTelemetry(f, at: now).altitudeFt,
+                                            isLive: pos.isLive, estimated: !pos.isLive, reduceMotion: reduceMotion, size: 20)
+                    }
+                    .annotationTitles(.hidden)
+                }
+            }
+            .contrailMapStyle(mapStyle, traffic: roadTraffic)
+            .onMapCameraChange { ctx in
+                mapHeading = ctx.camera.heading
+                groupLabels(airports, proxy: proxy)
+            }
+            // A new set of routes: measure again once the camera has had a moment to start its move.
+            .task(id: airports.map(\.code)) {
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                groupLabels(uniqueAirports, proxy: proxy)
             }
         }
-        .contrailMapStyle(mapStyle, traffic: roadTraffic)
-        .onMapCameraChange { ctx in mapHeading = ctx.camera.heading }
         // The dots, arcs and planes are drawn for the eye only; VoiceOver gets one summary instead of unlabelled pins.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Flight map")
@@ -358,7 +396,7 @@ struct MapShell: View {
     }
 
     private struct RouteKey { var key: String; var from: Coord; var to: Coord; var progress: GlowRoute.Progress }
-    private struct AirportKey { var code: String; var coord: Coord }
+    private struct AirportKey { var code: String; var coord: Coord; var weight: Int }
 
     /// One arc per airport pair, at most 80. Solid once flown, solid up to the plane while airborne, dashed before departure.
     private var uniqueRoutes: [RouteKey] {
@@ -382,14 +420,36 @@ struct MapShell: View {
         return out
     }
 
+    /// Each airport once, with how many of the shown flights use it.
     private var uniqueAirports: [AirportKey] {
-        var seen = Set<String>(), out: [AirportKey] = []
+        var index: [String: Int] = [:], out: [AirportKey] = []
         for f in mapFlights.prefix(80) {
-            for a in [f.departure.airport, f.arrival.airport] where seen.insert(a.code).inserted {
-                out.append(AirportKey(code: a.code, coord: a.coordinate))
+            for a in [f.departure.airport, f.arrival.airport] {
+                if let i = index[a.code] {
+                    out[i].weight += 1
+                } else {
+                    index[a.code] = out.count
+                    out.append(AirportKey(code: a.code, coord: a.coordinate, weight: 1))
+                }
             }
         }
         return out
+    }
+
+    /// Works out which airport codes would print over each other where the camera is now, and keeps one label per
+    /// group ("LHR +2"). Map labels stop growing at xxLarge text, so the box does too.
+    private func groupLabels(_ airports: [AirportKey], proxy: MapProxy) {
+        var items: [MapLabelGroups.Item] = []
+        for a in airports {
+            guard let p = proxy.convert(a.coord.cl, to: .local) else { continue }
+            items.append(MapLabelGroups.Item(code: a.code, point: p, weight: a.weight))
+        }
+        // Nothing measured yet (the map isn't on screen): keep what is shown.
+        if items.isEmpty && !airports.isEmpty { return }
+        let box = CGSize(width: min(labelBoxWidth, 46), height: min(labelBoxHeight, 34))
+        let next = MapLabelGroups.labelCounts(MapLabelGroups.groups(items, box: box))
+        guard next != labelCounts else { return }
+        withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) { labelCounts = next }
     }
 
     private func setMapFlights(_ flights: [Flight]) {
@@ -420,13 +480,27 @@ struct MapShell: View {
 
 private struct ShellAirportDot: View {
     var code: String
+    /// Nil when a nearby airport's label stands for this one, so only the dot shows. Otherwise how many nearby
+    /// airports this label also stands for.
+    var more: Int?
+
+    private var label: String {
+        guard let more, more > 0 else { return code }
+        return String(localized: "\(code) +\(more)", comment: "Map label: an airport code and how many airports nearby it also stands for, as in LHR +2")
+    }
+
     var body: some View {
         VStack(spacing: 2) {
             Circle().fill(Theme.card).frame(width: 12, height: 12)
                 .overlay(Circle().stroke(Theme.route, lineWidth: 3))
-            Text(code).font(.caption2.weight(.bold)).foregroundStyle(.white)
+            // A hidden label keeps its space, so the dot stays exactly where it was.
+            Text(label).font(.caption2.weight(.bold)).foregroundStyle(.white)
+                .lineLimit(1).fixedSize()
                 .shadow(color: .black.opacity(0.7), radius: 2)
+                .opacity(more == nil ? 0 : 1)
         }
+        // Map labels don't grow to accessibility sizes: at those sizes they cover the map.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityHidden(true)
     }
 }

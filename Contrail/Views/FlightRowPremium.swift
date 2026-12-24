@@ -80,6 +80,8 @@ struct FlightTimesLine: View {
 struct FlightRow: View {
     var flight: Flight
     var now: Date
+    /// False where the section header already carries the DEMO badge for every row.
+    var showsDemoBadge = true
     @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Leading edge of the right column, for inset separators (gutter 64 + spacing 12).
@@ -97,7 +99,7 @@ struct FlightRow: View {
                 HStack(spacing: 8) {
                     AirlineBadge(iata: f.airlineIATA, name: f.airlineName, size: 20)
                     Text(f.number).font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted).lineLimit(1)
-                    if f.source == .demo { DemoBadge() }
+                    if f.source == .demo && showsDemoBadge { DemoBadge() }
                     Spacer(minLength: 8)
                     Text(Fmt.day(f.departure.scheduled, tz: f.departure.airport.timeZone))
                         .font(.footnote).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.8)

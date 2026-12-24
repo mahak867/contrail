@@ -69,7 +69,7 @@ struct FeedRulesAgreeBar: View {
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.borderedProminent)
-        .tint(Theme.route)
+        .tint(Theme.routeFill)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .background(.bar)

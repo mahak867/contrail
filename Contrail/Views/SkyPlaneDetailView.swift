@@ -83,6 +83,9 @@ struct SkyPlaneDetailView: View {
             .background(Theme.ground.ignoresSafeArea())
             .navigationTitle(String(localized: "Plane details"))
             .navigationBarTitleDisplayMode(.inline)
+            // A solid bar: scrolled cards don't show through the title half legible.
+            .toolbarBackground(Theme.ground, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(String(localized: "Done")) { dismiss() }
@@ -170,7 +173,7 @@ struct SkyPlaneDetailView: View {
                     .padding(.vertical, 4)
             }
             .buttonStyle(.borderedProminent)
-            .tint(Theme.route)
+            .tint(Theme.routeFill)
             Text(String(localized: "Opens \(f.number) with its live map."))
                 .font(.footnote).foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
@@ -269,7 +272,8 @@ private struct SkyDetailHeader: View {
         let airlineName: String? = airline?.name ?? listed?.airlineName
         VStack(alignment: .leading, spacing: 14) {
             SkyHeaderTitle(plane: p, airlineCode: airline?.code, airlineName: airlineName, flightNumber: number)
-            SkyHeaderAircraft(plane: p, tint: SkyPalette.tint(for: sighting), identity: identity, identifying: identifying)
+            SkyHeaderAircraft(plane: p, tint: SkyPalette.tint(for: sighting), identity: identity, identifying: identifying,
+                              shownAirline: airlineName)
             if let r = sighting.route {
                 SkyHeaderRouteLine(route: r)
             }
@@ -312,7 +316,9 @@ private struct SkyHeaderBackground: View {
     }
 }
 
-/// The callsign, the airline's code tile and name with the flight number, and the type designator.
+/// The flight number people know ("DL 481") as the headline, with the airline's code tile, and the airline and the
+/// radio callsign ("DAL481") small underneath. A plane with no known flight number leads with its callsign. The type
+/// is not repeated here as a code: the line below names the model in words.
 private struct SkyHeaderTitle: View {
     var plane: SkyPlane
     var airlineCode: String?
@@ -320,41 +326,26 @@ private struct SkyHeaderTitle: View {
     var flightNumber: String?
 
     var body: some View {
+        let t = SkyDetailText.headerTitles(callsign: plane.callsign, id: plane.id, airlineName: airlineName, flightNumber: flightNumber)
         HStack(alignment: .center, spacing: 12) {
             if let code = airlineCode {
                 AirlineBadge(iata: code, name: airlineName ?? code, size: 44)
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: plane.callsign ?? plane.id.uppercased())
+                Text(verbatim: t.headline)
                     .scaledRoundedFont(32, weight: .heavy, relativeTo: .largeTitle)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                if let line = subtitle {
+                if let line = t.subtitle {
                     Text(verbatim: line)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
             }
-            Spacer(minLength: 8)
-            if let t = plane.typeCode {
-                Text(verbatim: t)
-                    .font(.system(.subheadline, design: .rounded).weight(.bold))
-                    .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background(Theme.sky.opacity(0.16), in: Capsule())
-                    .foregroundStyle(Theme.sky)
-                    .accessibilityHidden(true)
-            }
+            Spacer(minLength: 0)
         }
-    }
-
-    /// "Vela Airlines · VL 12", either part alone, or nil.
-    private var subtitle: String? {
-        var parts: [String] = []
-        if let a = airlineName, !a.isEmpty { parts.append(a) }
-        if let n = flightNumber, !n.isEmpty { parts.append(n) }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
 
@@ -366,6 +357,8 @@ private struct SkyHeaderAircraft: View {
     var tint: Color
     var identity: SkyAircraftIdentity?
     var identifying: Bool
+    /// The airline the title above already names, so the type line doesn't say it again.
+    var shownAirline: String? = nil
 
     @ScaledMetric(relativeTo: .title) private var side: CGFloat = 52
 
@@ -400,7 +393,7 @@ private struct SkyHeaderAircraft: View {
 
     /// The looked-up maker, model and airline when known, else the type designator in words.
     private var typeLine: String {
-        identity?.summary ?? SkyDetailText.typeName(plane.typeCode)
+        identity?.summary(omittingAirline: shownAirline) ?? SkyDetailText.typeName(plane.typeCode)
     }
 
     /// "Twin-aisle · N812VL": the size when the type is sent, and the registration (the looked-up one when the plane
@@ -569,12 +562,14 @@ private struct SkyDetailMap: View {
                     withAnimation(Theme.Motion.resolve(Theme.Motion.smooth, reduceMotion: reduceMotion)) { camera = target }
                 }
             }
-            mapView(runs: runs)
-            legend(showsHeights: !runs.isEmpty)
+            let routeKm: Double? = focus == .route ? route?.split.totalKm : nil
+            let showsHeights = SkyRouteMath.showsHeightKey(runs: runs, routeKm: routeKm)
+            mapView(runs: runs, showsHeights: showsHeights)
+            legend(showsHeights: showsHeights)
         }
     }
 
-    private func mapView(runs: [SkyHeightRun]) -> some View {
+    private func mapView(runs: [SkyHeightRun], showsHeights: Bool) -> some View {
         let arrow = route == nil ? SkyRouteMath.headingArrow(plane) : nil
         let showGap = observer != nil && (route == nil || focus == .near)
         return Map(position: $camera) {
@@ -653,7 +648,7 @@ private struct SkyDetailMap: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(mapLabel)
-        .accessibilityValue(mapValue(showsHeights: !runs.isEmpty))
+        .accessibilityValue(mapValue(showsHeights: showsHeights))
     }
 
     private var mapLabel: String {
@@ -683,8 +678,11 @@ private struct SkyDetailMap: View {
     private func legend(showsHeights: Bool) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 14) {
-                if route != nil {
-                    SkyLegendSwatch(color: Theme.route, dashed: false, label: String(localized: "Flown"))
+                if let r = route {
+                    // On the whole route, a plane just off the ground has no solid line to name yet.
+                    if focus == .near || SkyRouteMath.showsFlown(r.split) {
+                        SkyLegendSwatch(color: Theme.route, dashed: false, label: String(localized: "Flown"))
+                    }
                     SkyLegendSwatch(color: Theme.route, dashed: true, label: String(localized: "To fly"))
                 } else {
                     SkyLegendSwatch(color: tint, dashed: false, label: String(localized: "Seen while you watched"))
@@ -746,9 +744,14 @@ private struct SkyLegendSwatch: View {
             if arrow {
                 Image(systemName: "arrow.right").font(.caption.weight(.bold)).foregroundStyle(color)
             } else {
-                Capsule()
-                    .stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: dashed ? [4, 4] : []))
-                    .frame(width: 22, height: 3)
+                // A plain line, inset by half its width so the round ends stay inside the frame and line up with
+                // the map's edge; dashed like the map's line still to fly.
+                Path { p in
+                    p.move(to: CGPoint(x: 1.5, y: 1.5))
+                    p.addLine(to: CGPoint(x: 20.5, y: 1.5))
+                }
+                .stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: dashed ? [2, 6] : []))
+                .frame(width: 22, height: 3)
             }
             Text(label)
                 .lineLimit(1)
@@ -1080,7 +1083,14 @@ private struct SkyDetailStats: View {
     var miles: Bool
 
     @State private var altitudeUnit: SkyAltitudeUnit = .feet
-    @State private var speedUnit: SkySpeedUnit = .knots
+    /// Starts in the unit the rest of the app uses (km/h, or mph with miles), with knots in small print under it.
+    @State private var speedUnit: SkySpeedUnit
+
+    init(sighting: SkySighting, miles: Bool) {
+        self.sighting = sighting
+        self.miles = miles
+        _speedUnit = State(initialValue: miles ? .mph : .kmh)
+    }
 
     private var columns: [GridItem] {
         [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
@@ -1287,7 +1297,7 @@ private struct SkyDetailIdentity: View {
             }
             HStack(alignment: .top, spacing: 12) {
                 SkySquawkValue(code: plane.squawk, emergency: emergency)
-                KeyValue(key: String(localized: "Transponder"), value: plane.id.uppercased(), mono: true)
+                KeyValue(key: String(localized: "Aircraft address"), value: plane.id.uppercased(), mono: true)
             }
         }
     }
@@ -1302,7 +1312,7 @@ private struct SkySquawkValue: View {
         let pad: CGFloat = emergency == nil ? 0 : 8
         let fill: Color = emergency == nil ? Color.clear : Theme.bad.opacity(0.12)
         VStack(alignment: .leading, spacing: 4) {
-            KeyValue(key: String(localized: "Squawk"), value: code ?? String(localized: "Not sent"), mono: true)
+            KeyValue(key: String(localized: "Transponder code"), value: code ?? String(localized: "Not sent"), mono: true)
             if let emergency {
                 Label(SkyDetailText.squawk(emergency), systemImage: "exclamationmark.triangle.fill")
                     .font(.caption.weight(.semibold))
@@ -1348,6 +1358,24 @@ private struct SkyDetailCredit: View {
 
 /// Words for the plane detail sheet and the camera view.
 enum SkyDetailText {
+    /// The header's big line and small line: the flight number with "Airline · CALLSIGN" under it, or, with no flight
+    /// number, the callsign (else the transponder id) with the airline under it. The callsign is left out of the small
+    /// line when it is only the flight number without its space.
+    static func headerTitles(callsign: String?, id: String, airlineName: String?, flightNumber: String?) -> (headline: String, subtitle: String?) {
+        let sign = callsign?.trimmingCharacters(in: .whitespaces).uppercased() ?? ""
+        let airline = airlineName?.trimmingCharacters(in: .whitespaces) ?? ""
+        let number = flightNumber?.trimmingCharacters(in: .whitespaces) ?? ""
+        if !number.isEmpty {
+            var parts: [String] = []
+            if !airline.isEmpty { parts.append(airline) }
+            let squashed = number.replacingOccurrences(of: " ", with: "").uppercased()
+            if !sign.isEmpty && sign != squashed { parts.append(sign) }
+            return (number, parts.isEmpty ? nil : parts.joined(separator: " · "))
+        }
+        let headline = sign.isEmpty ? id.uppercased() : sign
+        return (headline, airline.isEmpty ? nil : airline)
+    }
+
     static func trend(_ t: SkyTrend) -> String {
         switch t {
         case .climbing: return String(localized: "Climbing")
@@ -1493,9 +1521,9 @@ enum SkyDetailText {
     /// Words for an emergency squawk.
     static func squawk(_ s: SkySquawk) -> String {
         switch s {
-        case .hijack: return String(localized: "Squawking 7500: unlawful interference")
-        case .radioFailure: return String(localized: "Squawking 7600: radio failure")
-        case .emergency: return String(localized: "Squawking 7700: emergency")
+        case .hijack: return String(localized: "Code 7500: hijacking reported")
+        case .radioFailure: return String(localized: "Code 7600: lost radio contact")
+        case .emergency: return String(localized: "Code 7700: emergency")
         }
     }
 

@@ -62,8 +62,9 @@ enum LockScreenLines {
         return nil
     }
 
-    /// "Leave by 8:15 AM", in the phone's time zone (as on the large widget).
-    static func leaveBy(_ d: Date, tz: TimeZone = .current) -> String {
+    /// "Leave by 8:15 AM", on the departure airport's clock (`TodayTrip.Day.leaveTimeZone`), like the flight times
+    /// beside it.
+    static func leaveBy(_ d: Date, tz: TimeZone) -> String {
         String(localized: "Leave by \(Fmt.time(d, tz: tz))")
     }
 

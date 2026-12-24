@@ -83,7 +83,7 @@ struct FlightFeedView: View {
                     Button(reason.title) {
                         Task {
                             if await store.report(post, reason: reason) {
-                                notice = String(localized: "Thanks. Posts reported by several people are hidden until they're checked.")
+                                store.toast = FeedToast.reported(String(localized: "Thanks. Posts reported by several people are hidden until they're checked."))
                             }
                         }
                     }
@@ -252,7 +252,7 @@ struct FlightFeedView: View {
         }
 
         if store.scope == .following {
-            FeedSuggestedPeople { profileFor = $0 }
+            FeedSuggestedPeople(onOpen: { profileFor = $0 }, withAccount: { withAccount($0) })
         }
 
         if store.posts.isEmpty {
@@ -288,10 +288,10 @@ struct FlightFeedView: View {
         }
     }
 
-    /// Posts waiting to go up show where your posts do. For You never shows your own posts, so not there.
+    /// Posts waiting to go up, on top of every scope, so a post made offline is never out of sight (For You, where a
+    /// new person starts, keeps your new posts on top too).
     private var waitingPosts: [FeedOutboxItem] {
-        guard store.scope == .everyone || store.scope == .mine else { return [] }
-        return outbox.posts
+        outbox.posts
     }
 
     /// Likes, comments and posts still to send, for the offline banner.
@@ -354,7 +354,7 @@ struct FlightFeedView: View {
         switch store.scope {
         case .forYou: return String(localized: "The best posts from the last few days show here, with more from people and places you follow and fly.")
         case .everyone: return String(localized: "Be the first: tap + and post a photo from one of your flights.")
-        case .following: return String(localized: "Follow people from a post's menu and their posts show here.")
+        case .following: return String(localized: "Tap Follow on a post or a profile and their posts show here.")
         case .myRoutes: return routes.isEmpty
             ? String(localized: "Add flights to Contrail and posts on the same routes show here.")
             : String(localized: "Posts from people who flew the routes in your Passport show here.")
@@ -500,10 +500,11 @@ struct FeedPostCard: View {
 
     private var who: some View {
         HStack(spacing: 10) {
-            FeedAvatar(author: post.author)
+            FeedAvatarImage(author: post.author)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: post.author.displayName).font(.subheadline.weight(.semibold)).lineLimit(1)
                 Text(verbatim: FeedTime.label(post.created)).font(.caption).foregroundStyle(Theme.muted).monospacedDigit()
+                    .accessibilityLabel(Text(verbatim: FeedTime.spoken(post.created)))
             }
         }
     }
@@ -586,7 +587,7 @@ struct FeedFlightStrip: View {
                 .font(.caption.weight(.bold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 8).padding(.vertical, 4)
-                .background(Theme.route, in: Capsule())
+                .background(Theme.routeFill, in: Capsule())
             HStack(spacing: 4) {
                 Text(verbatim: tag.from)
                 Image(systemName: "airplane").font(.caption2).foregroundStyle(Theme.route).accessibilityHidden(true)
@@ -609,11 +610,36 @@ struct FeedFlightStrip: View {
 }
 
 enum FeedTime {
-    /// "2 hr. ago" style, from the system's formatter in the reader's language.
-    static func label(_ date: Date, now: Date = .now) -> String {
+    /// Compact, the way social apps show it: "Just now", "12m", "2h", "3d", then the date ("Dec 14", with the year
+    /// once it is another year). The units come from the system in the reader's language.
+    static func label(_ date: Date, now: Date = .now, calendar: Calendar = .current, locale: Locale = .current) -> String {
+        let s = now.timeIntervalSince(date)
+        if s < 60 { return String(localized: "Just now") }
+        let minutes = Int(s / 60)
+        if minutes < 60 { return narrow(minutes * 60, .minutes, locale: locale) }
+        let hours = minutes / 60
+        if hours < 24 { return narrow(hours * 3_600, .hours, locale: locale) }
+        let days = hours / 24
+        if days < 7 { return narrow(days * 86_400, .days, locale: locale) }
+        var style = Date.FormatStyle.dateTime.month(.abbreviated).day().locale(locale)
+        if calendar.component(.year, from: date) != calendar.component(.year, from: now) { style = style.year() }
+        style.calendar = calendar
+        style.timeZone = calendar.timeZone
+        return date.formatted(style)
+    }
+
+    /// "12m", "2h", "3d": one unit, narrow, in the given language.
+    private static func narrow(_ seconds: Int, _ unit: Duration.UnitsFormatStyle.Unit, locale: Locale) -> String {
+        var style = Duration.UnitsFormatStyle(allowedUnits: [unit], width: .narrow)
+        style.locale = locale
+        return Duration.seconds(seconds).formatted(style)
+    }
+
+    /// The same moment in full words for VoiceOver: "2 hours ago", "12 minutes ago".
+    static func spoken(_ date: Date, now: Date = .now) -> String {
         if now.timeIntervalSince(date) < 60 { return String(localized: "Just now") }
         let f = RelativeDateTimeFormatter()
-        f.unitsStyle = .short
+        f.unitsStyle = .full
         return f.localizedString(for: date, relativeTo: now)
     }
 }
@@ -1077,6 +1103,9 @@ struct FeedCommentsSheet: View {
         NavigationStack {
             list
                 .listStyle(.plain)
+                // The app's night navy (or light sheet), opaque, instead of see-through glass over the post.
+                .scrollContentBackground(.hidden)
+                .background(Theme.sheet)
                 .safeAreaInset(edge: .bottom) { inputBar }
                 .feedToast($toast)
                 .navigationTitle(Text("Comments"))
@@ -1091,7 +1120,10 @@ struct FeedCommentsSheet: View {
                 }) {
                     FeedNameSheet().environmentObject(model)
                 }
-                .sheet(isPresented: $showsRules) {
+                .sheet(isPresented: $showsRules, onDismiss: {
+                    // Agreed and still without a name: straight on to picking one, the last step before commenting.
+                    if !needsRules && store.account == nil { naming = true }
+                }) {
                     FeedRulesSheet().environmentObject(model)
                 }
                 .confirmationDialog(Text("Report this comment?"), isPresented: present($reporting),
@@ -1108,19 +1140,24 @@ struct FeedCommentsSheet: View {
                 }
         }
         .presentationDetents([.medium, .large])
+        .presentationBackground(Theme.sheet)
         .accessibilityIdentifier("feed.commentsSheet")
     }
 
     private var list: some View {
         List {
             listStatus
+                .listRowBackground(Color.clear)
             ForEach(shown) { c in
                 row(c)
                     .swipeActions { swipeButtons(c) }
                     .contextMenu { menu(for: c) }
+                    .listRowBackground(Color.clear)
+                    .listRowSeparatorTint(Theme.hairline)
             }
             if let failure {
                 Text(failure).font(.footnote).foregroundStyle(Theme.bad)
+                    .listRowBackground(Color.clear)
             }
         }
     }
@@ -1176,6 +1213,7 @@ struct FeedCommentsSheet: View {
     private func report(_ c: FeedComment, reason: FeedReportReason) async {
         if await store.report(kind: "comment", id: c.id, reason: reason) {
             failure = nil
+            toast = FeedToast.reported(String(localized: "Thanks. Comments reported by several people are hidden until they're checked."))
         } else {
             failure = store.lastError
         }
@@ -1195,7 +1233,7 @@ struct FeedCommentsSheet: View {
     private func row(_ c: FeedComment) -> some View {
         let pending = isPending(c) || isWaiting(c)
         return HStack(alignment: .top, spacing: 10) {
-            FeedAvatar(author: c.author, size: 30)
+            FeedAvatarImage(author: c.author, size: 30)
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
                     Text(verbatim: c.author.displayName).font(.subheadline.weight(.semibold))
@@ -1220,6 +1258,7 @@ struct FeedCommentsSheet: View {
             FeedWaitingMark()
         } else {
             Text(verbatim: FeedTime.label(c.created)).font(.caption).foregroundStyle(Theme.muted)
+                .accessibilityLabel(Text(verbatim: FeedTime.spoken(c.created)))
         }
     }
 
@@ -1228,7 +1267,7 @@ struct FeedCommentsSheet: View {
             Button(role: .destructive) { outbox.cancel(id) } label: { Text("Delete") }
             if isStopped(c) {
                 Button { outbox.retry(id) } label: { Text("Try again") }
-                    .tint(Theme.route)
+                    .tint(Theme.routeFill)
             }
         } else if !isPending(c) {
             if c.canDelete {
@@ -1278,24 +1317,30 @@ struct FeedCommentsSheet: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
             } else {
+                let canSend = FeedRules.cleanComment(text) != nil
                 TextField("Add a comment", text: $text, axis: .vertical)
                     .lineLimit(1...4)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.plain)
+                    .padding(.horizontal, 14).padding(.vertical, 10)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
                     .accessibilityIdentifier("feed.comment.field")
                 Button {
                     Task { await send() }
                 } label: {
                     Image(systemName: "arrow.up.circle.fill").font(.title2)
+                        .foregroundStyle(canSend ? Theme.route : Theme.muted)
                         .frame(width: 44, height: 44)
                 }
-                .disabled(FeedRules.cleanComment(text) == nil)
+                .disabled(!canSend)
                 .accessibilityLabel(Text("Send"))
                 .accessibilityIdentifier("feed.comment.send")
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
-        .background(.bar)
+        .background(Theme.sheet)
+        .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 1).accessibilityHidden(true) }
     }
 
     /// Shows the comment at once (dimmed, "Sending…"), then swaps in the server's copy. Offline (or while the server
@@ -1347,7 +1392,7 @@ struct FeedBlockedSheet: View {
                 }
                 ForEach(people) { p in
                     HStack {
-                        FeedAvatar(author: p, size: 30)
+                        FeedAvatarImage(author: p, size: 30)
                         Text(verbatim: p.displayName)
                         Spacer()
                         Button("Unblock") {

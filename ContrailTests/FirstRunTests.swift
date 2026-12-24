@@ -141,10 +141,13 @@ final class FirstRunTests: XCTestCase {
 
     func testWhatsNewListsEachRecentFeatureOnce() {
         let items = FirstRun.whatsNew
-        XCTAssertEqual(items.count, 8)
+        // Short enough to read on one screen, and it names this release's features.
+        XCTAssertFalse(items.isEmpty)
+        XCTAssertLessThanOrEqual(items.count, 6)
         XCTAssertEqual(Set(items.map(\.id)).count, items.count)
         XCTAssertTrue(items.allSatisfy { !$0.title.isEmpty && !$0.detail.isEmpty && !$0.symbol.isEmpty })
-        XCTAssertGreaterThanOrEqual(FirstRun.whatsNewVersion, 1)
+        XCTAssertTrue(items.contains { $0.id == "feed" })
+        XCTAssertGreaterThanOrEqual(FirstRun.whatsNewVersion, 2)
     }
 
     func testFirstRunFlagsLoadWithDefaultsFromOlderSettings() throws {
@@ -176,5 +179,13 @@ final class FirstRunTests: XCTestCase {
         XCTAssertFalse(s.alertsAskDone)
         // The demo trip's flights travel with sync, so the list of them does too (removal works on any device).
         XCTAssertEqual(s.sampleTripIDs, [id])
+    }
+
+    func testWhatsNewShowsFourFirstThenAll() {
+        XCTAssertEqual(FirstRun.whatsNewShownFirst(total: 9, showsAll: false), 4)
+        XCTAssertEqual(FirstRun.whatsNewShownFirst(total: 9, showsAll: true), 9)
+        XCTAssertEqual(FirstRun.whatsNewShownFirst(total: 5, showsAll: false), 5)   // no See all for one more row
+        XCTAssertEqual(FirstRun.whatsNewShownFirst(total: 3, showsAll: false), 3)
+        XCTAssertLessThanOrEqual(FirstRun.whatsNewShownFirst(total: FirstRun.whatsNew.count, showsAll: false), 5)
     }
 }

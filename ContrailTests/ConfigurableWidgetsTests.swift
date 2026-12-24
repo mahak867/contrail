@@ -337,6 +337,28 @@ final class PrintSketchTests: XCTestCase {
         XCTAssertEqual(PrintSketch.make(for: late, among: [late]).loops, 4)
     }
 
+    func testCornerInkFollowsTheSkyUnderIt() {
+        let f = flight("BA 117", LHR, JFK, dep: iso("2026-05-30T10:00:00Z"), block: 8)
+        var s = PrintSketch.make(for: f, among: [f])
+        s.skies = [.night, .night, .twilight, .golden, .day]
+        XCTAssertEqual(s.departureSky, .night)
+        XCTAssertEqual(s.landingSky, .day)
+        XCTAssertEqual(s.sky(at: 0), .night)
+        XCTAssertEqual(s.sky(at: 0.5), .twilight)
+        XCTAssertEqual(s.sky(at: 0.7), .golden)
+        XCTAssertEqual(s.sky(at: 1), .day)
+        XCTAssertEqual(s.sky(at: -1), .night)       // clamped
+        XCTAssertEqual(s.sky(at: 2), .day)
+        // The route on the night half gets white ink; the date on the day half gets navy.
+        XCTAssertFalse(s.departureSky.inkIsDark)
+        XCTAssertTrue(s.landingSky.inkIsDark)
+        s.skies = [.golden]
+        XCTAssertEqual(s.sky(at: 0.9), .golden)
+        s.skies = []
+        XCTAssertEqual(s.sky(at: 0.5), .night)
+        XCTAssertEqual(s.departureSky, .night)
+    }
+
     func testNextChangeIsWhenTheNextFlightIsReady() {
         let flying = leaving("A 1", inHours: -2)      // lands at T0 + 6h
         XCTAssertEqual(PrintSketch.nextChange([flying], now: T0), T0.addingTimeInterval(6 * 3600))

@@ -294,6 +294,9 @@ final class AirportGuideTests: XCTestCase {
     func testLines() {
         let dep = AirportGuide.Stop(role: .departure, airport: SFO, terminal: "T1", gate: "D14")
         XCTAssertEqual(AirportGuide.roleTitle(dep), String(localized: "Leaving from SFO"))
+        XCTAssertEqual(AirportGuide.roleWord(dep), String(localized: "Departure"))
+        XCTAssertEqual(AirportGuide.roleWord(AirportGuide.Stop(role: .connection, airport: ORD, terminal: nil, gate: nil)),
+                       String(localized: "Connection"))
         XCTAssertEqual(AirportGuide.whereLine(dep), String(localized: "Terminal 1") + " · " + String(localized: "Gate D14"))
         let noGate = AirportGuide.Stop(role: .arrival, airport: ORD, terminal: nil, gate: nil)
         XCTAssertEqual(AirportGuide.whereLine(noGate), String(localized: "Gate not published yet"))
@@ -313,6 +316,21 @@ final class AirportGuideTests: XCTestCase {
                                                    String(localized: "In Terminal 1"), String(localized: "Before security")].joined(separator: " · "))
         let unnamed = AirportGuide.RankedPlace(place: place("y", .charging, nil, at: gateM11), walkMeters: 10, minutes: 2, beforeSecurity: false, otherTerminal: false)
         XCTAssertEqual(AirportGuide.detailLine(unnamed), "", "an unnamed place already shows its kind as its name")
+    }
+
+    func testOpeningHoursFollowThePhonesClock() {
+        let open = AirportGuide.clockTime(hour: 5, minute: 0), close = AirportGuide.clockTime(hour: 23, minute: 30)
+        XCTAssertEqual(AirportGuide.hoursText("05:00-23:30"), "\(open)\u{2013}\(close)")
+        XCTAssertEqual(AirportGuide.hoursText("24/7"), String(localized: "Open 24 hours"))
+        XCTAssertEqual(AirportGuide.hoursText("Mo-Fr 06:00-20:00"),
+                       "Mo\u{2013}Fr \(AirportGuide.clockTime(hour: 6, minute: 0))\u{2013}\(AirportGuide.clockTime(hour: 20, minute: 0))")
+        XCTAssertEqual(AirportGuide.clockTime(hour: 0, minute: 0), AirportGuide.hoursText("24:00"))
+        XCTAssertEqual(AirportGuide.hoursText("closed"), "closed")
+        var p = place("z", .food, "Cafe", at: gateM11)
+        p.openingHours = "04:30-22:00"
+        let r = AirportGuide.RankedPlace(place: p, walkMeters: 50, minutes: 1, beforeSecurity: false, otherTerminal: false)
+        XCTAssertFalse(AirportGuide.detailLine(r).contains("04:30-22:00"))
+        XCTAssertTrue(AirportGuide.detailLine(r).contains(AirportGuide.clockTime(hour: 22, minute: 0)))
     }
 
     // MARK: Cache rules

@@ -126,7 +126,7 @@ Requirements: Xcode 26+ to build (the app uses iOS 26 APIs behind availability c
 2. Edit `Config/Base.xcconfig`: set `BUNDLE_PREFIX` to something unique (e.g. `com.yourname`) and set `DEVELOPMENT_TEAM`, or pick a team in Signing & Capabilities.
 3. Choose an iPhone simulator or device and press Run.
 
-Demo mode works with no key. For live data, get a free AeroDataBox key on RapidAPI and paste it in Settings.
+Demo mode works with no key. For live data, get a free AeroDataBox key on RapidAPI and paste it in Settings > Flight data.
 
 **Windows:** there is no iPhone simulator for Windows, but you can build in WSL with xtool and install on a real iPhone. See [WINDOWS.md](WINDOWS.md).
 

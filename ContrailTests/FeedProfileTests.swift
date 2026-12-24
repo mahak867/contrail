@@ -20,7 +20,8 @@ final class FeedProfileTests: XCTestCase {
         """
         struct Body: Decodable { var profile: FeedProfile }
         let p = try JSONDecoder().decode(Body.self, from: Data(json.utf8)).profile
-        XCTAssertEqual(p.author, FeedAuthor(id: accountID, displayName: "Ana Lima"))
+        XCTAssertEqual(p.author.id, accountID)
+        XCTAssertEqual(p.author.displayName, "Ana Lima")
         XCTAssertEqual(p.avatar?.displayURL, "https://contrail.example.workers.dev/ph/x/full?exp=1&sig=a")
         XCTAssertNil(p.stats.flights)
         XCTAssertEqual(p.stats.followers, 12)

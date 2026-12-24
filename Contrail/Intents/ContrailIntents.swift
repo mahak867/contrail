@@ -80,6 +80,12 @@ struct WhenToLeaveIntent: AppIntent {
 
     /// The next departure of yours (not cancelled), with the leave time worked out in the app when there is one, else
     /// your own airport buffer plus a 45-minute trip. Pure.
+    /// The leave time on the departure airport's clock, like the departure time beside it; the zone is named only
+    /// when it differs from the phone's.
+    static func leaveTime(_ d: Date, _ f: Flight) -> String {
+        Fmt.timeNamingZoneIfAway(d, tz: f.departure.airport.timeZone, place: f.departure.airport.city)
+    }
+
     static func answer(flights: [Flight], now: Date, bufferDomestic: Int = 90, bufferInternational: Int = 150,
                        plannedLeave: [UUID: Date] = [:]) -> String {
         let mine = flights.filter { f in
@@ -91,12 +97,12 @@ struct WhenToLeaveIntent: AppIntent {
         }
         let depT = Fmt.time(f.departure.best, tz: f.departure.airport.timeZone)
         if let planned = plannedLeave[f.id] {
-            let leaveT = Fmt.time(planned, tz: .current)
+            let leaveT = leaveTime(planned, f)
             return String(localized: "For \(f.number) at \(depT), leave at \(leaveT). That includes the traffic and your time at the airport.")
         }
         let buffer = FlightClock.isInternational(f) ? bufferInternational : bufferDomestic
         let leave = f.departure.best.addingTimeInterval(-Double(buffer + 45) * 60)
-        let leaveT = Fmt.time(leave, tz: .current)
+        let leaveT = leaveTime(leave, f)
         return String(localized: "For \(f.number) at \(depT), aim to leave around \(leaveT). Open Contrail for a plan with live traffic.")
     }
 }

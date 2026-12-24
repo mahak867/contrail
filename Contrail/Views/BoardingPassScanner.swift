@@ -328,7 +328,7 @@ struct BoardingPassConfirm: View {
                 ProgressView().accessibilityLabel("Adding \(c.number)")
             } else {
                 Button { add(c) } label: { Text("Add flight").frame(maxWidth: .infinity).padding(.vertical, 4) }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.borderedProminent).tint(Theme.routeFill)
                     .accessibilityLabel("Add \(c.number)")
             }
         }

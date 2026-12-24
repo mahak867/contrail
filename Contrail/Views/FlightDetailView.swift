@@ -4,6 +4,7 @@ struct FlightDetailView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) var dismiss
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var flightID: UUID
     @State private var editing = false
@@ -198,7 +199,7 @@ struct FlightDetailView: View {
                 } content: {
                     cardList(f, now: now, ph: ph, bottomInset: bottom)
                 }
-                .padding(.top, wide ? top + 8 : 0)
+                .padding(.top, wide ? sidebarTop(safeTop: top) : 0)
                 .padding(.bottom, wide ? bottom + 8 : 0)
                 .padding(.leading, wide ? 12 : 0)
             }
@@ -208,9 +209,19 @@ struct FlightDetailView: View {
         .background(Theme.sheet)
     }
 
+    /// Where the side panel starts: below the navigation bar and its floating close, share and more buttons. A split
+    /// view column on iPad can report no top safe area here, so the status bar's height is assumed there; a phone in
+    /// landscape has no status bar.
+    private func sidebarTop(safeTop: CGFloat) -> CGFloat {
+        let status = verticalSizeClass == .compact ? safeTop : max(safeTop, 24)
+        return status + DetailPanelMetrics.toolbarReserve
+    }
+
     private func cardList(_ f: Flight, now: Date, ph: FlightPhase, bottomInset: CGFloat) -> some View {
         let before = model.connection(before: f), after = model.connection(after: f)
-        let kinds = DetailLayout.cards(for: ph, flight: f, hasIncomingConnection: before != nil, hasOutgoingConnection: after != nil)
+        let predicted = f.departure.gate == nil && GatePredictor.likelyGate(f, history: model.histories[f.id] ?? []) != nil
+        let kinds = DetailLayout.cards(for: ph, flight: f, hasIncomingConnection: before != nil, hasOutgoingConnection: after != nil,
+                                       predictedGate: predicted, now: now)
         return VStack(spacing: 14) {
             if let mins = AccuracyBridge.unconfirmedMinutes(f, now: now) {
                 UnconfirmedBanner(minutes: mins)
@@ -224,7 +235,11 @@ struct FlightDetailView: View {
                     // One container per card, so UI tests (and VoiceOver's rotor) can find each card as a whole.
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("card.\(kind.rawValue)")
+                    // The scroll target reaches 12 points above the card, so a card scrolled to the top keeps a gap
+                    // under the pinned header instead of touching it.
+                    .padding(.top, 12)
                     .id(kind)
+                    .padding(.top, -12)
                     .accessibilityRotorEntry(id: AccessibilityRotors.cardID(kind), in: rotorSpace)
             }
             AlertsArmedLine().padding(.top, 4)
@@ -282,7 +297,7 @@ struct FlightDetailView: View {
         case .leave: LeaveCard(flight: f)
         case .pickup: PickupCard(flight: f)
         case .helpers: TripHelpersCard(flight: f, phase: ph, now: now)
-        case .aircraft: AircraftCard(flight: f, now: now)
+        case .aircraft: AircraftCard(flight: f, now: now, miles: model.settings.usesMiles)
         case .windowSide: WindowSideCard(flight: f)
         case .history: HistoryCard(flight: f)
         case .arrival: ArrivalCard(flight: f).phrasebookSlot(f)
@@ -320,41 +335,27 @@ struct HeaderCard: View {
     var flight: Flight
     var now: Date
     var history: [Flight] = []
-    @Environment(\.dynamicTypeSize) var dynamicTypeSize
 
     var body: some View {
         let f = flight
-        let dTZ = f.departure.airport.timeZone, aTZ = f.arrival.airport.timeZone
         let ph = FlightClock.phase(f, at: now)
-        let stacked = dynamicTypeSize.isAccessibilitySize
-        let predicted = f.departure.gate == nil ? GatePredictor.likelyGate(f, history: history)?.gate : nil
         let delay = ph.hasDeparted ? f.arrival.delayMinutes : f.departure.delayMinutes
+        // The strip pinned above already shows the route, times, status and gate in large type, so this card keeps
+        // to what it adds: who flies it, the flight time, progress, the status in words and every time in detail.
         DetailCard(accent: Theme.color(for: ph, delay: delay)) {
             VStack(alignment: .leading, spacing: 12) {
-                HStack {
+                HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(f.airlineName.isEmpty ? f.airlineIATA : f.airlineName).font(.subheadline).foregroundStyle(Theme.muted)
                         if let friend = f.friendName { Label("\(friend)'s flight", systemImage: "person.fill").font(.caption.weight(.semibold)).foregroundStyle(Theme.sky) }
                     }
-                    Spacer()
+                    Spacer(minLength: 8)
                     if f.source == .demo { DemoBadge() }
-                    StatusPill(flight: f, now: now)
                 }
                 CodeshareLine(flight: f)
-                AdaptiveRoute(alignment: .top) {
-                    EndpointColumn(endpoint: f.departure, tz: dTZ, label: String(localized: "Departs"), alignment: .leading, showDelay: true,
-                                   now: now, timeChangedAt: f.lastTimeChange, gateChangedAt: f.lastGateChange, terminalChangedAt: f.lastTerminalChange,
-                                   predictedGate: predicted, showGateEmpty: ph != .cancelled && !ph.hasDeparted)
-                } mid: {
-                    VStack(spacing: 4) {
-                        Image(systemName: "airplane").foregroundStyle(Theme.route).accessibilityHidden(true)
-                        Text(Fmt.duration(f.bestDuration)).font(.caption.monospacedDigit()).foregroundStyle(Theme.muted)
-                    }.padding(.top, stacked ? 0 : 14)
-                } arr: {
-                    EndpointColumn(endpoint: f.arrival, tz: aTZ, label: String(localized: "Arrives"), alignment: stacked ? .leading : .trailing, showDelay: true,
-                                   dayOffset: Fmt.dayOffset(from: f.departure.best, aTZ: dTZ, to: f.arrival.best, bTZ: aTZ),
-                                   now: now, timeChangedAt: f.lastTimeChange, gateChangedAt: f.lastGateChange,
-                                   showGateEmpty: ph != .cancelled)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("Flight time").font(.subheadline).foregroundStyle(Theme.muted)
+                    Text(Fmt.duration(f.bestDuration)).font(.subheadline.monospacedDigit().weight(.semibold))
                 }
                 FlightArcProgress(flight: f, now: now)
                 Text(f.statusLine(now: now)).font(.headline)
@@ -430,7 +431,7 @@ struct EndpointColumn: View {
                 Text(Fmt.time(e.scheduled, tz: tz)).font(.caption.monospacedDigit()).strikethrough().foregroundStyle(Theme.muted)
                     .accessibilityLabel("Originally scheduled \(Fmt.time(e.scheduled, tz: tz))")
             }
-            Text("\(timeState) · \(Fmt.tzAbbrev(e.best, tz: tz)) · \(Fmt.day(e.best, tz: tz))")
+            Text("\(timeState) · \(Fmt.tzAbbrev(e.best, tz: tz, place: e.airport.city)) · \(Fmt.day(e.best, tz: tz))")
                 .font(.caption).foregroundStyle(Theme.muted)
                 .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
             VStack(alignment: alignment, spacing: 4) {
@@ -461,15 +462,18 @@ struct TelemetryCard: View {
         let pos = FlightClock.position(f, at: now)
         let left = GeoMath.distanceKm(pos.coord, f.arrival.airport.coordinate)
         let daylight = SunMath.isDaylight(at: pos.coord, date: now)
-        DetailCard(title: pos.isLive ? String(localized: "Live from ADS-B") : String(localized: "Estimated position"), systemImage: pos.isLive ? "dot.radiowaves.left.and.right" : "location") {
+        let speedValue: String = t.speedKt > 0 ? SkyDetailText.speed(knots: t.speedKt, miles: miles) : String(localized: "Not reported")
+        let ground = SkyPlaneInfo.groundSpeed(knots: t.speedKt, miles: miles)
+        let speedUnit: UnitSpeed = ground.isMiles ? .milesPerHour : .kilometersPerHour
+        let speedSpoken: String? = t.speedKt > 0 ? Fmt.spokenMeasurement(ground.value.rounded(), speedUnit) : nil
+        DetailCard(title: pos.isLive ? String(localized: "Live position") : String(localized: "Estimated position"), systemImage: pos.isLive ? "dot.radiowaves.left.and.right" : "location") {
             if !pos.isLive {
                 Text("No recent signal from the plane. Values below are estimates along the planned route.").font(.footnote).foregroundStyle(Theme.muted)
             }
             AdaptiveRow {
-                KeyValue(key: String(localized: "Altitude"), value: t.altitudeFt > 0 ? "\(Fmt.number((t.altitudeFt / 100).rounded() * 100)) ft" : String(localized: "Not reported"), mono: true,
+                KeyValue(key: String(localized: "Altitude"), value: t.altitudeFt > 0 ? SkyText.altitude(t.altitudeFt) : String(localized: "Not reported"), mono: true,
                          spoken: t.altitudeFt > 0 ? Fmt.spokenMeasurement((t.altitudeFt / 100).rounded() * 100, UnitLength.feet) : nil)
-                KeyValue(key: String(localized: "Ground speed"), value: t.speedKt > 0 ? "\(Int(t.speedKt)) kt · \(Int(t.speedKt * 1.852)) km/h" : String(localized: "Not reported"), mono: true,
-                         spoken: t.speedKt > 0 ? Fmt.spokenMeasurement(t.speedKt.rounded(), UnitSpeed.knots) : nil)
+                KeyValue(key: String(localized: "Ground speed"), value: speedValue, mono: true, spoken: speedSpoken)
             }
             AdaptiveRow {
                 KeyValue(key: String(localized: "Distance left"), value: Fmt.distance(left, miles: miles), mono: true)
@@ -481,8 +485,8 @@ struct TelemetryCard: View {
                 KeyValue(key: String(localized: "Time at destination"), value: Fmt.timeWithZone(now, tz: f.arrival.airport.timeZone), mono: true,
                          spoken: Fmt.spokenTime(now, tz: f.arrival.airport.timeZone))
             }
-            if let v = f.position?.verticalRateFpm, abs(v) > 300 {
-                Label(v > 0 ? String(localized: "Climbing \(Int(v)) ft/min") : String(localized: "Descending \(Int(-v)) ft/min"), systemImage: v > 0 ? "arrow.up.right" : "arrow.down.right")
+            if let v = f.position?.verticalRateFpm, abs(v) > 300, let rate = SkyDetailText.rate(v) {
+                Label(rate, systemImage: v > 0 ? "arrow.up.right" : "arrow.down.right")
                     .font(.footnote).foregroundStyle(Theme.sky)
             }
             FreshnessBadge(flight: f, fields: [.position], now: now)
@@ -512,10 +516,10 @@ struct MilestonesCard: View {
             Item(title: String(localized: "Check-in opens"), time: FlightClock.checkInOpens(f), tz: d, actual: false, detail: f.departure.checkInDesk.map { String(localized: "Desk \($0)") }),
             Item(title: String(localized: "Bag drop closes"), time: FlightClock.checkInCloses(f, international: intl), tz: d, actual: false, detail: nil),
             Item(title: String(localized: "Boarding"), time: FlightClock.boardingStart(f), tz: d, actual: false, detail: f.departure.gate.map { String(localized: "Gate \($0)") }),
-            Item(title: String(localized: "Gate out"), time: f.departure.best, tz: d, actual: f.departure.actual != nil, detail: FlightClock.taxiOutMinutes(f).map { String(localized: "\($0) min taxi") }, scheduled: f.departure.scheduled),
+            Item(title: String(localized: "Leaves the gate"), time: f.departure.best, tz: d, actual: f.departure.actual != nil, detail: FlightClock.taxiOutMinutes(f).map { String(localized: "\($0) min taxi") }, scheduled: f.departure.scheduled),
             Item(title: String(localized: "Takeoff"), time: FlightClock.takeoff(f), tz: d, actual: f.departure.runway != nil, detail: f.departure.runwayName.map { String(localized: "Runway \($0)") }),
             Item(title: String(localized: "Landing"), time: FlightClock.landing(f), tz: a, actual: f.arrival.runway != nil, detail: f.arrival.runwayName.map { String(localized: "Runway \($0)") }),
-            Item(title: String(localized: "Gate in"), time: f.arrival.best, tz: a, actual: f.arrival.actual != nil, detail: f.arrival.gate.map { String(localized: "Gate \($0)") }, scheduled: f.arrival.scheduled),
+            Item(title: String(localized: "At the gate"), time: f.arrival.best, tz: a, actual: f.arrival.actual != nil, detail: f.arrival.gate.map { String(localized: "Gate \($0)") }, scheduled: f.arrival.scheduled),
         ]
         list.append(Item(title: String(localized: "Bags on belt"), time: FlightClock.bagsOnBelt(f), tz: a, actual: false, detail: f.arrival.baggageBelt.map { String(localized: "Belt \($0)") }))
         return list

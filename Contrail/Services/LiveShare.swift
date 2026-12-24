@@ -70,6 +70,9 @@ struct LiveShareSummary: Codable, Equatable {
     var trk: [[Double]]? = nil
     /// The airport it diverted to.
     var div: String? = nil
+    /// The sharer's distance unit, "km" or "mi", so the page reads like the app (older apps send none and the page
+    /// goes by the viewer's language).
+    var units: String? = nil
 }
 
 /// One live page this device made. Kept in the Keychain, because the write token controls the page.
@@ -199,7 +202,7 @@ enum LiveShare {
 
     /// The minimal summary the page shows. Nothing personal: see the note at the top of this file. `track` is the
     /// flight's recorded ADS-B track (TrackStore); it is sent only once the plane has left.
-    static func summary(for f: Flight, now: Date = .now, track: FlightTrack? = nil) -> LiveShareSummary {
+    static func summary(for f: Flight, now: Date = .now, track: FlightTrack? = nil, miles: Bool = SharedStore.usesMiles) -> LiveShareSummary {
         let phase = FlightClock.phase(f, at: now)
         var pos: LiveShareSummary.Position?
         if let p = f.position, !p.onGround, now.timeIntervalSince(p.reportedAt) < 30 * 60, phase == .enRoute || phase == .taxiOut {
@@ -217,7 +220,7 @@ enum LiveShare {
         let div = phase == .diverted ? f.divertedTo?.code : nil
         return LiveShareSummary(number: f.number, airline: String(f.airlineName.prefix(60)), airlineCode: code, status: phase.rawValue,
                                 dep: end(f.departure), arr: end(f.arrival, belt: true), pos: pos, updated: ms(min(confirmed, now)),
-                                ldg: ldg, eta: eta, trk: trk, div: div)
+                                ldg: ldg, eta: eta, trk: trk, div: div, units: miles ? "mi" : "km")
     }
 
     static func encode(_ s: LiveShareSummary) throws -> Data {
@@ -284,6 +287,8 @@ struct LivePagePreview: Equatable {
         var id: String { label }
         var label: String
         var value: String
+        /// Lines shown under the value, one each (terminal, gate, belt), so none is left dangling on a wrapped line.
+        var details: [String] = []
     }
 
     var rows: [Row]
@@ -294,12 +299,13 @@ struct LivePagePreview: Equatable {
         Fmt.time(date(ms), tz: TimeZone(identifier: tz) ?? .current)
     }
 
-    private static func end(_ e: LiveShareSummary.End) -> String {
-        var parts = [time(e.act ?? e.est ?? e.sched, tz: e.tz)]
-        if let t = e.terminal { parts.append(String(localized: "Terminal \(t)")) }
-        if let g = e.gate { parts.append(String(localized: "Gate \(g)")) }
-        if let b = e.belt { parts.append(String(localized: "Belt \(b)")) }
-        return parts.joined(separator: " · ")
+    /// "SFO · 10:43 PM", with the terminal, gate and belt as separate lines.
+    private static func end(_ e: LiveShareSummary.End, label: String) -> Row {
+        var details: [String] = []
+        if let t = e.terminal { details.append(String(localized: "Terminal \(t)")) }
+        if let g = e.gate { details.append(String(localized: "Gate \(g)")) }
+        if let b = e.belt { details.append(String(localized: "Belt \(b)")) }
+        return Row(label: label, value: "\(e.code) · " + time(e.act ?? e.est ?? e.sched, tz: e.tz), details: details)
     }
 
     static func make(_ s: LiveShareSummary) -> LivePagePreview {
@@ -309,8 +315,8 @@ struct LivePagePreview: Equatable {
         if phase != .cancelled, phase != .diverted, abs(delay) >= 5 { status += " · " + Fmt.delay(delay) }
         if phase == .diverted, let to = s.div { status = String(localized: "Diverted to \(to)", comment: "Status line; argument is an airport code") }
         var rows = [Row(label: String(localized: "Status"), value: status),
-                    Row(label: String(localized: "Departure"), value: "\(s.dep.code) · " + end(s.dep)),
-                    Row(label: String(localized: "Arrival"), value: "\(s.arr.code) · " + end(s.arr))]
+                    end(s.dep, label: String(localized: "Departure")),
+                    end(s.arr, label: String(localized: "Arrival"))]
         if let eta = s.eta {
             rows.append(Row(label: String(localized: "Landing estimate"),
                             value: String(localized: "\(time(eta.at, tz: s.arr.tz)), from its speed and distance",

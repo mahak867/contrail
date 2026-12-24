@@ -59,6 +59,15 @@ struct PrintSketch: Equatable, Identifiable {
     /// "No. 0042"
     var sealLabel: String { String(format: "%04d", sealNumber) }
     var landingSky: Sky { skies.last ?? .night }
+    var departureSky: Sky { skies.first ?? .night }
+
+    /// The sky band under a point `x` of the way across the widget (0 at the leading edge, 1 at the trailing), as the
+    /// widget's background spreads the skies evenly from left to right. Text and trail ink are picked from it.
+    func sky(at x: Double) -> Sky {
+        guard skies.count > 1 else { return skies.first ?? .night }
+        let i = Int((min(max(x, 0), 1) * Double(skies.count - 1)).rounded())
+        return skies[i]
+    }
 
     // MARK: Which flight
 

@@ -228,6 +228,32 @@ describe("the live page's map", () => {
     for (const id of ["lgFlown", "lgPlan", "lgLive", "lgEst", "mapNote", "eta", "count", "stale"]) expect(pageHTML).toContain(`id="${id}"`);
     expect(pageHTML).toContain("Map: Natural Earth.");
   });
+
+  it("reads in the sharer's units, with one distance and no pilots' units", () => {
+    const script = /<script>([\s\S]*)<\/script>/.exec(pageHTML)![1];
+    // The app sends "km" or "mi"; pages from older apps fall back to the viewer's language.
+    expect(script).toContain('s.units === "mi"');
+    expect(script).toContain("LOCALE_MILES");
+    // Ground speed follows the distance unit, never knots.
+    expect(script).not.toMatch(/" kt"/);
+    expect(script).toContain('" km/h"');
+    // "out" and "to go" used to show two different distances for the same moment.
+    expect(script).not.toContain('" out"');
+    // Offset-only zone names ("GMT+5:30") become the place, like the app.
+    expect(script).toContain('place + " time"');
+  });
+
+  it("gives every legend entry a visible swatch", () => {
+    const css = /<style>([\s\S]*?)<\/style>/.exec(pageHTML)![1];
+    // The legend's "Flown" line once picked up the progress track's absolute, zero-width rule and vanished.
+    // So no bare class rule may share a name with a swatch class.
+    for (const sw of ["flown", "plan", "dot", "est"]) {
+      expect(css).not.toMatch(new RegExp(`(^|[}\\s,])\\.${sw}[{,]`));
+      expect(css).toMatch(new RegExp(`\\.sw(\\.\\w+)*\\.${sw}[{\\s.]`));
+    }
+    expect(pageHTML).toContain('<span class="sw flown"></span>Flown');
+    expect(pageHTML).toContain('<div class="track-flown"></div>');
+  });
 });
 
 describe("encryption format shared with the app", () => {

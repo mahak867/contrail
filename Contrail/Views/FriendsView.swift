@@ -77,18 +77,24 @@ struct FriendsView: View {
                         .friendListRow(separator: false)
                 }
                 Section {
-                    FriendsSectionTitle(title: String(localized: "You"), avatarName: nil)
+                    // The section is already called You, so the rows don't say it again, and when every flight here
+                    // is a demo the title says so once instead of each row.
+                    let mine: [Flight] = model.settings.showMyFlightsWithFriends ? model.active(now: now) : []
+                    let mineAllDemo: Bool = !mine.isEmpty && mine.allSatisfy { $0.source == .demo }
+                    FriendsSectionTitle(title: String(localized: "You"), avatarName: nil, showsDemo: mineAllDemo)
                     Toggle("Show my flights here", isOn: $model.settings.showMyFlightsWithFriends)
                         .friendListRow()
                     if model.settings.showMyFlightsWithFriends {
-                        let mine = model.active(now: now)
                         if mine.isEmpty {
                             Text("No upcoming flights of yours.").font(.footnote).foregroundStyle(Theme.muted)
                                 .friendListRow()
                         }
                         ForEach(mine) { f in
-                            NavigationLink(value: f.id) { FriendRow(flight: f, now: now, name: String(localized: "You")) }
-                                .friendListRow()
+                            NavigationLink(value: f.id) {
+                                FriendRow(flight: f, now: now, name: String(localized: "You"), showsName: false,
+                                          showsDemoBadge: !mineAllDemo)
+                            }
+                            .friendListRow()
                         }
                     }
                 }
@@ -137,7 +143,7 @@ struct FriendsView: View {
                             Label("Invite a friend", systemImage: "person.badge.plus")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.borderedProminent).tint(Theme.routeFill)
                         .friendListRow(separator: false)
                     }
                 }
@@ -294,12 +300,15 @@ private struct FriendsSectionTitle: View {
     var avatarName: String?
     var verbatim = false
     var showsEdit = false
+    /// A DEMO badge beside the title, when every flight in the section is demo data.
+    var showsDemo = false
 
     var body: some View {
         HStack(spacing: 10) {
             if let avatarName { FriendAvatar(name: avatarName, size: 28) }
             Text(verbatim: title).font(.title3.weight(.bold)).lineLimit(2).minimumScaleFactor(0.8)
                 .accessibilityAddTraits(.isHeader)
+            if showsDemo { DemoBadge() }
             Spacer(minLength: 8)
             if showsEdit { EditButton().frame(minWidth: 44, minHeight: 44) }
         }
@@ -582,6 +591,9 @@ struct FriendRow: View {
     var now: Date
     /// Shown instead of the friend's name, e.g. "You".
     var name: String?
+    /// False where the section title already says whose flight it is; VoiceOver still hears the name.
+    var showsName = true
+    var showsDemoBadge = true
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var sentence: String {
@@ -592,22 +604,27 @@ struct FriendRow: View {
         return String(localized: "\(who), flight \(flight.number) from \(flight.departure.airport.code) to \(flight.arrival.airport.code). \(status). Lands \(Fmt.time(flight.arrival.best, tz: flight.arrival.airport.timeZone)) local, \(Fmt.spokenRelative(flight.arrival.best, now: now)).", comment: "VoiceOver sentence about a friend's flight")
     }
 
-    init(flight: Flight, now: Date, name: String? = nil) {
+    init(flight: Flight, now: Date, name: String? = nil, showsName: Bool = true, showsDemoBadge: Bool = true) {
         self.flight = flight
         self.now = now
         self.name = name
+        self.showsName = showsName
+        self.showsDemoBadge = showsDemoBadge
     }
 
     var body: some View {
         let who = name ?? flight.friendName ?? String(localized: "Friend")
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 8) {
-                FriendAvatar(name: name == nil ? who : nil, size: 24)
-                Text(verbatim: who).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                Spacer(minLength: 0)
+            if showsName {
+                HStack(spacing: 8) {
+                    FriendAvatar(name: name == nil ? who : nil, size: 24)
+                    Text(verbatim: who).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                    Spacer(minLength: 0)
+                }
+                .padding(.top, 6)
             }
-            .padding(.top, 6)
-            FlightRow(flight: flight, now: now)
+            FlightRow(flight: flight, now: now, showsDemoBadge: showsDemoBadge)
+                .padding(.top, showsName ? 0 : 6)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(sentence)
@@ -621,13 +638,7 @@ struct SettingsView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
-    @State private var key = ""
-    @State private var keySaved = false
-    @State private var notamID = ""
-    @State private var notamSecret = ""
-    @State private var notamSaved = false
     @State private var notificationsDenied = false
-    @State private var testSent = false
     @State private var calendarUpdates = CalendarSync.hasFullAccess
     @ObservedObject private var backend = BackendSync.shared
 
@@ -643,16 +654,8 @@ struct SettingsView: View {
         notificationsDenied = s.authorizationStatus == .denied
     }
 
-    private func sendTestAlert() async {
-        let center = UNUserNotificationCenter.current()
-        let status = await center.notificationSettings().authorizationStatus
-        if status == .notDetermined { _ = await Notifier.requestAuthorization() }
-        await refreshAuthorization()
-        guard !notificationsDenied else { return }
-        Notifier.postGeneral(String(localized: "Test alert from Contrail"), String(localized: "Alerts are working. This is what a delay or gate change looks like."), thread: "contrail-test")
-        testSent = true
-    }
-
+    // The first page leads with what most people come here for (alerts and where times come from), each as one row
+    // with its state; the long lists of switches and keys are a tap away (SettingsPages.swift).
     var body: some View {
         Form {
             if notificationsDenied {
@@ -665,119 +668,36 @@ struct SettingsView: View {
                     Button {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     } label: { Label("Open Settings", systemImage: "gearshape") }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.borderedProminent).tint(Theme.routeFill)
                 }
                 .accessibilityElement(children: .contain)
             }
 
             Section {
-                Toggle("Use demo data", isOn: $model.settings.useDemoData)
-                SecureField("AeroDataBox API key", text: $key)
-                    .textInputAutocapitalization(.never).autocorrectionDisabled()
-                    .submitLabel(.done)
-                Button(keySaved ? String(localized: "Saved") : String(localized: "Save key")) {
-                    model.apiKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if !key.isEmpty { model.settings.useDemoData = false }
-                    keySaved = true
-                    Task { await model.refreshAll(force: true) }
+                NavigationLink {
+                    AlertsSettingsView()
+                } label: {
+                    LabeledContent {
+                        Text(SettingsSummary.alertsValue(model.settings, notificationsDenied: notificationsDenied))
+                    } label: {
+                        Label("Alerts", systemImage: "bell.badge")
+                    }
                 }
-                .disabled(key.isEmpty)
-                .sensoryFeedback(.success, trigger: keySaved)
-                Link("Get a free key (RapidAPI › AeroDataBox)", destination: URL(string: "https://rapidapi.com/aedbx-aedbx/api/aerodatabox")!)
-                    .accessibilityHint("Opens the AeroDataBox page in your browser")
-                Toggle("Live positions from OpenSky (ADS-B)", isOn: $model.settings.useOpenSky)
-                Toggle("FAA air traffic programs", isOn: $model.settings.useFAA)
-                Toggle("Airport weather (METAR/TAF)", isOn: $model.settings.useWeather)
-            } header: { Text("Flight data").accessibilityAddTraits(.isHeader) } footer: {
-                Text((model.apiKey?.isEmpty == false ? String(localized: "A key is stored in your Keychain. Data now comes from \(model.provider.displayName).") : String(localized: "Without a key, Contrail runs on simulated flights so you can try everything. The free AeroDataBox tier covers a few hundred lookups a month.")) + " " + String(localized: "OpenSky shows the live plane position when ADS-B is available. FAA programs flag ground stops and delays at US airports. Weather adds the airport forecast to each flight."))
-            }
-
-            Section {
-                Toggle("Live positions from adsb.fi", isOn: $model.settings.useADSBFi)
-                Toggle("Also ask adsb.lol", isOn: $model.settings.useADSBLol)
-                Toggle("Heads-up when a plane is about to pass over you", isOn: $model.settings.skyHeadsUp)
-                Link("adsb.fi open data", destination: ADSBNetwork.adsbFi.homepage)
-                    .accessibilityHint("Opens the adsb.fi website in your browser")
-            } header: { Text("Live positions").accessibilityAddTraits(.isHeader) } footer: {
-                Text("Contrail asks adsb.fi first, then adsb.lol, then OpenSky, and keeps the freshest fix. adsb.fi shares its community receivers' data free for personal, non-commercial use. adsb.lol is off unless you switch it on, because its terms for apps like this aren't confirmed yet. Fixes for your flights and friends' shared flights are kept on this device as a track for 30 days, or for good for flights in your Passport.")
-            }
-
-            Section {
-                Toggle(String(localized: "Look up routes and aircraft"), isOn: $model.settings.skyRouteLookup)
-            } header: { Text(String(localized: "Plane details")).accessibilityAddTraits(.isHeader) } footer: {
-                Text(String(localized: "When you open a plane in What's that plane? that isn't on a flight in Contrail, Contrail asks adsbdb, then hexdb.io, for the route listed for its callsign, and adsbdb for its aircraft. Both are free community databases; only the callsign and transponder address are sent. A listed route is drawn only when the plane is where that route would put it."))
-            }
-
-            Section {
-                TextField("FAA NOTAM client ID", text: $notamID)
-                    .textInputAutocapitalization(.never).autocorrectionDisabled()
-                    .submitLabel(.done)
-                SecureField("FAA NOTAM client secret", text: $notamSecret)
-                    .textInputAutocapitalization(.never).autocorrectionDisabled()
-                    .submitLabel(.done)
-                Button(notamSaved ? String(localized: "Saved") : String(localized: "Save NOTAM keys")) {
-                    model.notamClientID = notamID.trimmingCharacters(in: .whitespacesAndNewlines)
-                    model.notamClientSecret = notamSecret.trimmingCharacters(in: .whitespacesAndNewlines)
-                    notamSaved = true
-                    Task { await model.refreshAll(force: true) }
+                .accessibilityIdentifier("settings.alerts")
+                NavigationLink {
+                    FlightDataSettingsView()
+                } label: {
+                    LabeledContent {
+                        Text(SettingsSummary.flightDataValue(isDemo: model.provider.isDemo))
+                    } label: {
+                        Label("Flight data", systemImage: "antenna.radiowaves.left.and.right")
+                    }
                 }
-                .disabled(notamID.isEmpty != notamSecret.isEmpty)
-                .sensoryFeedback(.success, trigger: notamSaved)
-                Link("Get free FAA API keys", destination: URL(string: "https://api.faa.gov")!)
-                    .accessibilityHint("Opens the FAA API portal in your browser")
-            } header: { Text("Airport notices (NOTAMs)").accessibilityAddTraits(.isHeader) } footer: {
-                Text(model.hasNOTAMCredentials ? String(localized: "Your FAA keys are stored in your Keychain. Runway closures, landing-aid outages and other notices that matter appear in plain words under Airport conditions.") : String(localized: "Optional. With your own free FAA NOTAM API keys, Contrail shows runway closures, landing-aid outages and other notices that matter in plain words under Airport conditions. Without keys, no notices are requested."))
+                .accessibilityIdentifier("settings.flightData")
+            } footer: {
+                Text(SettingsSummary.flightDataFooter(isDemo: model.provider.isDemo, hasKey: model.apiKey?.isEmpty == false,
+                                                      providerName: model.provider.displayName))
             }
-
-            Section {
-                Toggle("Delays and delay forecasts", isOn: $model.settings.alertDelays)
-                Toggle("Gate and terminal changes", isOn: $model.settings.alertGates)
-                Toggle("Where's my plane (late inbound)", isOn: $model.settings.alertInbound)
-                Toggle("Aircraft swaps", isOn: $model.settings.alertAircraftSwap)
-                Toggle("Connection risk", isOn: $model.settings.alertConnections)
-            } header: { Text("Alerts: changes to your flight").accessibilityAddTraits(.isHeader) } footer: {
-                Text("Delays: tells you when your flight slips, and early when one looks likely. Gates: a new gate or terminal. Late inbound: the plane that will operate your flight is running behind. Aircraft swaps: a different plane is assigned. Connection risk: a delay puts a tight connection in danger.")
-            }
-
-            Section {
-                Toggle("Schedule changes", isOn: $model.settings.alertScheduleChanges)
-                Toggle("Holding and go-arounds", isOn: $model.settings.alertArrivalPatterns)
-            } header: { Text("Alerts: schedule and arrival").accessibilityAddTraits(.isHeader) } footer: {
-                Text("Schedule changes: the airline moves your flight's time, number or airports, checked up to 120 days ahead with your own data key. Holding and go-arounds: the flight's ADS-B track shows it circling, climbing away from a low approach or flying well below cruise speed near the arrival.")
-            }
-
-            Section {
-                Toggle("Morning-of summary", isOn: $model.settings.alertMorningBrief)
-                Toggle("When to leave", isOn: $model.settings.alertWhenToLeave)
-                Toggle("Check-in opens", isOn: $model.settings.alertCheckIn)
-                Toggle("Boarding", isOn: $model.settings.alertBoarding)
-                Toggle("Gate departure, takeoff, landing, arrival", isOn: $model.settings.alertTakeoffLanding)
-                Toggle("Baggage belt", isOn: $model.settings.alertBaggage)
-            } header: { Text("Alerts: your journey").accessibilityAddTraits(.isHeader) } footer: {
-                Text("A short briefing on the day of your flight, a nudge when it's time to leave for the airport, then check-in, boarding, each milestone in the air, and which belt your bags arrive on.")
-            }
-
-            Section {
-                Toggle("Friends' flights", isOn: $model.settings.alertFriends)
-                Toggle("Start Live Activities automatically", isOn: $model.settings.autoLiveActivities)
-            } header: { Text("Alerts: friends and live view").accessibilityAddTraits(.isHeader) } footer: {
-                Text("Friends: alerts for flights people share with you, at the level you set for each person. Live Activities: a countdown on your Lock Screen and Dynamic Island that starts for your next flight.")
-            }
-
-            Section {
-                Button {
-                    Task { await sendTestAlert() }
-                } label: { Label("Send test alert", systemImage: "bell.badge") }
-                .sensoryFeedback(.success, trigger: testSent)
-                if testSent && !notificationsDenied {
-                    Text("Sent. It should appear in a moment.").font(.footnote).foregroundStyle(Theme.muted)
-                        .accessibilityAddTraits(.updatesFrequently)
-                }
-            } footer: { Text("Posts a notification right now so you can check that sound, banners and Focus filters let Contrail through.") }
-
-            Section {
-                Toggle("Crew mode", isOn: $model.settings.crewMode)
-            } footer: { Text("For pilots and cabin crew: turns off check-in and baggage alerts.") }
 
             Section {
                 NavigationLink("Airport routine") { RoutineEditorView() }
@@ -859,7 +779,7 @@ struct SettingsView: View {
                 }
                 NavigationLink("What's new") { WhatsNewView() }
             } header: { Text("Data").accessibilityAddTraits(.isHeader) } footer: {
-                Text(backend.isConfigured ? String(localized: "No account. Flights live on this device (and your Apple Watch) and, encrypted, on your own sync server. Requests go only to the data services above and that server.") : String(localized: "No account. Flights live on this device (and your Apple Watch). Requests go only to the data services above."))
+                Text(backend.isConfigured ? String(localized: "No account. Flights live on this device (and your Apple Watch) and, encrypted, on your own sync server. Requests go only to the services listed in Flight data and that server.") : String(localized: "No account. Flights live on this device (and your Apple Watch). Requests go only to the services listed in Flight data."))
             }
 
             Section {
@@ -874,11 +794,6 @@ struct SettingsView: View {
         .readableList(background: Color(.systemGroupedBackground))
         .accessibilityIdentifier("settings.form")
         .navigationTitle("Settings")
-        .onAppear {
-            key = model.apiKey ?? ""
-            notamID = model.notamClientID ?? ""
-            notamSecret = model.notamClientSecret ?? ""
-        }
         .task { await refreshAuthorization() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await refreshAuthorization() } }

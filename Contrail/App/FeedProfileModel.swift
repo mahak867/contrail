@@ -13,6 +13,8 @@ final class FeedProfileModel: ObservableObject {
     @Published private(set) var hasMore = false
     @Published private(set) var isFollowing = false
     @Published var failure: String?
+    /// Why the profile itself couldn't be loaded (offline, a wait after a 429, gone): shown with Try again.
+    @Published private(set) var loadFailure: FeedFailure?
     /// Whether the reader followed this account when the profile was read: the follower count moves from there.
     private var followingWhenRead = false
     private var next: String?
@@ -33,6 +35,7 @@ final class FeedProfileModel: ObservableObject {
     func load() async {
         guard let service else {
             failure = FlightFeedError.noServer.localizedDescription
+            loadFailure = .permanent(FlightFeedError.noServer.localizedDescription)
             return
         }
         isLoading = true
@@ -45,8 +48,10 @@ final class FeedProfileModel: ObservableObject {
             next = page.next
             hasMore = page.next != nil
             failure = nil
+            loadFailure = nil
         } catch {
             failure = error.localizedDescription
+            loadFailure = store.classify(error)
         }
     }
 

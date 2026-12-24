@@ -61,12 +61,25 @@ final class FlightFeedTests: XCTestCase {
         let page = try JSONDecoder().decode(FeedPage.self, from: Data(json.utf8))
         let post = try XCTUnwrap(page.posts.first)
         XCTAssertEqual(post.author.displayName, "Ana")
+        XCTAssertNil(post.author.avatar, "an older server sends no avatar: the initial shows")
         XCTAssertEqual(post.flight?.routeKey, "LHR-DEL")
         XCTAssertEqual(post.photo?.feedURL, "https://contrail.example.workers.dev/ph/x/full?exp=1&sig=a")
         XCTAssertEqual(post.photo?.displayAspect ?? 0, 4.0 / 3.0, accuracy: 0.0001)
         XCTAssertEqual(post.created, Date(timeIntervalSince1970: 1_766_000_000))
         XCTAssertFalse(post.isHeld)
         XCTAssertEqual(page.next, "1766000000000_\(postID)")
+    }
+
+    func testDecodesTheAuthorsProfilePhotoOnAPost() throws {
+        let json = """
+        {"id":"\(postID)","author":{"id":"BBECAwQFBgcICQoLDA0ODw","displayName":"Ana",
+        "avatar":{"url":"https://contrail.example.workers.dev/ph/a/full?exp=1&sig=b","thumbURL":"https://contrail.example.workers.dev/ph/a/thumb?exp=1&sig=c"}},
+        "caption":"","flight":null,"photo":null,"likes":0,"comments":0,"likedByMe":false,"mine":false,"status":"visible","createdAt":1766000000000}
+        """
+        let post = try JSONDecoder().decode(FeedPost.self, from: Data(json.utf8))
+        XCTAssertEqual(post.author.avatar?.displayURL, "https://contrail.example.workers.dev/ph/a/thumb?exp=1&sig=c")
+        let none = try JSONDecoder().decode(FeedAuthor.self, from: Data(#"{"id":"x","displayName":"Ana","avatar":null}"#.utf8))
+        XCTAssertNil(none.avatar)
     }
 
     func testKeepsOddPhotoShapesInBounds() {

@@ -32,9 +32,9 @@ extension Fmt {
         }
     }
 
-    /// "9:42 AM PST": a time that always names its zone.
-    static func timeWithZone(_ d: Date, tz: TimeZone) -> String {
-        "\(time(d, tz: tz)) \(tzAbbrev(d, tz: tz))"
+    /// "9:42 AM PST" or "9:42 AM Tokyo time": a time that always names its zone. `place` names an airport's city.
+    static func timeWithZone(_ d: Date, tz: TimeZone, place: String? = nil) -> String {
+        "\(time(d, tz: tz)) \(tzAbbrev(d, tz: tz, place: place))"
     }
 
     /// Day offset with a real minus sign: "+1" or "−1".

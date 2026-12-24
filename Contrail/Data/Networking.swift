@@ -7,11 +7,57 @@ enum NetError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .noKey: return String(localized: "Add a flight-data API key in Settings to get live data.")
-        case .http(let code, let body): return String(localized: "The flight-data service answered \(code). \(String(body.prefix(140)))")
-        case .decoding(let what): return String(localized: "Couldn't read the \(what) response.")
+        case .http(let code, _): return FriendlyError.httpMessage(code)
+        case .decoding: return String(localized: "The flight-data service sent an answer Contrail couldn't read. Try again in a few minutes.")
         case .notFound: return String(localized: "No flight found for that number and date.")
         case .rateLimited: return String(localized: "The flight-data service's rate limit was reached. Try again in a minute.")
         }
+    }
+}
+
+/// Plain words for a failed request, so nobody sees a status code, a server's raw reply or a system error domain.
+/// Pure, so it is unit-tested.
+enum FriendlyError {
+    /// A status code the flight-data service answered with, in words.
+    static func httpMessage(_ code: Int) -> String {
+        switch code {
+        case 401, 403:
+            return String(localized: "Your flight-data key wasn't accepted. Check it in Settings > Flight data.")
+        case 429:
+            return String(localized: "The flight-data service's rate limit was reached. Try again in a minute.")
+        case 500...599:
+            return String(localized: "The flight-data service isn't answering right now. Contrail will try again shortly.")
+        default:
+            return String(localized: "The flight-data service couldn't answer that. Try again in a few minutes.")
+        }
+    }
+
+    /// What to show for any error from a lookup or a refresh.
+    static func message(for error: Error) -> String {
+        if let net = error as? NetError { return net.errorDescription ?? fallback }
+        if let url = error as? URLError { return message(for: url.code) }
+        let ns = error as NSError
+        if ns.domain == NSURLErrorDomain { return message(for: URLError.Code(rawValue: ns.code)) }
+        return fallback
+    }
+
+    static func message(for code: URLError.Code) -> String {
+        switch code {
+        case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff:
+            return String(localized: "You're offline. Contrail will update your flights when you're back online.")
+        case .timedOut:
+            return String(localized: "The flight-data service took too long to answer. Try again in a moment.")
+        case .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed:
+            return String(localized: "Contrail couldn't reach the flight-data service. Check your connection and try again.")
+        case .cancelled:
+            return String(localized: "The lookup was stopped. Try again.")
+        default:
+            return fallback
+        }
+    }
+
+    static var fallback: String {
+        String(localized: "Something went wrong getting flight data. Try again in a few minutes.")
     }
 }
 

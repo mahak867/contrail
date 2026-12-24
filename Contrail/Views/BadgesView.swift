@@ -344,8 +344,8 @@ struct BadgesView: View {
                     .foregroundStyle(style.glow)
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(board.earnedCount, format: .number)
-                        .font(.system(size: 48, weight: .heavy, design: .rounded))
                         .monospacedDigit()
+                        .scaledRoundedFont(48, weight: .heavy)
                     Text("of \(board.totalCount) levels earned")
                         .font(.headline)
                         .foregroundStyle(style.secondaryInk)
@@ -535,7 +535,7 @@ struct BadgeUnlockView: View {
                 }
                 if let flight {
                     Text(verbatim: "\(flight.number) · \(flight.departure.airport.code) → \(flight.arrival.airport.code)")
-                        .font(.footnote.monospaced())
+                        .font(.footnote.monospacedDigit())
                         .foregroundStyle(style.secondaryInk)
                 }
                 Button(action: onDone) {
@@ -721,9 +721,15 @@ private struct BadgeCelebrationHost: ViewModifier {
         case "grid":
             showsGrid = true
         case "unlock":
-            // The flight in the air in the demo trip, shown as the one that just took the logbook once around the Earth.
-            let flight = model.flights.first { $0.number == "VL 12" && !$0.isFriend } ?? model.myFlights.first
-            queue = [EarnedTier(tier: BadgeTier(family: .distance, level: 2), flightID: flight?.id ?? UUID(), date: .now)]
+            // A distance level the demo logbook has really reached, with the flight that reached it, so the pop-up
+            // never claims more than Passport shows (it once said "once around the Earth" beside "0.9× around the world").
+            let board = Achievements.evaluate(model.flights)
+            if let reached = board.progress(.distance).earned.last ?? board.earned.last {
+                queue = [reached]
+            } else {
+                let flight = model.flights.first { $0.number == "VL 12" && !$0.isFriend } ?? model.myFlights.first
+                queue = [EarnedTier(tier: BadgeTier(family: .flights, level: 1), flightID: flight?.id ?? UUID(), date: .now)]
+            }
         default:
             break
         }

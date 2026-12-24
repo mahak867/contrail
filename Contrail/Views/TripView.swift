@@ -368,6 +368,37 @@ enum TripSketch {
         return Layout(legs: paths.map { $0.map { point($0.lat, $0.lon) } },
                       stops: stopCoords.map { Stop(code: $0.code, point: point($0.lat, $0.lon)) })
     }
+
+    /// How many points along a leg to look when judging which way the line leaves a stop.
+    static let neighbourStep = 3
+
+    /// Whether a stop's code goes below its dot: when every leg at the stop comes in from above (a valley between two
+    /// arcs, or the end of an arc coming down), since a code above would sit on the line there.
+    static func labelBelow(_ stop: CGPoint, legs: [[CGPoint]], tolerance: CGFloat = 1) -> Bool {
+        var neighbours: [CGPoint] = []
+        for path in legs where path.count >= 2 {
+            let step = min(neighbourStep, path.count - 1)
+            if let f = path.first, abs(f.x - stop.x) < 0.5, abs(f.y - stop.y) < 0.5 { neighbours.append(path[step]) }
+            if let l = path.last, abs(l.x - stop.x) < 0.5, abs(l.y - stop.y) < 0.5 { neighbours.append(path[path.count - 1 - step]) }
+        }
+        guard !neighbours.isEmpty else { return false }
+        return neighbours.allSatisfy { $0.y < stop.y - tolerance }
+    }
+
+    /// A small arrowhead (tip first) just short of the last stop, pointing the way the last leg flies, so a trip drawn
+    /// right to left still reads the right way.
+    static func arrowhead(_ legs: [[CGPoint]], size: CGFloat = 7, gap: CGFloat = 6) -> [CGPoint]? {
+        guard let path = legs.last, path.count >= 2, let end = path.last else { return nil }
+        let from: CGPoint = path[max(0, path.count - 3)]
+        let dx: CGFloat = end.x - from.x, dy: CGFloat = end.y - from.y
+        let len: CGFloat = (dx * dx + dy * dy).squareRoot()
+        guard len > 0.01 else { return nil }
+        let ux: CGFloat = dx / len, uy: CGFloat = dy / len
+        let tip = CGPoint(x: end.x - ux * gap, y: end.y - uy * gap)
+        let baseX: CGFloat = tip.x - ux * size, baseY: CGFloat = tip.y - uy * size
+        let half: CGFloat = size * 0.55
+        return [tip, CGPoint(x: baseX - uy * half, y: baseY + ux * half), CGPoint(x: baseX + uy * half, y: baseY - ux * half)]
+    }
 }
 
 /// The trip's legs as magenta arcs with the airports marked. Decorative: the card says the route in words.
@@ -378,18 +409,26 @@ struct TripRouteSketch: View {
 
     var body: some View {
         Canvas { ctx, size in
-            let l = TripSketch.layout(legs, in: size, inset: 16)
+            // A little more room than the line needs, for a code drawn below the lowest stop.
+            let l = TripSketch.layout(legs, in: size, inset: 20)
             for path in l.legs {
                 var p = Path()
                 p.addLines(path)
                 ctx.stroke(p, with: .color(tint.opacity(0.35)), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
                 ctx.stroke(p, with: .color(tint), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
             }
+            if let head = TripSketch.arrowhead(l.legs) {
+                var p = Path()
+                p.addLines(head)
+                p.closeSubpath()
+                ctx.fill(p, with: .color(tint))
+            }
             for s in l.stops {
                 let r: CGFloat = 4
                 ctx.fill(Path(ellipseIn: CGRect(x: s.point.x - r, y: s.point.y - r, width: 2 * r, height: 2 * r)), with: .color(ink))
+                let below: Bool = TripSketch.labelBelow(s.point, legs: l.legs)
                 ctx.draw(Text(s.code).font(.caption2.weight(.bold)).foregroundStyle(ink.opacity(0.85)),
-                         at: CGPoint(x: s.point.x, y: s.point.y - 12), anchor: .bottom)
+                         at: CGPoint(x: s.point.x, y: below ? s.point.y + 8 : s.point.y - 12), anchor: below ? .top : .bottom)
             }
         }
         .accessibilityHidden(true)

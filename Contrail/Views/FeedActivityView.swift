@@ -33,7 +33,7 @@ struct FeedActivityButton: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 5)
                 .frame(minWidth: 18, minHeight: 18)
-                .background(Theme.route, in: Capsule())
+                .background(Theme.routeFill, in: Capsule())
                 .overlay(Capsule().stroke(Theme.sheet, lineWidth: 1.5))
                 .offset(x: 11, y: -9)
                 .transition(.scale.combined(with: .opacity))
@@ -48,8 +48,12 @@ struct FeedActivityButton: View {
 struct FeedActivityView: View {
     @ObservedObject private var store = FeedActivityStore.shared
     @ObservedObject private var feed = FlightFeedStore.shared
+    /// Handed on to the sheets: the name sheet and comments read the feed rules from the app's settings.
+    @EnvironmentObject private var app: AppModel
     @State private var naming = false
     @State private var commentsFor: FeedPost?
+    /// The profile of whoever followed you, opened from their line.
+    @State private var profileFor: FeedAuthor?
     /// Rows fade in once on first load; rows scrolled to later just appear.
     @State private var settled = false
 
@@ -66,11 +70,12 @@ struct FeedActivityView: View {
             .sheet(isPresented: $naming, onDismiss: {
                 Task { await store.refresh() }
             }) {
-                FeedNameSheet()
+                FeedNameSheet().environmentObject(app)
             }
             .sheet(item: $commentsFor) { post in
-                FeedCommentsSheet(post: post)
+                FeedCommentsSheet(post: post).environmentObject(app)
             }
+            .navigationDestination(item: $profileFor) { author in FeedProfileView(author: author) }
     }
 
     @ViewBuilder private var content: some View {
@@ -170,6 +175,9 @@ struct FeedActivityView: View {
         var open: (() -> Void)? = nil
         if let post = store.loadedPost(for: group) {
             open = { commentsFor = post }
+        } else if group.kind == .follow, let lead = group.leadActor {
+            // A new follower has no post to open: their line opens their profile.
+            open = { profileFor = lead.author }
         }
         var following = false
         if let lead = group.leadActor {
@@ -257,50 +265,25 @@ struct FeedActivityRow: View {
         .accessibilityLabel(Text(verbatim: FeedActivityText.spoken(group)))
         .accessibilityValue(Text(group.unread ? String(localized: "New") : ""))
         .accessibilityAddTraits(onOpen == nil ? [] : .isButton)
-        .accessibilityHint(Text(onOpen == nil ? "" : String(localized: "Opens the post's comments.")))
+        .accessibilityHint(Text(onOpen == nil ? "" : hint))
+    }
+
+    private var hint: String {
+        group.kind == .follow ? String(localized: "Opens their profile.") : String(localized: "Opens the post's comments.")
     }
 
     @ViewBuilder private var trailing: some View {
         if FeedActivityText.offersFollowBack(group) {
-            followButton
+            FeedFollowButton(isFollowing: isFollowing, compact: true, followTitle: String(localized: "Follow back")) {
+                onFollow(!isFollowing)
+            }
+            .accessibilityIdentifier("feed.activity.follow.\(group.key)")
         } else if let post = group.post, let thumb = post.thumbURL {
             FeedPhotoView(photo: FeedPhoto(url: thumb, thumbURL: nil, width: 1, height: 1), postID: post.id)
                 .frame(width: 46, height: 46)
                 .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).stroke(Theme.line, lineWidth: 0.5))
                 .accessibilityHidden(true)
-        }
-    }
-
-    @ViewBuilder private var followButton: some View {
-        if isFollowing {
-            Button {
-                onFollow(false)
-            } label: {
-                Text(String(localized: "activity.button.following", defaultValue: "Following"))
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                    .frame(minWidth: 84)
-            }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .tint(Theme.muted)
-            .sensoryFeedback(.selection, trigger: isFollowing)
-            .accessibilityIdentifier("feed.activity.follow.\(group.key)")
-        } else {
-            Button {
-                onFollow(true)
-            } label: {
-                Text(String(localized: "Follow back"))
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                    .frame(minWidth: 84)
-            }
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.capsule)
-            .tint(Theme.route)
-            .sensoryFeedback(.selection, trigger: isFollowing)
-            .accessibilityIdentifier("feed.activity.follow.\(group.key)")
         }
     }
 }
@@ -386,7 +369,7 @@ struct FeedActivityStateView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.capsule)
-                    .tint(Theme.route)
+                    .tint(Theme.routeFill)
                     .accessibilityIdentifier("\(identifier).button")
                 }
             }

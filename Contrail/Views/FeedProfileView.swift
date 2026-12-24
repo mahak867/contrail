@@ -9,11 +9,15 @@ struct FeedProfileView: View {
     let author: FeedAuthor
     @StateObject private var model: FeedProfileModel
     @ObservedObject private var store = FlightFeedStore.shared
+    /// Handed on to the sheets: the name sheet and comments read the feed rules from the app's settings.
+    @EnvironmentObject private var app: AppModel
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var editing = false
     @State private var naming = false
     @State private var openPost: FeedGridPost?
     @State private var confirmsBlock = false
+    /// What to do once a display name is set (a follow or a block tapped before there was an account).
+    @State private var afterName: (() -> Void)?
 
     init(author: FeedAuthor) {
         self.author = author
@@ -40,9 +44,15 @@ struct FeedProfileView: View {
             if model.profile == nil { await model.load() }
         }
         .refreshable { await model.load() }
+        .feedToast($store.toast)
         .sheet(isPresented: $editing) { FeedProfileEditSheet(model: model) }
-        .sheet(isPresented: $naming) { FeedNameSheet() }
-        .sheet(item: $openPost) { tile in FeedProfilePostSheet(postID: tile.id) }
+        .sheet(isPresented: $naming, onDismiss: {
+            if store.account != nil { afterName?() }
+            afterName = nil
+        }) {
+            FeedNameSheet().environmentObject(app)
+        }
+        .sheet(item: $openPost) { tile in FeedProfilePostSheet(postID: tile.id).environmentObject(app) }
         .alert(Text("Block this person?"), isPresented: $confirmsBlock) {
             Button("Block", role: .destructive) { Task { await model.setBlocked(true) } }
             Button("Cancel", role: .cancel) {}
@@ -62,8 +72,8 @@ struct FeedProfileView: View {
                 FeedTravelStrip(profile: p)
                 grid(p)
             }
-        } else if let failure = model.failure {
-            EmptyStateView(symbol: "person.crop.circle.badge.exclamationmark", title: author.displayName, message: failure)
+        } else if let failure = model.loadFailure {
+            FeedFailureView(failure: failure, retry: { await model.load() })
                 .padding(.top, 60)
         } else {
             ProgressView().frame(maxWidth: .infinity).padding(.top, 80)
@@ -71,10 +81,16 @@ struct FeedProfileView: View {
     }
 
     private func follow(_ on: Bool) {
-        if store.account == nil {
-            naming = true
+        withAccount { Task { await model.setFollowing(on) } }
+    }
+
+    /// Runs `action` now, or after the person picks a display name.
+    private func withAccount(_ action: @escaping () -> Void) {
+        if store.account != nil {
+            action()
         } else {
-            Task { await model.setFollowing(on) }
+            afterName = action
+            naming = true
         }
     }
 
@@ -87,7 +103,7 @@ struct FeedProfileView: View {
                     Button { Task { await model.setBlocked(false) } } label: { Label("Unblock \(p.displayName)", systemImage: "hand.raised.slash") }
                 } else {
                     Button(role: .destructive) {
-                        if store.account == nil { naming = true } else { confirmsBlock = true }
+                        withAccount { confirmsBlock = true }
                     } label: {
                         Label("Block \(p.displayName)", systemImage: "hand.raised")
                     }
@@ -432,103 +448,171 @@ struct FeedGridTile: View {
 
 // MARK: - One post
 
-/// A post opened from a grid: the same card as the feed, with likes, comments, report and delete.
+/// A post opened from a grid: the same card as the feed, with the same likes, comments, report, block and delete.
 struct FeedProfilePostSheet: View {
     let postID: String
     @ObservedObject private var store = FlightFeedStore.shared
+    @EnvironmentObject private var app: AppModel
     @Environment(\.dismiss) private var dismiss
-    @State private var post: FeedPost?
-    @State private var failure: String?
+    @State private var loaded: FeedPost?
+    @State private var failure: FeedFailure?
     @State private var showsComments = false
     @State private var reporting = false
+    @State private var blocking: FeedAuthor?
     @State private var deleting = false
     @State private var naming = false
+    /// What to do once a display name is set (a like, follow, report or block tapped before there was an account).
+    @State private var afterName: (() -> Void)?
+    @State private var toast: FeedToast?
+
+    /// The feed's copy when it has one, so a like here and on the feed are the same like (offline too).
+    private var post: FeedPost? { store.posts.first { $0.id == postID } ?? loaded }
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                if let post {
-                    FeedPostCard(
-                        post: post,
-                        isFollowing: store.followingIDs.contains(post.author.id),
-                        onLike: { needsAccount { Task { await like(post) } } },
-                        onComments: { showsComments = true },
-                        onReport: { needsAccount { reporting = true } },
-                        onBlock: { needsAccount { Task { await block(post) } } },
-                        onFollow: { on in needsAccount { Task { await store.setFollowing(on, post.author) } } },
-                        onDelete: { deleting = true }
-                    )
-                    .padding(16)
-                } else if let failure {
-                    EmptyStateView(symbol: "photo", title: String(localized: "Post"), message: failure).padding(.top, 40)
-                } else {
-                    ProgressView().padding(.top, 60)
+            content
+                .background(Theme.sheet)
+                .navigationTitle(Text("Post"))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+                .task { await load() }
+                .feedToast($toast)
+                .sheet(isPresented: $showsComments) {
+                    if let post { FeedCommentsSheet(post: post).environmentObject(app) }
                 }
-            }
-            .background(Theme.sheet)
-            .navigationTitle(Text("Post"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-            .task { await load() }
-            .sheet(isPresented: $showsComments) {
-                if let post { FeedCommentsSheet(post: post) }
-            }
-            .sheet(isPresented: $naming) { FeedNameSheet() }
-            .confirmationDialog(Text("Report this post?"), isPresented: $reporting, titleVisibility: .visible) {
-                ForEach(FeedReportReason.allCases) { reason in
-                    Button(reason.title) {
-                        Task { if let post { _ = await store.report(post, reason: reason) } }
+                .sheet(isPresented: $naming, onDismiss: {
+                    if store.account != nil { afterName?() }
+                    afterName = nil
+                }) {
+                    FeedNameSheet().environmentObject(app)
+                }
+                .confirmationDialog(Text("Report this post?"), isPresented: $reporting, titleVisibility: .visible) {
+                    ForEach(FeedReportReason.allCases) { reason in
+                        Button(reason.title) { Task { await report(reason) } }
                     }
+                } message: {
+                    Text("Your report is anonymous.")
                 }
-            } message: {
-                Text("Your report is anonymous.")
-            }
-            .alert(Text("Delete this post?"), isPresented: $deleting) {
-                Button("Delete", role: .destructive) {
-                    Task {
-                        if let post { await store.delete(post) }
-                        dismiss()
+                .alert(Text("Block this person?"), isPresented: present($blocking), presenting: blocking) { author in
+                    Button("Block", role: .destructive) { Task { await block(author) } }
+                    Button("Cancel", role: .cancel) {}
+                } message: { author in
+                    Text("You won't see \(author.displayName)'s posts or comments, and they won't see yours. You can unblock them from the feed's menu.")
+                }
+                .alert(Text("Delete this post?"), isPresented: $deleting) {
+                    Button("Delete", role: .destructive) {
+                        Task {
+                            if let post { await store.delete(post) }
+                            dismiss()
+                        }
                     }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("The photo, likes and comments go too.")
                 }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("The photo, likes and comments go too.")
-            }
         }
         .presentationDetents([.large])
     }
 
-    private func needsAccount(_ action: () -> Void) {
-        if store.account == nil { naming = true } else { action() }
+    private var content: some View {
+        ScrollView {
+            if let post {
+                card(post).padding(16)
+            } else if let failure {
+                FeedFailureView(failure: failure, retry: { await load() }).padding(.top, 40)
+            } else {
+                ProgressView().padding(.top, 60)
+            }
+        }
+    }
+
+    private func card(_ post: FeedPost) -> some View {
+        FeedPostCard(
+            post: post,
+            isFollowing: store.followingIDs.contains(post.author.id),
+            onLike: { withAccount { Task { await like(post) } } },
+            onComments: { showsComments = true },
+            onReport: { withAccount { reporting = true } },
+            onBlock: { withAccount { blocking = post.author } },
+            onFollow: { on in withAccount { Task { await follow(on, post.author) } } },
+            onDelete: { deleting = true }
+        )
+    }
+
+    private func present<T>(_ item: Binding<T?>) -> Binding<Bool> {
+        Binding(get: { item.wrappedValue != nil }, set: { if !$0 { item.wrappedValue = nil } })
+    }
+
+    /// Runs `action` now, or after the person picks a display name.
+    private func withAccount(_ action: @escaping () -> Void) {
+        if store.account != nil {
+            action()
+        } else {
+            afterName = action
+            naming = true
+        }
+    }
+
+    /// The store's toast would show behind this sheet, so it shows here instead.
+    private func takeStoreToast() {
+        guard let shown = store.toast else { return }
+        toast = shown
+        store.toast = nil
     }
 
     private func load() async {
         guard let service = store.service as? FeedProfileService else { return }
         do {
-            post = try await service.post(id: postID)
+            loaded = try await service.post(id: postID)
+            failure = nil
         } catch {
-            failure = error.localizedDescription
+            if post == nil { failure = store.classify(error) }
         }
     }
 
-    /// Likes at once on screen, then settles on the server's count.
+    /// A post the feed has goes through the feed's likes (shown at once, kept for later offline). One it doesn't
+    /// have likes here at once, then settles on the server's count, or goes back with a toast.
     private func like(_ p: FeedPost) async {
+        if store.posts.contains(where: { $0.id == p.id }) {
+            await store.toggleLike(p)
+            takeStoreToast()
+            return
+        }
         guard let service = store.service else { return }
         let liked = !p.likedByMe
-        post?.likedByMe = liked
-        post?.likes = max(0, p.likes + (liked ? 1 : -1))
+        loaded?.likedByMe = liked
+        loaded?.likes = max(0, p.likes + (liked ? 1 : -1))
         do {
             let r = try await service.setLiked(liked, postID: p.id)
-            post?.likedByMe = r.liked
-            post?.likes = r.likes
+            loaded?.likedByMe = r.liked
+            loaded?.likes = r.likes
         } catch {
-            post?.likedByMe = p.likedByMe
-            post?.likes = p.likes
+            loaded?.likedByMe = p.likedByMe
+            loaded?.likes = p.likes
+            toast = FeedToast.failure(store.classify(error))
         }
     }
 
-    private func block(_ p: FeedPost) async {
-        await store.block(p.author)
-        dismiss()
+    private func follow(_ on: Bool, _ author: FeedAuthor) async {
+        await store.setFollowing(on, author)
+        takeStoreToast()
+    }
+
+    private func report(_ reason: FeedReportReason) async {
+        guard let post else { return }
+        if await store.report(post, reason: reason) {
+            toast = FeedToast.reported(String(localized: "Thanks. Posts reported by several people are hidden until they're checked."))
+        } else {
+            toast = FeedToast.failure(.failed(store.lastError ?? FlightFeedError.noServer.localizedDescription))
+            store.lastError = nil
+        }
+    }
+
+    private func block(_ author: FeedAuthor) async {
+        if await store.block(author) {
+            dismiss()
+        } else {
+            takeStoreToast()
+        }
     }
 }

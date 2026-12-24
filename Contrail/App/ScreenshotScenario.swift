@@ -269,8 +269,9 @@ enum ScreenshotScenario {
         try? await Task.sleep(nanoseconds: 1_000_000_000)
         seedWeather(model)
         model.selectedFlightID = model.flights.first { $0.number == number && !$0.isFriend }?.id
-        // With a card to scroll to, the detail panel marks the screen ready once it has scrolled there.
-        guard card == nil else { return }
+        // With a card to scroll to, the detail panel marks the screen ready once it has scrolled there. The replay
+        // marks itself ready once its map has settled (FlightReplayView).
+        guard card == nil, !opensReplay else { return }
         try? await Task.sleep(nanoseconds: 1_500_000_000)
         markReady()
     }

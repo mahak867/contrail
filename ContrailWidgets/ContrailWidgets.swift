@@ -95,6 +95,61 @@ struct FlightEntry: TimelineEntry {
     var relevance: TimelineEntryRelevance? = nil
     /// What the widget says when there is no flight to show (depends on what it was set to follow).
     var emptyText: String? = nil
+    /// A second line under it on the Home Screen: what to do next, when there is something to do.
+    var emptyHint: String? = nil
+}
+
+/// Nothing to show: on the Home Screen a calm card in the widget's own colours with what to do next; on the Lock Screen
+/// one short line. The text is white on the widget's dark fill in light and dark appearance alike.
+struct NextFlightEmptyView: View {
+    var text: String
+    var hint: String?
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        Group {
+            switch family {
+            case .accessoryInline:
+                Label(text, systemImage: "airplane")
+            case .accessoryCircular:
+                ZStack {
+                    AccessoryWidgetBackground()
+                    Image(systemName: "airplane").font(.title3).widgetAccentable()
+                }
+            case .accessoryRectangular:
+                VStack(alignment: .leading, spacing: 2) {
+                    Image(systemName: "airplane").font(.headline).widgetAccentable()
+                    Text(text).font(.caption).lineLimit(2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            default:
+                home
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Contrail. \(text)"))
+    }
+
+    private var home: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Image(systemName: "airplane.departure")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(WTheme.route)
+                .widgetAccentable()
+            Spacer(minLength: 0)
+            Text(text)
+                .font(.headline)
+                .lineLimit(3).minimumScaleFactor(0.8)
+            if let hint {
+                Text(hint)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .foregroundStyle(.white)
+    }
 }
 
 /// systemSmall and systemMedium also appear in StandBy (iPhone on its side, charging). StandBy removes the
@@ -144,13 +199,7 @@ struct NextFlightView: View {
                 if family == .systemMedium { WidgetRefreshButton() }
             }
         } else {
-            let empty = entry.emptyText ?? String(localized: "No upcoming flights")
-            VStack(alignment: .leading, spacing: 4) {
-                Image(systemName: "airplane").foregroundStyle(WTheme.route).widgetAccentable()
-                Text(empty).font(.caption).foregroundStyle(.secondary)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Contrail. \(empty)"))
+            NextFlightEmptyView(text: entry.emptyText ?? String(localized: "No upcoming flights"), hint: entry.emptyHint)
         }
     }
 
@@ -405,7 +454,7 @@ enum FlightActivityUI {
             if s.group(at: now) == .boarding, let doors = s.doorsCloseAt, doors > now {
                 t = t + Text("Doors close in ") + Text(doors, style: .relative) + Text(". ")
             } else if let leave = s.leaveBy, leave > now {
-                t = t + Text("Leave by \(Fmt.time(leave, tz: .current)). ")
+                t = t + Text("Leave by \(time(leave, a.fromTZ)). ")
             }
             if s.departure > now {
                 t = t + Text("Departs in ") + Text(s.departure, style: .relative)
@@ -973,7 +1022,7 @@ struct LockScreenActivity: View {
                 if let leave = s.leaveBy, leave > now {
                     VStack(alignment: .trailing, spacing: 1) {
                         Text("Leave by").font(.caption2).foregroundStyle(.secondary)
-                        Text(Fmt.time(leave, tz: .current)).font(.headline.monospacedDigit()).foregroundStyle(WTheme.warn)
+                        Text(t(leave, a.fromTZ)).font(.headline.monospacedDigit()).foregroundStyle(WTheme.warn)
                     }
                 } else {
                     VStack(alignment: .trailing, spacing: 1) {

@@ -99,6 +99,12 @@ function idFrom(rand) {
   return s;
 }
 
+/** A lower-case UUID-shaped key, as the app sends (its outbox item's id). */
+function keyFrom(rand) {
+  const h = Array.from({ length: 32 }, () => "0123456789abcdef"[Math.floor(rand() * 16)]).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
 function tokenFor(i) {
   return createHash("sha256").update(`contrail-loadtest-token-${i}`).digest("hex");
 }
@@ -153,10 +159,32 @@ async function startWorker(opt) {
   );
   const db = await mf.getD1Database("DB");
   for (const f of readdirSync(join(ROOT, "migrations")).filter((f) => f.endsWith(".sql")).sort()) {
-    const sql = readFileSync(join(ROOT, "migrations", f), "utf8").replace(/--.*$/gm, "");
-    for (const s of sql.split(/;\s*$/m).map((x) => x.trim()).filter(Boolean)) await db.prepare(s).run();
+    for (const s of statements(readFileSync(join(ROOT, "migrations", f), "utf8"))) await db.prepare(s).run();
   }
   return { mf, db, dir };
+}
+
+/**
+ * A migration file's statements, one per entry. A statement ends with ";" at the end of a line, except inside a
+ * trigger's BEGIN ... END, whose body has statements of its own.
+ */
+export function statements(sql) {
+  const out = [];
+  let cur = [];
+  let inBody = false;
+  for (const raw of sql.replace(/--.*$/gm, "").split("\n")) {
+    const line = raw.trimEnd();
+    if (!line.trim()) continue;
+    cur.push(line);
+    if (/^\s*BEGIN\s*$/i.test(line)) inBody = true;
+    if (inBody ? /^\s*END\s*;\s*$/i.test(line) : /;\s*$/.test(line)) {
+      out.push(cur.join("\n").trim().replace(/;$/, ""));
+      cur = [];
+      inBody = false;
+    }
+  }
+  if (cur.join("").trim()) out.push(cur.join("\n").trim());
+  return out;
 }
 
 /** The workerd processes Miniflare started (Linux only; elsewhere CPU is reported as n/a). */
@@ -240,14 +268,16 @@ async function seed(db, opt) {
   await bulk(db, "account_keys", ["key_id", "account_id", "kind", "created_at"], accounts.map((a) => [keyIdFor(a.token), a.id, "device", now - 200 * DAY]));
 
   // Follows: out-degree is heavy-tailed (median about 15, a few people follow hundreds), and who gets followed is
-  // a power law too. The first five accounts follow the most anyone may (1,000): the worst case for "Following".
+  // a power law too. The first five accounts follow the most anyone may (1,000) of the popular accounts; the next
+  // five follow 1,000 accounts picked at random, mostly quiet ones: the worst case for "Following".
   const follows = [];
   const followCount = new Map();
   for (const a of accounts) {
-    const k = a.i < 5 ? 1000 : Math.min(1000, Math.round(Math.exp(Math.log(15) + 1.1 * gauss(rand))));
+    const k = a.i < 10 ? 1000 : Math.min(1000, Math.round(Math.exp(Math.log(15) + 1.1 * gauss(rand))));
+    const pick = a.i >= 5 && a.i < 10 ? () => byRank[Math.floor(rand() * n)] : () => byRank[popular()];
     const seen = new Set();
     for (let tries = 0; seen.size < k && tries < k * 4; tries++) {
-      const b = byRank[popular()];
+      const b = pick();
       if (b.i !== a.i) seen.add(b.id);
     }
     for (const b of seen) follows.push([a.id, b, now - Math.floor(rand() * 180 * DAY)]);
@@ -327,6 +357,7 @@ async function seed(db, opt) {
     accounts: active,
     byRank: byRank.filter((a) => a.i % 997 !== 13),
     heavy: active.filter((a) => a.i < 5),
+    quietHeavy: active.filter((a) => a.i >= 5 && a.i < 10),
     followCount,
     visiblePosts,
     allRoutes,
@@ -347,9 +378,11 @@ function dedupe(rows, key) {
 // MARK: Requests
 
 /** One request to the Worker, with what it cost. */
-async function send(mf, kind, method, path, { token, ip, body, raw, type } = {}) {
+async function send(mf, kind, method, path, { token, ip, body, raw, type, key } = {}) {
   const headers = { "cf-connecting-ip": ip ?? "10.250.0.1" };
   if (token) headers.authorization = `Bearer ${token}`;
+  // Like the app's outbox: new posts, comments and upload tickets carry an Idempotency-Key.
+  if (key) headers["idempotency-key"] = key;
   let payload;
   if (raw) {
     payload = raw;
@@ -450,16 +483,19 @@ function world(mf, seeded, rand) {
       const p = hotPost();
       return rec(await send(mf, rand() < 0.85 ? "like" : "unlike", "PUT", `/v1/social/posts/${p.id}/like`, { token: u.token, ip: u.ip }));
     },
-    async comment(rec) {
+    async comment(rec, kind = "comment", key = keyFrom(rand)) {
       const u = user();
       const p = hotPost();
-      return rec(await send(mf, "comment", "POST", `/v1/social/posts/${p.id}/comments`, { token: u.token, ip: u.ip, body: { text: COMMENTS[Math.floor(rand() * COMMENTS.length)] } }));
+      const r = rec(await send(mf, kind, "POST", `/v1/social/posts/${p.id}/comments`, { token: u.token, ip: u.ip, key, body: { text: COMMENTS[Math.floor(rand() * COMMENTS.length)] } }));
+      r.repeat = () => send(mf, `${kind}, repeated with the same key`, "POST", `/v1/social/posts/${p.id}/comments`, { token: u.token, ip: u.ip, key, body: { text: "again" } });
+      return r;
     },
     /** Upload ticket, the photo's bytes, then the post: three requests. */
     async post(rec, size) {
       const u = user();
       const bytes = size ?? 30_000 + Math.floor(rand() * 40_000);
-      const t = await send(mf, "post: upload ticket", "POST", "/v1/social/uploads", { token: u.token, ip: u.ip, body: { type: "image/jpeg", bytes, width: 1600, height: 1200 } });
+      const key = keyFrom(rand);
+      const t = await send(mf, "post: upload ticket", "POST", "/v1/social/uploads", { token: u.token, ip: u.ip, key: `${key}-photo`, body: { type: "image/jpeg", bytes, width: 1600, height: 1200 } });
       rec(t);
       if (t.status !== 200) return t;
       const up = await send(mf, "post: photo bytes", "PUT", t.data.uploadURL, { token: u.token, ip: u.ip, raw: photoBytes(rand, bytes) });
@@ -469,6 +505,7 @@ function world(mf, seeded, rand) {
       const p = await send(mf, "post: create", "POST", "/v1/social/posts", {
         token: u.token,
         ip: u.ip,
+        key,
         body: { caption: CAPTIONS[Math.floor(rand() * 10)], photoId: t.data.photoId, flight: { number: "BA 142", airline: "British Airways", from: dep, to: arr, date: "2026-12-20", aircraft: "Boeing 787-9" } },
       });
       rec(p);
@@ -581,8 +618,18 @@ async function profilePhase(mf, w, seeded, count, pids) {
     const h = seeded.heavy[Math.floor(Math.random() * seeded.heavy.length)];
     rec(Object.assign(await send(mf, "feed following, 1,000 follows", "GET", "/v1/social/posts?scope=following", { token: h.token, ip: h.ip }), {}));
   }, Math.max(10, Math.floor(count / 3)));
+  // ...and one that follows 1,000 accounts picked at random, most of them quiet: the walk rarely finds a page.
+  await run("feed", async (rec) => {
+    const h = seeded.quietHeavy[Math.floor(Math.random() * seeded.quietHeavy.length)];
+    rec(await send(mf, "feed following, 1,000 quiet follows", "GET", "/v1/social/posts?scope=following", { token: h.token, ip: h.ip }));
+  }, Math.max(10, Math.floor(count / 3)));
   await run("like", (rec) => w.actions.like(rec));
   await run("comment", (rec) => w.actions.comment(rec));
+  // The app repeats a comment whose answer was lost; the server answers with the first one.
+  await run("comment repeat", async (rec) => {
+    const first = await w.actions.comment((r) => r, "comment");
+    if (first.repeat) rec(await first.repeat());
+  }, Math.max(10, Math.floor(count / 3)));
   await run("post", (rec) => w.actions.post(rec), Math.max(10, Math.floor(count / 3)));
   await run("profile", (rec) => w.actions.profile(rec));
   await run("comments", (rec) => w.actions.comments(rec));
