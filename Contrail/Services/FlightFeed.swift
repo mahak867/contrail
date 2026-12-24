@@ -15,6 +15,8 @@ import CryptoKit
 struct FeedAuthor: Codable, Hashable, Identifiable {
     var id: String
     var displayName: String
+    /// Their profile photo, sent with posts by newer servers; nil shows the coloured initial.
+    var avatar: FeedAvatarPhoto?
 }
 
 /// The flight a post is about: filled in from one of your flights, never your seat or booking code.
@@ -78,6 +80,8 @@ struct FeedPhoto: Codable, Hashable {
     var thumbURL: String?
     var width: Int
     var height: Int
+    /// The photo's main colour ("#rrggbb"), shown while it loads; nil for photos from older apps.
+    var tint: String? = nil
 
     /// Width over height, kept between a tall 4:5 and a wide 2:1 so one photo never fills the whole screen.
     var displayAspect: CGFloat {
@@ -140,6 +144,8 @@ struct FeedUploadTicket: Decodable, Equatable {
     var photoId: String
     var uploadURL: String
     var expiresAt: Double
+    /// Where the app's own thumbnail goes (FeedMediaUpload.swift); nil from servers that don't take one.
+    var thumbUploadURL: String? = nil
 }
 
 struct FeedLikeResult: Decodable, Equatable {
@@ -149,11 +155,12 @@ struct FeedLikeResult: Decodable, Equatable {
 
 /// Which posts the feed shows.
 enum FeedScope: String, CaseIterable, Identifiable {
-    case everyone, following, myRoutes, mine
+    case forYou, everyone, following, myRoutes, mine
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .forYou: return String(localized: "For You")
         case .everyone: return String(localized: "Everyone")
         case .following: return String(localized: "Following")
         case .myRoutes: return String(localized: "Your routes")
@@ -305,7 +312,7 @@ enum FeedRules {
 
 enum FlightFeedError: LocalizedError, Equatable {
     case noServer, featureOff, needsAccount, nameNotAllowed, textNotAllowed, linksNotAllowed, rateLimited, notFound, suspended
-    case photoTooLarge, photoUnreadable, server(String)
+    case photoTooLarge, photoUnreadable, photoShape, server(String)
 
     var errorDescription: String? {
         switch self {
@@ -320,6 +327,7 @@ enum FlightFeedError: LocalizedError, Equatable {
         case .suspended: return String(localized: "This feed account is suspended.")
         case .photoTooLarge: return String(localized: "That photo is too large to post.")
         case .photoUnreadable: return String(localized: "That photo couldn't be read.")
+        case .photoShape: return String(localized: "That photo is too long and narrow for the feed. Crop it first, then try again.")
         case .server(let message): return message
         }
     }
@@ -334,7 +342,8 @@ enum FlightFeedError: LocalizedError, Equatable {
         case (_, "links_not_allowed"): return .linksNotAllowed
         case (_, "social_disabled"): return .featureOff
         case (_, "too_large"), (_, "bad_size"): return .photoTooLarge
-        case (_, "not_an_image"), (_, "bad_type"): return .photoUnreadable
+        case (_, "not_an_image"), (_, "bad_type"), (_, "dimensions_mismatch"): return .photoUnreadable
+        case (_, "odd_shape"): return .photoShape
         case (429, _): return .rateLimited
         case (404, _): return .notFound
         default: return .server(BackendError.http(status, code).localizedDescription)
@@ -383,6 +392,7 @@ struct FlightFeedClient {
     func postsRequest(scope: FeedScope, routes: [String] = [], before: String? = nil, limit: Int = 20) -> URLRequest {
         var q: [URLQueryItem] = []
         switch scope {
+        case .forYou: q.append(URLQueryItem(name: "scope", value: "foryou"))
         case .everyone, .myRoutes: q.append(URLQueryItem(name: "scope", value: "all"))
         case .following: q.append(URLQueryItem(name: "scope", value: "following"))
         case .mine: q.append(URLQueryItem(name: "scope", value: "mine"))
@@ -471,10 +481,21 @@ struct FlightFeedClient {
     func send<T: Decodable>(_ r: URLRequest?, as type: T.Type) async throws -> T {
         guard let r else { throw FlightFeedError.notFound }
         let data: Data, response: URLResponse
-        do { (data, response) = try await HTTP.session.data(for: r) } catch { throw BackendError.unreachable }
+        do {
+            (data, response) = try await HTTP.session.data(for: r)
+        } catch let e as URLError where e.code == .timedOut {
+            throw e
+        } catch {
+            throw BackendError.unreachable
+        }
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(code) else {
-            throw FlightFeedError.from(status: code, code: (try? JSONDecoder().decode(ErrorBody.self, from: data))?.error)
+            if code == 429 { FeedRateLimitClock.shared.record(header: (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Retry-After"), request: r) }
+            let reason = (try? JSONDecoder().decode(ErrorBody.self, from: data))?.error
+            let mapped = FlightFeedError.from(status: code, code: reason)
+            // A 5xx with no reason the app knows stays an HTTP error, so the feed can say the server is having trouble.
+            if code >= 500, case .server = mapped { throw BackendError.http(code, reason) }
+            throw mapped
         }
         do { return try JSONDecoder().decode(T.self, from: data) } catch { throw BackendError.decoding }
     }

@@ -91,7 +91,7 @@ struct OnboardingView: View {
             PromiseRow(symbol: "clock.badge.checkmark", title: "Source and age on every time",
                        detail: "If we don't know, we say so. Never shown as on time.")
             PromiseRow(symbol: "key", title: "Live times with a free key",
-                       detail: "Add a free flight-data key in Settings for live times. Without one, flights use simulated times marked Demo.")
+                       detail: "Add a free flight-data key in Settings > Flight data for live times. Until then, flights use simulated times marked Demo.")
         }
     }
 
@@ -148,7 +148,7 @@ struct OnboardingView: View {
                 Button {
                     Task { await turnOnAlerts() }
                 } label: { Text("Turn on alerts").frame(maxWidth: .infinity) }
-                    .buttonStyle(.borderedProminent).controlSize(.large).tint(Theme.route)
+                    .buttonStyle(.borderedProminent).controlSize(.large).tint(Theme.routeFill)
                     .disabled(asking)
                 Button {
                     model.settings.alertsAskDone = true
@@ -169,7 +169,7 @@ struct OnboardingView: View {
                 Button {
                     withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) { page = 1 }
                 } label: { Text("Continue").frame(maxWidth: .infinity) }
-                    .buttonStyle(.borderedProminent).controlSize(.large).tint(Theme.route)
+                    .buttonStyle(.borderedProminent).controlSize(.large).tint(Theme.routeFill)
                     .accessibilityIdentifier("onboarding.continue")
             }
         }
@@ -251,21 +251,44 @@ enum AlertsPermission {
 /// With `done` it is the launch sheet; without, a page in Settings.
 struct WhatsNewView: View {
     var done: (() -> Void)? = nil
+    /// The launch sheet shows the first few and a See all button; the Settings page shows everything.
+    @State private var showsAll = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let all = FirstRun.whatsNew
+        let shown = Array(all.prefix(FirstRun.whatsNewShownFirst(total: all.count, showsAll: done == nil || showsAll)))
         VStack(spacing: 0) {
             OnboardingPage {
                 Text("New in Contrail")
                     .font(.largeTitle.bold())
                     .accessibilityAddTraits(.isHeader)
                     .padding(.top, done == nil ? 8 : 28)
-                ForEach(FirstRun.whatsNew) { item in
+                ForEach(shown) { item in
                     PromiseRow(symbol: item.symbol, localizedTitle: item.title, localizedDetail: item.detail)
+                }
+                if shown.count < all.count {
+                    Button {
+                        withAnimation(Theme.Motion.resolve(Theme.Motion.smooth, reduceMotion: reduceMotion)) { showsAll = true }
+                    } label: {
+                        Text("See all \(all.count)").font(.subheadline.weight(.semibold))
+                    }
+                    .buttonStyle(.bordered).tint(Theme.route)
+                    .accessibilityIdentifier("whatsNew.seeAll")
+                }
+            }
+            // Rows scrolling under the pinned button fade out instead of being cut mid-line.
+            .overlay(alignment: .bottom) {
+                if done != nil {
+                    LinearGradient(colors: [Theme.ground.opacity(0), Theme.ground], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 28)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
             }
             if let done {
                 Button { done() } label: { Text("Continue").frame(maxWidth: .infinity) }
-                    .buttonStyle(.borderedProminent).controlSize(.large).tint(Theme.route)
+                    .buttonStyle(.borderedProminent).controlSize(.large).tint(Theme.routeFill)
                     .accessibilityIdentifier("whatsNew.continue")
                     .padding(.horizontal, 24).padding(.vertical, 12)
             }

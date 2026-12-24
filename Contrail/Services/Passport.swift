@@ -314,11 +314,12 @@ struct YearStory {
     func recap(miles: Bool) -> YearRecap? {
         guard !stats.flights.isEmpty else { return nil }
         typealias Stat = YearRecap.Stat
-        var totals = [Stat(label: String(localized: "Flights"), value: Fmt.number(Double(stats.flights.count))),
-                      Stat(label: String(localized: "Distance"), value: Fmt.distance(stats.totalKm, miles: miles)),
+        // The card's headline already says how many flights, so the grid counts airlines instead.
+        var totals = [Stat(label: String(localized: "Distance"), value: Fmt.distance(stats.totalKm, miles: miles)),
                       Stat(label: String(localized: "Hours"), value: Fmt.hours(stats.airborneHours)),
                       Stat(label: String(localized: "Airports"), value: Fmt.number(Double(stats.airports.count))),
-                      Stat(label: String(localized: "Countries"), value: Fmt.number(Double(stats.countries.count)))]
+                      Stat(label: String(localized: "Countries"), value: Fmt.number(Double(stats.countries.count))),
+                      Stat(label: String(localized: "Airlines"), value: Fmt.number(Double(stats.airlines.count)))]
         if let o = onTime { totals.append(Stat(label: String(localized: "On time"), value: "\(o.percent)%")) }
         var records: [Stat] = []
         if let l = stats.longest {
@@ -337,7 +338,7 @@ struct YearStory {
             if !newAirlines.isEmpty { fresh.append(String(localized: "\(newAirlines.count) new airlines")) }
         }
         let newLine = fresh.isEmpty ? nil : fresh.joined(separator: ", ")
-        var spoken = (totals + records).map { "\($0.label): \($0.value)" }
+        var spoken = [Fmt.flights(stats.flights.count)] + (totals + records).map { "\($0.label): \($0.value)" }
         if !routes.isEmpty { spoken.append(String(localized: "Top routes") + ": " + routes.joined(separator: "; ")) }
         if let newLine { spoken.append(String(localized: "New this year") + ": " + newLine) }
         return YearRecap(totals: totals, records: records, topRoutes: routes, newThisYear: newLine,
@@ -353,7 +354,8 @@ struct YearRecap: Equatable {
         var value: String
     }
 
-    /// Flights, distance, hours, airports, countries and (with live data) the on-time share.
+    /// Distance, hours, airports, countries, airlines and (with live data) the on-time share. The flight count is the
+    /// card's headline.
     var totals: [Stat]
     /// Longest flight and most delayed flight.
     var records: [Stat]

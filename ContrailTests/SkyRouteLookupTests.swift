@@ -285,4 +285,17 @@ final class SkyRouteLookupTests: XCTestCase {
         XCTAssertNil(SkyDetailSample.lookedUpRoute(callsign: "SWA2210"))
         XCTAssertEqual(SkyDetailSample.identity(hex: delta.id)?.summary, "Airbus A321-211 · Delta Air Lines")
     }
+
+    func testAircraftLineDropsTheAirlineTheTitleAlreadyNames() {
+        let id = SkyAircraftIdentity(manufacturer: "Airbus", model: "A321-211", icaoType: "A321", registration: "N381DN",
+                                     owner: "Delta Air Lines", operatorCode: nil)
+        XCTAssertEqual(id.summary, "Airbus A321-211 · Delta Air Lines")
+        XCTAssertEqual(id.summary(omittingAirline: "Delta Air Lines"), "Airbus A321-211")
+        XCTAssertEqual(id.summary(omittingAirline: "delta air lines "), "Airbus A321-211")
+        XCTAssertEqual(id.summary(omittingAirline: "United Airlines"), "Airbus A321-211 · Delta Air Lines")
+        XCTAssertEqual(id.summary(omittingAirline: nil), id.summary)
+        let onlyAirline = SkyAircraftIdentity(manufacturer: nil, model: nil, icaoType: nil, registration: nil,
+                                              owner: "Delta Air Lines", operatorCode: nil)
+        XCTAssertNil(onlyAirline.summary(omittingAirline: "Delta Air Lines"))
+    }
 }

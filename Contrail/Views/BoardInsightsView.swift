@@ -5,6 +5,7 @@ struct BoardInsightsView: View {
     var rows: [BoardRow]
     var tz: TimeZone
     var arrivals: Bool
+    @Environment(\.colorScheme) private var scheme
 
     private static func hourLabel(_ d: Date, tz: TimeZone) -> String {
         let f = DateFormatter()
@@ -39,9 +40,11 @@ struct BoardInsightsView: View {
             HStack(alignment: .bottom, spacing: 6) {
                 ForEach(hours) { h in
                     VStack(spacing: 4) {
-                        Text(h.medianDelay >= 5 ? String(h.medianDelay) : " ").font(.caption2.monospacedDigit()).foregroundStyle(Theme.muted)
+                        // The bar's height is its flights, so the number on top is the flight count. The median
+                        // delay is in the spoken summary for each hour.
+                        Text(h.flights > 0 ? String(h.flights) : " ").font(.caption2.monospacedDigit()).foregroundStyle(Theme.muted)
                         ZStack(alignment: .bottom) {
-                            RoundedRectangle(cornerRadius: 3).fill(Theme.sky.opacity(0.35))
+                            RoundedRectangle(cornerRadius: 3).fill(Theme.sky.opacity(scheme == .dark ? 0.4 : 0.55))
                                 .frame(height: max(4, 70 * CGFloat(h.flights) / CGFloat(most)))
                             if h.late > 0 {
                                 RoundedRectangle(cornerRadius: 3).fill(Theme.warn)
@@ -58,7 +61,7 @@ struct BoardInsightsView: View {
             }
             .frame(height: 110, alignment: .bottom)
             .chartAudio(ChartAudio.board(hours, headline: Self.headline(s, arrivals: arrivals), hourLabel: { Self.hourLabel($0, tz: tz) }))
-            Text("Each bar is one hour's flights; the amber part is running 15+ min late. The number above is the median delay in minutes.")
+            Text("Each bar is one hour's flights, with the count on top. The amber part is running 15+ min late.")
                 .font(.caption2).foregroundStyle(Theme.muted)
             if !airlines.isEmpty {
                 Text("Busiest airlines").font(.subheadline.weight(.semibold))

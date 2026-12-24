@@ -58,19 +58,34 @@ Sign in with Apple needs the paid Apple Developer Program, so it isn't used yet.
 
 | Data | Where |
 | --- | --- |
-| Accounts, posts, comments, likes, follows, blocks, reports | D1 (`migrations/0003_social.sql`, indexes in `0004_feed_scale.sql`) |
-| Photos | R2 bucket `PHOTOS` if you bind one, otherwise D1. The app sends a JPEG at most 1600 pixels on the long side (usually 200-600 KB; 1.5 MB cap, under D1's 2 MB per row). R2's free tier is 10 GB, but Cloudflare may ask for a payment method before it turns R2 on, so D1 is the default. A free D1 database is capped in size (500 MB when this was written; check developers.cloudflare.com), which is roughly 1,500 feed photos next to everything else. |
-| Thumbnails | Made by the optional background helper (`../oracle/`). Without it the app shows the full photo. |
+| Accounts, posts, comments, likes, follows, blocks, reports | D1 (`migrations/0003_social.sql`, indexes in `0004_feed_scale.sql`, each photo's placeholder colour in `0008_media.sql`) |
+| Photos | R2 bucket `PHOTOS` if you bind one, otherwise D1 (see [Photo storage: D1 or R2](#photo-storage-d1-or-r2)). The app sends a JPEG at most 2,048 pixels on the long side, upright, with no location or camera details, usually 300-900 KB (1.5 MB cap, under D1's 2 MB per row). R2's free tier is 10 GB, but Cloudflare may ask for a payment method before it turns R2 on, so D1 is the default. A free D1 database is capped in size (500 MB when this was written; check developers.cloudflare.com), which is roughly 600 feed photos with their feed-sized copies next to everything else. |
+| Thumbnails | Sent by the app with the photo (a feed-sized copy, 1,080 pixels on the long side, usually 80-180 KB, 250 KB cap), stored next to the photo as its `thumb`. For photos from older apps, the optional background helper (`../oracle/`) makes one; without either the app shows the full photo. |
 
 Every photo URL is signed with HMAC-SHA256 under `FEED_SECRET` and expires: uploads after 15 minutes, reads after 6 to 12 hours. An upload URL works only with its owner's bearer token, and the Worker checks the bytes really are a JPEG or WebP (HEIC is turned into JPEG on the phone). Photos posted earlier as PNG are still served.
+
+### Photo storage: D1 or R2
+
+Where photo bytes go is chosen by one binding, with no code change:
+
+- **No `PHOTOS` binding (the default):** photos and thumbnails go into D1's `photo_blobs` table. Free, nothing to set up, fine for a small group (D1's free 500 MB holds roughly 600 photos with their feed-sized copies next to everything else).
+- **`PHOTOS` bound to an R2 bucket:** new photos and thumbnails go to R2 under `feed/<photo id>/full` and `feed/<photo id>/thumb`. Uncomment the `[[r2_buckets]]` block in `wrangler.toml` after `npx wrangler r2 bucket create contrail-photos`, and deploy. `GET /v1/info` then reports `socialPhotos: "r2"`.
+
+Each photo row remembers where its bytes went (`photos.storage`, `d1` or `r2`), so switching is safe in either direction for what is already posted:
+
+- **D1 → R2:** older photos keep being read from D1; only new uploads go to R2. Nothing needs copying. (To move old ones, copy each `photo_blobs` row to its R2 key and set `storage = 'r2'`; there is no script for this yet.)
+- **R2 → D1:** keep the bucket bound until the photos stored there are gone, because a photo whose row says `r2` can only be read through the binding. Remove it and those photos answer 404 while new ones go to D1.
+
+Deleting a post, an account or a stale upload removes the bytes from wherever they are, R2 keys in batches of up to 1,000.
 
 ### Safety
 
 - **Word filter.** Common swear words are masked (`f***`); slurs are refused (they are stored as SHA-256 hashes in `src/moderation.ts`, not spelled out). Web addresses are refused in posts and comments to keep spam out. Display names can't contain any of these.
 - **Reports.** Report a post or comment as spam, offensive, unsafe or other. Once `REPORT_HIDE_THRESHOLD` different people (default 3) have reported it, it is **held**: hidden from everyone but its author until you review it.
 - **Blocks.** Blocking someone hides their posts and comments from you and yours from them, and ends following both ways.
-- **Rate limits** (per account): 10 posts an hour and 30 a day, 20 uploads an hour, 60 comments an hour, 300 likes or unlikes an hour, 20 reports a day, 60 follows, blocks or undoing either an hour. Per IP, so one network can't get round them with many accounts: 60 posts, 120 uploads, 300 comments, 1,500 likes and 300 follows an hour, 100 reports a day, 5 new accounts an hour, and 600 photo reads a minute that miss the edge cache. Every one can be changed with a `RATE_*` variable (see [Scaling the flight feed](#scaling-the-flight-feed)); an answer of 429 carries `Retry-After` with the seconds left in the window.
-- **Caps.** 1,000 follows and 1,000 blocks per account, 10 uploads not yet posted, 50 posts per page, 40 routes per "Your routes" request.
+- **Rate limits** (per account): 10 posts an hour and 30 a day, 20 uploads an hour, 60 comments an hour, 300 likes or unlikes an hour, 20 reports a day, 60 follows, blocks or undoing either an hour. Per IP, so one network can't get round them with many accounts: 60 posts, 120 uploads, 300 comments, 1,500 likes and 300 follows an hour, 100 reports a day, 5 new accounts an hour, and 600 photo reads a minute that miss the edge cache. Every one can be changed with a `RATE_*` variable (see [Scaling the flight feed](#scaling-the-flight-feed)); an answer of 429 carries `Retry-After` with the seconds left in the window. A refused request is counted nowhere and writes nothing, so a client that keeps knocking can't use up the day's D1 writes.
+- **Caps.** 1,000 follows and 1,000 blocks per account, 10 uploads not yet posted, 50 posts per page, 40 routes per "Your routes" request, and 200,000 D1 rows a day per account for the dearest "Following" pages (below).
+- **Repeats.** A new post, comment or upload ticket sent with an `Idempotency-Key` header (up to 64 letters, digits and dashes; the app sends its outbox item's id) is done once: a repeat with the same key within 24 hours gets the first answer back, with `Idempotent-Replayed: true`. A repeat while the first is still running gets 409 `request_in_progress`; the same key used for something else gets 422 `idempotency_key_reused`.
 - **Background checks (optional).** With the helper running, each new post is checked too, and a flagged one is held for review. A check never deletes anything.
 
 ### Moderating
@@ -110,17 +125,26 @@ All need the device's `Authorization: Bearer <64 hex>` except `/ph/`.
 | Route | What it does |
 | --- | --- |
 | `PUT /v1/social/me`, `GET`, `DELETE` | Make or rename this device's account (`displayName`), read it, delete it and everything it posted. |
-| `POST /v1/social/uploads` | `{type, bytes, width, height}` → a signed upload URL. Sides 16 to 4,096 pixels, at most 4,096 × 3,072 pixels in all. |
+| `POST /v1/social/uploads` | `{type, bytes, width, height, tint?}` → `uploadURL` and `thumbUploadURL`, both signed. Takes `Idempotency-Key`: a repeat gets the same photo with fresh URLs until its bytes are in. Sides 16 to 4,096 pixels, at most 4,096 × 3,072 pixels in all. `tint` is the photo's main colour as `#rrggbb`, shown while it loads. |
 | `PUT /v1/social/uploads/<id>?exp&sig` | The photo's bytes (`image/jpeg` or `image/webp`, at most 1.5 MB; a larger `Content-Length` is refused with 413 before anything is read). |
+| `PUT /v1/social/uploads/<id>/thumb?exp&sig` | The app's feed-sized thumbnail (`image/jpeg`, at most 250 KB and 1,080 pixels on the long side, the same shape as the photo). One per photo: a second gets 409. Closes the helper's thumbnail job for that photo. Code in `src/media.ts`. |
 | `GET /v1/social/posts` | `scope=all\|following\|mine`, `author=<id>`, `routes=LHR-DEL,…` (either direction), `before=<cursor>`, `limit` (up to 50). Newest first; `next` is the cursor for the next page. |
-| `POST /v1/social/posts` | `{caption, photoId?, flight?: {number, airline, from, to, date, aircraft, registration}}`. |
+| `GET /v1/social/posts?scope=foryou` | Ranked for the reader ("For you"): `airport=DEL` or `aircraft=A350` narrows it, `before=<cursor>`, `limit`. See [For you and trending](#for-you-and-trending). |
+| `GET /v1/social/trending` | `{airports, aircraft, hours, computedAt}`: the last day's top airports and aircraft families, recounted by the cron. |
+| `POST /v1/social/posts` | `{caption, photoId?, flight?: {number, airline, from, to, date, aircraft, registration}}`. Takes `Idempotency-Key`. |
 | `GET`, `DELETE /v1/social/posts/<id>` | One post; delete your own. |
 | `PUT`, `DELETE /v1/social/posts/<id>/like` | Like and unlike. |
-| `GET`, `POST /v1/social/posts/<id>/comments` | Comments, oldest first (`after=<cursor>`); add one (`{text}`, up to 300 characters). |
+| `GET`, `POST /v1/social/posts/<id>/comments` | Comments, oldest first (`after=<cursor>`); add one (`{text}`, up to 300 characters; takes `Idempotency-Key`). |
 | `DELETE /v1/social/comments/<id>` | Your comment, or any comment on your post. |
 | `POST /v1/social/reports` | `{kind: post\|comment, id, reason: spam\|offensive\|unsafe\|other, note?}`. |
 | `PUT`, `DELETE /v1/social/follows/<account>`, `GET /v1/social/follows` | Follow, stop, list. |
 | `PUT`, `DELETE /v1/social/blocks/<account>`, `GET /v1/social/blocks` | Block, unblock, list. |
+| `GET /v1/social/profiles/<account>` | A profile: name, bio, home airport, avatar photo URLs, `isPrivate`, counts (posts, followers, following, flights, airports, routes, countries) and `viewer` (`isMe`, `following`, `followsMe`, `blockedByMe`, `canSeeDetails`). |
+| `PUT /v1/social/me/profile` | `{displayName?, bio?, homeAirport?, avatarPhotoId?, isPrivate?}`; only the fields sent change, `null` clears one. Bio up to 160 characters and 4 lines, no links. The avatar is a photo from `POST /v1/social/uploads` that isn't in a post. |
+| `GET /v1/social/profiles/<account>/posts` | The photo grid: `before=<cursor>`, `limit` (24, up to 48). |
+| `GET /v1/social/profiles/<account>/followers`, `/following` | Newest first: `after=<cursor>`, `limit` (30, up to 50). |
+| `GET /v1/social/profiles/<account>/places` | Airports and routes in the account's flight posts, for the routes map (300 of each at most). |
+| `GET /v1/social/profiles/suggested` | Up to 12 accounts to follow, each with `reason` (`home`, `airport`, `route`, `popular`) and `reasonCode`: active people based at your home airport, active people posting from it, people on your routes, then the most followed. |
 | `GET /ph/<photo>/<full\|thumb>?exp&sig` | A photo, by the signed URL in a post. |
 | `/v1/mod/...` | Moderation (`MOD_TOKEN`), above. |
 | `/v1/jobs/...` | The background helper (`JOBS_TOKEN`), see `../oracle/README.md`. |
@@ -130,7 +154,9 @@ All need the device's `Authorization: Bearer <64 hex>` except `/ph/`.
 The feed is built to stay on Cloudflare's free plans for as long as it can, and to fail politely (429 with
 `Retry-After`, never a full-table read) when a free limit gets close. Apply `migrations/0004_feed_scale.sql` before
 deploying this version (`npx wrangler d1 migrations apply contrail --remote`); it only adds indexes, so it is safe on a
-server that already runs the feed.
+server that already runs the feed. Apply `migrations/0008_media.sql` before deploying the version with app thumbnails
+(it adds one column, `photos.tint`, which the feed queries read), and `migrations/0009_idempotency.sql` before deploying
+the version that keeps idempotency keys (it adds one small table, `idempotency`).
 
 ### Free plan limits that matter here
 
@@ -149,44 +175,130 @@ Checked against developers.cloudflare.com in December 2026; check again before r
 
 ### What the code does
 
-- **Every list is a keyset page on an index.** Posts are read newest first with a `(created_at, id)` row-value cursor that the index seeks to directly, so page 50 costs what page 1 costs. "Everyone" uses `posts_feed (status, created_at, post_id)`, "Mine" and one author's page `posts_author_feed`, "Following" reads at most one page per followed account and "Your routes" at most one page per route and direction (`posts_route_feed`), then keeps the newest. Comments use `comments_post_feed`, the moderation queue `posts_feed` and `comments_status`. No `OFFSET` and no `COUNT(*)` on a hot path. `test/feedscale.test.ts` checks every shape with `EXPLAIN QUERY PLAN`.
+- **Every list is a keyset page on an index.** Posts are read newest first with a `(created_at, id)` row-value cursor that the index seeks to directly, so page 50 costs what page 1 costs. "Everyone" uses `posts_feed (status, created_at, post_id)`, "Mine" and one author's page `posts_author_feed`. "Your routes" merges one `posts_route_feed` range per route and direction, newest first, and stops after a page: a recursive query whose queue starts with each range's newest post and takes the next older one from whichever range gave the last post, so a page reads about a page of posts plus one per range (a `UNION` per route would do the same, but D1 allows only 5 terms in a compound `SELECT`). "Following" first walks the newest 500 posts and keeps the followed ones; when that finds less than a page, it does the same merge over the followed accounts' `posts_author_feed` ranges, about two rows per followed account plus the page. Comments use `comments_post_feed`, the moderation queue `posts_feed` and `comments_status`. No `OFFSET` and no `COUNT(*)` on a hot path. `test/feedscale.test.ts` checks every shape with `EXPLAIN QUERY PLAN`.
 - **Ties are stable.** The post or comment id breaks ties on the same millisecond, in the index and in the cursor, so no post is skipped or shown twice between pages.
 - **Hard caps.** 50 posts and 50 comments per page, 40 routes, 1,000 follows and 1,000 blocks per account (both lists are read on feed pages), 10 unposted uploads, 100 held items per moderation page.
 - **Counters move by one in the same batch as the row.** A like inserts one row and adds one to `like_count` only if the row was new (`changes()`), so a repeated like or unlike writes nothing more and no `COUNT(*)` over a popular post's likes ever runs. Comments do the same. Deleting an account adjusts only the posts it liked or commented on.
 - **Edge cache.** The first page of "Everyone" as someone without an account sees it is the same for everybody, so it is kept for `FEED_CACHE_SECONDS` (default 30, `0` turns it off). Nothing personal is cached: for a reader with an account, three small indexed reads add their likes, their blocks both ways and their own newest posts (so their new post shows, and a deleted one goes, at once), and the response stays `no-store`. Other scopes, filters and later pages are never cached. A post someone else deletes, or a moderator holds, can stay on that cached page for up to 30 seconds.
-- **Photos.** Read URLs stay the same for 6 to 12 hours and are served with `Cache-Control: private, max-age=<until the URL expires>, immutable`, so the app's image cache keeps them. The Worker also keeps each photo in the edge cache for 10 minutes; a hit costs no D1 read and no rate-limit write. A photo a moderator removes can linger in that cache for up to 10 minutes.
-- **Photo limits.** `image/jpeg` and `image/webp` only (checked against the file's first bytes), 1.5 MB at most (D1 caps a row at 2 MB), sides 16 to 4,096 pixels and at most 4,096 × 3,072 in all, thumbnails 300 KB. An upload whose `Content-Length` is too big or whose type is wrong is refused before D1 is touched, and the body is never read past 1.5 MB whatever the header says.
-- **Rate limits per account and per IP** for posts, uploads, comments, likes, follows and blocks, reports and new accounts, counted in one D1 batch per action. Every limit can be changed with a variable `RATE_<NAME>` (for example `RATE_POSTS_PER_HOUR = "20"`, `RATE_LIKES_PER_HOUR_PER_IP = "3000"`, `RATE_IP_PER_MINUTE = "200"`); the names and defaults are `LIMITS` in `src/ratelimit.ts` and `SOCIAL_LIMITS` in `src/social.ts`. Optional Workers Rate Limiting bindings (`IP_LIMITER`, `KEY_LIMITER`, `PHOTO_LIMITER`, commented out in `wrangler.toml`) take the per-minute limits off D1.
-- **Bounded clean-ups.** Each cron run deletes at most 50 stale uploads of each kind, 50 long-removed posts, and 500 old jobs and removed comments, through indexes, in a handful of D1 round trips. Rate-limit rows (at most 5,000 a run) and the other slow tables are cleaned once an hour instead of every ten minutes, because those deletes read their whole table and an index on them would cost a write on every request.
+- **Photos.** Read URLs stay the same for 6 to 12 hours and are served with `Cache-Control: private, max-age=<until the URL expires>, immutable`, so the app's image cache keeps them. Each photo also carries a strong `ETag` (`"<photo id>.<full|thumb>"`, since the bytes behind an id never change); a request with a matching `If-None-Match` gets a 304 straight after the signature check, with no cache lookup, D1 read or rate-limit write. The Worker also keeps each photo in the edge cache for 10 minutes; a hit costs no D1 read and no rate-limit write. A photo a moderator removes can linger in that cache for up to 10 minutes.
+- **Photo limits.** `image/jpeg` and `image/webp` only (checked against the file's first bytes), 1.5 MB at most (D1 caps a row at 2 MB), sides 16 to 4,096 pixels, at most 4,096 × 3,072 in all and no longer than 8:1 (`odd_shape`), a JPEG's own frame header matching the size it was declared at (`dimensions_mismatch`; either orientation), thumbnails 300 KB from the helper and 250 KB from the app (JPEG only, at most 1,080 pixels, checked against the JPEG's own frame header and the photo's shape). An upload whose `Content-Length` is too big or whose type is wrong is refused before D1 is touched, and the body is never read past 1.5 MB whatever the header says.
+- **Rate limits per account and per IP** for posts, uploads, comments, likes, follows and blocks, reports and new accounts, counted in one D1 batch per action, all or nothing: a refused request is counted in no bucket and writes no row (it reads about 11). A request's per-minute IP and key limits are counted together the same way, and a request without a valid token is refused before D1 is touched. Every limit can be changed with a variable `RATE_<NAME>` (for example `RATE_POSTS_PER_HOUR = "20"`, `RATE_LIKES_PER_HOUR_PER_IP = "3000"`, `RATE_IP_PER_MINUTE = "200"`); the names and defaults are `LIMITS` in `src/ratelimit.ts` and `SOCIAL_LIMITS` in `src/social.ts`. Optional Workers Rate Limiting bindings (`IP_LIMITER`, `KEY_LIMITER`, `PHOTO_LIMITER`, commented out in `wrangler.toml`) take the per-minute limits off D1.
+- **A daily budget for the dearest page.** "Following" for someone who follows hundreds of accounts that rarely post is the one page whose cost grows with the reader's own choices (about two rows per followed account when the walk of the newest posts falls short, so 2,000 to 6,000 rows a page at the 1,000 cap). The rows those pages read are added to a per-account counter for the day (`RATE_FEED_ROWS_PER_DAY`, default 200,000, 4% of the free plan's reads): about 35 to 80 such pages at the worst case and hundreds for most people, far more than anyone reads by hand. Past it, "Following" answers 429 `feed_budget` until midnight UTC; every other tab keeps working. Pages the walk answers, and readers who follow fewer than 20 accounts, are never counted and cost no extra write. A lower follow cap was the other option, but it would take something away from everyone to guard against a few, and the budget bounds the cost whatever the cap.
+- **Idempotency keys** (`src/idempotency.ts`, `migrations/0009_idempotency.sql`). A claim is one row written, marking it done one more in the same batch as the post, comment or upload it guards (so a key is never marked done for a write that didn't happen), and the hourly clean-up deletes it after 24 hours, up to 5,000 a run. A repeat costs a couple of reads and no write. Likes take no key: `PUT` and `DELETE` on a like already set its state, so a repeat changes nothing, and a key would add writes to the most common write in the app.
+- **Bounded clean-ups.** Each cron run deletes at most 50 stale uploads of each kind, 50 long-removed posts, and 500 old jobs and removed comments, through indexes, in a handful of D1 round trips. Rate-limit rows and idempotency keys (at most 5,000 of each a run) and the other slow tables are cleaned once an hour instead of every ten minutes, because those deletes read their whole table and an index on them would cost a write on every request.
 - **Moderation queue pages.** `GET /v1/mod/queue?limit=&postsAfter=&commentsAfter=` returns held items oldest first with `nextPosts` and `nextComments`, and their reports in one query per page instead of one per item.
+
+### For you and trending
+
+Apply `migrations/0007_ranking.sql` first. It adds one generated column and one index to `posts` and a small
+`trending` table; nothing has to be backfilled.
+
+- **A stored score that never needs a refresh.** `posts.hot_score` is engagement on a log scale (likes + 2 × comments)
+  plus the post's own age, where 12.5 hours newer counts as much as ten times the engagement. SQLite keeps it, and
+  its index entry, in step in the same statement that moves a like or comment counter, so a like costs one more
+  index write and nothing else. Because age is counted from the post's creation time, every post decays at the same
+  rate and the order only changes on a like or a comment: no cron pass is needed for recency.
+- **Candidates from one index read.** Page one reads the top `FORYOU_CANDIDATES` (default 200, 50 to 500) visible
+  posts from `posts_hot`, kept in the edge cache for `FORYOU_CACHE_SECONDS` (default 60, `0` off; unset it follows
+  `FEED_CACHE_SECONDS = "0"`). The reader's follows, blocks, own recent posts and recent likes come in one batch.
+- **Ranking in the Worker.** The score at the snapshot's time, plus a light boost for people you follow or like and
+  for routes, airports and aircraft families you posted (or, at half weight, liked), plus a little for the last three
+  hours, minus fatigue for an author's or route's later posts. Then the whole set is laid out so no author shows three
+  times in a row or more than three times in any ten posts. `airport=` and `aircraft=` narrow within the same set.
+- **Paging.** The cursor carries the snapshot time, the cache bucket and the (score, id) of the last post, so later
+  pages are slices of the same order. Past the candidates the feed carries on down `posts_hot` with a plain
+  `(hot_score, id)` keyset cursor, one page's worth of rows at a time, so it never ends early and never scans.
+- **Trending.** Every 30 minutes the cron reads the last day's newest 2,000 visible posts through `posts_feed`, counts
+  them per airport and per aircraft family, ranks by how many different people posted (so one account can't make
+  something trend), and rewrites the 16-row `trending` table. `GET /v1/social/trending` reads that table, edge-cached
+  for 5 minutes.
+- **Cost.** A first page on a cache miss reads about the candidate count plus the reader's own rows (a few hundred);
+  on a cache hit only the reader's rows and one primary-key probe per post shown. The trending recount reads up to
+  about 4,000 rows every 30 minutes (under 200,000 a day) and writes about 17.
+
+### Profiles and the follow graph
+
+`migrations/0005_profiles.sql` adds a `profiles` row per account and keeps its counts with SQLite triggers, so a count
+moves by one in the same statement as the follow, unfollow, block, post, delete, moderation decision or account
+deletion it counts, whichever code path made it. A profile view is one round trip of primary-key reads (about 7
+rows); no page view counts with `COUNT(*)`. Countries are worked out from the account's airports only after they changed.
+Someone who blocked you is not found to you, profile and lists alike; someone you blocked shows only their header.
+A private profile keeps its followers and following lists, routes map and travel counts to itself and the people it
+follows, and is never suggested; its posts stay in the public feed, so its grid does too.
+Followers and following page newest first on `follows_followee_time` and `follows_follower_time`, the grid on
+`posts_author_feed`, all with `(created_at, id)` cursors. Suggested accounts read one seek on `profiles_home` (active people based at your
+home airport, by `last_post_at`), at most 100 `profile_places` rows at that airport, a few per route and the top of
+`profiles_popular`; the candidates stay in the edge cache for 10 minutes per reader and home airport (5
+for the most-followed list), and who you follow, blocked or went private is checked fresh on every call. An avatar is
+an uploaded photo marked `attached`, so the clean-up keeps it; the one it replaces is deleted at once. Profile edits are limited to 20 an
+hour per account and 120 per IP (`RATE_PROFILE_EDITS_PER_HOUR`, `RATE_PROFILE_EDITS_PER_HOUR_PER_IP`). A follow
+costs about 15 rows written with the rate counters (the triggers add two profile rows and one index entry).
+`test/profiles.test.ts` checks the counts against a full recount, the query plans and these costs.
 
 ### What one action costs
 
-Measured with D1's own counters in `test/feedscale.test.ts` ("D1 rows per action"); writes include index entries and
-the rate-limit counters (two rows the first time a bucket is used in a window, one after).
+Measured with D1's own counters in `test/feedscale.test.ts` ("D1 rows per action") and `npm run loadtest` on a feed of
+200,000 posts (LOADTEST.md); writes include index entries and the rate-limit counters (two rows the first time a
+bucket is used in a window, one after).
 
 | Action | Rows read | Rows written |
 | --- | --- | --- |
-| Feed page of 20, any depth | about 170 | 2-3 (rate counters) |
+| Feed page of 20, any depth: "Everyone" | about 140 | 2-3 (rate counters) |
+| "Following" or "Your routes" | about 250-300 on average | 2-3 |
+| "Following", 1,000 mostly quiet follows | about 2,400 on average, 5,700 at most | 2-3, plus 1 for the daily budget |
 | First page of "Everyone" from the edge cache | about 35 | 2-3 |
-| Like or unlike | about 15 | 6-11 (4 rate counters, the like and its 2 index entries, the counter) |
-| Comment | about 15 | 8-14 |
-| New post | about 12 | about 20 (7 index entries on posts, the background job, rate counters) |
+| Like or unlike | about 19 | 14-18 (4 rate counters, the like and its 2 index entries, the counter, the Activity row) |
+| Comment | about 21 | 19-23 (with 2 for its `Idempotency-Key`) |
+| New post | about 46 | about 30 (7 index entries on posts, the background job, Activity, rate counters, the key) |
 | Photo from D1, edge-cache miss | 2 | 1-2 |
 | Photo from the edge cache | 0 | 0 |
+| A request refused with 429 | about 11 | 0 |
+| A repeat with the same `Idempotency-Key` | about 11 | 2 (the per-minute counters) |
 
-Roughly, on the free plan: about 10,000 likes, comments and posts a day (D1 writes), about 30,000 uncached feed pages
-a day (D1 reads, more with the edge cache), and 100,000 Worker requests a day for everything, photos included. Photos
+Roughly, on the free plan: about 5,000 likes, comments and posts a day (D1 writes), about 20,000 to 35,000 uncached
+feed pages a day (D1 reads, more with the edge cache), and 100,000 Worker requests a day for everything, photos included. Photos
 are the first wall: a fresh feed screen can be 1 request for the posts plus up to 20 for photos, which is why photo
 URLs stay stable for hours and the app's image cache matters.
 
+`npm run loadtest` measures all of this under load on your own computer (Miniflare, nothing is sent anywhere); the
+results and what they mean for daily users are in [LOADTEST.md](LOADTEST.md).
+
 ### What would need a paid plan at scale
 
-- **Photos in R2.** D1's 500 MB per database holds roughly 1,500 photos next to everything else. R2 has a free tier (10 GB) but Cloudflare asks for a payment method on file before turning it on, even on the free tier. Bind `PHOTOS` (see `wrangler.toml`); with a public R2 custom domain, photos could also skip the Worker and its 100,000-request limit.
+- **Photos in R2.** D1's 500 MB per database holds roughly 600 photos (with their feed-sized copies) next to everything else. R2 has a free tier (10 GB) but Cloudflare asks for a payment method on file before turning it on, even on the free tier. Bind `PHOTOS` (see `wrangler.toml`); with a public R2 custom domain, photos could also skip the Worker and its 100,000-request limit.
 - **Workers Paid** for more than 100,000 requests a day, more than 10 ms of CPU per request, and up to 1,000 D1 queries per invocation (and a higher subrequest limit for bigger clean-up batches).
 - **D1 beyond the free limits.** Past 5 million rows read or 100,000 written a day, or 500 MB of data, D1 needs the paid Workers plan; until then requests fail with an error once a daily limit is used up, until midnight UTC.
 - **Cloudflare Images** (paid) to resize photos and make thumbnails on Cloudflare instead of the optional background helper (`../oracle/`).
 - **Rate limiting.** The Workers Rate Limiting bindings save one or two D1 writes per request; check that your plan includes them before uncommenting them in `wrangler.toml`.
+
+### Activity
+
+The app's Activity screen ("Ana and 12 others liked your post", new comments, new followers and @mentions) and the
+unread badge on the feed. Apply `migrations/0006_activity.sql` first; it only adds tables and indexes. The code is in
+`src/activity.ts`, the tests in `test/activity.test.ts`.
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /v1/social/activity?before=&limit=` | Grouped activity, newest first, up to 100 rows a page (200 at most); `next` is the cursor for the next page |
+| `GET /v1/social/activity/unread` | `{unread, more}` for the badge (shows "99+" past 99) |
+| `POST /v1/social/activity/seen` | `{upTo?}` marks everything up to that id (default: all) as read |
+| `PUT` / `DELETE /v1/social/push` | This device's push token, only when push is on (see below) |
+
+- **One row per thing that happened**, written in the same D1 batch as the like, comment, follow or post, so it can't go missing. Nothing is written for your own actions or between people who block each other, and a new block deletes what was there, both ways.
+- **Repeats collapse.** A unique index makes a repeated like, follow or mention write nothing: like, unlike and like again is one row and one notification. An undone like or follow keeps its row but is hidden until it is done again.
+- **Grouping happens when the list is read**, over one keyset window of the reader's own rows (`activity_inbox`): likes by post, new followers within a day of each other, comments and mentions one by one. A popular post never rewrites a summary row on every like.
+- **The badge is a counter**, not a count: `activity_seen.unread` moves by one in the same batch as the row (and back when an unread like or follow is undone), so reading it is one primary-key lookup. Marking read sets it again from at most 100 rows of the index, and nothing at all when everything is marked read. It can run one or two high for a while after a comment is deleted or an account goes; the next look at the screen puts it right.
+- **Mentions** only reach people connected to the writer or the post (follows both ways, the post's author and its recent commenters), a name two of them share mentions nobody, and the notifying is limited per hour (`RATE_MENTIONS_PER_HOUR`, `RATE_MENTIONS_PER_HOUR_PER_IP`); the text still posts past the limit.
+- **Clean-up.** The cron deletes activity older than 90 days, 500 rows a run, reading the oldest ids first instead of scanning.
+- **Cost.** A like or comment writes up to six more rows than before (the activity row, its two index entries, the id counter and the unread counter); the badge is one indexed read; a page reads only the reader's own window of rows, through the index, plus a key lookup per row for who did it and on which post.
+
+**Push notifications need a paid plan, so they are off by default.** Apple's push service (APNs) needs the paid Apple
+Developer Program. With it, set `PUSH_ENABLED = "1"` under `[vars]` and the secrets `APNS_KEY_ID`, `APNS_TEAM_ID`,
+`APNS_PRIVATE_KEY` (the .p8 file) and `APNS_TOPIC` (the app's bundle id); add `APNS_SANDBOX = "1"` for builds run from
+Xcode. Without all of them nothing is stored, queued or sent, and `/v1/info` says `socialPush: false`. When on, each
+new activity row queues one push in the same batch, sent after the response and by the cron, 20 at a time, at most
+three tries, with tokens Apple says are gone deleted. `src/push.ts` signs the APNs token with WebCrypto, so no extra
+package is needed.
 
 ## Privacy and abuse protection
 
@@ -322,5 +434,6 @@ Only if you want a button in GitHub instead of running step 8 yourself. You crea
 - `scripts/share-page-demo.mjs`: serves the live page on your computer with made-up flights, for a look or screenshots.
 - `src/email.ts`, `src/importParser.ts`: email decoding (postal-mime) and a TypeScript port of the app's `ImportParser.swift`.
 - `src/airports.ts`: IATA codes from OpenFlights (ODbL), generated by `npm run airports`.
-- `src/social.ts`, `src/photos.ts`, `src/moderation.ts`, `src/modqueue.ts`, `src/jobs.ts`: the flight feed, its photos, word filter, moderation queue and background jobs.
+- `src/social.ts`, `src/photos.ts`, `src/moderation.ts`, `src/modqueue.ts`, `src/jobs.ts`, `src/idempotency.ts`: the flight feed, its photos, word filter, moderation queue, background jobs and idempotency keys.
+- `src/profiles.ts`, `src/airportCountries.ts`: profiles, followers and following, the post grid and suggested accounts; airport countries generated by `scripts/gen-airport-countries.mjs`.
 - `migrations/`: the D1 schema. Once a migration is applied on a live server it is never edited; changes go in a new, additive file.

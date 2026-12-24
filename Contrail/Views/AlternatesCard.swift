@@ -19,14 +19,15 @@ struct AlternatesCard: View {
                          : String(localized: "No nonstop flight from \(from) to \(to) leaves before yours now does."))
                         .font(.footnote).foregroundStyle(Theme.muted)
                 } else {
-                    VStack(spacing: 10) {
+                    // One grid, so every flight number starts at the same x whatever the width of the time before it.
+                    Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
                         ForEach(options) { o in row(o) }
                     }
                     Text("Show one of these to the airline when you ask to be moved. Seats aren't shown, so check with them.")
                         .font(.caption2).foregroundStyle(Theme.muted)
                 }
             } else {
-                Text("Check \(from)'s departures for the next \(AlternateFlights.searchHours) hours. This uses 1 data request.")
+                Text("Check \(from)'s departures for the next \(AlternateFlights.searchHours) hours. Uses 1 of your monthly flight lookups.")
                     .font(.footnote).foregroundStyle(Theme.muted)
                 Button { Task { await load() } } label: {
                     if loading { ProgressView() } else { Label("Find other flights", systemImage: "magnifyingglass") }
@@ -44,10 +45,13 @@ struct AlternatesCard: View {
 
     private func row(_ o: AlternateFlights.Option) -> some View {
         let tz = flight.departure.airport.timeZone
-        return HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(Fmt.time(o.row.best, tz: tz))
+        let time = Fmt.time(o.row.best, tz: tz)
+        return GridRow(alignment: .firstTextBaseline) {
+            Text(time)
                 .font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit())
-                .frame(minWidth: 76, alignment: .leading)
+                .lineLimit(1)
+                .fixedSize()
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(o.row.number).font(.subheadline.weight(.semibold))
@@ -61,9 +65,19 @@ struct AlternatesCard: View {
                 }
                 Text(detail(o)).font(.caption).foregroundStyle(Theme.muted).lineLimit(2)
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // The row reads as one: the time first, then the flight and its details.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spoken(o, time: time))
         }
-        .accessibilityElement(children: .combine)
+    }
+
+    private func spoken(_ o: AlternateFlights.Option, time: String) -> String {
+        var parts = [time, o.row.number]
+        if o.sameAirline { parts.append(String(localized: "Same airline")) }
+        let more = detail(o)
+        if !more.isEmpty { parts.append(more) }
+        return parts.joined(separator: ", ")
     }
 
     private func detail(_ o: AlternateFlights.Option) -> String {

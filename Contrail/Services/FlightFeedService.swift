@@ -113,12 +113,15 @@ struct RemoteFlightFeedService: FlightFeedService {
 /// An in-memory feed with sample posts. It follows the server's rules that matter on screen (likes once per
 /// person, your own posts first, blocked people gone) so screenshots and UI tests show real behaviour.
 actor LocalFlightFeedService: FlightFeedService {
-    private var me: FeedAccount?
-    private var store: [FeedPost]
+    // Internal, not private, so the For You extension (FlightFeedRanked.swift) can read and add to them.
+    var me: FeedAccount?
+    var store: [FeedPost]
     private var commentsByPost: [String: [FeedComment]]
-    private var follows: [FeedAuthor] = []
-    private var blocks: [FeedAuthor] = []
+    var follows: [FeedAuthor] = []
+    var blocks: [FeedAuthor] = []
     private var counter = 0
+    /// Made-up profiles, followers and extra grid posts (FeedProfileService.swift).
+    var profileBook = LocalProfileBook.sample()
 
     init(account: FeedAccount? = nil, posts: [FeedPost] = [], comments: [String: [FeedComment]] = [:]) {
         me = account
@@ -160,7 +163,7 @@ actor LocalFlightFeedService: FlightFeedService {
         let visible = store.filter { p in
             guard !blockedIDs.contains(p.author.id) else { return false }
             switch scope {
-            case .everyone: return true
+            case .everyone, .forYou: return true
             case .following: return followIDs.contains(p.author.id)
             case .mine: return p.author.id == me?.id
             case .myRoutes:
@@ -176,7 +179,8 @@ actor LocalFlightFeedService: FlightFeedService {
         guard let text = FeedRules.cleanCaption(caption), FeedRules.canPost(caption: text, hasPhoto: jpeg != nil) else { throw FlightFeedError.textNotAllowed }
         let id = makeID()
         let photo = jpeg.map { _ in FeedPhoto(url: "local:\(id)", thumbURL: nil, width: pixelWidth, height: pixelHeight) }
-        let post = FeedPost(id: id, author: FeedAuthor(id: me.id, displayName: me.displayName), caption: text, flight: flight, photo: photo,
+        let author = FeedAuthor(id: me.id, displayName: me.displayName, avatar: profileBook.seeds[me.id]?.avatar)
+        let post = FeedPost(id: id, author: author, caption: text, flight: flight, photo: photo,
                             likes: 0, comments: 0, likedByMe: false, mine: true, status: "visible", createdAt: Date().timeIntervalSince1970 * 1000)
         store.append(post)
         return post
@@ -226,7 +230,7 @@ actor LocalFlightFeedService: FlightFeedService {
     func setFollowing(_ on: Bool, accountID: String) async throws {
         _ = try requireMe()
         follows.removeAll { $0.id == accountID }
-        if on, let author = store.first(where: { $0.author.id == accountID })?.author { follows.append(author) }
+        if on, let author = store.first(where: { $0.author.id == accountID })?.author ?? profileBook.author(accountID) { follows.append(author) }
     }
 
     func following() async throws -> [FeedAuthor] { follows }
@@ -234,7 +238,7 @@ actor LocalFlightFeedService: FlightFeedService {
     func setBlocked(_ on: Bool, accountID: String) async throws {
         _ = try requireMe()
         blocks.removeAll { $0.id == accountID }
-        if on, let author = store.first(where: { $0.author.id == accountID })?.author {
+        if on, let author = store.first(where: { $0.author.id == accountID })?.author ?? profileBook.author(accountID) {
             blocks.append(author)
             follows.removeAll { $0.id == accountID }
         }
@@ -259,35 +263,35 @@ enum FlightFeedSamples {
             return f.string(from: now.addingTimeInterval(-hoursAgo * 3600))
         }
         let me = FeedAccount(id: meID, displayName: "Roshini", createdAt: ms(24 * 30))
-        let ana = FeedAuthor(id: "localana00000000000000", displayName: "Ana Lima")
-        let kenji = FeedAuthor(id: "localkenji000000000000", displayName: "Kenji")
+        let ana = FeedAuthor(id: "localana00000000000000", displayName: "Ana Lima", avatar: FeedAvatarPhoto(url: "sample:0", thumbURL: nil))
+        let kenji = FeedAuthor(id: "localkenji000000000000", displayName: "Kenji", avatar: FeedAvatarPhoto(url: "sample:1", thumbURL: nil))
         let priya = FeedAuthor(id: "localpriya000000000000", displayName: "Priya S")
-        let sam = FeedAuthor(id: "localsam00000000000000", displayName: "Sam Rivera")
+        let sam = FeedAuthor(id: "localsam00000000000000", displayName: "Sam Rivera", avatar: FeedAvatarPhoto(url: "sample:4", thumbURL: nil))
         let posts = [
             FeedPost(id: "localpost0000000000001", author: ana,
                      caption: String(localized: "Sunrise over the Alps from seat 12A. Worth the 5 a.m. alarm."),
                      flight: FeedFlightTag(number: "VL 12", airline: "Vela Airlines", from: "LHR", to: "DEL", date: day(5), aircraft: "Airbus A350-900", registration: "G-VLAA"),
-                     photo: FeedPhoto(url: "sample:0", thumbURL: nil, width: 1600, height: 1200),
+                     photo: FeedPhoto(url: "sample:0", thumbURL: nil, width: 1600, height: 1200, tint: "#c86a5a"),
                      likes: 42, comments: 3, likedByMe: true, mine: false, status: "visible", createdAt: ms(2)),
             FeedPost(id: "localpost0000000000002", author: kenji,
                      caption: String(localized: "Night arrival into Haneda. The whole bay lit up."),
                      flight: FeedFlightTag(number: "HY 431", airline: "Hyperion Air", from: "SFO", to: "HND", date: day(20), aircraft: "Boeing 787-9", registration: "N431HY"),
-                     photo: FeedPhoto(url: "sample:1", thumbURL: nil, width: 1200, height: 1500),
+                     photo: FeedPhoto(url: "sample:1", thumbURL: nil, width: 1200, height: 1500, tint: "#1c1d38"),
                      likes: 18, comments: 1, likedByMe: false, mine: false, status: "visible", createdAt: ms(9)),
             FeedPost(id: "localpost0000000000003", author: FeedAuthor(id: me.id, displayName: me.displayName),
                      caption: String(localized: "First time on the A321neo. Quiet cabin, great views of the coast."),
                      flight: FeedFlightTag(number: "CB 515", airline: "Cobalt", from: "MAA", to: "BOM", date: day(30), aircraft: "Airbus A321neo", registration: "VT-CBA"),
-                     photo: FeedPhoto(url: "sample:2", thumbURL: nil, width: 1600, height: 1000),
+                     photo: FeedPhoto(url: "sample:2", thumbURL: nil, width: 1600, height: 1000, tint: "#8fc2ec"),
                      likes: 7, comments: 0, likedByMe: false, mine: true, status: "visible", createdAt: ms(26)),
             FeedPost(id: "localpost0000000000004", author: priya,
                      caption: String(localized: "Delayed two hours but the sunset made up for it."),
                      flight: FeedFlightTag(number: "VL 3", airline: "Vela Airlines", from: "DEL", to: "NRT", date: day(50), aircraft: "Boeing 777-300ER", registration: nil),
-                     photo: FeedPhoto(url: "sample:3", thumbURL: nil, width: 1600, height: 1200),
+                     photo: FeedPhoto(url: "sample:3", thumbURL: nil, width: 1600, height: 1200, tint: "#a4434a"),
                      likes: 25, comments: 0, likedByMe: false, mine: false, status: "visible", createdAt: ms(48)),
             FeedPost(id: "localpost0000000000005", author: sam,
                      caption: String(localized: "Window seat, clear skies all the way across."),
                      flight: FeedFlightTag(number: "HY 88", airline: "Hyperion Air", from: "JFK", to: "LAX", date: day(80), aircraft: "Airbus A220-300", registration: nil),
-                     photo: FeedPhoto(url: "sample:4", thumbURL: nil, width: 1600, height: 900),
+                     photo: FeedPhoto(url: "sample:4", thumbURL: nil, width: 1600, height: 900, tint: "#5f97d0"),
                      likes: 11, comments: 0, likedByMe: false, mine: false, status: "visible", createdAt: ms(72)),
         ]
         let comments: [String: [FeedComment]] = [

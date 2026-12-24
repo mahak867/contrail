@@ -27,9 +27,10 @@ struct WindowSideCard: View {
         }
     }
 
-    /// What your seat means for the sun, or nil when there's nothing useful to say (no seat, not a window, no main side).
+    /// What your seat means for the sun, or nil when there's nothing useful to say (no seat, not a window, or the sun
+    /// is down all flight, when a highlighted seat line would suggest the side matters).
     static func seatText(_ f: Flight, plan p: SunSide.Plan) -> String? {
-        guard let seat = f.seat, !seat.isEmpty else { return nil }
+        guard p.sunnyMinutes > 0, let seat = f.seat, !seat.isEmpty else { return nil }
         let wide = SunSide.isWidebody(f)
         guard SunSide.isWindow(seat, widebody: wide), let side = SunSide.seatSide(seat, widebody: wide) else { return nil }
         guard let main = p.mainSide else {

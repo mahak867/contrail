@@ -154,18 +154,17 @@ enum HazardMapLayer {
 
     // MARK: Words
 
-    /// Short label for a badge: "SIGMET", "G-AIRMET", or "Pilot report, 38m ago".
+    /// Short label for a badge: "Pilot warning", "Pilot forecast", or "Pilot report, 38m ago".
     static func sourceLabel(_ o: Overlay) -> String {
         switch o.report.source {
-        case .sigmet: return "SIGMET"
-        case .gairmet: return "G-AIRMET"
+        case .sigmet, .gairmet: return HazardText.sourceName(o.report.source)
         case .pirep:
             guard let m = o.ageMinutes else { return String(localized: "Pilot report") }
             return String(localized: "Pilot report, \(Fmt.duration(Double(m) * 60)) ago", comment: "Map badge, e.g. Pilot report, 38m ago")
         }
     }
 
-    /// "Severe turbulence · SIGMET" for the badge's title and for VoiceOver.
+    /// "Severe turbulence · Pilot warning" for the badge's title and for VoiceOver.
     static func title(_ o: Overlay) -> String {
         "\(HazardText.title(o.report.kind, o.report.severity)) · \(sourceLabel(o))"
     }

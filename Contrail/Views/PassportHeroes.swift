@@ -92,15 +92,8 @@ struct LogbookHero: View {
     var intro: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    /// "1d 5h", or "5h 12m" under a day.
-    static func flightTime(hours: Double) -> String {
-        let totalMinutes = Int((hours * 60).rounded())
-        let d = totalMinutes / 1440
-        let h = (totalMinutes % 1440) / 60
-        let m = totalMinutes % 60
-        if d > 0 { return String(localized: "\(d)d \(h)h", comment: "Flight time: days and hours, e.g. 1d 5h") }
-        return String(localized: "\(h)h \(m)m", comment: "Flight time: hours and minutes, e.g. 5h 12m")
-    }
+    /// "46h", or "5h 12m" under a day: `Fmt.flightTime`, the same figure the year in review shows.
+    static func flightTime(hours: Double) -> String { Fmt.flightTime(hours: hours) }
 
     var body: some View {
         let style = Theme.Hero.logbook
@@ -223,7 +216,8 @@ struct AircraftHero: View {
                 AirlinerIllustration()
                     .frame(width: 340)
                     .offset(x: 70)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    // minWidth 0 keeps the wide drawing from widening the card (and with it the whole Passport column).
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .trailing)
                     .padding(.top, 8).padding(.bottom, 10)
             }
             NavigationLink {

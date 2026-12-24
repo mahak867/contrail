@@ -137,7 +137,7 @@ enum Notifier {
         let leave = leaveAt ?? plan?.leaveAt
         if settings.alertWhenToLeave, let leave, let soon = NotificationPolicy.leaveSoonTime(leaveAt: leave) {
             add("leavesoon", soon, String(localized: "Leave in 20 min for \(f.departure.airport.code)"),
-                String(localized: "Get ready to set off at \(Fmt.time(leave, tz: .current)) for \(f.number)."))
+                String(localized: "Get ready to set off at \(Fmt.timeNamingZoneIfAway(leave, tz: dTZ, place: f.departure.airport.city)) for \(f.number)."))
         }
         if settings.alertWhenToLeave, let leave {
             add("leave", leave, String(localized: "Time to leave for \(f.departure.airport.code)"), String(localized: "Leave now to make \(f.number) with your usual buffer."))
@@ -195,7 +195,7 @@ enum Notifier {
         if !place.isEmpty { parts.append(place + ".") }
         if let fo = f.forecast, fo.expectedMinutes >= 10 { parts.append(String(localized: "Forecast delay about \(fo.expectedMinutes) min.")) }
         else if f.departure.delayMinutes >= 10 { parts.append(String(localized: "Running \(f.departure.delayMinutes) min late.")) }
-        if let leaveAt { parts.append(String(localized: "Leave by \(Fmt.time(leaveAt, tz: .current)).")) }
+        if let leaveAt { parts.append(String(localized: "Leave by \(Fmt.timeNamingZoneIfAway(leaveAt, tz: dTZ, place: f.departure.airport.city)).")) }
         if let holiday { parts.append(String(localized: "\(holiday) can mean busy roads and queues.")) }
         return parts.joined(separator: " ")
     }

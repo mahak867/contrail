@@ -123,11 +123,18 @@ struct FlightWidgetIntent: WidgetConfigurationIntent {
 /// app running. With nothing close, hourly entries and a later rebuild (see `WidgetSchedule`). Each entry resolves the
 /// setting again, so "next flight" moves on by itself.
 struct ConfigurableFlightTimeline: AppIntentTimelineProvider {
-    func placeholder(in context: Context) -> FlightEntry { FlightEntry(date: .now, flight: nil) }
+    /// While loading, and in the widget gallery with nothing to show yet, a made-up flight (WidgetSample) instead of
+    /// "No upcoming flights", so the gallery shows what the widget looks like.
+    func placeholder(in context: Context) -> FlightEntry {
+        let now = Date()
+        return FlightEntry(date: now, flight: WidgetSample.today(now: now).first)
+    }
 
     func snapshot(for configuration: FlightWidgetIntent, in context: Context) async -> FlightEntry {
         let now = Date()
-        return Self.entry(configuration, flights: SharedStore.loadFlights(), at: now, until: now.addingTimeInterval(3600))
+        let entry = Self.entry(configuration, flights: SharedStore.loadFlights(), at: now, until: now.addingTimeInterval(3600))
+        if context.isPreview && entry.flight == nil { return placeholder(in: context) }
+        return entry
     }
 
     func timeline(for configuration: FlightWidgetIntent, in context: Context) async -> Timeline<FlightEntry> {
@@ -151,7 +158,15 @@ struct ConfigurableFlightTimeline: AppIntentTimelineProvider {
         let score = f?.isFriend == true ? 0 : WidgetSchedule.relevance(f, at: d)
         return FlightEntry(date: d, flight: f,
                            relevance: TimelineEntryRelevance(score: score, duration: max(60, until.timeIntervalSince(d))),
-                           emptyText: emptyText(result))
+                           emptyText: emptyText(result), emptyHint: emptyHint(result))
+    }
+
+    /// The next step under the empty text, on the Home Screen only.
+    static func emptyHint(_ r: WidgetFlightPick.Result) -> String? {
+        switch r {
+        case .nothingUpcoming: return String(localized: "Add one in Contrail and it shows here.")
+        default: return nil
+        }
     }
 
     static func emptyText(_ r: WidgetFlightPick.Result) -> String? {

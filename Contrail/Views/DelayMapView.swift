@@ -231,7 +231,7 @@ struct DelayCallout: View {
                 if status.source == DelayLogic.adbSource { AeroDataBoxCredit() }
             }
             Button(action: open) { Label("Open airport details", systemImage: "airplane.circle").frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.borderedProminent).tint(Theme.routeFill)
             Spacer(minLength: 0)
         }
         .padding(20)

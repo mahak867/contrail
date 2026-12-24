@@ -86,6 +86,8 @@ struct PredictedChip: View {
 /// "+1" or "−1" raised next to a time when the local date differs from the departure date.
 struct DayOffsetBadge: View {
     var offset: String
+    /// On a dark hero card: a dark backing keeps the amber readable over the card's glow.
+    var onHero = false
 
     var body: some View {
         Text(Fmt.signedOffset(offset))
@@ -93,6 +95,7 @@ struct DayOffsetBadge: View {
             .foregroundStyle(Theme.warn)
             .padding(.horizontal, 4).padding(.vertical, 1)
             .background(Theme.warn.opacity(0.14), in: Capsule())
+            .background(Color.black.opacity(onHero ? 0.35 : 0), in: Capsule())
             .offset(y: -5)
             .accessibilityLabel(Fmt.spokenOffset(offset))
     }
@@ -100,7 +103,7 @@ struct DayOffsetBadge: View {
 
 // MARK: - Time rows
 
-/// Gate out, Takeoff, Landing, Gate in: each labelled, with its zone, and Actual or Estimated.
+/// Leaves the gate, Takeoff, Landing, At the gate: each labelled, with its zone, and Actual or Estimated.
 struct TimesBlock: View {
     var flight: Flight
     var now: Date
@@ -139,10 +142,10 @@ struct TimesBlock: View {
         let dTZ = f.departure.airport.timeZone, aTZ = f.arrival.airport.timeZone
         func off(_ d: Date) -> String? { Fmt.dayOffset(from: f.departure.best, aTZ: dTZ, to: d, bTZ: aTZ) }
         return [
-            Row(label: String(localized: "Gate out"), date: f.departure.best, tz: dTZ, state: gateState(f.departure), scheduled: f.departure.scheduled, offset: nil),
+            Row(label: String(localized: "Leaves the gate"), date: f.departure.best, tz: dTZ, state: gateState(f.departure), scheduled: f.departure.scheduled, offset: nil),
             Row(label: String(localized: "Takeoff"), date: FlightClock.takeoff(f), tz: dTZ, state: f.departure.runway != nil ? .actual : .estimated, scheduled: nil, offset: nil),
             Row(label: String(localized: "Landing"), date: FlightClock.landing(f), tz: aTZ, state: f.arrival.runway != nil ? .actual : .estimated, scheduled: nil, offset: off(FlightClock.landing(f))),
-            Row(label: String(localized: "Gate in"), date: f.arrival.best, tz: aTZ, state: gateState(f.arrival), scheduled: f.arrival.scheduled, offset: off(f.arrival.best))
+            Row(label: String(localized: "At the gate"), date: f.arrival.best, tz: aTZ, state: gateState(f.arrival), scheduled: f.arrival.scheduled, offset: off(f.arrival.best))
         ]
     }
 

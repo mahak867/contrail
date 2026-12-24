@@ -353,6 +353,15 @@ enum AirportGuide {
         }
     }
 
+    /// One word for the stop, beside its code where the code is already shown large: "Departure", "Connection".
+    static func roleWord(_ s: Stop) -> String {
+        switch s.role {
+        case .departure: return String(localized: "Departure")
+        case .connection: return String(localized: "Connection")
+        case .arrival: return String(localized: "Arrival")
+        }
+    }
+
     /// "Terminal 1 · Gate D14", "Gate D14", "Terminal 1 · Gate not published yet".
     static func whereLine(_ s: Stop) -> String {
         let gate = s.gate.map { String(localized: "Gate \($0)") } ?? String(localized: "Gate not published yet")
@@ -382,8 +391,38 @@ enum AirportGuide {
         if let l = r.place.level, !l.isEmpty, l.count <= 4 { parts.append(String(localized: "Level \(l)")) }
         if r.otherTerminal, let t = r.place.terminal { parts.append(String(localized: "In Terminal \(TerminalName.bare(t))")) }
         if r.beforeSecurity { parts.append(String(localized: "Before security")) }
-        if let h = r.place.openingHours, !h.isEmpty, h.count <= 40 { parts.append(h) }
+        if let h = r.place.openingHours, !h.isEmpty, h.count <= 40 { parts.append(hoursText(h)) }
         return parts.joined(separator: " · ")
+    }
+
+    /// OpenStreetMap's opening hours on the app's clock: "05:00-23:30" reads "5:00 AM–11:30 PM" where the phone uses
+    /// 12-hour time, and "24/7" reads "Open 24 hours". Anything else in the text (days, notes) is kept as it is.
+    static func hoursText(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespaces)
+        if trimmed == "24/7" { return String(localized: "Open 24 hours") }
+        guard let regex = try? NSRegularExpression(pattern: "\\b([01]?\\d|2[0-4]):([0-5]\\d)\\b") else { return trimmed }
+        let ns = trimmed as NSString
+        var out = ""
+        var last = 0
+        for m in regex.matches(in: trimmed, range: NSRange(location: 0, length: ns.length)) {
+            out += ns.substring(with: NSRange(location: last, length: m.range.location - last))
+            let h = Int(ns.substring(with: m.range(at: 1))) ?? 0
+            let min = Int(ns.substring(with: m.range(at: 2))) ?? 0
+            out += clockTime(hour: h % 24, minute: min)
+            last = m.range.location + m.range.length
+        }
+        out += ns.substring(from: last)
+        // A range between two times reads with an en dash, not a hyphen.
+        return out.replacingOccurrences(of: "-", with: "\u{2013}")
+    }
+
+    /// A wall-clock time in the phone's format, with no zone (OSM hours are already the airport's local time).
+    static func clockTime(hour: Int, minute: Int) -> String {
+        let utc = TimeZone(identifier: "UTC") ?? .current
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = utc
+        let d = c.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: hour, minute: minute)) ?? Date(timeIntervalSince1970: 0)
+        return Fmt.time(d, tz: utc)
     }
 
     /// What to say when the airport has nothing to list, or nil when it has.

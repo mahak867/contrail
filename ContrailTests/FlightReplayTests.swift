@@ -226,4 +226,14 @@ final class FlightReplayTests: XCTestCase {
         XCTAssertEqual(s.value, "495"); XCTAssertEqual(s.unit, "kt"); XCTAssertEqual(s.secondary, "917 km/h")
         XCTAssertNil(ReplayText.speedParts(nil).unit)
     }
+
+    func testPinsGetNewIdsForEachGenerationAndStayApartOnARoundTrip() {
+        let first = ReplayPin.pins(SIN, SYD, generation: 0)
+        let again = ReplayPin.pins(SIN, SYD, generation: 1)
+        XCTAssertEqual(first.map(\.code), ["SIN", "SYD"])
+        XCTAssertEqual(first.map(\.coord), [SIN.coordinate, SYD.coordinate])
+        XCTAssertTrue(Set(first.map(\.id)).isDisjoint(with: Set(again.map(\.id))))
+        let roundTrip = ReplayPin.pins(SIN, SIN, generation: 0)
+        XCTAssertEqual(Set(roundTrip.map(\.id)).count, 2)
+    }
 }

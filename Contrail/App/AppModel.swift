@@ -354,7 +354,7 @@ final class AppModel: ObservableObject {
         } catch NetError.notFound {
             // Keep what we have; manual and imported flights often aren't in the data source.
         } catch {
-            lastError = error.localizedDescription
+            lastError = FriendlyError.message(for: error)
         }
 
         let hoursToDep = f.departure.best.timeIntervalSinceNow / 3600
@@ -622,7 +622,13 @@ final class AppModel: ObservableObject {
                 pendingFlightOffer = offer
                 return
             }
-            pendingSharedImport = SharedFileImport.read(url) ?? SharedImport(fileName: url.lastPathComponent, candidates: [])
+            // Pulling the text out of a booking PDF and looking through it can take a moment, so it runs off the main
+            // thread and the screen keeps responding; the list of flights opens when it is ready.
+            let name = url.lastPathComponent
+            Task {
+                let found = await Task.detached(priority: .userInitiated) { SharedFileImport.read(url) }.value
+                pendingSharedImport = found ?? SharedImport(fileName: name, candidates: [])
+            }
             return
         }
         guard url.scheme == "contrail", let c = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return }

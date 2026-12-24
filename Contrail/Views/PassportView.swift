@@ -36,6 +36,10 @@ struct PassportView: View {
                                 onShare: { showReview = true },
                                 onProfile: shell.openSettings)
                     inlineSearch
+                } else {
+                    // iPad and Mac: the title sits in the same column as the chips and cards, not out at the window's
+                    // edge where the navigation bar's large title put it.
+                    SheetHeader(title: String(localized: "Passport"), onShare: { showReview = true })
                 }
                 if model.hasSampleTrip { SampleTripBanner() }
                 yearChips
@@ -45,7 +49,7 @@ struct PassportView: View {
                         EmptyStateView(symbol: "book.closed", title: String(localized: "Your Passport is empty"),
                                        message: String(localized: "Every flight you take adds its distance, airports, countries and aircraft here. Bring in past trips to fill it now."))
                         Button { importing = true } label: { Label("Import past flights (CSV)", systemImage: "square.and.arrow.down") }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(.borderedProminent).tint(Theme.routeFill)
                     }
                     .padding(.vertical, 24)
                 } else {
@@ -106,15 +110,18 @@ struct PassportView: View {
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.commaSeparatedText, .plainText, .text]) { result in
             guard case .success(let url) = result else { return }
-            let ok = url.startAccessingSecurityScopedResource()
-            defer { if ok { url.stopAccessingSecurityScopedResource() } }
-            // A flight list is a few hundred KB at most; anything larger is not one, and is not read into memory.
-            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-            guard size <= 10_000_000, let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
-                importMessage = String(localized: "Couldn't read that file."); return
+            // A logbook of a few thousand rows takes a moment to read, so it is read off the main thread.
+            Task {
+                let found: [ImportCandidate]? = await Task.detached(priority: .userInitiated) { () -> [ImportCandidate]? in
+                    ImportParser.readCSVFile(at: url)
+                }.value
+                guard let found else {
+                    importMessage = String(localized: "Couldn't read that file.")
+                    return
+                }
+                importFound = found
+                importMessage = found.isEmpty ? String(localized: "No flights found. The file needs From and To columns.") : String(localized: "Found \(found.count) flights.")
             }
-            importFound = ImportParser.parseCSV(text)
-            importMessage = importFound.isEmpty ? String(localized: "No flights found. The file needs From and To columns.") : String(localized: "Found \(importFound.count) flights.")
         }
     }
 
@@ -204,7 +211,7 @@ struct PassportView: View {
                     importMessage = String(localized: "Added \(importFound.count) flights.")
                     importFound = []
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.borderedProminent).tint(Theme.routeFill)
                 .sensoryFeedback(.success, trigger: importMessage)
             }
         }
@@ -222,6 +229,13 @@ private struct PassportChrome: ViewModifier {
         } else {
             content
                 .navigationTitle("Passport")
+                // The large title is drawn in the content column instead; the bar keeps only the search field.
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .principal) {
+                        Color.clear.frame(width: 1, height: 1).accessibilityHidden(true)
+                    }
+                }
                 .searchable(text: $query, prompt: "Try “longest flight this year” or “to Tokyo”")
         }
     }

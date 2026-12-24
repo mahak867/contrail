@@ -15,6 +15,8 @@ final class SkySensors: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published private(set) var location: CLLocation?
     /// True heading in degrees when known, otherwise magnetic; nil without a compass or before the first reading.
     @Published private(set) var heading: Double?
+    /// False when only an approximate location was allowed, so planes can sit a few kilometres out of place.
+    @Published private(set) var precise = true
 
     private let manager = CLLocationManager()
     private var running = false
@@ -45,6 +47,7 @@ final class SkySensors: NSObject, ObservableObject, CLLocationManagerDelegate {
             if running { manager.requestWhenInUseAuthorization() }
         case .authorizedWhenInUse, .authorizedAlways:
             access = .allowed
+            precise = manager.accuracyAuthorization == .fullAccuracy
             guard running else { return }
             manager.startUpdatingLocation()
             if CLLocationManager.headingAvailable() { manager.startUpdatingHeading() }
@@ -70,7 +73,15 @@ final class SkySensors: NSObject, ObservableObject, CLLocationManagerDelegate {
         Task { @MainActor in self.heading = h }
     }
 
-    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
+    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        // Location Services switched off for the whole phone arrives here as "denied", whatever the app's own setting
+        // says. Any other error (no fix yet, a passing glitch) is left alone: Core Location keeps trying.
+        guard let code = (error as? CLError)?.code, code == .denied else { return }
+        Task { @MainActor in
+            self.access = .denied
+            self.stop()
+        }
+    }
 }
 
 struct SkyView: View {
@@ -85,7 +96,12 @@ struct SkyView: View {
 
     @State private var planes: [SkyPlane] = []
     @State private var loadedOnce = false
-    @State private var failed = false
+    /// Why the last ask of adsb.fi brought no answer; nil once one comes.
+    @State private var problem: SkyFeedProblem?
+    /// Bumped by "Try again" to ask at once instead of waiting out the back-off.
+    @State private var retries = 0
+    /// When the screen opened, to tell when finding your position is taking a while.
+    @State private var openedAt = Date()
     /// Failed requests in a row, for the back-off.
     @State private var failures = 0
     @State private var updatedAt: Date?
@@ -136,6 +152,9 @@ struct SkyView: View {
 
     private var active: Bool { scenePhase == .active }
 
+    /// The chart stops gliding planes when nobody can see it move.
+    private var chartPaused: Bool { sample || reduceMotion || !active || detail != nil || showAR }
+
     /// The planes as the list shows them now (for the details sheet and the camera view).
     private var currentSightings: [SkySighting] { sightings(at: listTime) }
 
@@ -167,7 +186,7 @@ struct SkyView: View {
     /// front (nothing is asked while it's in the background).
     private var refreshKey: String {
         guard let o = observer else { return "none-\(model.settings.useADSBFi)-\(active)" }
-        return "\(Int((o.lat * 100).rounded()))-\(Int((o.lon * 100).rounded()))-\(model.settings.useADSBFi)-\(active)"
+        return "\(Int((o.lat * 100).rounded()))-\(Int((o.lon * 100).rounded()))-\(model.settings.useADSBFi)-\(active)-\(retries)"
     }
 
     var body: some View {
@@ -193,6 +212,9 @@ struct SkyView: View {
             }
             .navigationTitle(String(localized: "What's that plane?"))
             .navigationBarTitleDisplayMode(.inline)
+            // A solid bar: the list scrolling up doesn't show through the title half legible.
+            .toolbarBackground(Theme.ground, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(String(localized: "Done")) { dismiss() }
@@ -226,6 +248,15 @@ struct SkyView: View {
             }
         }
         .onDisappear { if !sample { sensors.stop() } }
+        // Location and compass rest while the app is in the background, and pick up again when it's back in front.
+        .onChange(of: scenePhase) { _, phase in
+            guard !sample else { return }
+            if phase == .background {
+                sensors.stop()
+            } else if phase == .active {
+                sensors.start()
+            }
+        }
         .task(id: refreshKey) { await refreshLoop() }
         .task(id: active) { await tickLoop() }
         .sheet(item: $detail, onDismiss: openTrackedFlight) { d in
@@ -263,39 +294,106 @@ struct SkyView: View {
         let list = sightings(at: listTime)
         if !sample && !model.settings.useADSBFi {
             notice("antenna.radiowaves.left.and.right.slash",
-                   String(localized: "Switch on “Live positions from adsb.fi” in Settings to see the planes over you."))
+                   String(localized: "Live positions are switched off, so Contrail can't see the planes over you. Turning them on asks adsb.fi, a free community service, for the planes around where you are."),
+                   button: String(localized: "Turn on live positions")) {
+                model.settings.useADSBFi = true
+            }
         } else if !sample && sensors.access == .denied {
-            VStack(spacing: 12) {
-                notice("location.slash", String(localized: "Contrail needs your location to find the planes over you. It's used only while this screen is open."))
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                    Link(String(localized: "Open Settings"), destination: url)
-                        .font(.body.weight(.semibold))
-                }
-            }
+            notice("location.slash", String(localized: "Contrail needs your location to find the planes over you. It's used only while this screen is open."),
+                   settingsLink: true)
         } else if observer == nil || (!loadedOnce && !sample) {
-            VStack(spacing: 10) {
-                ProgressView()
-                Text(observer == nil ? String(localized: "Finding where you are…") : String(localized: "Looking for planes near you…"))
-                    .font(.footnote).foregroundStyle(Theme.muted)
-            }
-            .frame(maxWidth: .infinity, minHeight: 220)
+            waiting
         } else if list.isEmpty {
-            notice(failed ? "wifi.exclamationmark" : "cloud.sun",
-                   failed ? String(localized: "Couldn't reach adsb.fi. Contrail tries again every few seconds.")
-                          : String(localized: "No planes within 25 nm right now. Contrail keeps looking while this screen is open."))
+            emptySky
         } else {
             sky(list)
         }
     }
 
-    private func notice(_ symbol: String, _ text: String) -> some View {
+    /// Finding your position, then asking for the planes around it. When the first fix is slow (indoors, say), a
+    /// second line says what helps.
+    private var waiting: some View {
+        let slow: Bool = observer == nil && !sample && sensors.access == .allowed
+            && SkyFeed.fixIsSlow(openedAt: openedAt, now: clock, hasFix: false)
+        return VStack(spacing: 10) {
+            ProgressView()
+            Text(observer == nil ? String(localized: "Finding where you are…") : String(localized: "Looking for planes near you…"))
+                .font(.footnote).foregroundStyle(Theme.muted)
+            if slow {
+                Text(String(localized: "Still finding where you are. Near a window or outside, this goes faster."))
+                    .font(.footnote).foregroundStyle(Theme.muted)
+                    .multilineTextAlignment(.center)
+                    .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 220)
+        .padding(.horizontal, 12)
+        .contrailAnimation(Theme.Motion.smooth, value: slow)
+    }
+
+    /// No planes to show: an empty sky, or no answer from adsb.fi, each with what happens next.
+    @ViewBuilder private var emptySky: some View {
+        switch problem {
+        case .unreachable?:
+            notice("wifi.exclamationmark",
+                   String(localized: "Can't reach the live plane data right now. Check your connection, or try again."),
+                   button: String(localized: "Try again")) { retryNow(showWaiting: true) }
+        case .busy?:
+            notice("hourglass", String(localized: "The live plane data is busy right now. Contrail will ask again shortly."))
+        case nil:
+            notice("cloud.sun", SkyText.noPlanes(miles: miles))
+        }
+    }
+
+    /// Asks adsb.fi again at once, instead of waiting out the back-off. From the empty sky, the spinner shows until
+    /// the answer comes, so the tap visibly does something; over the chart, the planes stay put meanwhile.
+    private func retryNow(showWaiting: Bool = false) {
+        if showWaiting { loadedOnce = false }
+        failures = 0
+        retries += 1
+    }
+
+    private func notice(_ symbol: String, _ text: String, button: String? = nil, settingsLink: Bool = false,
+                        action: @escaping () -> Void = {}) -> some View {
         VStack(spacing: 12) {
             Image(systemName: symbol).font(.system(size: 40, weight: .semibold)).foregroundStyle(Theme.sky)
                 .accessibilityHidden(true)
             Text(text).font(.callout).multilineTextAlignment(.center).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let button {
+                Button(action: action) {
+                    Text(button).font(.body.weight(.semibold))
+                }
+                .buttonStyle(.bordered)
+                .tint(Theme.sky)
+            }
+            if settingsLink, let url = URL(string: UIApplication.openSettingsURLString) {
+                Link(String(localized: "Open Settings"), destination: url)
+                    .font(.body.weight(.semibold))
+            }
         }
         .frame(maxWidth: .infinity, minHeight: 220)
         .padding(.horizontal, 12)
+    }
+
+    /// Notes over the chart: the planes shown are only where they were last seen, or only a rough location was
+    /// allowed. Neither shows in sample runs.
+    @ViewBuilder private var statusNotes: some View {
+        if !sample, let p = problem, SkyFeed.showsStaleNote(problem: p, lastAnswer: updatedAt, now: clock) {
+            SkyStatusNote(symbol: p == .busy ? "hourglass" : "wifi.exclamationmark",
+                          text: p == .busy
+                            ? String(localized: "The live plane data is busy. The planes shown are where they were last seen.")
+                            : String(localized: "Can't reach the live plane data. The planes shown are where they were last seen."),
+                          tint: Theme.warn,
+                          actionTitle: p == .unreachable ? String(localized: "Try again") : nil,
+                          action: { retryNow() })
+        }
+        if !sample && !sensors.precise {
+            SkyStatusNote(symbol: "location.circle",
+                          text: String(localized: "Precise location is off, so planes can sit a little out of place on the chart and the map."),
+                          tint: Theme.muted,
+                          settingsLink: true)
+        }
     }
 
     @ViewBuilder private func sky(_ all: [SkySighting]) -> some View {
@@ -327,6 +425,8 @@ struct SkyView: View {
             .sensoryFeedback(.selection, trigger: group)
         }
 
+        statusNotes
+
         if mode == .map, let o = observer {
             SkyMapView(sightings: list, trails: shownTrails, observer: o, facing: heading, now: listTime, miles: miles,
                        focusID: focus?.id) { id in
@@ -339,9 +439,9 @@ struct SkyView: View {
             .accessibilityLabel(String(localized: "Map of the planes around you"))
             .accessibilityValue(SkyText.chartValue(count: list.count, miles: miles, phase: nil))
         } else {
-            // Planes glide between answers, about 20 frames a second; paused under Reduce Motion, in sample runs and
-            // in the background.
-            TimelineView(.animation(minimumInterval: 1.0 / 20, paused: sample || reduceMotion || !active)) { ctx in
+            // Planes glide between answers, about 20 frames a second; paused under Reduce Motion, in sample runs, in
+            // the background and while the plane details or the camera view cover the chart.
+            TimelineView(.animation(minimumInterval: 1.0 / 20, paused: chartPaused)) { ctx in
                 let t = frameTime(ctx.date)
                 let shown: [SkySighting] = SkyPlaneFilter.apply(sightings(at: t), group: shownGroup)
                 SkyDome(sightings: shown, trails: shownTrails, observer: observer,
@@ -430,7 +530,7 @@ struct SkyView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity)
-            .background(Theme.ground.opacity(0.92))
+            .background(Theme.ground)
             .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.move(edge: .top).combined(with: .opacity))
         }
     }
@@ -464,16 +564,18 @@ struct SkyView: View {
     private func refreshLoop() async {
         guard !sample, active, model.settings.useADSBFi, let o = observer else { return }
         while !Task.isCancelled {
-            if let found = await SkyTraffic.planes(around: o) {
+            switch await SkyTraffic.fetch(around: o) {
+            case .planes(let found):
                 planes = found
-                failed = false
+                problem = nil
                 failures = 0
                 updatedAt = .now
                 trails.record(found, now: .now)
-            } else {
-                failed = true
+            case .failed(let why):
+                problem = why
                 failures += 1
             }
+            if Task.isCancelled { return }
             loadedOnce = true
             let wait = SkyTraffic.nextDelay(failures: failures)
             try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
@@ -629,6 +731,49 @@ private struct SkyLegend: View {
     }
 }
 
+/// A short note over the chart: the live data is stuck, or only a rough location was allowed. Calm rather than
+/// alarming, with the one thing to do about it.
+private struct SkyStatusNote: View {
+    var symbol: String
+    var text: String
+    var tint: Color
+    var actionTitle: String? = nil
+    var action: () -> Void = {}
+    var settingsLink = false
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(tint)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(text)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let actionTitle {
+                    Button(action: action) {
+                        Text(actionTitle).font(.footnote.weight(.semibold))
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Theme.sky)
+                }
+                if settingsLink, let url = URL(string: UIApplication.openSettingsURLString) {
+                    Link(String(localized: "Open Settings"), destination: url)
+                        .font(.footnote.weight(.semibold))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .skyCard(radius: 14)
+        .accessibilityElement(children: .contain)
+    }
+}
+
 /// "Look up": a plane is about to pass nearly over you. Tap it to pick that plane; the cross puts it away.
 private struct SkyHeadsUpBanner: View {
     var text: String
@@ -689,16 +834,9 @@ private struct SkyFocusCard: View {
                 Text(verbatim: p.callsign ?? p.id.uppercased())
                     .font(.system(size: 30, weight: .heavy, design: .rounded))
                 Spacer()
-                if let t = p.typeCode {
-                    Text(verbatim: t)
-                        .font(.system(.subheadline, design: .rounded).weight(.bold))
-                        .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(Theme.sky.opacity(0.16), in: Capsule())
-                        .foregroundStyle(Theme.sky)
-                }
             }
-            if let a = sighting.airlineName ?? p.registration {
-                Text(verbatim: a).font(.subheadline).foregroundStyle(.secondary)
+            if let who = whoLine {
+                Text(verbatim: who).font(.subheadline).foregroundStyle(.secondary)
             }
             if let r = sighting.route {
                 HStack(spacing: 8) {
@@ -719,6 +857,14 @@ private struct SkyFocusCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .skyCard(stroke: (sighting.route?.isYours ?? false) ? Theme.route.opacity(0.6) : Theme.line)
         .accessibilityElement(children: .combine)
+    }
+
+    /// Who flies it and what it is in words, e.g. "United Airlines · Boeing 737-800" (never the type code "B738").
+    private var whoLine: String? {
+        var parts: [String] = []
+        if let a = sighting.airlineName ?? sighting.plane.registration { parts.append(a) }
+        if let words = AircraftTypeNames.name(for: sighting.plane.typeCode) { parts.append(words) }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     private func stat(_ label: String, _ value: String, symbol: String? = nil) -> some View {
@@ -774,13 +920,6 @@ private struct SkyRow: View {
                             .foregroundStyle(.secondary)
                             .accessibilityHidden(true)
                     }
-                    if let t = p.typeCode {
-                        Text(verbatim: t)
-                            .font(.caption2.weight(.bold))
-                            .padding(.horizontal, 5).padding(.vertical, 1)
-                            .background(Theme.sky.opacity(0.14), in: Capsule())
-                            .foregroundStyle(Theme.sky)
-                    }
                     Spacer(minLength: 4)
                     HStack(spacing: 2) {
                         Text(SkyText.altitude(p.altitudeFt))
@@ -829,19 +968,28 @@ private struct SkyRow: View {
 
     private var isMilitary: Bool { SkyPlaneGroup.of(sighting.plane) == .military }
 
-    /// Where it's going when known, and who flies it.
+    /// Where it's going when known, the model in words, and who flies it.
     private var subtitle: String {
-        var parts: [String] = []
-        if let r = sighting.route { parts.append("\(r.from) → \(r.to)") }
-        if let a = sighting.airlineName { parts.append(a) } else if let reg = sighting.plane.registration,
-                                                                    reg != sighting.plane.callsign { parts.append(reg) }
-        if parts.isEmpty { parts.append(SkyText.category(SkyAircraftCategory.of(typeCode: sighting.plane.typeCode))) }
-        return parts.joined(separator: " · ")
+        SkyText.rowSubtitle(route: sighting.route.map { "\($0.from) → \($0.to)" }, airline: sighting.airlineName,
+                            registration: sighting.plane.registration, callsign: sighting.plane.callsign,
+                            typeCode: sighting.plane.typeCode)
     }
 }
 
 /// Words for the sky view.
 enum SkyText {
+    /// A list row's second line: "SFO → NRT · Boeing 787-9 · Vela Airlines", "United Airlines · Boeing 737 MAX 8",
+    /// or the plane's size ("Light aircraft") when nothing else is known. The model in words stands in for the ICAO
+    /// type code ("B789"), which means nothing to most people.
+    static func rowSubtitle(route: String?, airline: String?, registration: String?, callsign: String?, typeCode: String?) -> String {
+        var parts: [String] = []
+        if let r = route, !r.isEmpty { parts.append(r) }
+        if let words = AircraftTypeNames.name(for: typeCode) { parts.append(words) }
+        if let a = airline, !a.isEmpty { parts.append(a) } else if let reg = registration, !reg.isEmpty, reg != callsign { parts.append(reg) }
+        if parts.isEmpty { parts.append(category(SkyAircraftCategory.of(typeCode: typeCode))) }
+        return parts.joined(separator: " · ")
+    }
+
     static func altitude(_ ft: Double?) -> String {
         guard let ft else { return String(localized: "Altitude unknown") }
         return String(localized: "\(Fmt.number((ft / 100).rounded() * 100)) ft", comment: "Altitude in feet, e.g. 11,500 ft")
@@ -958,6 +1106,13 @@ enum SkyText {
                comment: "How far out the sky chart and map look for planes, e.g. Within 46 km")
     }
 
+    /// The empty sky, with the range in your units.
+    static func noPlanes(miles: Bool) -> String {
+        let d = Fmt.distance(SkyChart.rangeKm, miles: miles)
+        return String(localized: "No planes within \(d) right now. Contrail keeps looking while this screen is open.",
+                      comment: "Sky view with no planes about, e.g. No planes within 46 km right now")
+    }
+
     /// How far along the ground and which way, e.g. 9.0 km at 296°.
     static func distanceBearing(groundKm: Double, bearingDeg: Double, miles: Bool) -> String {
         let d = Fmt.walkDistance(meters: groundKm * 1_000, miles: miles)
@@ -985,7 +1140,7 @@ enum SkyText {
         var parts = [s.plane.callsign ?? s.plane.id.uppercased()]
         if let r = s.route { parts.append(String(localized: "from \(r.from) to \(r.to)")); parts.append(routeOwner(r)) }
         if let a = s.airlineName { parts.append(a) }
-        if let t = s.plane.typeCode { parts.append(t) }
+        if let t = s.plane.typeCode { parts.append(AircraftTypeNames.name(for: t) ?? t) }
         if SkyPlaneGroup.of(s.plane) == .military { parts.append(group(.military)) }
         parts.append(category(SkyAircraftCategory.of(typeCode: s.plane.typeCode)))
         parts.append(altitude(s.plane.altitudeFt))

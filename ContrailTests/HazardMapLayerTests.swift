@@ -167,7 +167,7 @@ final class HazardMapLayerTests: XCTestCase {
         let list = HazardMapLayer.overlays([sigmet(box(around: mid, km: 100), id: "on"), pirep(aside(60), id: "p")], for: flight(), now: now)
         let p = try XCTUnwrap(list.first { $0.shape == .point })
         XCTAssertEqual(HazardMapLayer.sourceLabel(p), "Pilot report, 1h 30m ago")
-        XCTAssertEqual(HazardMapLayer.title(list[0]), "Severe turbulence · SIGMET")
+        XCTAssertEqual(HazardMapLayer.title(list[0]), "Severe turbulence · Pilot warning")
         XCTAssertEqual(HazardMapLayer.spokenSummary([]), "Hazard layer on. Nothing reported near your route.")
         XCTAssertEqual(HazardMapLayer.spokenSummary(list), "Hazard layer on. Forecast areas: 1. Pilot reports: 1. On your route: 2.")
     }
