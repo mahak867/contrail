@@ -11171,46 +11171,6 @@
         }
       }
     },
-    "A public route database lists %@ to %@ for this callsign, but the plane isn't on that route now, so the map shows only where it has flown while you watched and where it's heading." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una base de datos pública de rutas indica %1$@ a %2$@ para este indicativo, pero el avión no está en esa ruta ahora, así que el mapa solo muestra por dónde ha volado mientras mirabas y hacia dónde va."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une base de données publique de trajets indique %1$@ à %2$@ pour cet indicatif, mais l'avion n'est pas sur ce trajet en ce moment : la carte montre seulement où il a volé pendant que vous regardiez et où il se dirige."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eine öffentliche Routendatenbank nennt für dieses Rufzeichen %1$@ nach %2$@, aber das Flugzeug ist gerade nicht auf dieser Route. Die Karte zeigt daher nur, wo es geflogen ist, während du zugesehen hast, und wohin es fliegt."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公開ルートデータベースではこのコールサインは%1$@発%2$@行きですが、機体は今そのルート上にいないため、地図には見ていた間に飛んだ経路と向かっている方向だけを表示します。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "एक सार्वजनिक रूट डेटाबेस इस कॉलसाइन के लिए %1$@ से %2$@ बताता है, लेकिन विमान अभी उस रूट पर नहीं है, इसलिए नक्शा सिर्फ़ यह दिखाता है कि आपके देखते समय यह कहाँ उड़ा और किस ओर जा रहा है।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公开航线数据库中此呼号的航线为 %1$@ 至 %2$@，但这架飞机目前不在该航线上，所以地图只显示你观看期间它飞过的路径和它前进的方向。"
-          }
-        }
-      }
-    },
     "A refund or a new flight, your choice." : {
       "localizations" : {
         "es" : {
@@ -48879,46 +48839,6 @@
         }
       }
     },
-    "Look up routes and aircraft" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buscar rutas y aviones"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rechercher les trajets et les avions"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Routen und Flugzeuge nachschlagen"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ルートと機体を調べる"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "रूट और विमान खोजें"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "查找航线和飞机"
-          }
-        }
-      }
-    },
     "Look up: %@ is passing nearly overhead now" : {
       "localizations" : {
         "es" : {
@@ -49035,46 +48955,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在查找你附近的飞机…"
-          }
-        }
-      }
-    },
-    "Looking up its route…" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buscando su ruta…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recherche de son trajet…"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Route wird gesucht…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ルートを検索中…"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "इसका रूट खोजा जा रहा है…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在查找航线…"
           }
         }
       }
@@ -61195,126 +61075,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "飞机详情"
-          }
-        }
-      }
-    },
-    "Route from %@, may be out of date" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ruta de %@, puede estar desactualizada"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trajet fourni par %@, peut-être pas à jour"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Route von %@, eventuell veraltet"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ のルート情報（古い可能性があります）"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "रूट %@ से, पुराना हो सकता है"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "航线来自 %@，可能已过时"
-          }
-        }
-      }
-    },
-    "Route not known. Its callsign doesn't match a flight in Contrail or a public route database, so the map shows only where it has flown while you watched and where it's heading." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ruta desconocida. Su indicativo no coincide con ningún vuelo de Contrail ni con ninguna base de datos pública de rutas, así que el mapa solo muestra por dónde ha volado mientras mirabas y hacia dónde va."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trajet inconnu. Son indicatif ne correspond à aucun vol dans Contrail ni dans une base de données publique de trajets : la carte montre seulement où il a volé pendant que vous regardiez et où il se dirige."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Route unbekannt. Das Rufzeichen passt weder zu einem Flug in Contrail noch zu einer öffentlichen Routendatenbank. Die Karte zeigt daher nur, wo es geflogen ist, während du zugesehen hast, und wohin es fliegt."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ルート不明です。コールサインがContrailのどの便とも、公開ルートデータベースとも一致しないため、地図には見ていた間に飛んだ経路と向かっている方向だけを表示します。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "रूट पता नहीं है। इसका कॉलसाइन Contrail की किसी फ़्लाइट या किसी सार्वजनिक रूट डेटाबेस से मेल नहीं खाता, इसलिए नक्शा सिर्फ़ यह दिखाता है कि आपके देखते समय यह कहाँ उड़ा और किस ओर जा रहा है।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "航线未知。它的呼号与 Contrail 中的航班和公开航线数据库都不匹配，所以地图只显示你观看期间它飞过的路径和它前进的方向。"
-          }
-        }
-      }
-    },
-    "Routes and aircraft details from adsbdb and hexdb.io" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rutas y datos del avión de adsbdb y hexdb.io"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trajets et détails de l'avion fournis par adsbdb et hexdb.io"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Routen und Flugzeugdaten von adsbdb und hexdb.io"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ルートと機体の詳細：adsbdb、hexdb.io"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "रूट और विमान का विवरण adsbdb और hexdb.io से"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "航线和飞机详情来自 adsbdb 和 hexdb.io"
           }
         }
       }
@@ -84559,46 +84319,6 @@
         }
       }
     },
-    "When you open a plane in What's that plane? that isn't on a flight in Contrail, Contrail asks adsbdb, then hexdb.io, for the route listed for its callsign, and adsbdb for its aircraft. Both are free community databases; only the callsign and transponder address are sent. A listed route is drawn only when the plane is where that route would put it." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuando abres un avión en ¿Qué avión es ese? que no está en un vuelo de Contrail, Contrail pregunta a adsbdb, y luego a hexdb.io, la ruta que figura para su indicativo, y a adsbdb qué avión es. Las dos son bases de datos comunitarias y gratuitas; solo se envían el indicativo y la dirección del transpondedor. Una ruta solo se dibuja cuando el avión está donde esa ruta lo situaría."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quand vous ouvrez dans Quel est cet avion ? un avion qui n'est pas sur un vol de Contrail, Contrail demande à adsbdb, puis à hexdb.io, le trajet indiqué pour son indicatif, et à adsbdb de quel avion il s'agit. Ce sont deux bases de données communautaires gratuites ; seuls l'indicatif et l'adresse du transpondeur sont envoyés. Un trajet n'est tracé que si l'avion se trouve là où ce trajet le placerait."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wenn du in „Welches Flugzeug ist das?“ ein Flugzeug öffnest, das zu keinem Flug in Contrail gehört, fragt Contrail adsbdb und danach hexdb.io nach der Route, die für sein Rufzeichen eingetragen ist, und adsbdb nach dem Flugzeug. Beides sind kostenlose Community-Datenbanken; gesendet werden nur das Rufzeichen und die Transponder-Adresse. Eine eingetragene Route wird nur gezeichnet, wenn das Flugzeug dort ist, wo es auf dieser Route wäre."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「あの飛行機は？」でContrailの便ではない機体を開くと、Contrailはそのコールサインに登録されたルートをadsbdb、次にhexdb.ioに、機体の情報をadsbdbに問い合わせます。どちらも無料のコミュニティデータベースで、送信されるのはコールサインとトランスポンダーのアドレスだけです。登録されたルートは、機体がそのルート上にいる場合にのみ表示されます。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "जब आप वह कौन-सा विमान है? में ऐसा विमान खोलते हैं जो Contrail की किसी फ़्लाइट पर नहीं है, तो Contrail उसके कॉलसाइन के लिए दर्ज रूट adsbdb से, फिर hexdb.io से, और उसके विमान की जानकारी adsbdb से पूछता है। दोनों मुफ़्त सामुदायिक डेटाबेस हैं; सिर्फ़ कॉलसाइन और ट्रांसपोंडर पता भेजा जाता है। दर्ज रूट तभी दिखाया जाता है जब विमान वहीं हो जहाँ वह रूट उसे रखता।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当你在“那是哪架飞机？”中打开一架不属于 Contrail 中任何航班的飞机时，Contrail 会向 adsbdb（其次是 hexdb.io）查询其呼号登记的航线，并向 adsbdb 查询这架飞机的信息。两者都是免费的社区数据库；只会发送呼号和应答机地址。只有当飞机位于该航线应在的位置时，才会画出登记的航线。"
-          }
-        }
-      }
-    },
     "When: %@" : {
       "localizations" : {
         "es" : {
@@ -103861,46 +103581,6 @@
         }
       }
     },
-    "Live positions: adsb.fi open data first, then adsb.lol when you switch it on, then the OpenSky Network. adsb.fi and adsb.lol are volunteer networks of ADS-B receivers. Routes and aircraft for planes near you: adsbdb and hexdb.io." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Posiciones en vivo: primero los datos abiertos de adsb.fi, luego adsb.lol si lo activas y después OpenSky Network. adsb.fi y adsb.lol son redes de voluntarios con receptores ADS-B. Rutas y aviones de los aviones cercanos: adsbdb y hexdb.io."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Positions en direct : d’abord les données ouvertes d’adsb.fi, puis adsb.lol si vous l’activez, puis OpenSky Network. adsb.fi et adsb.lol sont des réseaux bénévoles de récepteurs ADS-B. Routes et appareils des avions autour de vous : adsbdb et hexdb.io."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Live-Positionen: zuerst die offenen Daten von adsb.fi, dann adsb.lol, wenn du es einschaltest, dann OpenSky Network. adsb.fi und adsb.lol sind ehrenamtliche Netze von ADS-B-Empfängern. Routen und Flugzeuge in deiner Nähe: adsbdb und hexdb.io."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライブ位置：まずadsb.fiのオープンデータ、次にオンにした場合はadsb.lol、その次にOpenSky Network。adsb.fiとadsb.lolはボランティアによるADS-B受信機のネットワークです。近くの飛行機の経路と機体：adsbdbとhexdb.io。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "लाइव स्थिति: पहले adsb.fi का ओपन डेटा, फिर चालू करने पर adsb.lol, फिर OpenSky Network। adsb.fi और adsb.lol ADS-B रिसीवरों के स्वयंसेवी नेटवर्क हैं। आपके पास के विमानों के रूट और विमान: adsbdb और hexdb.io।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时位置：先用 adsb.fi 开放数据，开启后再用 adsb.lol，然后是 OpenSky Network。adsb.fi 和 adsb.lol 都是由志愿者运营的 ADS-B 接收机网络。你附近飞机的航线和机型：adsbdb 和 hexdb.io。"
-          }
-        }
-      }
-    },
     "Air traffic programs: FAA National Airspace System Status. NOTAMs: FAA NOTAM API, with your own free keys. Aviation weather: NOAA Aviation Weather Center." : {
       "localizations" : {
         "es" : {
@@ -104377,46 +104057,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App 连接的公共服务"
-          }
-        }
-      }
-    },
-    "To show live data, Contrail calls these services directly from your device: AeroDataBox, with your own key, for schedules and gates; adsb.fi, adsb.lol and the OpenSky Network for live plane positions; adsbdb and hexdb.io for the routes of planes near you; NOAA and the FAA for weather, delays and notices; Open-Meteo for the weather when you land; OpenStreetMap servers for gates and airport places; and Nager.Date for public holidays." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para mostrar datos en vivo, Contrail llama a estos servicios directamente desde tu dispositivo: AeroDataBox, con tu propia clave, para horarios y puertas; adsb.fi, adsb.lol y OpenSky Network para posiciones de aviones en vivo; adsbdb y hexdb.io para las rutas de los aviones cercanos; NOAA y la FAA para meteorología, retrasos y avisos; Open-Meteo para el tiempo a tu llegada; servidores de OpenStreetMap para puertas y lugares del aeropuerto; y Nager.Date para los días festivos."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pour afficher des données en direct, Contrail appelle ces services directement depuis votre appareil : AeroDataBox, avec votre propre clé, pour les horaires et les portes ; adsb.fi, adsb.lol et OpenSky Network pour les positions des avions en direct ; adsbdb et hexdb.io pour les routes des avions proches ; la NOAA et la FAA pour la météo, les retards et les avis ; Open-Meteo pour la météo à l'arrivée ; des serveurs OpenStreetMap pour les portes et les lieux de l'aéroport ; et Nager.Date pour les jours fériés."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Für Live-Daten fragt Contrail diese Dienste direkt von deinem Gerät aus: AeroDataBox mit deinem eigenen Schlüssel für Flugpläne und Gates, adsb.fi, adsb.lol und das OpenSky Network für Live-Flugzeugpositionen, adsbdb und hexdb.io für die Routen von Flugzeugen in deiner Nähe, NOAA und FAA für Wetter, Verspätungen und Hinweise, Open-Meteo für das Wetter bei der Landung, OpenStreetMap-Server für Gates und Orte am Flughafen und Nager.Date für Feiertage."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライブデータを表示するため、Contrailはデバイスから次のサービスに直接接続します。時刻表とゲートにはAeroDataBox（ご自身のキーを使用）、航空機のリアルタイム位置にはadsb.fi、adsb.lol、OpenSky Network、近くの飛行機の路線にはadsbdbとhexdb.io、天気・遅延・ノータムにはNOAAとFAA、到着時の天気にはOpen-Meteo、ゲートと空港内の施設にはOpenStreetMapのサーバー、祝日にはNager.Dateを使います。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "लाइव डेटा दिखाने के लिए Contrail आपके डिवाइस से सीधे इन सेवाओं से जुड़ता है: शेड्यूल और गेट के लिए AeroDataBox, आपकी अपनी कुंजी के साथ; विमानों की लाइव स्थिति के लिए adsb.fi, adsb.lol और OpenSky Network; पास के विमानों के रूट के लिए adsbdb और hexdb.io; मौसम, देरी और सूचनाओं के लिए NOAA और FAA; उतरते समय के मौसम के लिए Open-Meteo; गेट और एयरपोर्ट की जगहों के लिए OpenStreetMap सर्वर; और सार्वजनिक छुट्टियों के लिए Nager.Date।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "为显示实时数据，Contrail 会从你的设备直接连接以下服务：使用你自己密钥的 AeroDataBox（时刻表和登机口）；adsb.fi、adsb.lol 和 OpenSky Network（飞机实时位置）；adsbdb 和 hexdb.io（附近飞机的航线）；NOAA 和 FAA（天气、延误和通告）；Open-Meteo（降落时的天气）；OpenStreetMap 服务器（登机口和机场内地点）；以及 Nager.Date（公共假日）。"
           }
         }
       }
@@ -116574,6 +116214,206 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示更多"
+          }
+        }
+      }
+    },
+    "Look up aircraft" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar datos del avión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher l'avion"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flugzeug nachschlagen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "機体を調べる"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "विमान की जानकारी खोजें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查找飞机信息"
+          }
+        }
+      }
+    },
+    "When you open a plane in What's that plane? that isn't on a flight in Contrail, Contrail asks adsbdb, a free community database, for its maker, model and owner. Only its transponder address is sent. Routes aren't looked up, so a plane on no flight in Contrail shows its route as not known." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando abres un avión en ¿Qué avión es ese? que no está en un vuelo de Contrail, Contrail pregunta a adsbdb, una base de datos comunitaria y gratuita, su fabricante, modelo y propietario. Solo se envía la dirección del transpondedor. No se buscan rutas, así que un avión que no está en ningún vuelo de Contrail muestra su ruta como desconocida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand vous ouvrez dans Quel est cet avion ? un avion qui n'est pas sur un vol de Contrail, Contrail demande à adsbdb, une base de données communautaire gratuite, son constructeur, son modèle et son propriétaire. Seule l'adresse du transpondeur est envoyée. Les trajets ne sont pas recherchés : pour un avion qui n'est sur aucun vol de Contrail, le trajet est indiqué comme inconnu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du in „Welches Flugzeug ist das?“ ein Flugzeug öffnest, das zu keinem Flug in Contrail gehört, fragt Contrail adsbdb, eine kostenlose Community-Datenbank, nach Hersteller, Modell und Halter. Gesendet wird nur die Transponder-Adresse. Routen werden nicht nachgeschlagen, daher ist die Route eines Flugzeugs, das zu keinem Flug in Contrail gehört, unbekannt."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「あの飛行機は？」でContrailの便ではない機体を開くと、Contrailは無料のコミュニティデータベースadsbdbに、そのメーカー、モデル、所有者を問い合わせます。送信されるのはトランスポンダーのアドレスだけです。ルートは調べないため、Contrailのどの便でもない機体のルートは不明と表示されます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब आप वह कौन-सा विमान है? में ऐसा विमान खोलते हैं जो Contrail की किसी फ़्लाइट पर नहीं है, तो Contrail एक मुफ़्त सामुदायिक डेटाबेस adsbdb से उसका निर्माता, मॉडल और मालिक पूछता है। सिर्फ़ ट्रांसपोंडर पता भेजा जाता है। रूट नहीं खोजे जाते, इसलिए Contrail की किसी फ़्लाइट पर न होने वाले विमान का रूट अज्ञात दिखता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当你在“那是哪架飞机？”中打开一架不属于 Contrail 中任何航班的飞机时，Contrail 会向免费的社区数据库 adsbdb 查询它的制造商、型号和所有者。只会发送应答机地址。Contrail 不查询航线，因此不属于 Contrail 中任何航班的飞机，其航线显示为未知。"
+          }
+        }
+      }
+    },
+    "Aircraft details from adsbdb" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datos del avión de adsbdb"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détails de l'avion fournis par adsbdb"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flugzeugdaten von adsbdb"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "機体の詳細：adsbdb"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "विमान का विवरण adsbdb से"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "飞机详情来自 adsbdb"
+          }
+        }
+      }
+    },
+    "Live positions: adsb.fi open data first, then adsb.lol when you switch it on, then the OpenSky Network. adsb.fi and adsb.lol are volunteer networks of ADS-B receivers. Aircraft for planes near you: adsbdb." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posiciones en vivo: primero los datos abiertos de adsb.fi, luego adsb.lol si lo activas y después OpenSky Network. adsb.fi y adsb.lol son redes de voluntarios con receptores ADS-B. Datos de los aviones cercanos: adsbdb."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Positions en direct : d’abord les données ouvertes d’adsb.fi, puis adsb.lol si vous l’activez, puis OpenSky Network. adsb.fi et adsb.lol sont des réseaux bénévoles de récepteurs ADS-B. Appareils des avions autour de vous : adsbdb."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-Positionen: zuerst die offenen Daten von adsb.fi, dann adsb.lol, wenn du es einschaltest, dann OpenSky Network. adsb.fi und adsb.lol sind ehrenamtliche Netze von ADS-B-Empfängern. Flugzeuge in deiner Nähe: adsbdb."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブ位置：まずadsb.fiのオープンデータ、次にオンにした場合はadsb.lol、その次にOpenSky Network。adsb.fiとadsb.lolはボランティアによるADS-B受信機のネットワークです。近くの飛行機の機体：adsbdb。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लाइव स्थिति: पहले adsb.fi का ओपन डेटा, फिर चालू करने पर adsb.lol, फिर OpenSky Network। adsb.fi और adsb.lol ADS-B रिसीवरों के स्वयंसेवी नेटवर्क हैं। आपके पास के विमानों की जानकारी: adsbdb।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时位置：先用 adsb.fi 开放数据，开启后再用 adsb.lol，然后是 OpenSky Network。adsb.fi 和 adsb.lol 都是由志愿者运营的 ADS-B 接收机网络。你附近飞机的机型：adsbdb。"
+          }
+        }
+      }
+    },
+    "To show live data, Contrail calls these services directly from your device: AeroDataBox, with your own key, for schedules and gates; adsb.fi, adsb.lol and the OpenSky Network for live plane positions; adsbdb for the aircraft of planes near you; NOAA and the FAA for weather, delays and notices; Open-Meteo for the weather when you land; OpenStreetMap servers for gates and airport places; and Nager.Date for public holidays." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para mostrar datos en vivo, Contrail llama a estos servicios directamente desde tu dispositivo: AeroDataBox, con tu propia clave, para horarios y puertas; adsb.fi, adsb.lol y OpenSky Network para posiciones de aviones en vivo; adsbdb para los datos de los aviones cercanos; NOAA y la FAA para meteorología, retrasos y avisos; Open-Meteo para el tiempo a tu llegada; servidores de OpenStreetMap para puertas y lugares del aeropuerto; y Nager.Date para los días festivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour afficher des données en direct, Contrail appelle ces services directement depuis votre appareil : AeroDataBox, avec votre propre clé, pour les horaires et les portes ; adsb.fi, adsb.lol et OpenSky Network pour les positions des avions en direct ; adsbdb pour les appareils des avions proches ; la NOAA et la FAA pour la météo, les retards et les avis ; Open-Meteo pour la météo à l'arrivée ; des serveurs OpenStreetMap pour les portes et les lieux de l'aéroport ; et Nager.Date pour les jours fériés."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für Live-Daten fragt Contrail diese Dienste direkt von deinem Gerät aus: AeroDataBox mit deinem eigenen Schlüssel für Flugpläne und Gates, adsb.fi, adsb.lol und das OpenSky Network für Live-Flugzeugpositionen, adsbdb für die Flugzeuge in deiner Nähe, NOAA und FAA für Wetter, Verspätungen und Hinweise, Open-Meteo für das Wetter bei der Landung, OpenStreetMap-Server für Gates und Orte am Flughafen und Nager.Date für Feiertage."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブデータを表示するため、Contrailはデバイスから次のサービスに直接接続します。時刻表とゲートにはAeroDataBox（ご自身のキーを使用）、航空機のリアルタイム位置にはadsb.fi、adsb.lol、OpenSky Network、近くの飛行機の機体にはadsbdb、天気・遅延・ノータムにはNOAAとFAA、到着時の天気にはOpen-Meteo、ゲートと空港内の施設にはOpenStreetMapのサーバー、祝日にはNager.Dateを使います。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लाइव डेटा दिखाने के लिए Contrail आपके डिवाइस से सीधे इन सेवाओं से जुड़ता है: शेड्यूल और गेट के लिए AeroDataBox, आपकी अपनी कुंजी के साथ; विमानों की लाइव स्थिति के लिए adsb.fi, adsb.lol और OpenSky Network; पास के विमानों की जानकारी के लिए adsbdb; मौसम, देरी और सूचनाओं के लिए NOAA और FAA; उतरते समय के मौसम के लिए Open-Meteo; गेट और एयरपोर्ट की जगहों के लिए OpenStreetMap सर्वर; और सार्वजनिक छुट्टियों के लिए Nager.Date।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为显示实时数据，Contrail 会从你的设备直接连接以下服务：使用你自己密钥的 AeroDataBox（时刻表和登机口）；adsb.fi、adsb.lol 和 OpenSky Network（飞机实时位置）；adsbdb（附近飞机的机型）；NOAA 和 FAA（天气、延误和通告）；Open-Meteo（降落时的天气）；OpenStreetMap 服务器（登机口和机场内地点）；以及 Nager.Date（公共假日）。"
           }
         }
       }

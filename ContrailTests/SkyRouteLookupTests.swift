@@ -94,17 +94,6 @@ final class SkyRouteLookupTests: XCTestCase {
 
     // MARK: Requests
 
-    func testOnlyAirlineCallsignsAreLookedUp() {
-        XCTAssertEqual(SkyRouteParser.lookupCallsign(" dal481 "), "DAL481")
-        XCTAssertEqual(SkyRouteParser.lookupCallsign("SWA2210"), "SWA2210")
-        XCTAssertEqual(SkyRouteParser.lookupCallsign("BAW12A"), "BAW12A")
-        XCTAssertNil(SkyRouteParser.lookupCallsign("N172SF"), "a registration")
-        XCTAssertNil(SkyRouteParser.lookupCallsign("DAL"))
-        XCTAssertNil(SkyRouteParser.lookupCallsign("DAL4812345"))
-        XCTAssertNil(SkyRouteParser.lookupCallsign("DAL/481"))
-        XCTAssertNil(SkyRouteParser.lookupCallsign(nil))
-    }
-
     func testOnlyICAOAddressesAreLookedUp() {
         XCTAssertEqual(SkyRouteParser.lookupHex("A4D5E6"), "a4d5e6")
         XCTAssertNil(SkyRouteParser.lookupHex("~a4d5e"))
@@ -113,97 +102,7 @@ final class SkyRouteLookupTests: XCTestCase {
     }
 
     func testRequestURLs() {
-        XCTAssertEqual(SkyRouteParser.adsbdbRouteURL("DAL481")?.absoluteString, "https://api.adsbdb.com/v0/callsign/DAL481")
-        XCTAssertEqual(SkyRouteParser.hexdbRouteURL("DAL481")?.absoluteString, "https://hexdb.io/api/v1/route/callsign/DAL481")
         XCTAssertEqual(SkyRouteParser.adsbdbAircraftURL("a4d5e6")?.absoluteString, "https://api.adsbdb.com/v0/aircraft/a4d5e6")
-    }
-
-    // MARK: adsbdb routes
-
-    private let adsbdbRoute = """
-    {"response":{"flightroute":{"callsign":"DAL481","callsign_icao":"DAL481","callsign_iata":"DL481",
-    "airline":{"name":"Delta Air Lines","icao":"DAL","iata":"DL","country":"United States","country_iso":"US","callsign":"DELTA"},
-    "origin":{"country_iso_name":"US","country_name":"United States","elevation":4227,"iata_code":"SLC","icao_code":"KSLC",
-    "latitude":40.785749,"longitude":-111.979746,"municipality":"Salt Lake City","name":"Salt Lake City International Airport"},
-    "destination":{"country_iso_name":"US","country_name":"United States","elevation":13,"iata_code":"HNL","icao_code":"PHNL",
-    "latitude":21.32062,"longitude":-157.924228,"municipality":"Honolulu","name":"Daniel K Inouye International Airport"}}}}
-    """
-
-    func testReadsAnAdsbdbRoute() throws {
-        let r = try XCTUnwrap(SkyRouteParser.adsbdbRoute(Data(adsbdbRoute.utf8), callsign: "DAL481"))
-        XCTAssertEqual(r.stops.map(\.code), ["SLC", "HNL"])
-        XCTAssertEqual(r.airlineName, "Delta Air Lines")
-        XCTAssertEqual(r.flightNumber, "DL 481")
-        XCTAssertEqual(r.callsign, "DAL481")
-        XCTAssertEqual(r.source, .adsbdb)
-        XCTAssertEqual(r.origin?.code, "SLC")
-        XCTAssertEqual(r.destination?.code, "HNL")
-    }
-
-    func testReadsAnAdsbdbRouteWithAStopOnTheWay() throws {
-        let json = """
-        {"response":{"flightroute":{"callsign":"SWA1234",
-        "origin":{"iata_code":"OAK","icao_code":"KOAK","latitude":37.72,"longitude":-122.22},
-        "midpoint":{"iata_code":"LAS","icao_code":"KLAS","latitude":36.08,"longitude":-115.15},
-        "destination":{"iata_code":"DEN","icao_code":"KDEN","latitude":39.86,"longitude":-104.67}}}}
-        """
-        let r = try XCTUnwrap(SkyRouteParser.adsbdbRoute(Data(json.utf8), callsign: "SWA1234"))
-        XCTAssertEqual(r.stops.map(\.code), ["OAK", "LAS", "DEN"])
-        XCTAssertNil(r.airlineName)
-        XCTAssertNil(r.flightNumber)
-    }
-
-    func testPlacesAnAirportMissingFromTheListByWhatAdsbdbSends() throws {
-        let json = """
-        {"response":{"flightroute":{"callsign":"DAL481",
-        "origin":{"iata_code":"SLC","icao_code":"KSLC","latitude":"40.785749","longitude":"-111.979746"},
-        "destination":{"icao_code":"XZZQ","name":"Somewhere Field","municipality":"Somewhere","latitude":"45.5","longitude":"-100.25"}}}}
-        """
-        let r = try XCTUnwrap(SkyRouteParser.adsbdbRoute(Data(json.utf8), callsign: "DAL481"))
-        XCTAssertEqual(r.stops.map(\.code), ["SLC", "XZZQ"])
-        XCTAssertEqual(r.stops[1].lat, 45.5, accuracy: 1e-9)
-        XCTAssertEqual(r.stops[1].lon, -100.25, accuracy: 1e-9)
-        XCTAssertEqual(r.stops[1].city, "Somewhere")
-
-        // With no position to place it by, the route is dropped.
-        let unplaced = """
-        {"response":{"flightroute":{"origin":{"iata_code":"SLC"},"destination":{"icao_code":"XZZQ"}}}}
-        """
-        XCTAssertNil(SkyRouteParser.adsbdbRoute(Data(unplaced.utf8), callsign: "DAL481"))
-    }
-
-    func testAdsbdbWithoutARoute() {
-        XCTAssertNil(SkyRouteParser.adsbdbRoute(Data(#"{"response":"unknown callsign"}"#.utf8), callsign: "DAL481"))
-        XCTAssertNil(SkyRouteParser.adsbdbRoute(Data(#"{"response":{"flightroute":null}}"#.utf8), callsign: "DAL481"))
-        XCTAssertNil(SkyRouteParser.adsbdbRoute(Data("not json".utf8), callsign: "DAL481"))
-        // The same airport at both ends isn't a route.
-        let same = """
-        {"response":{"flightroute":{"origin":{"iata_code":"SFO"},"destination":{"icao_code":"KSFO"}}}}
-        """
-        XCTAssertNil(SkyRouteParser.adsbdbRoute(Data(same.utf8), callsign: "DAL481"))
-    }
-
-    // MARK: hexdb routes
-
-    func testReadsAHexdbRoute() throws {
-        let r = try XCTUnwrap(SkyRouteParser.hexdbRoute(Data(#"{"flight":"BAW112","route":"KJFK-EGLL","updatetime":1712345678}"#.utf8),
-                                                       callsign: "BAW112"))
-        XCTAssertEqual(r.stops.map(\.code), ["JFK", "LHR"])
-        XCTAssertEqual(r.callsign, "BAW112")
-        XCTAssertEqual(r.source, .hexdb)
-        XCTAssertNil(r.airlineName)
-
-        let multi = try XCTUnwrap(SkyRouteParser.hexdbRoute(Data(#"{"route":"KLAX-KSFO-KSEA"}"#.utf8), callsign: "ASA1"))
-        XCTAssertEqual(multi.stops.map(\.code), ["LAX", "SFO", "SEA"])
-        XCTAssertEqual(multi.callsign, "ASA1")
-    }
-
-    func testHexdbWithoutARoute() {
-        XCTAssertNil(SkyRouteParser.hexdbRoute(Data(#"{"route":"KJFK-XZZQ"}"#.utf8), callsign: "BAW112"), "a code not in the list")
-        XCTAssertNil(SkyRouteParser.hexdbRoute(Data(#"{"route":"KJFK"}"#.utf8), callsign: "BAW112"))
-        XCTAssertNil(SkyRouteParser.hexdbRoute(Data(#"{"route":"KJFK-KJFK"}"#.utf8), callsign: "BAW112"))
-        XCTAssertNil(SkyRouteParser.hexdbRoute(Data(#"{"status":"404","error":"Route not found."}"#.utf8), callsign: "BAW112"))
-        XCTAssertNil(SkyRouteParser.hexdbRoute(Data("[]".utf8), callsign: "BAW112"))
     }
 
     // MARK: adsbdb aircraft
@@ -251,13 +150,7 @@ final class SkyRouteLookupTests: XCTestCase {
         XCTAssertNil(SkyRouteParser.aircraft(Data("".utf8)))
     }
 
-    func testFlightNumbersAndOwners() {
-        XCTAssertEqual(SkyRouteParser.displayFlightNumber("DL481"), "DL 481")
-        XCTAssertEqual(SkyRouteParser.displayFlightNumber("B6 123"), "B6 123")
-        XCTAssertEqual(SkyRouteParser.displayFlightNumber("U21234"), "U2 1234")
-        XCTAssertNil(SkyRouteParser.displayFlightNumber("DLX"))
-        XCTAssertNil(SkyRouteParser.displayFlightNumber("D"))
-        XCTAssertNil(SkyRouteParser.displayFlightNumber(nil))
+    func testOwnersThatReadAsLessors() {
         XCTAssertTrue(SkyRouteParser.looksLikeLessor("Bank of Utah Trustee"))
         XCTAssertTrue(SkyRouteParser.looksLikeLessor("Aircraft Leasing Ltd"))
         XCTAssertFalse(SkyRouteParser.looksLikeLessor("Southwest Airlines Co"))
@@ -265,24 +158,8 @@ final class SkyRouteLookupTests: XCTestCase {
 
     // MARK: Screenshot runs
 
-    func testSampleLookupsFitTheSamplePlanes() throws {
-        let planes = SkySample.planes(now: now)
-        let delta = try XCTUnwrap(planes.first { $0.callsign == "DAL481" })
-        let listed = try XCTUnwrap(SkyDetailSample.lookedUpRoute(callsign: "DAL481"))
-        let leg = try XCTUnwrap(SkyRouteCheck.leg(stops: listed.stops, plane: delta))
-        XCTAssertEqual(leg.from.code, "SLC")
-        XCTAssertEqual(leg.to.code, "HNL")
-        let sighting = try XCTUnwrap(SkySample.sightings(now: now).first { $0.plane.callsign == "DAL481" })
-        let route = try XCTUnwrap(SkyDetailRoute.make(lookedUp: listed, sighting: sighting, history: []))
-        XCTAssertEqual(route.source, .adsbdb)
-        XCTAssertGreaterThan(route.split.progress, 0.1)
-        XCTAssertLessThan(route.split.progress, 0.3)
-
-        // ASA331's listed route doesn't fit where it is; SWA2210 has none.
-        let alaska = try XCTUnwrap(planes.first { $0.callsign == "ASA331" })
-        let wrong = try XCTUnwrap(SkyDetailSample.lookedUpRoute(callsign: "ASA331"))
-        XCTAssertNil(SkyRouteCheck.leg(stops: wrong.stops, plane: alaska))
-        XCTAssertNil(SkyDetailSample.lookedUpRoute(callsign: "SWA2210"))
+    func testSampleAircraftLookupNamesTheSamplePlane() throws {
+        let delta = try XCTUnwrap(SkySample.planes(now: now).first { $0.callsign == "DAL481" })
         XCTAssertEqual(SkyDetailSample.identity(hex: delta.id)?.summary, "Airbus A321-211 · Delta Air Lines")
     }
 
