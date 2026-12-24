@@ -12,6 +12,7 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "preview": "wrangler dev",
+    "pages": "npm run build && node scripts/build-pages.mjs",
     "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {

@@ -3,6 +3,7 @@ import { api, ApiError, claimLink } from "../data/api";
 import { loadMe, setMe, type Me } from "../store/account";
 import { loadPlan } from "../premium/plan";
 
+/** `kind` is "device" for the account's first device, the only one that may sign others out, and "linked" for the rest. */
 export interface Device { id: string; name: string; kind: string; createdAt: number; current: boolean }
 export const CODE_LENGTH = 8;
 /** "k7qm 3xvd" becomes "K7QM-3XVD" while typing. */
@@ -30,6 +31,7 @@ export function linkProblem(e: unknown): string | null {
   if (!(e instanceof ApiError)) return null;
   switch (e.code) {
     case "link_code_invalid": return "That code didn't work. Codes last 5 minutes and work once, so make a new one on your phone.";
+    case "first_device_only": return "Only the first device on this account can sign out the others.";
     case "too_many_devices": return "That account already has 10 devices. Sign one out on your phone first.";
     case "not_found": return "This server can't link devices yet.";
     default: return null;

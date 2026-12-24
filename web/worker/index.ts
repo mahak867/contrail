@@ -9,6 +9,8 @@
 import { handleLive } from "./live";
 
 export interface Env {
+  /** The built files, when this runs on Cloudflare Pages (scripts/build-pages.mjs). As a Worker, Cloudflare serves them itself. */
+  ASSETS?: Fetcher;
   /** The Contrail server (backend/), bound as a service. */
   BACKEND: Fetcher;
   /** Where live flights come from: unset (off) or "aerodatabox". */
@@ -108,12 +110,14 @@ export default {
     if (p.startsWith("/s/") || p.startsWith("/ph/")) return toBackend(req, env, url, null);
     // Payment companies call these directly; the server checks their signatures.
     if (p.startsWith("/v1/pay/")) return json({ error: "not_found" }, 404);
+    // A link to a page from another site is welcome; only the routes below are this site's own.
+    if (env.ASSETS && !/^\/(session|v1|data\/live)(\/|$)/.test(p)) return env.ASSETS.fetch(req);
     if (!fromOurPages(req, url)) return json({ error: "browser_requests_not_allowed" }, 403);
     if (p === "/session" || p.startsWith("/session/")) return session(req, env, url, ctx);
     if (p.startsWith("/data/live/")) return handleLive(req, env, url, ctx);
     // The moderator's and the background helper's routes have no business in a browser.
     if (p.startsWith("/v1/mod/") || p.startsWith("/v1/jobs/")) return json({ error: "not_found" }, 404);
     if (p.startsWith("/v1/")) return toBackend(req, env, url, readKey(req, url));
-    return json({ error: "not_found" }, 404);
+    return env.ASSETS ? env.ASSETS.fetch(req) : json({ error: "not_found" }, 404);
   },
 } satisfies ExportedHandler<Env>;

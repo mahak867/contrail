@@ -72,6 +72,10 @@ test("a second browser joins the same account with a code, and can be signed out
   // No script on the page can read the key that signs it in.
   expect(await other.evaluate(() => document.cookie)).toBe("");
 
+  await other.goto("/settings");
+  await expect(other.getByText("Only the first device on this account can sign out the others.")).toBeVisible();
+  await expect(other.getByRole("list", { name: "Devices on this account" }).getByRole("button")).toHaveCount(0);
+
   await page.goto("/settings");
   const list = page.getByRole("list", { name: "Devices on this account" });
   await expect(list.getByRole("listitem")).toHaveCount(2);

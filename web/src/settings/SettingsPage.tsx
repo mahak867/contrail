@@ -80,6 +80,7 @@ function FeedAccount() {
   const load = useCallback(() => { listDevices().then((d) => { setDevices(d); setProblem(null); }, (e) => setProblem(e instanceof ApiError && e.code === "not_found" ? "" : (linkProblem(e) ?? explain(e)))); }, []);
   useEffect(() => { if (me) load(); }, [me?.id, load]);
   if (status === "off" || !me) return null;
+  const first = devices?.find((d) => d.current)?.kind === "device";
   const alone = !devices || devices.length < 2;
   const run = async (what: () => Promise<unknown>, done: string) => { try { await what(); toast(done); } catch (e) { toast(linkProblem(e) ?? explain(e)); } };
   const leave = async () => {
@@ -91,7 +92,8 @@ function FeedAccount() {
   return (
     <Card title="Feed account" icon="feed">
       <div className="spread"><b>{me.displayName || "Account without a name"}</b><Button kind="plain" small onClick={() => go(`/people/${me.id}`)}>See profile</Button></div>
-      {devices && <ul className="set-devices" aria-label="Devices on this account">{devices.map((d) => <li key={d.id}><Icon name={/iphone|ipad|android|phone/i.test(d.name) ? "phone" : "computer"} /><span className="grow"><span>{d.name}</span><span className="foot muted">{d.current ? "This browser" : `Added ${fmt.dayYear(d.createdAt / 1000)}`}</span></span>{!d.current && <Button kind="quiet" small aria-label={`Sign out ${d.name}`} onClick={() => setAsk(d)}>Sign out</Button>}</li>)}</ul>}
+      {devices && <ul className="set-devices" aria-label="Devices on this account">{devices.map((d) => <li key={d.id}><Icon name={/iphone|ipad|android|phone/i.test(d.name) ? "phone" : "computer"} /><span className="grow"><span>{d.name}</span><span className="foot muted">{d.current ? "This browser" : `Added ${fmt.dayYear(d.createdAt / 1000)}`}</span></span>{first && !d.current && <Button kind="quiet" small aria-label={`Sign out ${d.name}`} onClick={() => setAsk(d)}>Sign out</Button>}</li>)}</ul>}
+      {devices && !first && devices.length > 1 && <p className="foot muted">Only the first device on this account can sign out the others.</p>}
       {problem && <Notice icon="warn" tone="warn" action={<Button kind="plain" small onClick={load}>Try again</Button>}>{problem}</Notice>}
       <div className="row" style={{ flexWrap: "wrap" }}><Button kind="quiet" small onClick={() => setAsk("out")}>Sign out here</Button><Button kind="danger" small onClick={() => setAsk("delete")}>Delete account</Button></div>
       {ask === "out" && <Confirm title="Sign out here?" body={alone ? "This browser is the only device on the account, so nobody could open it again. Link your phone first to keep it, or delete the account to remove its posts." : "Your account and posts stay, and your other devices are still signed in."} yes={alone ? "Sign out for good" : "Sign out"} onYes={() => void run(leave, "Signed out")} onClose={() => setAsk(null)} />}

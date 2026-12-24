@@ -54,7 +54,17 @@ For work on the screens, run `npm run dev` beside it for instant reloads.
 
 ## Putting it online
 
-On your own Cloudflare account, free plan. The server (`contrail-backend`) must already be there, with migration `0011_links.sql` applied for linking devices.
+On your own Cloudflare account, free plan. The server (`contrail-backend`) must already be there, with migration `0011_links.sql` applied for linking devices. There are two ways, and each gives its own address, so pick one and stay with it.
+
+**In the dashboard, without a terminal login** (Cloudflare Pages):
+
+1. Run `npm ci && npm run pages`, which makes the folder `web/pages`.
+2. In Cloudflare: **Workers & Pages > Create application > Pages > Drag and drop your files**. Name it and drop the folder in.
+3. In the new project: **Settings > Bindings > Add > Service binding**, variable name `BACKEND`, service `contrail-backend`. Then deploy the folder once more, so the binding is used.
+
+To update it, make a new deployment in the same project. The limit on live lookups isn't available there, so a shared `FLIGHT_SOURCE_KEY` stays unused.
+
+**With a terminal** (a Worker):
 
 ```sh
 cd web
