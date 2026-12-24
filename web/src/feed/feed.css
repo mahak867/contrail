@@ -1,0 +1,232 @@
+/* The flight feed: photo first. Magenta is only for the new-post button, a liked heart and the unread badge; flight
+   numbers and Follow use the live-data cyan, everything else is quiet. 8-point rhythm. */
+.feed {
+  --feed-gap: var(--s4); --feed-pad: var(--s4);
+  /* Cyan for words on a tint, a little nearer the ink so it reads at 4.5:1 or better. */
+  --feed-cyan: color-mix(in oklab, var(--sky) 80%, var(--ink));
+}
+.feed-page { display: grid; grid-template-columns: minmax(0, 560px); justify-content: center; gap: var(--s8); }
+.feed-main { display: grid; gap: var(--s3); align-content: start; min-width: 0; }
+.feed-side { display: none; }
+.feed-side.feed-side-comments { display: block; min-width: 0; }
+@media (min-width: 1240px) {
+  .feed-page { grid-template-columns: minmax(0, 560px) 320px; }
+  .feed-side, .feed-side.feed-side-comments { display: grid; gap: var(--s4); align-content: start; position: sticky; top: var(--s6); max-height: calc(100dvh - 48px); overflow-y: auto; scrollbar-width: thin; }
+}
+.feed .page-head .icon-btn { width: 40px; height: 40px; }
+.feed-h1 { font-size: 1.375rem; }
+.feed-new { min-height: 40px; padding: 0 16px; }
+.feed-bell { position: relative; }
+.feed-bell .badge { position: absolute; top: -4px; right: -4px; box-shadow: 0 0 0 2px var(--ground); pointer-events: none; }
+.feed-spin > svg { animation: feed-turn 0.9s linear infinite; }
+@keyframes feed-turn { to { transform: rotate(1turn); } }
+.feed-text-btn { min-height: 32px; font-weight: 650; font-size: var(--t-foot); color: var(--feed-cyan); white-space: nowrap; position: relative; }
+.feed-text-btn::after { content: ""; position: absolute; inset: -6px -8px; }
+.feed-text-btn.muted { color: var(--muted); }
+
+/* Scopes and trending */
+.feed-scopes { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s1); }
+.feed-scopes .segmented { grid-auto-columns: minmax(max-content, 1fr); overflow-x: auto; scrollbar-width: none; }
+.feed-scopes .segmented button { padding: 0 6px; white-space: nowrap; }
+.feed-trending { display: grid; gap: var(--s2); min-width: 0; }
+.feed-trending h2 { font-size: var(--t-foot); }
+.feed-trending h2 .muted { font-weight: 450; margin-left: 4px; }
+/* Chips run to the screen's edge, so it shows there are more. */
+.feed-trending .chips { margin-inline: calc(-1 * var(--s4)); padding-inline: var(--s4); }
+.feed .chip svg { color: var(--muted); }
+.feed .chip[aria-pressed="true"] { background: var(--sky-soft); border-color: var(--sky); }
+.feed .chip[aria-pressed="true"] :is(.count, svg) { color: var(--feed-cyan); }
+.feed-topic { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+
+/* The list, and "2 new posts" floating over it without taking any room. */
+.feed-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--feed-gap); }
+.feed-pill { position: sticky; top: calc(12px + env(safe-area-inset-top)); z-index: 10; height: 0; margin-bottom: calc(-1 * var(--feed-gap)); display: grid; justify-items: center; align-items: start; }
+.feed-pill button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--raised); border: 1px solid var(--line); box-shadow: var(--lift); font-weight: 650; font-size: var(--t-foot); animation: rise var(--smooth); }
+.feed-pill svg { color: var(--sky); }
+.feed-more { display: grid; justify-items: center; padding-block: var(--s2) var(--s4); }
+.feed-more .notice { width: 100%; align-items: center; }
+.feed-end { display: flex; align-items: center; justify-content: center; gap: 6px; padding: var(--s4); color: var(--muted); font-size: var(--t-foot); }
+
+/* A post */
+.feed-card { background: var(--card); border: 1px solid var(--hairline); border-radius: var(--r-card); min-width: 0; }
+.feed-head { display: flex; align-items: center; gap: 10px; padding: var(--s3) var(--s1) var(--s3) var(--feed-pad); }
+.feed-avatar { display: grid; place-items: center; flex: none; border-radius: 50%; overflow: hidden; color: #fff; background: var(--feed-hue); font: 750 1rem/1 var(--round); }
+.feed-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.feed-avatar[data-hue="0"] { --feed-hue: linear-gradient(160deg, #a04f92, #7a2f6e); }
+.feed-avatar[data-hue="1"] { --feed-hue: linear-gradient(160deg, #247f9f, #0f5f7e); }
+.feed-avatar[data-hue="2"] { --feed-hue: linear-gradient(160deg, #2c8257, #17613e); }
+.feed-avatar[data-hue="3"] { --feed-hue: linear-gradient(160deg, #a1641a, #7f4a08); }
+.feed-avatar[data-hue="4"] { --feed-hue: linear-gradient(160deg, #6a65cb, #413c9c); }
+.feed-avatar[data-hue="5"] { --feed-hue: linear-gradient(160deg, #217f76, #0e5a66); }
+.feed-who { flex: 1; min-width: 0; }
+.feed-who h2, .feed-who h3 { font: 650 var(--t-body)/1.3 var(--font); }
+.feed-who a, .feed-comment a, .feed-meta a { color: inherit; text-decoration: none; }
+.feed-meta { font-size: var(--t-foot); line-height: 1.4; color: var(--muted); }
+.feed-meta .code { font-weight: 750; }
+.feed-meta b { color: var(--ink); font-weight: 650; }
+.feed-arrow { opacity: 0.75; }
+@media (hover: hover) { .feed-who a:hover, .feed-comment a:hover, .feed-meta a:hover { text-decoration: underline; } }
+.feed-follow { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: none; min-height: 30px; padding: 0 12px; border-radius: 999px; background: var(--sky-soft); color: var(--feed-cyan); font: 650 var(--t-foot)/1 var(--font); white-space: nowrap; transition: background var(--snappy), color var(--snappy); }
+.feed-follow::after { content: ""; position: absolute; inset: 50% 0 auto; height: 44px; transform: translateY(-50%); }
+.feed-follow.on { background: color-mix(in oklab, var(--muted) 14%, transparent); color: color-mix(in oklab, var(--muted) 80%, var(--ink)); }
+@media (hover: hover) { .feed-follow:not(.on, .hero):hover { background: color-mix(in oklab, var(--sky) 22%, transparent); } }
+
+/* The frame has its size from the start, in the photo's own colour, so nothing moves when the picture arrives. */
+.feed-photo-box { position: relative; container-type: inline-size; }
+.feed-photo-link { display: block; }
+.feed-photo-link:focus-visible { outline-offset: -3px; border-radius: 0; }
+/* Never so tall that the words and the like button fall off the screen. */
+.feed-photo { position: relative; display: block; width: 100%; max-height: min(60dvh, 640px); overflow: hidden; background-color: var(--hairline); }
+.feed-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity var(--smooth); }
+.feed-photo.shown img { opacity: 1; }
+@media (max-width: 999.98px) { .feed-photo:not(.full) { max-height: 48dvh; } }
+.feed-photo.full { max-height: min(68dvh, 820px); }
+.feed-photo.full img { object-fit: contain; }
+.feed-photo-gone { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--s2); padding: var(--s4); font-size: var(--t-foot); color: #fff; background: #0b122080; text-align: center; }
+.feed-chip { position: absolute; left: 12px; bottom: 12px; max-width: calc(100% - 24px); display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: light-dark(#ffffffe6, #111a27db); backdrop-filter: blur(16px) saturate(1.4); font-size: var(--t-foot); line-height: 1.2; white-space: nowrap; pointer-events: none; }
+.feed-chip > svg, .feed-chip > b, .feed-flight-row > svg, .feed-flight-row > b { color: var(--feed-cyan); flex: none; }
+/* Large text on a small photo: the flight moves below instead of covering it. */
+@container (max-width: 15rem) { .feed-chip { position: static; border-radius: 0; background: none; backdrop-filter: none; padding: 12px var(--feed-pad) 0; white-space: normal; flex-wrap: wrap; } }
+.feed-flight-row { display: flex; align-items: center; gap: var(--s2); padding: 10px 12px; border-radius: var(--r-ctl); background: var(--sky-soft); font-size: var(--t-foot); }
+
+.feed-body { display: grid; gap: 6px; padding: var(--s3) var(--feed-pad) 0; }
+.feed-body:empty { display: none; }
+.feed-head + .feed-body { padding-top: 0; }
+.feed-caption { white-space: pre-line; overflow-wrap: anywhere; }
+.feed-caption.cut { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.feed-words .feed-caption, .feed-words.feed-caption { font-size: 1.0625rem; line-height: 1.45; }
+.feed-actions { display: flex; align-items: center; gap: var(--s2); min-height: 44px; padding: 2px var(--s2) 4px; }
+.feed-act { display: inline-flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 8px; border-radius: 12px; color: var(--ink); text-decoration: none; font-size: var(--t-foot); font-weight: 650; }
+.feed-act.liked svg { color: var(--route); animation: feed-pop 320ms cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes feed-pop { from { transform: scale(0.7); } }
+.feed-share { margin-left: auto; }
+@media (hover: hover) { .feed-act:hover { background: color-mix(in oklab, var(--ink) 6%, transparent); } }
+.feed-held { display: flex; gap: 8px; margin: 0 var(--feed-pad) var(--s3); padding: 10px 12px; border-radius: var(--r-ctl); background: var(--warn-soft); font-size: var(--t-foot); }
+.feed-held svg { flex: none; margin-top: 1px; color: var(--warn); }
+.feed-skeleton-photo { border-radius: 0; width: 100%; }
+.feed-skeleton-lines { display: grid; gap: var(--s2); }
+.feed-card[aria-hidden="true"] .feed-body { padding-bottom: var(--s5); gap: var(--s2); }
+
+/* A draft waiting to be finished or sent again */
+.feed-draft { display: flex; align-items: center; gap: var(--s3); padding: var(--s3); border: 1.5px dashed var(--line); border-radius: var(--r-card); background: var(--card); min-width: 0; }
+.feed-draft.failed { border-color: var(--warn); }
+.feed-draft img, .feed-draft-glyph { flex: none; width: 48px; height: 48px; border-radius: 10px; object-fit: cover; }
+.feed-draft-glyph { display: grid; place-items: center; background: color-mix(in oklab, var(--muted) 14%, transparent); color: var(--muted); }
+.feed-draft .grow { flex: 1; min-width: 0; }
+.feed-draft .row { flex: none; }
+.feed-draft-title { font-weight: 650; }
+@media (max-width: 480px) { .feed-draft.failed { flex-wrap: wrap; } .feed-draft.failed .row { width: 100%; } .feed-draft.failed .btn { flex: 1; } }
+
+/* Comments */
+.feed-comments { display: grid; gap: var(--s3); align-content: start; padding: var(--s4); background: var(--card); border: 1px solid var(--hairline); border-radius: var(--r-card); }
+.feed-comments > ul { display: grid; gap: var(--s3); }
+.feed-comment { display: flex; align-items: flex-start; gap: 10px; }
+.feed-comment-text { flex: 1; min-width: 0; padding-top: 1px; }
+.feed-comment .icon-btn { width: 32px; height: 32px; color: var(--muted); }
+.feed-comment.sending { opacity: 0.6; }
+.feed-warn { color: var(--warn); }
+.feed-comment-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2); }
+.feed-comment-form textarea.input { flex: 1; width: auto; min-width: 0; min-height: 44px; padding: 10px 14px; border-radius: 22px; resize: none; background: var(--sheet); }
+.feed-comment-form .caption { width: 100%; }
+.feed-comment-form .error-text[role] { width: 100%; }
+.feed-send { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: light-dark(#0b1220, #f4f6fa); color: light-dark(#fff, #0b1220); transition: opacity var(--snappy); }
+.feed-send:disabled { opacity: 0.35; }
+
+/* People, trending rows and the right column */
+.feed-people { display: grid; gap: var(--s1); }
+.feed-person { display: flex; align-items: center; gap: var(--s3); min-height: 52px; min-width: 0; }
+.feed-person-link { display: flex; align-items: center; gap: var(--s3); flex: 1; min-width: 0; min-height: 52px; color: var(--ink); text-decoration: none; }
+.feed-person-text { display: grid; min-width: 0; }
+.feed-person-text b { font-weight: 650; }
+.feed-side-card { padding: var(--s4); }
+.feed-trend { display: flex; align-items: center; gap: var(--s3); width: calc(100% + 16px); min-height: 44px; margin-inline: -8px; padding: 0 8px; border-radius: 10px; text-align: left; }
+.feed-trend .grow { flex: 1; }
+.feed-trend-glyph { color: var(--muted); }
+.feed-trend[aria-pressed="true"] { background: var(--sky-soft); }
+.feed-trend[aria-pressed="true"] .feed-trend-glyph { color: var(--sky); }
+@media (hover: hover) { .feed-trend:not([aria-pressed="true"]):hover { background: color-mix(in oklab, var(--ink) 6%, transparent); } }
+.feed-side-foot { padding-inline: var(--s4); }
+
+/* Dialogs */
+.feed-rules { display: grid; gap: var(--s4); }
+.feed-rules li { display: grid; grid-template-columns: 22px 1fr; gap: var(--s3); }
+.feed-rules svg { color: var(--sky); margin-top: 1px; }
+.feed-or { display: flex; align-items: center; gap: var(--s3); color: var(--muted); font-size: var(--t-foot); }
+.feed-or::before, .feed-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.feed-reasons { display: grid; gap: 0; border: 0; padding: 0; margin: 0; min-width: 0; }
+.feed-reasons legend { padding: 0 0 var(--s2); }
+.feed-reasons label { display: flex; align-items: center; gap: var(--s3); min-height: 48px; border-top: 1px solid var(--hairline); cursor: pointer; }
+.feed-reasons input { width: 20px; height: 20px; margin: 0; accent-color: var(--sky); }
+.feed-error { display: flex; gap: 8px; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--bad-soft); font-size: var(--t-foot); }
+.feed-error svg { flex: none; color: var(--bad); }
+
+.feed-composer { display: grid; gap: var(--s4); min-width: 0; }
+.feed-drop { display: grid; place-content: center; justify-items: center; gap: var(--s2); min-height: 200px; padding: var(--s5); border: 1.5px dashed var(--line); border-radius: var(--r-card); background: var(--card); transition: border-color var(--snappy), background var(--snappy); }
+.feed-drop-glyph { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--sky-soft); color: var(--sky); }
+.feed-drop.over { border-color: var(--sky); background: var(--sky-soft); }
+@media (hover: hover) { .feed-drop:not(:disabled):hover { border-color: var(--sky); } }
+.feed-preview { position: relative; width: 100%; max-height: 44dvh; border-radius: var(--r-card); overflow: hidden; container-type: inline-size; }
+.feed-preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.feed-preview-tools { position: absolute; top: 10px; right: 10px; display: flex; align-items: center; gap: var(--s2); }
+.feed-private { display: flex; gap: 6px; margin-top: calc(-1 * var(--s2)); }
+.feed-private svg { flex: none; margin-top: 2px; }
+.feed-composer-end { display: flex; justify-content: flex-end; align-items: center; gap: var(--s2); position: sticky; bottom: calc(-1 * var(--s5)); margin-bottom: calc(-1 * var(--s2)); padding-block: var(--s3); background: var(--sheet); }
+.feed-composer-end .btn-primary { min-width: 120px; }
+.feed-composer-end .btn-plain { color: var(--muted); }
+.feed-found { display: grid; margin-top: calc(-1 * var(--s2)); border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--card); overflow: hidden; }
+.feed-found button { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 44px; padding: 0 14px; text-align: left; font-size: var(--t-foot); }
+.feed-found li + li { border-top: 1px solid var(--hairline); }
+
+/* Profile */
+.feed-hero { display: grid; gap: var(--s4); padding: var(--s5); border-radius: 24px; background: var(--hero-routes); }
+.feed-hero-who { display: flex; align-items: center; gap: var(--s4); min-width: 0; }
+.feed-hero-who > .feed-avatar { box-shadow: 0 0 0 3px #13254a, 0 0 0 5px #ffffff59; }
+.feed-hero-text { display: grid; gap: 6px; min-width: 0; justify-items: start; }
+.feed-hero-name { font-size: 1.5rem; overflow-wrap: anywhere; }
+.feed-home { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 10px; border-radius: 999px; background: #ffffff24; font-size: var(--t-caption); }
+.feed-hero-note { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--t-foot); color: var(--hero-ink-2); }
+.feed-hero-note .row { gap: 4px; }
+.feed-hero-stats { display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 16px; background: #ffffff14; }
+.feed-hero-stats > * { display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 60px; padding: 8px 4px; border-radius: 16px; min-width: 0; }
+.feed-hero-stats b { font: 750 1.25rem/1.2 var(--round); }
+.feed-hero-stats span { font-size: var(--t-caption); color: var(--hero-ink-2); }
+@media (hover: hover) { .feed-hero-stats button:hover { background: #ffffff14; } }
+.feed-follow.hero { min-height: 44px; font-size: var(--t-body); gap: 6px; background: #fff; color: #0b1220; }
+.feed-follow.hero.on { background: #ffffff24; color: #fff; }
+.feed-travel-card { padding: var(--s3) var(--s2); }
+.feed-travel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.feed-travel > div { display: flex; flex-direction: column-reverse; align-items: center; min-width: 0; }
+.feed-travel > div + div { border-left: 1px solid var(--hairline); }
+.feed-travel dt { font-size: var(--t-caption); color: var(--muted); }
+.feed-travel dd { font: 750 1.1875rem/1.3 var(--round); }
+.feed-private-note { grid-template-columns: auto 1fr; }
+.feed-private-note svg { color: var(--muted); }
+.feed-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; border-radius: 14px; overflow: hidden; }
+.feed-tile { position: relative; display: block; aspect-ratio: 1; background-color: var(--hairline); overflow: hidden; border-radius: 0; color: var(--ink); text-decoration: none; }
+.feed-tile img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--smooth); }
+.feed-tile:focus-visible { outline-offset: -4px; }
+.feed-tile-words { display: grid; place-content: center; justify-items: center; gap: 4px; height: 100%; background: var(--card); font-size: 1.125rem; }
+.feed-tile-words svg { color: var(--muted); }
+.feed-tile-held { position: absolute; left: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; background: #0b1220cc; color: #fff; font: 650 var(--t-caption)/1.3 var(--font); }
+@media (hover: hover) { .feed-tile:hover img { transform: scale(1.03); } }
+@media (min-width: 700px) { .feed-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Activity */
+.feed-activity { max-width: 560px; }
+.feed-activity section { display: grid; gap: var(--s2); }
+.feed-acts { overflow: hidden; border: 1px solid var(--hairline); border-radius: var(--r-card); background: var(--card); }
+.feed-act-row { display: flex; align-items: center; gap: var(--s2); padding-right: var(--s3); }
+.feed-act-row + .feed-act-row { border-top: 1px solid var(--hairline); }
+.feed-act-row.unread { background: color-mix(in oklab, var(--sky) 7%, transparent); }
+.feed-act-row > :first-child { flex: 1; display: flex; align-items: center; gap: var(--s3); min-width: 0; min-height: 68px; padding: 10px 0 10px var(--s3); color: var(--ink); text-decoration: none; }
+.feed-act-row > a:focus-visible { outline-offset: -3px; }
+.feed-faces { position: relative; flex: none; width: 44px; height: 44px; }
+.feed-faces .feed-avatar + .feed-avatar { position: absolute; right: 0; bottom: 0; box-shadow: 0 0 0 2px var(--card); }
+.feed-sign { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--card); background: var(--card); color: var(--sky); }
+.feed-sign.like { color: var(--route); }
+.feed-act-text { flex: 1; display: grid; gap: 2px; min-width: 0; line-height: 1.35; }
+.feed-quote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: var(--t-foot); color: var(--muted); }
+.feed-act-photo { flex: none; width: 48px; height: 48px; border-radius: 10px; object-fit: cover; background: var(--hairline); }
+.feed-profile { max-width: 720px; }
+.feed-edit-photo { gap: var(--s3); }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .feed-chip { background: var(--card); } }

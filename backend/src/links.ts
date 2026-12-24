@@ -56,8 +56,8 @@ const FAILURES = "link:fail";
 /**
  * The account a device key opens. Every route here finds its account through this one function and nowhere else.
  *
- * SWITCH HERE: once social.ts exports planAccountFor() (accounts with a plan and a name of their own), call that
- * instead of accountFor(), and nothing else in this file has to change.
+ * SWITCH HERE: once Premium is in, call planAccountFor() from plans.ts instead of accountFor(). It also finds an
+ * account made by a purchase, which has no feed name yet (status "unnamed"). Nothing else here has to change.
  */
 function linkAccountFor(env: Env, keyId: string): Promise<Account | null> {
   return accountFor(env, keyId);
@@ -66,7 +66,7 @@ function linkAccountFor(env: Env, keyId: string): Promise<Account | null> {
 async function requireLinkAccount(env: Env, keyId: string): Promise<Account> {
   const a = await linkAccountFor(env, keyId);
   if (!a) throw new HttpError(403, "no_account");
-  if (a.status !== "active") throw new HttpError(403, "account_suspended");
+  if (a.status !== "active" && a.status !== "unnamed") throw new HttpError(403, "account_suspended");
   return a;
 }
 

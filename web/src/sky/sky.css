@@ -1,0 +1,109 @@
+/* What's that plane: the round sky chart, its key, the list and the details. */
+.sky .page-inner { max-width: 1240px; }
+.band-low { --band: var(--warn); } .band-mid { --band: var(--sky); } .band-high { --band: var(--violet); } .band-unknown { --band: var(--muted); }
+.sky .own { --band: var(--route); }
+
+.sky-place { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
+.sky-place > p:first-child { display: flex; align-items: center; gap: 8px; flex: 1 1 240px; }
+.sky-place > p:first-child svg { flex: none; color: var(--sky); }
+.sky-place > .caption { flex-basis: 100%; }
+.sky-place .row { gap: 10px; }
+.sky-soon { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border: 1px solid var(--sky); border-radius: 16px; background: var(--card); }
+.sky-soon > svg { flex: none; color: var(--sky); }
+.sky-soon > button:nth-of-type(1) { flex: 1; min-height: 44px; text-align: left; }
+.sky-chips { margin-inline: calc(var(--s4) * -1); padding-inline: var(--s4); }
+
+.sky-grid { display: grid; gap: var(--s4); align-items: start; }
+.sky-grid > * { min-width: 0; }
+.sky-left { display: grid; gap: var(--s3); }
+.sky-caption { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); color: var(--muted); font: 600 var(--t-foot)/1.3 var(--font); }
+.sky-caption > span { display: inline-flex; align-items: center; gap: 6px; }
+.sky-compass { display: grid; justify-items: center; gap: 6px; text-align: center; }
+
+/* The chart. Dark stays an instrument at any hour, tinted by the light outside; light stays pale. */
+.skyc { width: 100%; height: auto; max-width: 720px; margin-inline: auto; overflow: visible; user-select: none; -webkit-user-select: none; }
+.skyc-day { --zenith: light-dark(#bfddf5, #0c2a4a); --horizon: light-dark(#e9f4fc, #1e5a86); }
+.skyc-lowSun { --zenith: light-dark(#c9d2f0, #14234a); --horizon: light-dark(#f6e3d6, #5a4466); }
+.skyc-twilight { --zenith: light-dark(#c3c8e4, #0b1230); --horizon: light-dark(#e2dcee, #2b2350); }
+.skyc-night { --zenith: light-dark(#bcc6d7, #05080f); --horizon: light-dark(#dbe1ea, #0e1a2e); }
+.skyc { --glow: light-dark(#ffb15c, #ffb05a); --line-on-sky: light-dark(#0b122038, #ffffff2e); }
+.skyc-zenith { stop-color: var(--zenith); } .skyc-horizon { stop-color: var(--horizon); }
+.skyc-sun-in { stop-color: var(--glow); stop-opacity: 0.5; } .skyc-sun-out { stop-color: var(--glow); stop-opacity: 0; }
+.skyc-ahead-in { stop-color: var(--sky); stop-opacity: 0; } .skyc-ahead-out { stop-color: var(--sky); stop-opacity: 0.38; }
+.skyc-stars { fill: light-dark(#5a6678, #ffffff); }
+.skyc-disc { fill: light-dark(#ffb545, #ffd991); stroke: #fff; stroke-width: 1.5; }
+.skyc-bezel { fill: var(--card); stroke: var(--line); }
+.skyc-rim { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.skyc-ring { fill: none; stroke: var(--line-on-sky); stroke-width: 1.2; stroke-dasharray: 5 5; }
+.skyc-ring.faint { opacity: 0.55; stroke-dasharray: 1 5; }
+.skyc-spoke { stroke: var(--line-on-sky); opacity: 0.5; }
+.skyc text { font: 700 10.5px var(--font); fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+.skyc-tick line { stroke: var(--muted); }
+.skyc-tick.main line { stroke: var(--ink); stroke-width: 2; } .skyc-tick.main text { font: 800 13.5px var(--round); fill: var(--ink); }
+.skyc-tick.north line { stroke: var(--route); } .skyc-tick.north text { fill: var(--route); }
+.skyc-deg rect { fill: var(--glass); }
+.skyc-you circle { fill: var(--sky); stroke: light-dark(#fff, #f4f6fa); stroke-width: 2.5; } .skyc-you text { fill: var(--sky); }
+.skyc-trail { fill: none; stroke: var(--band); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.42; }
+.skyc-next { stroke: var(--band); stroke-width: 1.5; stroke-dasharray: 4 4; opacity: 0.85; } .skyc-end { fill: var(--band); }
+/* Each second's step is one smooth glide; turning with a phone follows at once. */
+.skyc-plane, .skyc-label { cursor: pointer; transition: transform 1s linear; }
+.skyc.turning .skyc-plane, .skyc.turning .skyc-label { transition-duration: 90ms; }
+.skyc-hit { fill: transparent; }
+.skyc-pad { fill: var(--band); opacity: 0.22; }
+.skyc-halo { fill: none; stroke: var(--band); stroke-width: 2; }
+.skyc-plane path { fill: var(--band); stroke: light-dark(#ffffffd9, #05080fcc); stroke-width: 0.12; paint-order: stroke; }
+.skyc-plane.guess .skyc-halo { stroke-dasharray: 4 4; }
+.skyc-label rect { fill: var(--glass); stroke: var(--line); }
+.skyc-label.on rect, .skyc-label.own rect { stroke: var(--band); stroke-width: 1.5; }
+.skyc-label text { font: 750 11px var(--round); fill: var(--ink); text-anchor: start; letter-spacing: 0.02em; }
+.skyc-mark { fill: var(--band, var(--muted)); } .skyc-hollow { fill: none; stroke: var(--band); stroke-width: 1.5; }
+.skyc-climb { fill: none; stroke: var(--band); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+.sky-key { grid-template-columns: 1fr 1fr; gap: var(--s4); }
+.sky-key .card-title, .sky-list .card-title { display: flex; align-items: center; gap: 8px; font: 650 var(--t-caption)/1.3 var(--font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.sky-key ul { display: grid; gap: 6px; margin-top: 8px; }
+.sky-key li { display: flex; align-items: center; gap: 10px; font-size: var(--t-foot); color: var(--muted); }
+.sky-key li > svg, .sky-key li > i { flex: none; display: grid; grid-auto-flow: column; place-items: center; width: 26px; color: var(--ink); }
+
+.sky-tile { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 14px; color: var(--band); background: color-mix(in oklab, var(--band) 15%, transparent); }
+.sky-list { padding-bottom: 6px; }
+.sky-list li + li { border-top: 1px solid var(--hairline); }
+.sky-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: calc(100% + 16px); margin-inline: -8px; padding: 12px 8px; border-radius: 14px; text-align: left; transition: background var(--snappy); }
+.sky-row[aria-pressed="true"] { background: color-mix(in oklab, var(--band) 11%, transparent); }
+@media (hover: hover) { .sky-row:not([aria-pressed="true"]):hover { background: color-mix(in oklab, var(--ink) 5%, transparent); } }
+.sky-who { display: grid; gap: 2px; min-width: 0; } .sky-who .code { font-size: 1.0625rem; }
+.sky-type { flex: none; padding: 1px 7px; border-radius: 999px; background: var(--sky-soft); color: var(--sky); font: 650 var(--t-caption)/1.4 var(--font); }
+.sky-where { display: flex; align-items: center; gap: 6px; } .sky-where svg { color: var(--muted); }
+.sky-high { display: grid; gap: 2px; justify-items: end; }
+.sky-high b { display: inline-flex; align-items: center; gap: 4px; color: var(--band); font: 750 var(--t-body)/1.3 var(--round); }
+
+.sky-panel { position: relative; border-color: var(--line); } .sky-panel.own { border-color: var(--route); }
+.sky-shut { position: absolute; top: 12px; right: 12px; z-index: 1; }
+.sky-details { display: grid; gap: var(--s4); min-width: 0; }
+.sky-id { display: flex; align-items: center; gap: 12px; } .sky-id > div { flex: 1; } .sky-id h2 { font-size: 1.625rem; line-height: 1.15; }
+.sky-panel .sky-id { padding-right: 48px; }
+.sky-tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.sky-route { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 14px; border-radius: 14px; background: var(--route-soft); text-decoration: none; font-weight: 650; }
+.sky-route .code { display: inline-flex; align-items: center; gap: 4px; font-size: 1.25rem; }
+.sky-look { display: flex; align-items: center; gap: var(--s4); padding: 12px 14px; border-radius: 16px; background: color-mix(in oklab, var(--band) 9%, transparent); }
+.sky-look h3 { font: 800 1.125rem/1.3 var(--round); }
+.sky-lookup { flex: none; fill: none; stroke-width: 2; stroke-linecap: round; }
+.sky-lookup .arc { stroke: var(--line); } .sky-lookup .notch, .sky-lookup .ground { stroke: var(--muted); } .sky-lookup .sight { stroke: var(--band); stroke-dasharray: 3 5; }
+.sky-lookup .eye { fill: var(--sky); } .sky-lookup .spot { fill: var(--band); }
+.sky-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px var(--s4); }
+.sky-facts dt { font-size: var(--t-caption); color: var(--muted); }
+.sky-facts dd { display: flex; align-items: center; gap: 6px; font: 700 1rem/1.35 var(--round); overflow-wrap: anywhere; }
+.sky-map { height: 220px; border-radius: 16px; }
+.sky-airports li + li { border-top: 1px solid var(--hairline); }
+.sky-airports button { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; width: 100%; min-height: 56px; text-align: left; }
+.sky-airports button > span { display: grid; } .sky-airports .code { color: var(--route); font-size: 1.0625rem; }
+
+@media (min-width: 1000px) {
+  .sky-grid { grid-template-columns: minmax(0, 1.2fr) minmax(330px, 1fr); gap: var(--s6); }
+  .sky-left { position: sticky; top: var(--s6); }
+  .sky-chips { margin-inline: 0; padding-inline: 2px; }
+  /* The chart and its key fit in the window together. */
+  .skyc { max-width: max(320px, calc(100dvh - 260px)); }
+  .sky-facts { grid-template-columns: repeat(4, 1fr); }
+}
+@media (min-width: 1000px) and (max-width: 1340px) { .sky-facts { grid-template-columns: 1fr 1fr; } }

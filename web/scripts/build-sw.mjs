@@ -1,0 +1,16 @@
+// Writes dist/sw.js with the list of files this build made. Run after `vite build`.
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const dist = fileURLToPath(new URL("../dist", import.meta.url));
+const all = readdirSync(dist, { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => "/" + relative(dist, join(d.parentPath, d.name)).split(sep).join("/"));
+// index.html is kept as "/": its own address redirects there, and a saved redirect can't open a page. Font subsets for scripts a reader may never see are fetched when needed instead.
+const files = all.filter((f) => f !== "/index.html" && f !== "/sw.js" && f !== "/_headers" && !/(cyrillic|greek|vietnamese|latin-ext).*\.woff2$/.test(f)).sort();
+const hash = createHash("sha256");
+for (const f of ["/index.html", ...files]) hash.update(f).update(readFileSync(join(dist, f)));
+const script = readFileSync(new URL("./sw-template.js", import.meta.url), "utf8").replace("__VERSION__", hash.digest("hex").slice(0, 12)).replace("__FILES__", JSON.stringify(["/", ...files]));
+if (/__[A-Z]+__/.test(script)) throw new Error("sw-template.js has a blank that wasn't filled in");
+writeFileSync(join(dist, "sw.js"), script);
+console.log(`sw.js: ${files.length} files`);

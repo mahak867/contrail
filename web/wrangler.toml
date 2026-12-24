@@ -1,0 +1,30 @@
+# The Contrail web app on Cloudflare Workers (free plan). README.md has the steps. Nothing here is deployed by CI.
+name = "contrail-web"
+main = "worker/index.ts"
+compatibility_date = "2026-12-01"
+
+[observability]
+enabled = false
+
+# Files in dist/ are served without running the Worker, so they don't count towards the daily requests.
+[assets]
+directory = "dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/v1/*", "/ph/*", "/s/*", "/session", "/session/*", "/data/live/*"]
+
+# The Contrail server from ../backend, in the same Cloudflare account.
+[[services]]
+binding = "BACKEND"
+service = "contrail-backend"
+
+# At most 60 live lookups a minute from one address.
+[[ratelimits]]
+name = "LIVE_LIMIT"
+namespace_id = "4201"
+simple = { limit = 60, period = 60 }
+
+# Live data, off until you choose a source. Read docs/DATA-SOURCES.md first: a public app that sells a plan needs the
+# source's written permission or a paid plan.
+# [vars]
+# FLIGHT_SOURCE = "aerodatabox"   # flight lookups; each person adds a key, or set the secret FLIGHT_SOURCE_KEY
+# PLANE_SOURCE = "adsbfi"         # positions for the sky view

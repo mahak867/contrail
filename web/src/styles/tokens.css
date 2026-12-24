@@ -1,0 +1,62 @@
+/* Contrail's palette and scale (docs/DESIGN.md): a navigation display. The active route is magenta, live data is
+   cyan, cautions are amber and red, everything else is quiet. In light, words are a shade deeper than the fills so
+   they read at 4.5:1 on their own tint. */
+:root {
+  color-scheme: light dark;
+  --route: light-dark(#b5166f, #ff4fb8);
+  --route-fill: light-dark(#c2187a, #d81b7f);
+  --route-soft: light-dark(#c2187a14, #ff4fb81f);
+  --sky: light-dark(#096a8b, #4fd2ff);
+  --sky-soft: light-dark(#0b7da31a, #4fd2ff24);
+  --ok: light-dark(#156c40, #3ccf8e);
+  --ok-soft: light-dark(#1a7f4b1a, #3ccf8e24);
+  --warn: light-dark(#8c5200, #ffb547);
+  --warn-soft: light-dark(#9a5b001a, #ffb54724);
+  --bad: light-dark(#b82a2a, #ff6b6b);
+  --bad-soft: light-dark(#c62f2f1a, #ff6b6b24);
+  --violet: light-dark(#6a4fc4, #a996ff);
+  --ground: light-dark(#eef1f5, #070b12);
+  --sheet: light-dark(#f5f7fa, #0b111b);
+  --card: light-dark(#ffffff, #111a27);
+  --raised: light-dark(#ffffff, #182333);
+  --line: light-dark(#d5dbe3, #223044);
+  --hairline: light-dark(#dce2ea, #1c2635);
+  --ink: light-dark(#0b1220, #f4f6fa);
+  --muted: light-dark(#5a6678, #8b98ab);
+  --gate-tile: light-dark(#0b1220, #1b2738);
+  --gate-edge: light-dark(transparent, #4fd2ff59);
+  --glass: light-dark(#ffffffd9, #111a27d1);
+  --shadow: 0 1px 2px light-dark(#0b122012, #0006), 0 8px 28px light-dark(#0b122014, #0007);
+  --lift: 0 2px 6px light-dark(#0b12201f, #0008), 0 18px 48px light-dark(#0b122026, #000a);
+
+  /* Hero cards keep their own dark colours in both appearances. */
+  --hero-logbook: radial-gradient(120% 140% at 100% 100%, #0e5a66 0%, #0a3442 46%, #041422 100%);
+  --hero-delays: radial-gradient(120% 140% at 100% 100%, #b8530f 0%, #7a2a08 44%, #2b0b04 100%);
+  --hero-aircraft: radial-gradient(120% 140% at 100% 100%, #8e1f6a 0%, #4e1648 46%, #1a0820 100%);
+  --hero-routes: radial-gradient(120% 140% at 100% 100%, #23407a 0%, #13254a 46%, #05101f 100%);
+  --hero-airports: radial-gradient(120% 140% at 100% 100%, #17613e 0%, #0d3a25 46%, #06180f 100%);
+  --hero-ink: #ffffff;
+  --hero-ink-2: #ffffffc2;
+
+  /* 8-point rhythm */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s10: 40px;
+  --r-card: 18px; --r-ctl: 12px;
+  --font: -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  --round: ui-rounded, "SF Pro Rounded", "Nunito Variable", var(--font);
+  --t-caption: 0.75rem; --t-foot: 0.8125rem; --t-body: 0.9375rem; --t-title: 1.125rem; --t-page: 1.75rem;
+
+  --snappy: 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  --smooth: 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --tabbar: calc(76px + env(safe-area-inset-bottom));
+  --rail: 232px;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media (prefers-contrast: more) {
+  :root {
+    --route-fill: light-dark(#a3126a, #c2187a);
+    --line: light-dark(#9aa5b4, #4a5d78); --hairline: light-dark(#9aa5b4, #4a5d78);
+    --muted: light-dark(#38424f, #c3ccd8);
+  }
+}
+@media (prefers-reduced-transparency: reduce) { :root { --glass: var(--card); } }

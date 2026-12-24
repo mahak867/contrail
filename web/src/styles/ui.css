@@ -1,0 +1,111 @@
+/* Controls and pieces shared by every screen (src/ui). */
+.card { background: var(--card); border: 1px solid var(--hairline); border-radius: var(--r-card); padding: var(--s4); display: grid; gap: var(--s3); align-content: start; min-width: 0; }
+.card > .card-title { display: flex; align-items: center; gap: 6px; font: 650 var(--t-caption)/1.3 var(--font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; font-weight: 650; text-decoration: none; white-space: nowrap; transition: background var(--snappy), transform var(--snappy), opacity var(--snappy); }
+.btn > svg { flex: none; }
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:disabled { opacity: 0.5; }
+.btn-primary { background: var(--route-fill); color: #fff; }
+.btn-quiet { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+.btn-tint { background: var(--route-soft); color: var(--route); }
+.btn-plain { color: var(--route); padding: 0 8px; }
+.btn-danger { background: var(--bad-soft); color: var(--bad); }
+.btn-small { min-height: 34px; padding: 0 14px; font-size: var(--t-foot); }
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled) { background: color-mix(in oklab, var(--route-fill) 90%, #fff); }
+  .btn-quiet:hover:not(:disabled) { background: color-mix(in oklab, var(--card) 92%, var(--ink)); }
+}
+/* A small button keeps a 44-point target without growing. */
+.btn-small, .icon-btn { position: relative; }
+.btn-small::after, .icon-btn::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%); }
+
+.icon-btn { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; color: var(--ink); transition: background var(--snappy); }
+.icon-btn.filled { background: var(--card); border: 1px solid var(--hairline); }
+.icon-btn.glass { background: var(--glass); backdrop-filter: blur(16px) saturate(1.4); border: 1px solid var(--hairline); }
+@media (hover: hover) { .icon-btn:hover:not(:disabled) { background: color-mix(in oklab, var(--card) 88%, var(--ink)); } }
+
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font: 650 var(--t-caption)/1.35 var(--font); white-space: nowrap; }
+.tone-sky { color: var(--sky); background: var(--sky-soft); }
+.tone-ok { color: var(--ok); background: var(--ok-soft); }
+.tone-warn { color: var(--warn); background: var(--warn-soft); }
+.tone-bad { color: var(--bad); background: var(--bad-soft); }
+.tone-route { color: var(--route); background: var(--route-soft); }
+.tone-quiet { color: var(--muted); background: color-mix(in oklab, var(--muted) 14%, transparent); }
+/* A hero card is dark in both appearances, so what sits on it uses the dark palette. Named one by one because older
+   browsers get light-dark() worked out once, at the root. */
+.on-dark {
+  color-scheme: dark; color: var(--hero-ink);
+  --ink: #f4f6fa; --muted: #a9b5c6; --route: #ff4fb8; --route-soft: #ff4fb81f; --sky: #4fd2ff; --sky-soft: #4fd2ff24;
+  --ok: #3ccf8e; --ok-soft: #3ccf8e24; --warn: #ffb547; --warn-soft: #ffb54724; --bad: #ff8585; --bad-soft: #ff6b6b24;
+}
+
+.sample { display: inline-block; padding: 1px 7px; border: 1px solid var(--warn); border-radius: 999px; color: var(--warn); font: 750 0.625rem/1.5 var(--font); letter-spacing: 0.08em; text-transform: uppercase; }
+.airline { display: grid; place-items: center; flex: none; border-radius: 28%; color: #fff; font-family: var(--round); font-weight: 800; }
+.gate { display: inline-flex; align-items: stretch; border-radius: 12px; background: var(--gate-tile); color: #fff; border: 1px solid var(--gate-edge); }
+.gate > span { display: grid; gap: 1px; justify-items: center; align-content: center; padding: 7px 12px; }
+.gate > span + span { border-left: 1px solid #ffffff2e; }
+.gate small { font: 650 0.625rem/1.2 var(--font); letter-spacing: 0.08em; text-transform: uppercase; color: #ffffffb8; }
+.gate b { font: 800 1.375rem/1.1 var(--round); }
+
+.chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; margin: -2px; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font: 600 var(--t-foot)/1 var(--font); transition: background var(--snappy), border-color var(--snappy); }
+.chip .count { color: var(--muted); font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"], .chip[aria-checked="true"] { background: var(--route-soft); border-color: var(--route); }
+.chip[aria-pressed="true"] .count, .chip[aria-checked="true"] .count { color: var(--route); }
+
+.segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; gap: 2px; border-radius: 999px; background: color-mix(in oklab, var(--muted) 15%, transparent); }
+.segmented button { min-height: 36px; padding: 0 12px; border-radius: 999px; font: 600 var(--t-foot)/1.2 var(--font); color: color-mix(in oklab, var(--muted) 75%, var(--ink)); transition: background var(--snappy), color var(--snappy); }
+.segmented button[aria-checked="true"] { background: var(--raised); color: var(--ink); box-shadow: 0 1px 3px #0002; }
+
+.field { display: grid; gap: 6px; }
+.field > label, .field > .label { font: 600 var(--t-foot)/1.3 var(--font); }
+.input { width: 100%; min-height: 46px; padding: 0 14px; border-radius: var(--r-ctl); border: 1px solid var(--line); background: var(--card); font-size: 1rem; }
+textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; line-height: 1.4; }
+.input::placeholder { color: var(--muted); opacity: 1; }
+.input[aria-invalid="true"] { border-color: var(--bad); }
+.hint { font-size: var(--t-foot); color: var(--muted); }
+.error-text { font-size: var(--t-foot); color: var(--bad); }
+
+.switch { position: relative; flex: none; width: 50px; height: 30px; border-radius: 999px; background: color-mix(in oklab, var(--muted) 40%, transparent); transition: background var(--snappy); }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0004; transition: transform var(--snappy); }
+.switch[aria-checked="true"] { background: var(--route-fill); }
+.switch[aria-checked="true"]::after { transform: translateX(20px); }
+
+.empty { display: grid; justify-items: center; gap: var(--s3); padding: var(--s10) var(--s5); text-align: center; }
+.empty .glyph { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--route-soft); color: var(--route); }
+.empty p { max-width: 36ch; color: var(--muted); }
+.empty .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); margin-top: var(--s1); }
+
+.notice { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 14px; font-size: var(--t-foot); background: var(--card); border: 1px solid var(--hairline); }
+.notice > svg { flex: none; margin-top: 1px; }
+.notice.warn { background: var(--warn-soft); border-color: transparent; }
+.notice.warn > svg { color: var(--warn); }
+.notice .grow { flex: 1; min-width: 0; }
+
+.skeleton { border-radius: 10px; background: linear-gradient(100deg, var(--hairline) 40%, color-mix(in oklab, var(--hairline) 60%, var(--card)) 50%, var(--hairline) 60%) 0 0 / 300% 100%; animation: sweep 1.6s linear infinite; }
+@keyframes sweep { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+
+/* Dialogs are the browser's own <dialog>: a bottom sheet on a phone, a centred panel on a computer. */
+.dialog { width: 100%; max-width: 520px; max-height: min(88dvh, 860px); margin: auto auto 0; padding: 0; border: 0; border-radius: 24px 24px 0 0; background: var(--sheet); color: var(--ink); box-shadow: var(--lift); overflow: hidden; }
+.dialog[open] { display: flex; flex-direction: column; animation: rise var(--smooth); }
+.dialog::backdrop { background: #04070cb3; animation: fade var(--snappy); }
+.dialog-head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--s3); padding: var(--s4) var(--s4) var(--s3); }
+/* Rows keep their full height: a row that hides its overflow would otherwise be squeezed before the panel scrolls. */
+.dialog-body { grid-auto-rows: max-content; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--s4) calc(var(--s5) + env(safe-area-inset-bottom)); display: grid; gap: var(--s4); align-content: start; }
+@keyframes rise { from { transform: translateY(32px); opacity: 0; } }
+@keyframes fade { from { opacity: 0; } }
+@media (min-width: 700px) { .dialog { margin: auto; border-radius: 24px; } .dialog.wide { max-width: 760px; } }
+
+.menu { position: absolute; z-index: 30; min-width: 220px; padding: 6px; border-radius: 16px; background: var(--raised); border: 1px solid var(--hairline); box-shadow: var(--lift); animation: fade var(--snappy); }
+.menu button, .menu a { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; border-radius: 10px; text-align: left; color: var(--ink); text-decoration: none; }
+.menu button.danger { color: var(--bad); }
+.menu button:focus-visible, .menu a:focus-visible { outline-offset: -2px; }
+@media (hover: hover) { .menu button:hover, .menu a:hover { background: color-mix(in oklab, var(--ink) 7%, transparent); } }
+
+.toasts { position: fixed; z-index: 60; left: 50%; bottom: calc(var(--tabbar) + 12px); transform: translateX(-50%); display: grid; gap: 8px; width: min(420px, calc(100vw - 32px)); pointer-events: none; }
+.toast { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; background: light-dark(#0b1220, #f4f6fa); color: light-dark(#fff, #0b1220); box-shadow: var(--lift); font-size: var(--t-foot); font-weight: 550; pointer-events: auto; animation: rise var(--smooth); }
+.toast span { flex: 1; }
+.toast button { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; min-height: 32px; }
+@media (min-width: 1000px) { .toasts { bottom: 24px; } }
