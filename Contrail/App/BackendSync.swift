@@ -149,7 +149,12 @@ final class BackendSync: ObservableObject {
         let since = defaults.double(forKey: Self.feedSinceKey)
         let feed = try await c.send(c.feedRequest(since: since), as: FeedResponse.self)
 
-        // 1. Statuses the server already fetched: applied as if this device had refreshed, alerts included.
+        // 1. The flight list and settings, first: a status applied before the merge would count as a local edit made
+        // now and win over an edit just made on another device (a seat, a note), undoing it.
+        try await syncDocument(c, identity: identity, model: model, remoteVersion: feed.sync?.version ?? 0)
+
+        // 2. Statuses the server already fetched, applied on top of the merged list as if this device had refreshed,
+        // alerts included.
         if watchEnabled, !model.settings.useDemoData {
             var newest = since
             for s in feed.statuses {
@@ -161,9 +166,6 @@ final class BackendSync: ObservableObject {
             }
             defaults.set(newest, forKey: Self.feedSinceKey)
         }
-
-        // 2. The flight list and settings.
-        try await syncDocument(c, identity: identity, model: model, remoteVersion: feed.sync?.version ?? 0)
 
         // 3. Which flights the server should check.
         if let info, info.features.watch { try await syncWatches(c, info: info, model: model) }
