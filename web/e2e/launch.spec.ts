@@ -20,6 +20,9 @@ test("scenes stick to the screen and scrolling plays them", async ({ page }) => 
   expect(sight[0]! <= glass[0]! + 1 && sight[1]! <= glass[1]! + 1 && sight[2]! >= glass[2]! - 1 && sight[3]! >= glass[3]! - 1).toBe(true);
   expect(sight[3]! - sight[1]!, "the whole wing, not a corner of it").toBeLessThan((glass[3]! - glass[1]!) * 1.5);
   for (const name of ["window", "gate", "logbook", "sky", "aisle", "pocket", "ways", "landing"]) { await through(page, name, 0.5); expect(await pinTop(page, name), name).toBe(0); }
+  // It keeps up from the very first scroll.
+  await page.reload(); await through(page, "window", 0.4);
+  await expect.poll(() => page.evaluate(() => Number(document.querySelector<HTMLElement>(".s-window .pin")!.style.getPropertyValue("--p"))), { timeout: 2000 }).toBeCloseTo(0.4, 1);
   await through(page, "gate", 0.05); await expect(page.locator("#status")).toHaveText("Check-in open");
   await through(page, "gate", 0.95); await expect(page.locator("#status")).toHaveText("Arrived");
   await through(page, "logbook", 0.98); await expect(page.locator("#t-flights")).toHaveText("9"); await expect(page.locator("#t-airports")).toHaveText("9");
