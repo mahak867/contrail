@@ -81,7 +81,12 @@ class FlightStore(
     )
 
     @Serializable
-    private data class FlightsFile(val version: Int = 1, val flights: List<JsonElement> = emptyList(), val hiddenSamples: Set<String> = emptySet(), val checkedAt: Map<String, Long> = emptyMap())
+    private data class FlightsFile(
+        val version: Int = 1,
+        val flights: List<JsonElement> = emptyList(),
+        val hiddenSamples: Set<String> = emptySet(),
+        val checkedAt: Map<String, Long> = emptyMap(),
+    )
 
     private val lock = Any()
     private var saved = Saved()
@@ -97,6 +102,8 @@ class FlightStore(
     private val refreshing = Mutex()
     private val inboundCheckedAt = mutableMapOf<String, Instant>()
     private val failedAt = mutableMapOf<String, Instant>()
+    /** After the limit or a refused key, nothing is asked for automatically until then: every answer would be the same. */
+    @Volatile private var pausedUntil: Instant = Instant.EPOCH
     /** Added since the last check: fresh from a lookup, but with no word yet on where the plane is. */
     private val justAdded: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
@@ -170,7 +177,8 @@ class FlightStore(
                 if (now.flights != written.flights || now.hiddenSamples != written.hiddenSamples || now.checkedAt != written.checkedAt) {
                     // A made-up flight is for this session; it never joins yours on disk.
                     val flights = now.flights.filterNot { it.isSample }.map { ContrailJson.encodeToJsonElement(Flight.serializer(), it) }
-                    files.write(FLIGHTS, ContrailJson.encodeToString(FlightsFile.serializer(), FlightsFile(flights = flights, hiddenSamples = now.hiddenSamples, checkedAt = now.checkedAt)))
+                    val file = FlightsFile(flights = flights, hiddenSamples = now.hiddenSamples, checkedAt = now.checkedAt)
+                    files.write(FLIGHTS, ContrailJson.encodeToString(FlightsFile.serializer(), file))
                 }
                 if (now.settings != written.settings) files.write(SETTINGS, ContrailJson.encodeToString(Settings.serializer(), now.settings))
                 if (now.lastSent != written.lastSent) files.write(ALERTS, ContrailJson.encodeToString(alertsSerializer, now.lastSent))
@@ -337,6 +345,7 @@ class FlightStore(
     private fun keepKey(key: String?, made: FlightDataSource?) {
         secrets.write(KEY, key)
         synchronized(lock) { dataSource = made }
+        pausedUntil = Instant.EPOCH
         publish { it.copy(problem = null) }
     }
 
@@ -389,7 +398,7 @@ class FlightStore(
         val (from, data) = synchronized(lock) { dataSource to saved }
         val flights = data.flights.filter { if (only != null) it.id == only else matters(it, now) }
         // A made-up number means nothing to a real source, and the other way round.
-        val known = if (from == null) emptyList() else flights.filter { it.isSample == from.isSample }
+        val known = if (from == null || (!asked && now < pausedUntil)) emptyList() else flights.filter { it.isSample == from.isSample }
         val toLookUp = known.filter { if (asked) !wasJustChecked(it, data, now) else isDue(it, data.checkedAt[it.id], now) }
         val toComplete = known.filter { justAdded.remove(it.id) && it !in toLookUp }
         val toLocate = if (positionSource == null) emptyList() else flights.filter { isFlying(it, now) }
@@ -419,6 +428,7 @@ class FlightStore(
                     // Not being listed is normal for a flight typed by hand. Said only when the reader asked about this one.
                     if (answer.problem?.kind != FlightProblem.Kind.NotFound || only != null) problem = answer.problem ?: problem
                 }
+                if (problem?.kind == FlightProblem.Kind.OverLimit || problem?.kind == FlightProblem.Kind.BadKey) pausedUntil = now + LOOKUP_GAP
                 if (flight in toLocate) {
                     val fix = attempt { positionSource?.position(next) }.value
                     if (fix != null && (next.position?.reportedAt ?: Instant.EPOCH) < fix.reportedAt) next = next.copy(position = fix)

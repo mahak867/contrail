@@ -25,6 +25,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -88,7 +89,7 @@ class AeroDataBoxSource(
         }
         // An empty answer is how this service says "none".
         if (answer.body.isBlank()) fail(Problems.notFound())
-        val json = runCatching { Json.parseToJsonElement(answer.body) }.getOrNull() ?: fail(Problems.unreadable())
+        val json = runCatching { Json.parseToJsonElement(answer.body) }.getOrNull()?.takeUnless { it is JsonPrimitive } ?: fail(Problems.unreadable())
         synchronized(kept) { kept[url] = Kept(clock.now() + keep, json) }
         return json
     }
@@ -152,7 +153,7 @@ class AeroDataBoxSource(
             // Only the airline that flies it can cancel it.
             listed.phase == FlightPhase.Cancelled -> listed.copy(
                 phaseIsReported = false,
-                events = listOf(FlightEvent(clock.now(), EventKind.Note, tr("%@ shows cancelled for the airline that sells it, but the operating flight hasn't confirmed. Not treating it as cancelled yet.", listed.number))),
+                events = listOf(FlightEvent(clock.now(), EventKind.Note, tr(UNCONFIRMED_CANCELLATION, listed.number))),
             )
             else -> listed
         }
@@ -281,4 +282,9 @@ class AeroDataBoxSource(
             if (number.any(Char::isLetter)) number else (by.obj("airline").str("iata") ?: by.str("airlineIata") ?: by.str("iata"))?.plus(number)
         }
     }?.let(FlightNumber::display)
+
+    private companion object {
+        const val UNCONFIRMED_CANCELLATION =
+            "%@ shows cancelled for the airline that sells it, but the operating flight hasn't confirmed. Not treating it as cancelled yet."
+    }
 }

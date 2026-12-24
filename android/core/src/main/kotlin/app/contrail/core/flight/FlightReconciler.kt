@@ -138,10 +138,12 @@ object FlightReconciler {
         fun times(a: Endpoint, b: Endpoint) = arrayOf(Fmt.time(b.scheduled, a.airport.zone), Fmt.time(a.scheduled, a.airport.zone))
         var m = merged
         if (moved(old.departure, new.departure)) {
-            m = m.withNote(tr("The source now lists the departure at %@ instead of the %@ we had. Kept the original schedule and treated the new time as a revision.", *times(old.departure, new.departure)), now)
+            val note = "The source now lists the departure at %@ instead of the %@ we had. Kept the original schedule and treated the new time as a revision."
+            m = m.withNote(tr(note, *times(old.departure, new.departure)), now)
         }
         if (moved(old.arrival, new.arrival)) {
-            m = m.withNote(tr("The source now lists the arrival at %@ instead of the %@ we had. Kept the original schedule and treated the new time as a revision.", *times(old.arrival, new.arrival)), now)
+            val note = "The source now lists the arrival at %@ instead of the %@ we had. Kept the original schedule and treated the new time as a revision."
+            m = m.withNote(tr(note, *times(old.arrival, new.arrival)), now)
         }
         return m
     }
@@ -220,7 +222,9 @@ object FlightReconciler {
         }
 
         // Once the airline shows a delay of its own, or the plane has left, there is nothing left to warn about.
-        if (delay < 15 && stage == Stage.Waiting && new.phase != FlightPhase.Cancelled) earlyWarning(old, new)?.let { (message, short) -> event(EventKind.InboundLate, message, short) }
+        if (delay < 15 && stage == Stage.Waiting && new.phase != FlightPhase.Cancelled) {
+            earlyWarning(old, new)?.let { (message, short) -> event(EventKind.InboundLate, message, short) }
+        }
     }
 
     private fun earlyWarning(old: Flight, new: Flight): Pair<String, String>? {
@@ -254,7 +258,10 @@ object FlightReconciler {
     }
 
     private fun stageEvent(stage: Stage, f: Flight, now: Instant): FlightEvent = when (stage) {
-        Stage.AtGate -> FlightEvent(now, EventKind.Arrived, f.arrival.gate?.let { tr("Arrived at the gate %@", it) } ?: tr("Arrived at the gate"), tr("At the gate"))
+        Stage.AtGate -> {
+            val message = f.arrival.gate?.let { tr("Arrived at the gate %@", it) } ?: tr("Arrived at the gate")
+            FlightEvent(now, EventKind.Arrived, message, tr("At the gate"))
+        }
         Stage.OnGround -> FlightEvent(now, EventKind.Landed, tr("Landed at %@", (f.divertedTo ?: f.arrival.airport).code), tr("Landed"))
         Stage.InAir -> FlightEvent(now, EventKind.Takeoff, tr("Took off from %@", f.departure.airport.code), tr("Took off"))
         Stage.OffGate, Stage.Waiting -> FlightEvent(now, EventKind.Departed, tr("Left the gate"), tr("Left the gate"))

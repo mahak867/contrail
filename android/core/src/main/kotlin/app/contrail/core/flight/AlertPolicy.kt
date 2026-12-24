@@ -223,7 +223,6 @@ object AlertPolicy {
                 f.divertedTo?.let { tr("Heading to %@, not %@", it.code, f.arrival.airport.code) } ?: tr("Not going to %@", f.arrival.airport.code),
                 tr("ask the airline about next steps"),
             )
-            EventKind.InboundLate -> listOf(ev.message, tr("the airline has not said so yet"))
             else -> listOf(ev.message)
         }
         return parts.filterNotNull().joinToString(" · ")
