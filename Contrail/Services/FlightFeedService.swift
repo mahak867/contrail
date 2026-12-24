@@ -15,6 +15,8 @@ protocol FlightFeedService: Sendable {
     func addComment(_ text: String, postID: String) async throws -> FeedComment
     func deleteComment(_ commentID: String) async throws
     func report(kind: String, id: String, reason: FeedReportReason) async throws
+    /// Reports a person: their photo, name or bio.
+    func reportAccount(id: String, reason: FeedReportReason) async throws
     func setFollowing(_ on: Bool, accountID: String) async throws
     func following() async throws -> [FeedAuthor]
     func setBlocked(_ on: Bool, accountID: String) async throws
@@ -89,6 +91,10 @@ struct RemoteFlightFeedService: FlightFeedService {
 
     func report(kind: String, id: String, reason: FeedReportReason) async throws {
         _ = try await client.send(client.reportRequest(kind: kind, id: id, reason: reason), as: Ignored.self)
+    }
+
+    func reportAccount(id: String, reason: FeedReportReason) async throws {
+        _ = try await client.send(client.reportAccountRequest(accountID: id, reason: reason), as: Ignored.self)
     }
 
     func setFollowing(_ on: Bool, accountID: String) async throws {
@@ -224,6 +230,10 @@ actor LocalFlightFeedService: FlightFeedService {
     }
 
     func report(kind: String, id: String, reason: FeedReportReason) async throws {
+        _ = try requireMe()
+    }
+
+    func reportAccount(id: String, reason: FeedReportReason) async throws {
         _ = try requireMe()
     }
 
