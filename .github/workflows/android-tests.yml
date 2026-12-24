@@ -1,7 +1,8 @@
 name: android-tests
 
 # The Android app in android/, on Linux runners: unit tests, lint, the test APK, the Play bundle (unsigned), and the
-# app itself on an emulator.
+# app itself on an emulator. A pull request with the label "android-build" also gets its test APK and screenshots put on
+# the builds/android branch, where they can be downloaded without signing in to GitHub.
 on:
   pull_request:
     paths:
@@ -13,11 +14,6 @@ on:
       - 'android/**'
       - '.github/workflows/android-tests.yml'
   workflow_dispatch:
-    inputs:
-      publish:
-        description: 'Put the test APK and the emulator screenshots on the builds/android branch'
-        type: boolean
-        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -91,7 +87,10 @@ jobs:
 
   publish:
     needs: [build, emulator]
-    if: always() && github.event_name == 'workflow_dispatch' && inputs.publish && needs.build.result == 'success'
+    if: >-
+      always() && needs.build.result == 'success' && github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && contains(github.event.pull_request.labels.*.name, 'android-build')
     runs-on: ubuntu-latest
     permissions:
       contents: write
