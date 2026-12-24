@@ -76,10 +76,10 @@ const act: Record<string, (p: number) => void> = { window: throughTheWindow, gat
 type Key = Shot & { y: number };
 let keys: Key[] = [], vh = 1;
 function plan(w: number, h: number): void {
-  const big = Math.max(w, h), wide = w >= 940, k = wide ? Math.min(w * 0.27, h * 0.4) : Math.min(w * 0.45, h * 0.27), home = follow(0);
+  const big = Math.max(w, h), wide = w >= 940, k = wide ? Math.min(w * 0.25, h * 0.38) : Math.min(w * 0.42, h * 0.23), home = follow(0);
   const base: Shot = { lat: 47, lon: -4, k: big * 2.1, top: 0.66, cx: 0.5, dawn: 1, stars: 0.35, routes: 0, runway: 0 };
   const key = (name: string, p: number, s: Partial<Shot>): Key => { const c = scene(name); return { ...base, ...s, y: c.top + c.span * p }; };
-  const globe: Partial<Shot> = { ...home, k, top: ((wide ? 0.53 : 0.56) * h - k) / h, cx: wide ? 0.7 : 0.5, dawn: 0, stars: 1 };
+  const globe: Partial<Shot> = { ...home, k, top: ((wide ? 0.53 : 0.52) * h - k) / h, cx: wide ? 0.72 : 0.5, dawn: 0, stars: 1 };
   keys = [
     key("window", 0, {}), key("window", 1, {}),
     key("gate", 0, { lat: 49, lon: 2, top: 0.68 }), key("gate", 0.5, { lat: 52, lon: -38, k: big * 1.7, top: 0.74, dawn: 0.75, stars: 0.6 }), key("gate", 1, { lat: 42, lon: -72, k: big * 1.3, top: 0.8, dawn: 0.35, stars: 0.9 }),
@@ -120,7 +120,7 @@ function frame(now: number): void {
     const v = shot(y), l = scene("logbook"), t = trip(clamp((y - l.top) / l.span)), mark = `${y.toFixed(1)}`;
     if (mark !== drawn) { drawn = mark; world.draw(v, t); dawn.style.opacity = v.dawn.toFixed(3); }
   }
-  if (gap < 250) { frames.push(gap); if (frames.length > 2000) frames.shift(); slow = mix(slow, gap, 0.08); if (++busy > 30 && slow > 24) { busy = 0; slow = 16; world.ease(); drawn = ""; } }
+  if (gap < 250) { frames.push(gap); if (frames.length > 2000) frames.shift(); slow = mix(slow, gap, 0.08); if (++busy > 30 && slow > 24) { busy = 0; slow = 16; world.ease(); drawn = ""; ask(); } }
   if (y !== scrollY) ask(); else last = 0;
 }
 function ask(): void { asked ||= requestAnimationFrame(frame); }
@@ -138,7 +138,7 @@ function measure(): void {
   for (const s of scenes) { s.top = s.el.getBoundingClientRect().top + scrollY; s.span = Math.max(1, s.el.offsetHeight - vh); s.p = -1; }
   const live = on && !scene("window").flat, r = pane.offsetParent ? { w: pane.offsetWidth, h: pane.offsetHeight, x: pane.offsetLeft, y: pane.offsetTop } : null;
   if (live && r) {
-    const W = wall.offsetWidth, H = wall.offsetHeight, x = r.x + r.w / 2, z = r.y + r.h / 2;
+    const W = wall.offsetWidth, H = wall.offsetHeight, x = r.x, z = r.y; // offsets ignore the -50% that centres it
     box = { x: x - W / 2, y: z - H / 2, w: r.w, h: r.h, fit: (r.h * 1.12) / view.offsetHeight };
     box.fit = Math.max(box.fit, (r.w * 1.12) / view.offsetWidth);
     wall.style.transformOrigin = `${x}px ${z}px`;

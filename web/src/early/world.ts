@@ -87,7 +87,7 @@ export class World {
     dark.addColorStop(0.35, "#02060e00"); dark.addColorStop(1, "#02060ee6"); g.fillStyle = dark; disc(k); g.fill();
     if (v.dawn > 0.02) {
       // Sunrise, just under the edge.
-      const sx = cx - w * 0.16, r = Math.max(w, h) * 0.62, sun = g.createRadialGradient(sx, v.top * h + 8, 0, sx, v.top * h + 8, r);
+      const sx = cx + w * 0.03, r = Math.max(w, h) * 0.62, sun = g.createRadialGradient(sx, v.top * h + 8, 0, sx, v.top * h + 8, r);
       sun.addColorStop(0, "#fff0c9"); sun.addColorStop(0.05, "#ffc37d"); sun.addColorStop(0.3, "#ff7d6a66"); sun.addColorStop(1, "#ff5a7a00");
       g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = v.dawn * 0.85; g.fillStyle = sun; g.fillRect(0, 0, w, h); g.restore();
     }
@@ -124,9 +124,9 @@ export class World {
     if (now) { g.translate(now.p[0], now.p[1]); g.rotate(Math.atan2(now.p[0] - now.q[0], now.q[1] - now.p[1])); g.scale(1.5, 1.5); g.translate(-12, -12); g.fillStyle = "#fff"; g.fill(this.plane); }
     g.restore();
   }
-  /** The runway from the flight deck: `r` 0 is two kilometres out, 1 is over the numbers. */
+  /** The runway from the flight deck: `r` 0 is over a kilometre out, 1 is just short of the green threshold lights. */
   private runway(g: CanvasRenderingContext2D, r: number): void {
-    const { w, h } = this, f = Math.max(w, h) * 0.9, hy = h * 0.44, cx = w / 2, out = 1 - r, height = 6 + 110 * out * out, gone = 1700 * (1 - out * out), fade = clamp(r * 5);
+    const { w, h } = this, f = Math.max(w, h) * 0.9, hy = h * 0.6, cx = w / 2, out = 1 - r, height = 13 + 105 * out * out, gone = 1195 * (1 - out * out), fade = clamp(r * 5);
     const light = (x: number, z: number, colour: string, size: number) => {
       const d = z - gone; if (d < 9) return;
       const sx = cx + (f * x) / d, sy = hy + (f * height) / d; if (sy > h + 30 || sx < -30 || sx > w + 30) return;
@@ -135,9 +135,10 @@ export class World {
       if (s > 2) { g.globalAlpha *= 0.18; g.beginPath(); g.arc(sx, sy, s * 3.2, 0, 7); g.fill(); }
     };
     g.save();
+    g.globalAlpha = fade; g.fillStyle = "#050a13"; g.fillRect(0, hy, w, h - hy);
     // The surface, a shade lighter than the ground.
     const edge = (z: number) => { const d = Math.max(9, z - gone); return [(f * 23) / d, hy + (f * height) / d] as const; }, near = edge(1250), far = edge(4200);
-    g.globalAlpha = fade * 0.85; g.fillStyle = "#101a2a"; g.beginPath(); g.moveTo(cx - far[0], far[1]); g.lineTo(cx + far[0], far[1]); g.lineTo(cx + near[0], near[1]); g.lineTo(cx - near[0], near[1]); g.fill();
+    g.globalAlpha = fade * 0.85; g.fillStyle = "#16233a"; g.beginPath(); g.moveTo(cx - far[0], far[1]); g.lineTo(cx + far[0], far[1]); g.lineTo(cx + near[0], near[1]); g.lineTo(cx - near[0], near[1]); g.fill();
     for (let z = 350; z < 1250; z += 30) { light(0, z, "#eaf4ff", 0.42); if ((z - 350) % 150 === 0) for (const x of [-12, -8, -4, 4, 8, 12]) light(x, z, "#eaf4ff", 0.34); }
     for (let x = -23; x <= 23; x += 3.8) light(x, 1250, "#3ccf8e", 0.5);
     for (let z = 1270; z < 4200; z += 60) { light(-25, z, "#ffdf9e", 0.42); light(25, z, "#ffdf9e", 0.42); light(0, z, "#ffffff", 0.24); }

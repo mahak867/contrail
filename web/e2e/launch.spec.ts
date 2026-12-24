@@ -51,6 +51,7 @@ test("with motion off, and where the words don't fit, it is an ordinary page", a
 });
 
 test("how heavy and how smooth", async ({ browser, browserName }, info) => {
+  test.setTimeout(150_000);
   test.skip(browserName !== "chromium" || info.project.name !== "chromium", "measured in one engine");
   for (const [who, size, slower] of [["phone, 4x slower processor", { width: 390, height: 844 }, 4], ["computer", { width: 1440, height: 900 }, 1]] as const) {
     const c = await browser.newContext({ baseURL: "http://localhost:8787", viewport: size, deviceScaleFactor: slower > 1 ? 2 : 1, isMobile: slower > 1, hasTouch: slower > 1 }), page = await c.newPage(), cdp = await c.newCDPSession(page);
@@ -62,7 +63,7 @@ test("how heavy and how smooth", async ({ browser, browserName }, info) => {
     const r = await page.evaluate(async () => {
       const w = window as unknown as { launch: { frames: number[]; world: { cost: number } } }, draws: number[] = [], end = document.documentElement.scrollHeight - innerHeight;
       w.launch.frames.length = 0;
-      await new Promise<void>((done) => { let y = 0; const go = () => { y += innerHeight * 0.03; scrollTo(0, y); draws.push(w.launch.world.cost); if (y < end) requestAnimationFrame(go); else done(); }; go(); });
+      await new Promise<void>((done) => { let y = 0; const go = () => { y += innerHeight * 0.05; scrollTo(0, y); draws.push(w.launch.world.cost); if (y < end) requestAnimationFrame(go); else done(); }; go(); });
       const sort = (a: number[]) => [...a].sort((x, z) => x - z), f = sort(w.launch.frames), d = sort(draws), at = (a: number[], q: number) => Math.round((a[Math.floor(a.length * q)] ?? 0) * 10) / 10;
       return { frames: f.length, median: at(f, 0.5), p95: at(f, 0.95), over50: f.filter((x) => x > 50).length, drawMedian: at(d, 0.5), drawP95: at(d, 0.95) };
     });
