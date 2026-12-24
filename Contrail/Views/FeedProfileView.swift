@@ -64,13 +64,6 @@ struct FeedProfileView: View {
         } message: {
             Text("You won't see \(author.displayName)'s posts or comments, and they won't see yours. You can unblock them from the feed's menu.")
         }
-        .confirmationDialog(Text("Report this person?"), isPresented: $reportsAccount, titleVisibility: .visible) {
-            ForEach(FeedReportReason.allCases) { reason in
-                Button(reason.title) { Task { await reportAccount(reason) } }
-            }
-        } message: {
-            Text("For their photo, name or bio. Your report is anonymous.")
-        }
         .accessibilityIdentifier("profile.screen")
     }
 
@@ -133,6 +126,14 @@ struct FeedProfileView: View {
             }
             .accessibilityLabel(Text("More"))
             .accessibilityIdentifier("profile.more")
+            // On the ⋯ button, so the choices open from the menu that offered them.
+            .confirmationDialog(Text("Report this person?"), isPresented: $reportsAccount, titleVisibility: .visible) {
+                ForEach(FeedReportReason.allCases) { reason in
+                    Button(reason.title) { Task { await reportAccount(reason) } }
+                }
+            } message: {
+                Text("For their photo, name or bio. Your report is anonymous.")
+            }
         }
     }
 

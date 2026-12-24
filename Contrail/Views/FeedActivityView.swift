@@ -14,10 +14,14 @@ struct FeedActivityButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: activity.badgeText == nil ? "heart" : "heart.fill")
-                .font(.title3)
-                .overlay(alignment: .topTrailing) { badge }
-                .contrailAnimation(Theme.Motion.snappy, value: activity.badgeText)
+            // The badge sits inside the button's own frame, so the toolbar's rounded background never cuts it off.
+            ZStack(alignment: .topTrailing) {
+                Image(systemName: activity.badgeText == nil ? "heart" : "heart.fill")
+                    .font(.title3)
+                    .frame(width: 36, height: 32)
+                badge
+            }
+            .contrailAnimation(Theme.Motion.snappy, value: activity.badgeText)
         }
         .accessibilityLabel(Text(String(localized: "Activity")))
         .accessibilityValue(Text(verbatim: FeedActivityText.badgeSpoken(activity.badge) ?? ""))
@@ -35,7 +39,6 @@ struct FeedActivityButton: View {
                 .frame(minWidth: 18, minHeight: 18)
                 .background(Theme.routeFill, in: Capsule())
                 .overlay(Capsule().stroke(Theme.sheet, lineWidth: 1.5))
-                .offset(x: 11, y: -9)
                 .transition(.scale.combined(with: .opacity))
                 .accessibilityHidden(true)
                 .accessibilityIdentifier("feed.activity.badge")
