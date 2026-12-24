@@ -71,7 +71,13 @@ export class World {
     this.cost = performance.now() - began;
   }
   private globe(g: CanvasRenderingContext2D, v: Shot, trip: number): void {
-    const { w, h } = this, { k } = v, cx = v.cx * w, cy = v.top * h + k, disc = (r: number) => { g.beginPath(); g.arc(cx, cy, r, 0, 7); };
+    const { w, h } = this, { k } = v, cx = v.cx * w, cy = v.top * h + k, disc = (r: number) => {
+      g.beginPath();
+      if (k < Math.max(w, h)) { g.arc(cx, cy, r, 0, 7); return; }
+      // Close to the ground only the top of a huge circle shows, and Safari's engine draws such an arc in the wrong place: a fine line does it.
+      for (let i = 0; i <= 64; i++) { const x = -20 + ((w + 40) * i) / 64, y = cy - Math.sqrt(Math.max(0, r * r - (x - cx) ** 2)); if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+      g.lineTo(w + 20, h + 20); g.lineTo(-20, h + 20); g.closePath();
+    };
     const air = Math.min(170, 34 + k * 0.1), edge = (k * 0.985) / (k + air), at = (x: number) => edge + (1 - edge) * x;
     // From the centre out: a ring between two nearly equal, very large circles comes out as pale blocks in Safari's engine.
     const halo = g.createRadialGradient(cx, cy, 0, cx, cy, k + air); halo.addColorStop(0, "#7cc6ff00"); halo.addColorStop(Math.max(0, edge - 0.001), "#7cc6ff00");
