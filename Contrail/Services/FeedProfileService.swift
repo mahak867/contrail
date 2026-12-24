@@ -270,23 +270,23 @@ struct LocalProfileBook {
                              followers: 356, following: 401, flights: 61, airports: 25, routes: 33, countries: 9,
                              followsMe: true, sharedRoute: "BOM-DEL", joinedAt: ms(daysAgo: 200)),
             LocalProfileSeed(author: FeedAuthor(id: sam, displayName: "Sam Rivera"),
-                             bio: String(localized: "Coast to coast, window seat."), homeAirport: "JFK", avatar: avatar(4),
+                             bio: String(localized: "Coast to coast, window seat."), homeAirport: "JFK", avatar: avatar(5),
                              followers: 97, following: 88, flights: 37, airports: 19, routes: 22, countries: 3, joinedAt: ms(daysAgo: 150)),
             LocalProfileSeed(author: FeedAuthor(id: mei, displayName: "Mei Tan"),
-                             bio: String(localized: "Plane spotter at Changi on weekends."), homeAirport: "SIN", avatar: avatar(2),
+                             bio: String(localized: "Plane spotter at Changi on weekends."), homeAirport: "SIN", avatar: avatar(3),
                              followers: 2210, following: 140, flights: 150, airports: 52, routes: 80, countries: 22, joinedAt: ms(daysAgo: 500)),
             LocalProfileSeed(author: FeedAuthor(id: arjun, displayName: "Arjun"),
                              bio: String(localized: "Chennai based. Short hops, big views."), homeAirport: "MAA",
                              followers: 64, following: 70, flights: 29, airports: 12, routes: 15, countries: 4, joinedAt: ms(daysAgo: 90)),
             LocalProfileSeed(author: FeedAuthor(id: luca, displayName: "Luca Bianchi"),
-                             bio: String(localized: "Alps, always the Alps."), homeAirport: "FCO", avatar: avatar(3),
+                             bio: String(localized: "Alps, always the Alps."), homeAirport: "FCO", avatar: avatar(4),
                              followers: 512, following: 233, flights: 80, airports: 33, routes: 41, countries: 17, joinedAt: ms(daysAgo: 250)),
             LocalProfileSeed(author: FeedAuthor(id: aisha, displayName: "Aisha K"),
                              bio: String(localized: "Desert sunsets on the way home."), homeAirport: "DXB",
                              followers: 731, following: 190, flights: 120, airports: 45, routes: 60, countries: 26,
                              sharedRoute: "DXB-MAA", joinedAt: ms(daysAgo: 350)),
             LocalProfileSeed(author: FeedAuthor(id: diego, displayName: "Diego Ortiz"),
-                             bio: String(localized: "Volcanoes from the window."), homeAirport: "MEX", avatar: avatar(1),
+                             bio: String(localized: "Volcanoes from the window."), homeAirport: "MEX", avatar: avatar(0),
                              followers: 205, following: 160, flights: 44, airports: 20, routes: 26, countries: 7, joinedAt: ms(daysAgo: 180)),
             LocalProfileSeed(author: FeedAuthor(id: grace, displayName: "Grace O"),
                              bio: String(localized: "Cabin crew. Views from the jump seat."), homeAirport: "LOS",
@@ -353,7 +353,7 @@ struct LocalProfileBook {
                 let when = now.addingTimeInterval(-hoursAgo * 3600)
                 let r = routes[(n + i) % routes.count]
                 let flight = FeedFlightTag(number: r.0, from: r.1, to: r.2, date: day.string(from: when))
-                let photo = FeedPhoto(url: "sample:\((n * 3 + i) % 5)", thumbURL: nil, width: 1600, height: 1200)
+                let photo = FeedPhoto(url: "sample:\((n * 3 + i) % 6)", thumbURL: nil, width: 1600, height: 1200) // six drawn scenes
                 out.append(FeedPost(id: String(format: "localgrid%013ld", n), author: author, caption: captions[n % captions.count],
                                     flight: flight, photo: photo, likes: 3 + (n * 7) % 60, comments: n % 4, likedByMe: false,
                                     mine: owner == meID, status: "visible", createdAt: when.timeIntervalSince1970 * 1000))

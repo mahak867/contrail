@@ -60,14 +60,16 @@ extension FlightFeedSamples {
         let ana = FeedAuthor(id: "localana00000000000000", displayName: "Ana Lima", avatar: FeedAvatarPhoto(url: "sample:0", thumbURL: nil))
         let kenji = FeedAuthor(id: "localkenji000000000000", displayName: "Kenji", avatar: FeedAvatarPhoto(url: "sample:1", thumbURL: nil))
         let priya = FeedAuthor(id: "localpriya000000000000", displayName: "Priya S")
-        let sam = FeedAuthor(id: "localsam00000000000000", displayName: "Sam Rivera", avatar: FeedAvatarPhoto(url: "sample:4", thumbURL: nil))
-        let mei = FeedAuthor(id: "localmei00000000000000", displayName: "Mei Tan", avatar: FeedAvatarPhoto(url: "sample:2", thumbURL: nil))
-        let luca = FeedAuthor(id: "localluca0000000000000", displayName: "Luca B", avatar: FeedAvatarPhoto(url: "sample:3", thumbURL: nil))
+        let sam = FeedAuthor(id: "localsam00000000000000", displayName: "Sam Rivera", avatar: FeedAvatarPhoto(url: "sample:5", thumbURL: nil))
+        let mei = FeedAuthor(id: "localmei00000000000000", displayName: "Mei Tan", avatar: FeedAvatarPhoto(url: "sample:3", thumbURL: nil))
+        let luca = FeedAuthor(id: "localluca0000000000000", displayName: "Luca B", avatar: FeedAvatarPhoto(url: "sample:4", thumbURL: nil))
         let omar = FeedAuthor(id: "localomar0000000000000", displayName: "Omar F")
+        // The drawn scene (SampleFlightArt) that fits each caption.
+        let scenes: [Int: Int] = [1: 2, 2: 0, 3: 4, 4: 3, 5: 4, 6: 5, 7: 1, 8: 2]
         func post(_ n: Int, _ author: FeedAuthor, _ caption: String, _ flight: FeedFlightTag, _ size: (Int, Int),
                   likes: Int, comments: Int, hoursAgo: Double) -> FeedPost {
             FeedPost(id: String(format: "localrecent%011ld", n), author: author, caption: caption, flight: flight,
-                     photo: FeedPhoto(url: "sample:\(n % 5)", thumbURL: nil, width: size.0, height: size.1),
+                     photo: FeedPhoto(url: "sample:\(scenes[n] ?? n)", thumbURL: nil, width: size.0, height: size.1),
                      likes: likes, comments: comments, likedByMe: false, mine: false, status: "visible", createdAt: ms(hoursAgo))
         }
         return [
@@ -82,7 +84,7 @@ extension FlightFeedSamples {
                  (1600, 1000), likes: 12, comments: 0, hoursAgo: 6),
             post(4, priya, String(localized: "Short hop, long sunset."),
                  FeedFlightTag(number: "CB 602", airline: "Cobalt", from: "DEL", to: "BLR", date: day(7), aircraft: "Airbus A321neo"),
-                 (1600, 1200), likes: 15, comments: 0, hoursAgo: 7),
+                 (1200, 1200), likes: 15, comments: 0, hoursAgo: 7),
             post(5, kenji, String(localized: "Morning departure, Mount Fuji off the left side."),
                  FeedFlightTag(number: "HY 12", airline: "Hyperion Air", from: "HND", to: "SIN", date: day(11), aircraft: "Boeing 787-9"),
                  (1600, 900), likes: 22, comments: 1, hoursAgo: 11),
