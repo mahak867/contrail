@@ -20,10 +20,11 @@ export const makeCode = (): Promise<{ code: string; expiresAt: number }> => api(
 export const listDevices = async (): Promise<Device[]> => (await api<{ devices: Device[] }>("GET", "/v1/social/links")).devices;
 export const removeDevice = (id: string): Promise<unknown> => api("DELETE", `/v1/social/links/${encodeURIComponent(id)}`);
 /** Joins this browser to the account behind `code`, then picks up its plan. */
-export async function enterCode(code: string): Promise<void> {
-  const { account } = await claimLink(code, browserName());
+export async function enterCode(code: string, deleteOld = false): Promise<{ oldLeft: boolean }> {
+  const { account, oldDeleted } = await claimLink(code, browserName(), deleteOld);
   setMe({ createdAt: Date.now(), ...account } as Me);
   await Promise.allSettled([loadMe(), loadPlan(true)]);
+  return { oldLeft: deleteOld && oldDeleted === false };
 }
 export function linkProblem(e: unknown): string | null {
   if (!(e instanceof ApiError)) return null;

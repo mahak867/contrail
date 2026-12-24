@@ -58,7 +58,7 @@ function save(key: string, posts: Post[]): void {
 }
 function savedCopy(key: string): { at: number; posts: Post[] } | null {
   const s = readJSON<Saved | null>(KEY, null);
-  return s && s.me === (account.get().me?.id ?? null) ? (s.lists[key] ?? null) : null;
+  return s && s.me === (account.get().me?.id ?? null) ? (s.lists?.[key] ?? null) : null;
 }
 
 // --- Loading ----------------------------------------------------------------------------------------------------
@@ -143,7 +143,9 @@ export function showWaiting(): void {
   const { scope, topic } = feed.get(), key = listKey(scope, topic), w = list(key).waiting;
   if (!w) return;
   runs.set(key, (runs.get(key) ?? 0) + 1);
-  show(key, w.page);
+  // The page was fetched a while ago: what is on show may have been liked since.
+  const now = feed.get().posts;
+  show(key, { ...w.page, posts: w.page.posts.map((p) => now[p.id] ?? p) });
 }
 export function pickScope(scope: Scope): void { session.set(scope); feed.set({ scope, topic: null }); void load(); }
 /** Narrows "For you" to an airport or aircraft; the same one again shows everything. */

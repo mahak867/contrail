@@ -53,7 +53,7 @@ export function paintGlobe(g: CanvasRenderingContext2D, v: View, land: Land | nu
   // Small steps from sunset to full night give a soft edge without a filter.
   const sun = subsolarPoint(secs), night = geoCircle().center([sun.lon + 180, -sun.lat]);
   g.fillStyle = c["rmap-night"];
-  for (let r = 91; r > 74; r -= 2.25) { trace(night.radius(r)()); g.fill(); }
+  for (let r = 91; r > 74; r -= 0.9) { trace(night.radius(r)()); g.fill(); }
   if (!full) {
     const shade = g.createRadialGradient(cx, cy, k * 0.82, cx, cy, k);
     shade.addColorStop(0, c["rmap-air-end"]); shade.addColorStop(1, c["rmap-rim"]);

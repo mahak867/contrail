@@ -45,7 +45,23 @@ describe("the web Worker", () => {
   it("opens shared pages and photos to anyone with the link, without this browser's key", async () => { const w = setup(); await w.send("/s/abc", { headers: { cookie: `__Host-contrail=${KEY}`, "sec-fetch-site": "cross-site" } }); expect(w.seen[0]!.headers.get("authorization")).toBeNull(); });
   it("says live data is off until a source is chosen", async () => {
     const w = setup(); expect(await (await w.send("/data/live/config")).json()).toEqual({ flights: null, planes: null }); expect((await w.send("/data/live/flights?number=AI302&day=2026-12-24")).status).toBe(501); expect((await w.send("/data/live/planes?lat=1&lon=1")).status).toBe(501);
-    const on = setup({ FLIGHT_SOURCE: "aerodatabox" });
-    expect(await (await on.send("/data/live/config")).json()).toMatchObject({ flights: { name: "AeroDataBox", needsKey: true } }); expect((await on.send("/data/live/flights?number=AI302&day=2026-12-24")).status).toBe(401); expect((await on.send("/data/live/flights?number=../x&day=2026-12-24")).status).toBe(400);
+    const on = setup({ FLIGHT_SOURCE: "aerodatabox" }), mine = { headers: { cookie: `__Host-contrail=${KEY}` } };
+    expect(await (await on.send("/data/live/config")).json()).toMatchObject({ flights: { name: "AeroDataBox", needsKey: true } }); expect((await on.send("/data/live/flights?number=AI302&day=2026-12-24", mine)).status).toBe(401); expect((await on.send("/data/live/flights?number=../x&day=2026-12-24", mine)).status).toBe(400);
+  });
+  it("never spends the shared key on a script, or without a limit", async () => {
+    const q = "/data/live/flights?number=AI302&day=2026-12-24", mine = { headers: { cookie: `__Host-contrail=${KEY}`, "cf-connecting-ip": "203.0.113.9" } }, asked: string[] = [];
+    const over = setup({ FLIGHT_SOURCE: "aerodatabox", FLIGHT_SOURCE_KEY: "k".repeat(20), LIVE_LIMIT: { limit: async (o) => { asked.push(o.key); return { success: false }; } } });
+    expect(await (await over.send(q)).json()).toEqual({ error: "no_session" }); expect((await over.send(q, mine)).status).toBe(429); expect(asked).toEqual(["203.0.113.9"]);
+    const open = setup({ FLIGHT_SOURCE: "aerodatabox", FLIGHT_SOURCE_KEY: "k".repeat(20) });
+    expect(await (await open.send(q, mine)).json()).toEqual({ error: "needs_key" }); expect(await (await open.send("/data/live/config")).json()).toMatchObject({ flights: { needsKey: true } });
+  });
+  it("deletes the old account only after the code has worked, and never the account it just joined", async () => {
+    const link = (answer: (r: Request) => Response) => { const w = setup({}, answer); return { w, go: () => w.send("/session/link", { method: "POST", headers: { ...ours, cookie: `__Host-contrail=${KEY}` }, body: '{"code":"K7QM-3XVD","name":"Safari","deleteOld":true}' }) }; };
+    const deletes = (w: ReturnType<typeof setup>) => w.seen.filter((r) => r.method === "DELETE").map((r) => new URL(r.url).pathname);
+    const me = (id: string) => new Response(JSON.stringify({ account: { id } }));
+    const bad = link((r) => (r.method === "GET" ? me("old") : new Response('{"error":"link_code_invalid"}', { status: 404 }))); expect((await bad.go()).status).toBe(404); await bad.w.settle(); expect(deletes(bad.w)).toEqual([]);
+    const good = link((r) => me(r.method === "GET" ? "old" : "phone")); expect(await (await good.go()).json()).toMatchObject({ account: { id: "phone" }, oldDeleted: true }); await good.w.settle(); expect(deletes(good.w)).toEqual(["/v1/social/me"]);
+    expect(await good.w.seen.find((r) => r.method === "POST")!.text()).toBe('{"code":"K7QM-3XVD","name":"Safari"}');
+    const same = link(() => me("phone")); await same.go(); await same.w.settle(); expect(deletes(same.w)).toEqual(["/v1/social/links/current"]);
   });
 });

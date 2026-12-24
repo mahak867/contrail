@@ -23,9 +23,14 @@ export function useStore<T extends object, U>(s: Store<T>, pick: (s: T) => U): U
   return useSyncExternalStore(s.subscribe, () => pick(s.get()), () => pick(s.get()));
 }
 
-/** JSON in localStorage. Private windows and full disks can refuse: the app then works until the tab closes. */
+/** JSON in localStorage, or `fallback` when what is saved isn't the same kind of thing. Private windows and full disks can refuse: the app then works until the tab closes. */
 export function readJSON<T>(key: string, fallback: T): T {
-  try { const s = localStorage.getItem(key); return s === null ? fallback : (JSON.parse(s) as T); } catch { return fallback; }
+  try {
+    const s = localStorage.getItem(key);
+    if (s === null) return fallback;
+    const v = JSON.parse(s) as T;
+    return fallback !== null && (v === null || typeof v !== typeof fallback || Array.isArray(v) !== Array.isArray(fallback)) ? fallback : v;
+  } catch { return fallback; }
 }
 export function writeJSON(key: string, value: unknown): boolean {
   try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }

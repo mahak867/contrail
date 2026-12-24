@@ -1,4 +1,5 @@
 // The browser side of the sky: planes from this app's own server, where the person is, and which way a phone points.
+import { ensureSession } from "../data/api";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Coord } from "../core/geo";
 import { now, type Secs } from "../core/models";
@@ -28,6 +29,7 @@ export function usePlanes(spot: Coord | null): Feed & { retry: () => void } {
       if (document.hidden || asking || stop.signal.aborted) return;
       asking = true;
       try {
+        await ensureSession();
         const res = await fetch(`/data/live/planes?${key}`, { signal: stop.signal });
         if (res.status === 501) { setFeed({ ...NOTHING, off: true }); return; }
         if (!res.ok) throw new Error("busy");

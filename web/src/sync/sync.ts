@@ -19,10 +19,13 @@ export const sync = createStore<State>({ connected: readKey() !== null, syncing:
 
 let identity: Identity | null = null;
 async function current(): Promise<Identity | null> {
-  if (identity) return identity;
   const k = readKey();
+  // Another tab may have stopped syncing or joined with another key.
+  if (identity && identity.exported === k) return identity;
+  identity = null;
   return k ? (identity = await parseIdentity(k)) : null;
 }
+addEventListener("storage", (e) => { if (e.key === KEY || e.key === null) sync.set({ connected: readKey() !== null, problem: null }); });
 /** The key as text, for the "add another device" screen. */
 export const exportedKey = async (): Promise<string | null> => (await current())?.exported ?? null;
 
@@ -84,18 +87,9 @@ export async function syncNow(force = false): Promise<void> {
 async function run(id: Identity): Promise<void> {
   // Another tab may have saved since; its list is the one the record below belongs to.
   if (!flights.get().unsaved) flights.set({ own: savedFlights() });
-  const saved = { ...fresh(), ...readJSON<Partial<Saved>>(STATE, {}) };
+  const connected = () => readKey() === id.exported, saved = { ...fresh(), ...readJSON<Partial<Saved>>(STATE, {}) };
+  if (!saved.ledger?.flights || !saved.ledger.tombstones) saved.ledger = emptyLedger();
   const feed = (await call<Feed>(id, "GET", `/v1/feed?since=${Math.max(0, Math.floor(saved.since))}`)).body;
-  const db = await loadAirports();
-  for (const s of feed.statuses) {
-    saved.since = Math.max(saved.since, s.fetchedAt);
-    for (const f of flights.get().own.filter((x) => x.source === "live" && watchKey(x, localDay) === s.key)) {
-      try {
-        const leg = pickLeg(parseLegs(JSON.parse(s.data), db, s.fetchedAt / 1000), f);
-        if (leg) applyAnswer(f.id, leg, s.fetchedAt / 1000);
-      } catch { /* an answer this version can't read */ }
-    }
-  }
   const sent: Flight[] = flights.get().own;
   const local = localDocument(sent, saved.ledger, now());
   if (local.changed || (feed.sync?.version ?? 0) !== saved.version) {
@@ -105,21 +99,34 @@ async function run(id: Identity): Promise<void> {
       if (remote.blob) {
         let plain: SyncDocument;
         try { plain = JSON.parse(await open(remote.blob, id)) as SyncDocument; } catch { throw new SyncError("wrong_key"); }
-        doc = merge(local.doc, plain);
+        doc = merge(local.doc, plain, local.unknown);
       }
+      // Stopped or erased here while the request was under way: write nothing anywhere.
+      if (!connected()) return;
       // Nothing to add to the server's copy: read it and leave its version alone.
       const put = local.changed || !remote.blob
         ? await call<Remote>(id, "PUT", "/v1/sync", { baseVersion: remote.version, blob: await seal(JSON.stringify(doc), id) })
         : { status: 200, body: remote };
       if (put.status === 409) { if (attempt >= 2) throw new SyncError("server"); remote = put.body; continue; }
+      if (!connected()) return;
       const done = apply(doc, flights.get().own, sent);
       saved.ledger = done.ledger; saved.version = put.body.version;
       setOwn(done.own, true);
       break;
     }
   }
-  // Disconnected while the request was under way: don't bring the saved state back.
-  if (readKey() !== id.exported) return;
+  // Airline news goes on after merging, so it lands on the newest copy of each flight.
+  const db = await loadAirports();
+  for (const s of connected() ? feed.statuses : []) {
+    saved.since = Math.max(saved.since, s.fetchedAt);
+    for (const f of flights.get().own.filter((x) => x.source === "live" && watchKey(x, localDay) === s.key)) {
+      try {
+        const leg = pickLeg(parseLegs(JSON.parse(s.data), db, s.fetchedAt / 1000), f);
+        if (leg) applyAnswer(f.id, leg, s.fetchedAt / 1000);
+      } catch { /* an answer this version can't read */ }
+    }
+  }
+  if (!connected()) return;
   // When the flights couldn't be saved, neither is the record of them: a reload would look like deletions.
   if (flights.get().unsaved) localStorage.removeItem(STATE); else writeJSON(STATE, { ...saved, last: now() });
 }

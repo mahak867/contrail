@@ -5,7 +5,7 @@
   --rmap-land: light-dark(#ffffff, #1b2f4b); --rmap-coast: light-dark(#a9c0d4, #35557f); --rmap-border: light-dark(#cfdae6, #2a4263);
   --rmap-grid: light-dark(#ffffff80, #4f7fb01f);
   --rmap-air: light-dark(#5c7d9e4d, #6cbcff8c); --rmap-air-mid: light-dark(#5c7d9e1f, #4aa8ff29); --rmap-air-end: light-dark(#5c7d9e00, #4aa8ff00); --rmap-rim: light-dark(#7fa0bf4d, #58b4ff40);
-  --rmap-night: light-dark(#1b2f500c, #01040918); --rmap-star: light-dark(#ffffff00, #dfeaff);
+  --rmap-night: light-dark(#1b2f5005, #0104090a); --rmap-star: light-dark(#ffffff00, #dfeaff);
   --rmap-halo: light-dark(#ffffffe6, #050a13e6); --rmap-dot: light-dark(#ffffff, #0b1220);
   position: relative; overflow: hidden; min-height: 180px; isolation: isolate;
   background: radial-gradient(120% 100% at 50% 0%, var(--rmap-space-2), var(--rmap-space));

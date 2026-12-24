@@ -17,7 +17,7 @@ type Answer = { status?: number; body: unknown };
 let answers: Record<string, () => Answer>;
 
 beforeEach(() => {
-  answers = { "/data/live/config": () => ({ body: { flights: null, planes: null } }) };
+  answers = { "/session": () => ({ body: { ok: true } }), "/data/live/config": () => ({ body: { flights: null, planes: null } }) };
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     const a = answers[url.split("?")[0]!]?.() ?? { status: 404, body: {} };
     return new Response(JSON.stringify(a.body), { status: a.status ?? 200 });

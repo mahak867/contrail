@@ -9,7 +9,7 @@ import { toast } from "../ui";
 import { local } from "./pages";
 import { prepare, PhotoError, type Prepared } from "./prepare";
 import { problem } from "./problems";
-import { call, callOnce } from "./request";
+import { call, callOnce, mayHaveLanded } from "./request";
 import { addOwn, onAccountChange } from "./store";
 import { canPost, postable, tagOf, tidy } from "./text";
 import type { Post } from "./types";
@@ -29,6 +29,8 @@ export interface Draft {
 }
 const NEW: Draft = { caption: "", flightId: undefined, photo: null, preview: null, reading: false, sending: null, error: null, failed: false };
 export const draft = createStore<Draft>(NEW);
+/** What was sent under `postKey` when no clear answer came back. */
+let unsure: { caption: string; photoId: string | null; flight: unknown } | null = null;
 let postKey = uuid(), picks = 0, draftNo = 0;
 
 export const isStarted = (d: Draft): boolean => Boolean(d.photo || d.caption.trim() || d.sending);
@@ -53,7 +55,7 @@ export async function choosePhoto(file: File): Promise<void> {
   }
 }
 export function removePhoto(): void { picks++; dropPreview(); draft.set({ photo: null, preview: null, reading: false, error: null, failed: false }); }
-export function discard(): void { picks++; draftNo++; dropPreview(); postKey = uuid(); draft.set(NEW); }
+export function discard(): void { picks++; draftNo++; dropPreview(); postKey = uuid(); unsure = null; draft.set(NEW); }
 onAccountChange(discard);
 
 // --- Sending ----------------------------------------------------------------------------------------------------
@@ -105,7 +107,15 @@ export async function send(): Promise<boolean> {
     const go = async () => {
       const photoId = d.photo ? await upload(d.photo) : null;
       if (mine === draftNo) draft.set({ sending: "post" });
-      return (await callOnce<{ post: Post }>("POST", "/posts", { caption: tidy(d.caption), photoId, flight }, postKey)).post;
+      const body = { caption: tidy(d.caption), photoId, flight };
+      if (unsure && JSON.stringify(unsure) !== JSON.stringify(body)) {
+        // Changed since a try that may have gone through. The same key says which post that was; take it down first,
+        // so the words that were corrected don't stay up.
+        const first = await callOnce<{ post: Post }>("POST", "/posts", unsure, postKey).catch((e) => { if (mayHaveLanded(e)) throw e; return null; });
+        if (first) await call("DELETE", `/posts/${first.post.id}`);
+        unsure = null; postKey = uuid();
+      }
+      try { const { post } = await callOnce<{ post: Post }>("POST", "/posts", body, postKey); unsure = null; return post; } catch (e) { if (mine === draftNo && mayHaveLanded(e)) unsure = body; throw e; }
     };
     let post: Post;
     try { post = await go(); } catch (e) {

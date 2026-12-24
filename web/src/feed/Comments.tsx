@@ -8,7 +8,7 @@ import { Button, cx, Icon, MenuButton, toast, type MenuItem } from "../ui";
 import { open, withAccount } from "./overlay";
 import { Avatar, Counter, FailureLine, RowsSkeleton, Time } from "./parts";
 import { problem, type Problem } from "./problems";
-import { call, callOnce } from "./request";
+import { call, callOnce, mayHaveLanded } from "./request";
 import { patchPost, usePost } from "./store";
 import { length, MAX_COMMENT, okComment, tidy } from "./text";
 import type { Comment } from "./types";
@@ -20,7 +20,7 @@ export function Comments({ postId }: { postId: string }) {
   const me = useStore(account, (s) => s.me), post = usePost(postId), held = post?.status === "held";
   const [list, setList] = useState<Comment[] | null>(null), [next, setNext] = useState<string | null>(null), [bad, setBad] = useState<Problem | null>(null), [busy, setBusy] = useState(false);
   const [text, setText] = useState(""), [error, setError] = useState<string>();
-  const field = useRef<HTMLTextAreaElement>(null), key = useRef(uuid()), sending = list?.some((c) => c.status === "sending") ?? false;
+  const field = useRef<HTMLTextAreaElement>(null), key = useRef(uuid()), unsure = useRef<string | null>(null), sending = list?.some((c) => c.status === "sending") ?? false;
 
   const load = useCallback(async (after?: string) => {
     setBusy(true); setBad(null);
@@ -41,7 +41,15 @@ export function Comments({ postId }: { postId: string }) {
     setList((l) => [...(l ?? []), { id, author, text: words, status: "sending", createdAt: Date.now(), mine: true, canDelete: false }]);
     setText(""); setError(undefined);
     try {
-      const { comment } = await callOnce<{ comment: Comment }>("POST", `/posts/${postId}/comments`, { text: words }, key.current);
+      const post = (t: string) => callOnce<{ comment: Comment }>("POST", `/posts/${postId}/comments`, { text: t }, key.current);
+      if (unsure.current !== null && unsure.current !== words) {
+        // Changed since a try that may have gone through: take that one down first.
+        const first = await post(unsure.current).catch((e) => { if (mayHaveLanded(e)) throw e; return null; });
+        if (first) await call("DELETE", `/comments/${first.comment.id}`);
+        unsure.current = null; key.current = uuid();
+      }
+      const { comment } = await post(words).catch((e) => { if (mayHaveLanded(e)) unsure.current = words; throw e; });
+      unsure.current = null;
       key.current = uuid();
       setList((l) => [...(l ?? []).filter((c) => c.id !== id && c.id !== comment.id), comment]);
       count(postId, 1);

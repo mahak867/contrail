@@ -5,9 +5,18 @@ import { createStore, readJSON, writeJSON } from "./store";
 export interface Me { id: string; displayName: string; createdAt: number }
 type Status = "unknown" | "none" | "ready" | "off" | "error";
 const KEY = "contrail.me";
-const saved = readJSON<Me | null>(KEY, null);
+const read = (): Me | null => { const m = readJSON<Me | null>(KEY, null); return m && typeof m === "object" && typeof m.id === "string" ? { ...m, displayName: String(m.displayName ?? "") } : null; };
+const saved = read();
 /** `status`: "none" is a browser with no account yet, "off" a server without the feed. */
 export const account = createStore<{ me: Me | null; status: Status; unread: number }>({ me: saved, status: saved ? "ready" : "unknown", unread: 0 });
+
+// The cookie is shared between tabs, so another tab signing in or out changes the account here too.
+addEventListener("storage", (e) => {
+  if (e.key !== KEY && e.key !== null) return;
+  const me = read();
+  forgetSession();
+  account.set({ me, status: me ? "ready" : "none", ...(me?.id === account.get().me?.id ? {} : { unread: 0 }) });
+});
 
 export function setMe(me: Me | null): void {
   writeJSON(KEY, me);

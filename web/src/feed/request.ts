@@ -11,6 +11,8 @@ export async function call<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: s
     throw e;
   }
 }
+/** True when a failed write may have reached the server anyway: no answer, or a fault on its side. */
+export const mayHaveLanded = (e: unknown): boolean => !(e instanceof ApiError) || e.status === 0 || e.status >= 500 || e.code === "bad_answer" || e.code === "request_in_progress";
 /** For writes that carry a key: waits for the first try with the same key when the server is still busy with it. */
 export async function callOnce<T>(method: "POST", path: string, body: unknown, key: string): Promise<T> {
   for (let i = 0; ; i++) {

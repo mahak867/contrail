@@ -124,4 +124,53 @@ describe("syncing with a server", () => {
     expect((JSON.parse(await open(server.blob, id)) as SyncDocument).entries.filter((e) => !e.deleted)).toHaveLength(3);
     app.sync.disconnect(); vi.unstubAllGlobals();
   });
+  /** A phone and this browser on one server, both starting with the same flight. */
+  async function pair() {
+    const id = (await parseIdentity(await exported()))!, f = { ...flight({ dep: T, id: "99999999-9999-4999-A999-999999999999", number: "VL 9" }), source: "live" as const };
+    const server = { version: 1, blob: await seal(JSON.stringify({ v: 1, entries: [{ id: f.id, updatedAt: 10, deleted: false, flight: f }] }), id) }, puts: number[] = [];
+    let during: (() => void) | undefined;
+    vi.stubGlobal("fetch", async (path: string, init: RequestInit = {}) => {
+      const answer = (x: unknown) => new Response(JSON.stringify(x));
+      if (path.startsWith("/data/airports")) return answer([]);
+      if (path.startsWith("/v1/feed")) return answer({ sync: { version: server.version }, statuses: [] });
+      if (init.method === "PUT") { during?.(); during = undefined; server.version++; server.blob = (JSON.parse(init.body as string) as { blob: string }).blob; puts.push(server.version); }
+      return answer(server);
+    });
+    const app = { flights: await import("../src/store/flights"), sync: await import("../src/sync/sync") };
+    const read = async () => (JSON.parse(await open(server.blob, id)) as SyncDocument).entries;
+    return { id, f, server, puts, app, read, during: (g: () => void) => { during = g; }, phone: async (entries: SyncDocument["entries"]) => { server.version++; server.blob = await seal(JSON.stringify({ v: 1, entries }), id); }, one: () => app.flights.flights.get().own[0] };
+  }
+  it("lets the phone's edit win over fresh airline data, and over an old copy when joining again", async () => {
+    const p = await pair(), now = Date.now() / 1000; await p.app.sync.join(p.id.exported);
+    p.app.flights.updateFlight(p.f.id, (x) => ({ ...x, departure: { ...x.departure, gate: "B2" } }));
+    await p.phone([{ id: p.f.id, updatedAt: now, deleted: false, flight: { ...p.f, seat: "12A" } }]);
+    await p.app.sync.syncNow(true);
+    expect(p.one()?.seat).toBe("12A"); expect((await p.read())[0]!.flight?.seat).toBe("12A");
+    // The gate alone does go up when nobody else changed anything.
+    p.app.flights.updateFlight(p.f.id, (x) => ({ ...x, departure: { ...x.departure, gate: "B3" } })); await p.app.sync.syncNow(true);
+    expect((await p.read())[0]!.flight?.departure.gate).toBe("B3");
+    p.app.sync.disconnect();
+    await p.phone([{ id: p.f.id, updatedAt: now + 5, deleted: false, flight: { ...p.f, seat: "14C" } }]);
+    await p.app.sync.join(p.id.exported); expect(p.one()?.seat).toBe("14C");
+    p.app.sync.disconnect(); await p.phone([{ id: p.f.id, updatedAt: now + 9, deleted: true }]);
+    await p.app.sync.join(p.id.exported); expect(p.app.flights.flights.get().own).toEqual([]);
+    p.app.sync.disconnect(); vi.unstubAllGlobals();
+  });
+  it("keeps a flight put back with Undo while its delete was being sent", async () => {
+    const p = await pair(); await p.app.sync.join(p.id.exported);
+    const gone = p.app.flights.removeFlight(p.f.id)!;
+    p.during(() => p.app.flights.restoreFlight(gone));
+    await p.app.sync.syncNow(true); expect(p.one()?.number).toBe("VL 9");
+    await p.app.sync.syncNow(true); expect((await p.read()).filter((e) => !e.deleted)).toHaveLength(1);
+    p.app.sync.disconnect(); vi.unstubAllGlobals();
+  });
+  it("stops when another tab stopped or erased, also halfway through", async () => {
+    const p = await pair(); await p.app.sync.join(p.id.exported); const puts = p.puts.length;
+    localStorage.removeItem("contrail.syncKey"); localStorage.removeItem("contrail.sync"); localStorage.setItem("contrail.flights", "[]");
+    await p.app.sync.syncNow(true); expect(p.puts).toHaveLength(puts); expect(localStorage.getItem("contrail.flights")).toBe("[]");
+    await p.app.sync.join(p.id.exported); p.app.flights.updateFlight(p.f.id, (x) => ({ ...x, seat: "1A" }));
+    p.during(() => { p.app.sync.disconnect(); p.app.flights.setOwn([], true); });
+    await p.app.sync.syncNow(true); expect(localStorage.getItem("contrail.flights")).toBe("[]"); expect(localStorage.getItem("contrail.sync")).toBeNull();
+    vi.unstubAllGlobals();
+  });
 });

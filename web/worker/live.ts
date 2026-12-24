@@ -4,7 +4,7 @@
 //
 // Terms matter here (docs/DATA-SOURCES.md): a source may be switched on only once its owner allows a public app that
 // also sells a plan.
-import { json, type Env } from "./index";
+import { json, readKey, type Env } from "./index";
 
 interface FlightSource { name: string; credit: string; request(number: string, day: string, key: string): Request }
 const FLIGHTS: Record<string, FlightSource> = {
@@ -67,9 +67,14 @@ export async function handleLive(req: Request, env: Env, url: URL, ctx: Executio
   const flights = FLIGHTS[env.FLIGHT_SOURCE ?? ""], planes = PLANES[env.PLANE_SOURCE ?? ""];
   if (url.pathname === "/data/live/config") {
     return json({
-      flights: flights ? { id: env.FLIGHT_SOURCE, name: flights.name, credit: flights.credit, needsKey: !env.FLIGHT_SOURCE_KEY } : null,
+      flights: flights ? { id: env.FLIGHT_SOURCE, name: flights.name, credit: flights.credit, needsKey: !(env.FLIGHT_SOURCE_KEY && env.LIVE_LIMIT) } : null,
       planes: planes ? { id: env.PLANE_SOURCE, name: planes.name, credit: planes.credit } : null,
     });
+  }
+  // Only pages that have opened a session, and only so often from one address: the source counts every request.
+  if (url.pathname.startsWith("/data/live/") && (flights || planes)) {
+    if (!readKey(req, url)) return json({ error: "no_session" }, 401);
+    if (env.LIVE_LIMIT && !(await env.LIVE_LIMIT.limit({ key: req.headers.get("cf-connecting-ip") ?? "unknown" })).success) return json({ error: "busy" }, 429, { "retry-after": "60" });
   }
   if (url.pathname === "/data/live/flights") {
     if (!flights) return json({ error: "off" }, 501);
@@ -78,7 +83,8 @@ export async function handleLive(req: Request, env: Env, url: URL, ctx: Executio
     // A person's own key goes straight through: never stored, logged or shared through the cache.
     const own = req.headers.get("x-flight-key");
     if (own !== null && !/^[A-Za-z0-9_-]{10,100}$/.test(own)) return json({ error: "bad_key" }, 403);
-    const key = own ?? env.FLIGHT_SOURCE_KEY;
+    // One key for everyone is only used behind the limit, so a script can't spend it.
+    const key = own ?? (env.LIVE_LIMIT ? env.FLIGHT_SOURCE_KEY : undefined);
     if (!key) return json({ error: "needs_key" }, 401);
     const ask = async () => {
       const r = await fetch(flights.request(number, day, key), { signal: AbortSignal.timeout(12_000) }).catch(() => null);

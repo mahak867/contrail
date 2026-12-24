@@ -15,6 +15,8 @@ export interface Env {
   FLIGHT_SOURCE?: string;
   /** Secret, optional. Without it each person uses their own key. */
   FLIGHT_SOURCE_KEY?: string;
+  /** Limits live requests per address (wrangler.toml). Needed before FLIGHT_SOURCE_KEY, whose quota everyone shares. */
+  LIVE_LIMIT?: { limit(o: { key: string }): Promise<{ success: boolean }> };
   /** Where live positions come from: unset (off) or "adsbfi". Needs the source's permission for a public app. */
   PLANE_SOURCE?: string;
 }
@@ -75,15 +77,28 @@ async function session(req: Request, env: Env, url: URL, ctx: ExecutionContext):
   }
   if (url.pathname === "/session/link" && req.method === "POST") {
     // Joins the account that made the code, under a new key. The page has already asked what to do with an account that
-    // lived only here; the server refuses to take an account's last device off, so that one stays as it is.
-    const next = newKey();
-    const r = await toBackend(new Request(req.url, { method: "POST", headers: withoutAuth(req) }), env, url, next, { path: "/v1/social/links/claim", body: await req.text() });
-    if (r.ok && key) ctx.waitUntil(toBackend(new Request(req.url, { method: "DELETE", headers: withoutAuth(req) }), env, url, key, { path: "/v1/social/links/current" }).catch(() => undefined));
-    return new Response(r.body, { status: r.status, headers: { "content-type": "application/json; charset=utf-8", ...NO_STORE, ...(r.ok ? setKey(url, next) : retryAfter(r)) } });
+    // lived only here. It is deleted only after the code has worked, so a mistyped one loses nothing. Otherwise the
+    // server refuses to take an account's last device off, so it stays as it is.
+    let ask: Record<string, unknown>;
+    try { ask = (await req.json()) as Record<string, unknown>; } catch { return json({ error: "bad_request" }, 400); }
+    const { deleteOld, ...claim } = ask ?? {};
+    const old = (method: string, path: string) => toBackend(new Request(req.url, { method, headers: withoutAuth(req) }), env, url, key, { path });
+    const idOf = async (r: Response) => ((await r.json().catch(() => null)) as { account?: { id?: string } } | null)?.account?.id;
+    const had = key && deleteOld === true ? await old("GET", "/v1/social/me").then(idOf).catch(() => undefined) : undefined;
+    const next = newKey(), r = await toBackend(new Request(req.url, { method: "POST", headers: withoutAuth(req) }), env, url, next, { path: "/v1/social/links/claim", body: JSON.stringify(claim) });
+    const answer = ((await r.json().catch(() => null)) ?? { error: "error" }) as { account?: { id?: string }; oldDeleted?: boolean };
+    if (!r.ok) return json(answer, r.status, retryAfter(r));
+    // The same account again (its own code) must never be deleted.
+    if (deleteOld === true) {
+      answer.oldDeleted = false;
+      for (let i = 0; had && had !== answer.account?.id && i < 3 && !answer.oldDeleted; i++) answer.oldDeleted = await old("DELETE", "/v1/social/me").then((x) => x.ok, () => false);
+    }
+    if (key && !answer.oldDeleted) ctx.waitUntil(old("DELETE", "/v1/social/links/current").catch(() => undefined));
+    return json(answer, 200, setKey(url, next));
   }
   return json({ error: "not_found" }, 404);
 }
-function withoutAuth(req: Request): Headers { const h = new Headers(req.headers); h.delete("authorization"); return h; }
+function withoutAuth(req: Request): Headers { const h = new Headers(req.headers); for (const n of ["authorization", "content-length", "content-type"]) h.delete(n); return h; }
 function retryAfter(r: Response): Record<string, string> { const v = r.headers.get("retry-after"); return v ? { "retry-after": v } : {}; }
 
 export default {

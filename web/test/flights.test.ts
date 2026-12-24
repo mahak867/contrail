@@ -1,3 +1,4 @@
+import * as fmt from "../src/core/format";
 import { describe, expect, it } from "vitest";
 import { best, type Flight } from "../src/core/models";
 import { parseLegs, pickLeg } from "../src/data/aerodatabox";
@@ -8,10 +9,10 @@ import { connectionAfter, group, lead, matches, shareText, steps, toRoute } from
 import { effective, type Plan } from "../src/premium/plan";
 import { price, safeCheckout } from "../src/premium/PremiumPage";
 import { browserName, tidyCode } from "../src/settings/links";
-import { dueEvery } from "../src/store/flights";
+import { dueEvery, sameTrip } from "../src/store/flights";
 import { airport, DB, flight, T } from "./helpers";
 
-const H = 3600;
+const H = 3600, fmtDay = (day: string, time: string) => fmt.instant(day, time, airport("DEL").tz);
 describe("the list", () => {
   it("groups by what matters now", () => {
     const air = flight({ dep: T - H }), soon = flight({ dep: T + 5 * H }), later = flight({ dep: T + 50 * H }), old = flight({ dep: T - 50 * H }), off: Flight = { ...flight({ dep: T + 3 * H }), phase: "cancelled" }, just = flight({ dep: T - 8 * H });
@@ -70,6 +71,26 @@ describe("live answers", () => {
     expect(out.seat).toBe("4A"); expect(out.id).toBe(old.id); expect(out.events.map((e) => e.kind)).toEqual(["delay", "gateChange"]); expect(out.stamps?.depGate?.changedAt).toBe(T + 600);
     expect(applyFresh(out, fresh, T + 900).events).toHaveLength(2);
     expect(applyFresh(old, { ...fresh, arrival: { ...fresh.arrival, scheduled: T - 1e5 } }, T)).toBe(old);
+  });
+  it("shows a retimed flight as late, drops a delay the airline took back, and keeps where a diverted one was going", () => {
+    const end = (o: object) => ({ ...raw().departure, ...o }), told = parseLegs(raw(), DB, T)[0]!, old = { ...told, departure: { ...told.departure, revised: undefined }, arrival: { ...told.arrival, revised: undefined } }, sched = old.departure.scheduled;
+    const at = (s: number) => new Date(s * 1000).toISOString().replace("T", " ").slice(0, 16) + "Z";
+    const moved = applyFresh(old, { ...old, departure: { ...old.departure, scheduled: sched + 3 * H }, arrival: { ...old.arrival, scheduled: old.arrival.scheduled + 3 * H } }, T);
+    expect(moved.departure.scheduled).toBe(sched); expect(best(moved.departure)).toBe(sched + 3 * H); expect(moved.events.map((e) => e.kind)).toEqual(["delay"]);
+    const late = parseLegs(raw({ departure: end({ revisedTime: { utc: at(sched + 2 * H) } }) }), DB, T)[0]!;
+    expect(best(applyFresh(applyFresh(old, late, T), old, T + 60).departure)).toBe(sched);
+    const away = applyFresh(old, { ...old, phase: "diverted", phaseIsReported: true, arrival: { ...old.arrival, airport: airport("DEL") } }, T);
+    expect(away.arrival.airport.iata).toBe(old.arrival.airport.iata); expect(away.divertedTo?.iata).toBe("DEL"); expect(away.events.map((e) => e.kind)).toEqual(["diverted"]);
+    expect(applyFresh(old, { ...old, phase: "cancelled", phaseIsReported: true, isCodeshared: true }, T).phase).toBe(old.phase);
+  });
+  it("lands at the clock time typed in when the clocks change overnight", () => {
+    for (const day of ["2027-03-27", "2027-10-30", "2027-06-01"]) expect(new Date(byHand({ number: "VL 1", from: airport("JFK"), to: airport("LHR"), day, leaves: "21:00", arrives: "09:00" }).arrival.scheduled * 1000).toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" })).toBe("09:00");
+  });
+  it("keeps two days of one number apart, and friends apart from each other", () => {
+    const a = flight({ dep: fmtDay("2027-03-01", "22:30") }), b = flight({ dep: fmtDay("2027-03-02", "09:00") });
+    expect(sameTrip(a, { ...b, number: a.number })).toBe(false); expect(sameTrip(a, { ...a, number: "XX 9", marketingNumbers: [a.number] })).toBe(true);
+    const x = flight({ dep: T, from: "BOM", to: "LHR" }), y = flight({ dep: best(x.arrival) + 2 * H, from: "LHR", to: "JFK" });
+    expect(connectionAfter({ ...x, friendName: "Priya" }, [{ ...y, friendName: "Rahul" }])).toBeNull(); expect(connectionAfter({ ...x, friendName: "Priya" }, [{ ...y, friendName: "Priya" }])).not.toBeNull();
   });
   it("knows two ways of writing one gate", () => { expect(sameGate("A36", "36")).toBe(true); expect(sameGate("Gate 4", "04")).toBe(true); expect(sameGate("A36", "B36")).toBe(false); });
   it("checks often near the flight and rarely far ahead", () => { expect(dueEvery(flight({ dep: T - H }), T)).toBe(2); expect(dueEvery(flight({ dep: T + 10 * H }), T)).toBe(20); expect(dueEvery(flight({ dep: T + 100 * H }), T)).toBe(Infinity); expect(dueEvery(flight({ dep: T - 100 * H }), T)).toBe(Infinity); });

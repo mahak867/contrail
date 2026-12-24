@@ -30,7 +30,7 @@ Off until you choose a source, because the free ones don't clearly allow a publi
 | Variable | Value | What it does |
 | --- | --- | --- |
 | `FLIGHT_SOURCE` | `aerodatabox` | Flight lookups. Each person adds their own key in Settings, which passes through and isn't stored |
-| `FLIGHT_SOURCE_KEY` (secret) | your key | Uses one key for everyone instead. Check your plan allows that |
+| `FLIGHT_SOURCE_KEY` (secret) | your key | Uses one key for everyone instead, behind the limit of 60 requests a minute per address in `wrangler.toml`. Check your plan allows that |
 | `PLANE_SOURCE` | `adsbfi` | Live positions in the sky view. Needs adsb.fi's written permission |
 
 To add another source, add an entry to the table in `worker/live.ts` and, for flights, a reader in `src/data/provider.ts`.

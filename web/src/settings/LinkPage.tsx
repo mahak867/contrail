@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useScreen } from "../app/router";
 import * as fmt from "../core/format";
 import { explain } from "../data/api";
-import { account, deleteAccount, loadMe } from "../store/account";
+import { account, loadMe } from "../store/account";
 import { useStore } from "../store/store";
 import { disconnect, exportedKey, join, startSync, sync, syncNow } from "../sync/sync";
 import { Button, Card, Confirm, Dialog, Field, Icon, IconButton, Notice, toast, useNow } from "../ui";
@@ -92,7 +92,7 @@ function AccountLink() {
   if (status === "off") return null;
   const claim = async (removeOld: boolean) => {
     setBusy(true); setBad(undefined);
-    try { if (removeOld) await deleteAccount(); await enterCode(code); setCode(""); toast("This browser is linked"); }
+    try { const { oldLeft } = await enterCode(code, removeOld); setCode(""); toast(oldLeft ? "This browser is linked, but the old account couldn't be deleted. Its posts are still up." : "This browser is linked"); }
     catch (e) { setBad(linkProblem(e) ?? explain(e)); } finally { setBusy(false); }
   };
   const make = async () => { setBusy(true); try { setMade(await makeCode()); } catch (e) { toast(linkProblem(e) ?? explain(e)); } finally { setBusy(false); } };
@@ -106,7 +106,7 @@ function AccountLink() {
       </form>
       {replace && me && <Dialog title={`Leave ${me.displayName || "this account"}?`} onClose={() => setReplace(false)}>
         <p className="muted">This browser has its own feed account. After linking to your phone's account, you can only open the old one from another device it's linked to.</p>
-        <div className="stack"><Button onClick={() => { setReplace(false); void claim(false); }}>Link, and leave its posts up</Button><Button kind="danger" onClick={() => { setReplace(false); void claim(true); }}>Delete the old account, then link</Button><Button kind="quiet" onClick={() => setReplace(false)}>Cancel</Button></div>
+        <div className="stack"><Button onClick={() => { setReplace(false); void claim(false); }}>Link, and leave its posts up</Button><Button kind="danger" onClick={() => { setReplace(false); void claim(true); }}>Link, and delete the old account</Button><Button kind="quiet" onClick={() => setReplace(false)}>Cancel</Button></div>
       </Dialog>}
       {made && <ShowCode made={made} again={() => void make()} onClose={() => setMade(null)} />}
       <p className="foot muted">Flights and the feed are kept apart, so your posts are never tied to flights you haven't posted. <Link to="/settings">Manage devices</Link></p>

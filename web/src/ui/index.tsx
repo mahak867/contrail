@@ -4,6 +4,7 @@ import { airlineColour } from "../core/airlines";
 import { phase } from "../core/clock";
 import * as fmt from "../core/format";
 import { delayMinutes, hasDeparted, now, PHASE_LABEL, type Flight, type FlightPhase, type Secs } from "../core/models";
+import { createPortal } from "react-dom";
 import { createStore, useStore } from "../store/store";
 import { Icon, type IconName } from "./icons";
 export { Icon, type IconName } from "./icons";
@@ -106,12 +107,15 @@ export function Field({ label, hint, error, children }: { label: string; hint?: 
 }
 
 /** A modal on the browser's own <dialog>: focus stays inside, Escape closes it, and focus returns on close. */
+/** Dialogs on show, the newest last. Everything outside it is covered and out of reach, so messages go inside. */
+const dialogs = createStore<{ open: HTMLDialogElement[] }>({ open: [] });
 export function Dialog({ title, onClose, children, wide, action }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; action?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null), id = useId();
   useLayoutEffect(() => {
     const d = ref.current!, back = document.activeElement as HTMLElement | null;
     if (!d.open) d.showModal();
-    return () => { d.close(); back?.focus?.({ preventScroll: true }); };
+    dialogs.set((s) => ({ open: [...s.open, d] }));
+    return () => { dialogs.set((s) => ({ open: s.open.filter((x) => x !== d) })); d.close(); back?.focus?.({ preventScroll: true }); };
   }, []);
   return (
     <dialog ref={ref} className={cx("dialog", wide && "wide")} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose(); }} onPointerDown={(e) => { if (e.target === ref.current) onClose(); }}>
@@ -166,8 +170,9 @@ export function toast(text: string, action?: Toast["action"]): void {
   setTimeout(() => toasts.set((s) => ({ list: s.list.filter((t) => t.id !== id) })), action ? 9000 : 4500);
 }
 export function Toasts() {
-  const list = useStore(toasts, (s) => s.list);
-  return <div className="toasts" role="status" aria-live="polite">{list.map((t) => <div key={t.id} className="toast"><span>{t.text}</span>{t.action && <button type="button" onClick={() => { t.action!.run(); toasts.set((s) => ({ list: s.list.filter((x) => x.id !== t.id) })); }}>{t.action.label}</button>}</div>)}</div>;
+  const list = useStore(toasts, (s) => s.list), over = useStore(dialogs, (s) => s.open.at(-1));
+  const box = <div className="toasts" role="status" aria-live="polite">{list.map((t) => <div key={t.id} className="toast"><span>{t.text}</span>{t.action && <button type="button" onClick={() => { t.action!.run(); toasts.set((s) => ({ list: s.list.filter((x) => x.id !== t.id) })); }}>{t.action.label}</button>}</div>)}</div>;
+  return over ? createPortal(box, over) : box;
 }
 
 // --- Flight pieces ----------------------------------------------------------------------------------------------

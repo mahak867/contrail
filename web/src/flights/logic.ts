@@ -38,7 +38,7 @@ export interface Connection { from: Flight; to: Flight; minutes: number; minimum
 /** The flight that leaves from where `f` lands within a day of it, and how comfortable the change is. */
 export function connectionAfter(f: Flight, list: Flight[]): Connection | null {
   if (f.phase === "cancelled" || f.phase === "diverted") return null;
-  const next = list.filter((x) => x.id !== f.id && Boolean(x.friendName) === Boolean(f.friendName) && x.phase !== "cancelled" && code(x.departure.airport) === code(f.arrival.airport) && x.departure.scheduled > f.arrival.scheduled && x.departure.scheduled - f.arrival.scheduled < 24 * 3600)
+  const next = list.filter((x) => x.id !== f.id && (x.friendName ?? "") === (f.friendName ?? "") && x.phase !== "cancelled" && code(x.departure.airport) === code(f.arrival.airport) && x.departure.scheduled > f.arrival.scheduled && x.departure.scheduled - f.arrival.scheduled < 24 * 3600)
     .sort((a, b) => a.departure.scheduled - b.departure.scheduled)[0];
   if (!next) return null;
   const minutes = Math.round((best(next.departure) - best(f.arrival)) / 60);

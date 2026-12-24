@@ -30,9 +30,9 @@ export async function api<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: st
   await ensureSession();
   return raw<T>(method, path, body, headers);
 }
-/** Joins this browser to the account that made `code`. The answer is the account. */
-export async function claimLink(code: string, name: string): Promise<{ account: { id: string; displayName: string } }> {
-  const r = await raw<{ account: { id: string; displayName: string } }>("POST", "/session/link", { code, name });
+/** Joins this browser to the account that made `code`. `deleteOld` deletes the one it had, only once the code has worked. */
+export async function claimLink(code: string, name: string, deleteOld = false): Promise<{ account: { id: string; displayName: string }; oldDeleted?: boolean }> {
+  const r = await raw<{ account: { id: string; displayName: string }; oldDeleted?: boolean }>("POST", "/session/link", { code, name, deleteOld });
   session = Promise.resolve();
   return r;
 }

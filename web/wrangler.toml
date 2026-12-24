@@ -17,6 +17,12 @@ run_worker_first = ["/v1/*", "/ph/*", "/s/*", "/session", "/session/*", "/data/l
 binding = "BACKEND"
 service = "contrail-backend"
 
+# At most 60 live lookups a minute from one address.
+[[ratelimits]]
+name = "LIVE_LIMIT"
+namespace_id = "4201"
+simple = { limit = 60, period = 60 }
+
 # Live data, off until you choose a source. Read docs/DATA-SOURCES.md first: a public app that sells a plan needs the
 # source's written permission or a paid plan.
 # [vars]

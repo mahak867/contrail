@@ -1,7 +1,8 @@
 // The person's flights, kept in this browser and, when connected, in step with their phone.
 import { airports, loadAirports } from "../core/airports";
 import { phase } from "../core/clock";
-import { best, hasDeparted, now, readable, uuid, type Flight, type Secs } from "../core/models";
+import { localDay } from "../core/format";
+import { best, code, hasDeparted, now, readable, uuid, type Flight, type Secs } from "../core/models";
 import { applyFresh } from "../data/merge";
 import { LiveFailure, liveConfig, refreshFlight, type LiveError } from "../data/provider";
 import { sampleFlights } from "../data/sample";
@@ -57,9 +58,11 @@ export async function start(): Promise<void> {
   } catch { flights.set({ failed: true }); }
 }
 
+const numbers = (f: Flight): string[] => [f.number, f.operatingNumber, ...(f.marketingNumbers ?? [])].filter((x): x is string => Boolean(x)).map((x) => x.replace(/\s/g, "").toUpperCase());
+/** The same rule as SyncMerge.sameTrip in the app: a shared number, airport and local day, and both yours or both a friend's. */
 export function sameTrip(a: Flight, b: Flight): boolean {
-  const n = (x: string) => x.replace(/\s/g, "");
-  return n(a.number) === n(b.number) && a.departure.airport.iata === b.departure.airport.iata && Math.abs(a.departure.scheduled - b.departure.scheduled) < 12 * 3600 && Boolean(a.friendName) === Boolean(b.friendName);
+  const theirs = numbers(b), day = (f: Flight) => localDay(f.departure.scheduled, f.departure.airport.tz);
+  return code(a.departure.airport) === code(b.departure.airport) && numbers(a).some((n) => theirs.includes(n)) && Boolean(a.friendName) === Boolean(b.friendName) && day(a) === day(b);
 }
 /** Adds a flight; returns the saved one if the trip was already there. */
 export function addFlight(f: Flight): Flight {

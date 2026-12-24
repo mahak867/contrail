@@ -1,6 +1,7 @@
 // Where live flights come from. The web app only ever talks to its own Worker (/data/live/...), which knows the
 // configured source; swapping sources is a setting there plus a reader here. With no source set, the app says so and
 // offers adding a flight by hand: it never invents a flight for a real number.
+import { ensureSession } from "./api";
 import { loadAirports } from "../core/airports";
 import { compactNumber } from "../core/number";
 import { localDay } from "../core/format";
@@ -39,6 +40,7 @@ export async function lookup(number: string, day: string): Promise<Flight[]> {
   if (c.flights.needsKey && !key) throw new LiveFailure("needs_key");
   let r: Response;
   try {
+    await ensureSession();
     r = await fetch(`/data/live/flights?number=${encodeURIComponent(compactNumber(number))}&day=${day}`, key ? { headers: { "x-flight-key": key } } : {});
   } catch { throw new LiveFailure("offline"); }
   if (r.status === 401 || r.status === 403) throw new LiveFailure(key ? "bad_key" : "needs_key");

@@ -94,7 +94,7 @@ test("flights travel between two browsers, encrypted", async ({ page, browser })
   for (const [box, code, city] of [["From", "per", "Perth"], ["To", "lhr", "London"]] as const) { await d.getByRole("combobox", { name: box }).fill(code); await d.getByRole("option", { name: new RegExp(city) }).first().click(); }
   const sent = page.waitForRequest((r) => r.url().endsWith("/v1/sync") && r.method() === "PUT");
   await d.getByRole("button", { name: "Add flight", exact: true }).click();
-  expect((await sent).postData()).not.toMatch(/QF|Perth|LHR/);
+  expect((await sent).postData()).not.toMatch(/"number"|QF 9|Perth|departure/);
 
   const other = await (await browser.newContext({ baseURL: "http://localhost:8787" })).newPage();
   await other.goto("/link");
