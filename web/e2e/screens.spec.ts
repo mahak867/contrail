@@ -1,5 +1,6 @@
 // Pictures of every screen at phone and computer size, light and dark, into web/screens. Sample trips and made-up posts.
 import { expect, test, type Page } from "@playwright/test";
+import { SCENES } from "./fixtures/scenes";
 import { stubFeed } from "./stub";
 
 const only = process.env.SHOTS ? new RegExp(process.env.SHOTS) : /./;
@@ -45,3 +46,11 @@ for (const [size, s] of Object.entries(SIZES)) for (const scheme of ["light", "d
     await c.close();
   });
 }
+
+// The views through the launch page's cabin windows (public/early/view-*.webp), drawn from the made-up posts' pictures.
+for (const [name, s] of Object.entries(SCENES)) if (only.test(`20-view-${name}`)) test(`20-view-${name}`, async ({ browser }) => {
+  const p = await (await browser.newContext({ viewport: { width: 640, height: 900 } })).newPage();
+  await p.setContent(`<body style="margin:0"><img style="width:640px;height:900px;object-fit:cover;display:block" src="data:image/svg+xml;base64,${Buffer.from(s.svg).toString("base64")}">`);
+  await p.waitForTimeout(500);
+  await p.screenshot({ path: `screens/20-view-${name}.jpg`, type: "jpeg", quality: 92 });
+});
