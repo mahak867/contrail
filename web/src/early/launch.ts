@@ -88,7 +88,7 @@ function plan(w: number, h: number): void {
     key("gate", 0, { lat: 49, lon: 2, top: 0.68 }), key("gate", 0.5, { lat: 52, lon: -38, k: big * 1.7, top: 0.74, dawn: 0.75, stars: 0.6 }), key("gate", 1, { lat: 42, lon: -72, k: big * 1.3, top: 0.8, dawn: 0.35, stars: 0.9 }),
     key("logbook", 0, { ...globe, routes: 1 }), key("logbook", 0.93, { ...globe, routes: 1 }), key("logbook", 1, { ...globe, routes: 1 }),
     key("sky", 0, { ...globe, routes: 0, k: k * 1.3, top: 1.15 }), key("sky", 1, { ...globe, routes: 0, k: k * 1.3, top: 1.2 }),
-    key("ways", 0, { lat: 18, lon: 60, k: big * 1.8, top: 0.98, dawn: 0, stars: 1 }), key("ways", 1, { lat: 22, lon: 84, k: big * 1.8, top: wide ? 0.88 : 0.94, dawn: 0.25, stars: 0.9 }),
+    key("ways", 0, { lat: 18, lon: 60, k: big * 1.8, top: 0.98, dawn: 0, stars: 1 }), key("ways", 1, { lat: 22, lon: 84, k: big * 1.8, top: 0.94, dawn: 0.25, stars: 0.9 }),
     key("landing", 0, { top: 1.2, dawn: 0, stars: 1, runway: 0 }), key("landing", 0.9, { top: 1.2, dawn: 0.6, stars: 0.4, runway: 1 }), key("landing", 1, { top: 1.2, dawn: 0.6, stars: 0.4, runway: 1 }),
   ];
 }

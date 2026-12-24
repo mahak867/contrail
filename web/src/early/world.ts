@@ -72,8 +72,10 @@ export class World {
   }
   private globe(g: CanvasRenderingContext2D, v: Shot, trip: number): void {
     const { w, h } = this, { k } = v, cx = v.cx * w, cy = v.top * h + k, disc = (r: number) => { g.beginPath(); g.arc(cx, cy, r, 0, 7); };
-    const air = Math.min(170, 34 + k * 0.1), halo = g.createRadialGradient(cx, cy, k * 0.985, cx, cy, k + air);
-    halo.addColorStop(0, "#7cc6ffb0"); halo.addColorStop(0.22, "#4aa8ff4d"); halo.addColorStop(1, "#4aa8ff00");
+    const air = Math.min(170, 34 + k * 0.1), edge = (k * 0.985) / (k + air), at = (x: number) => edge + (1 - edge) * x;
+    // From the centre out: a ring between two nearly equal, very large circles comes out as pale blocks in Safari's engine.
+    const halo = g.createRadialGradient(cx, cy, 0, cx, cy, k + air); halo.addColorStop(0, "#7cc6ff00"); halo.addColorStop(Math.max(0, edge - 0.001), "#7cc6ff00");
+    halo.addColorStop(edge, "#7cc6ffb0"); halo.addColorStop(at(0.22), "#4aa8ff4d"); halo.addColorStop(1, "#4aa8ff00");
     g.fillStyle = halo; disc(k + air); g.fill();
     const sea = g.createRadialGradient(cx - k * 0.3, cy - k * 0.55, k * 0.05, cx, cy, k);
     sea.addColorStop(0, "#15396a"); sea.addColorStop(0.7, "#0b1d38"); sea.addColorStop(1, "#081428");
