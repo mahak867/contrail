@@ -61,6 +61,10 @@ export async function stripeSignatureOK(header: string | null, body: Uint8Array,
   return ok && Math.abs(now - Number(t)) <= STRIPE_TOLERANCE;
 }
 
+const SUB_ID = /^sub_[A-Za-z0-9]{1,100}$/;
+/** A Checkout page, kept until it is paid or closed. */
+const SESSION = /^cs_[A-Za-z0-9_]{1,200}$/;
+
 /** The subscription a snapshot event is about. */
 function subscriptionId(event: any): string | null {
   const o = event?.data?.object;
@@ -70,7 +74,7 @@ function subscriptionId(event: any): string | null {
   else if (type.startsWith("checkout.session.")) id = o?.subscription;
   else if (type.startsWith("invoice.")) id = o?.parent?.subscription_details?.subscription ?? o?.subscription;
   if (id && typeof id === "object") id = (id as any).id;
-  return typeof id === "string" && /^sub_[A-Za-z0-9]{1,100}$/.test(id) ? id : null;
+  return typeof id === "string" && SUB_ID.test(id) ? id : null;
 }
 
 export const stripe: WebProvider = {
@@ -90,24 +94,32 @@ export const stripe: WebProvider = {
     return { provider: "stripe", period, amount: p.unit_amount, currency: p.currency.toUpperCase() };
   },
 
-  async checkout(env, accountId, period, now) {
+  async checkout(env, billingId, period, now, startAt, attempt) {
+    const asOf = Date.now();
     const back = returnURL(env)!;
     const page = (outcome: string) => {
       const u = new URL(back);
       u.searchParams.set("plan", outcome);
       return u.toString();
     };
+    // Two taps within ten minutes open the same page: everything sent must then be the same too, the expiry included.
+    const slot = Math.floor(now / 600) * 600;
     const s = await api(env, "POST", "/checkout/sessions", {
       mode: "subscription",
       "line_items[0][price]": price(env, period)!,
       "line_items[0][quantity]": "1",
-      client_reference_id: accountId,
-      "subscription_data[metadata][contrail_account]": accountId,
+      "subscription_data[metadata][contrail_account]": billingId,
+      "metadata[contrail_account]": billingId,
+      "metadata[contrail_period]": period,
+      // Stripe takes a trial end only two days or more ahead.
+      ...(startAt && startAt > now + 2 * DAY + 600 ? { "subscription_data[trial_end]": String(startAt) } : {}),
       success_url: page("done"),
       cancel_url: page("cancelled"),
-      // Two taps within ten minutes open the same payment page instead of two purchases.
-    }, { "idempotency-key": `contrail-${accountId}-${period}-${Math.floor(now / 600)}` });
-    return { url: httpsURL(s?.url), pending: null };
+      expires_at: String(slot + 600 + 1860),
+    }, { "idempotency-key": `contrail-${billingId}-${period}-${slot}-${attempt}` });
+    if (typeof s?.id !== "string" || !SESSION.test(s.id)) throw new HttpError(502, "provider_unavailable");
+    const url = httpsURL(s.url);
+    return { url, pending: openPage(s.id, billingId, period, url, s.livemode !== true, asOf) };
   },
 
   async webhook(env, req, body, now) {
@@ -119,60 +131,94 @@ export const stripe: WebProvider = {
 
   async read(env, id, now): Promise<Subscription | null> {
     const asOf = Date.now();
+    if (SESSION.test(id)) {
+      const page = await api(env, "GET", `/checkout/sessions/${encodeURIComponent(id)}`);
+      const period = page?.metadata?.contrail_period, owner = page?.metadata?.contrail_account;
+      if (!page || (period !== "monthly" && period !== "yearly") || typeof owner !== "string" || !ID.test(owner)) return null;
+      const sub = typeof page.subscription === "string" ? page.subscription : page.subscription?.id;
+      if (page.status === "complete" && typeof sub === "string" && SUB_ID.test(sub)) return stripe.read(env, sub, now);
+      const row = openPage(id, owner, period, typeof page.url === "string" ? page.url : null, page.livemode !== true, asOf);
+      return page.status === "open" ? row : { ...row, state: "expired", handle: null };
+    }
     const s = await api(env, "GET", `/subscriptions/${encodeURIComponent(id)}`);
     if (!s) return null;
     const item = s.items?.data?.[0];
-    const period = periodOf(env, item?.price?.id);
-    // Something else sold from the same Stripe account.
+    const owner = s.metadata?.contrail_account;
+    const billingId = typeof owner === "string" && ID.test(owner) ? owner : null;
+    // A plan bought before a price change has another price id, but still carries our mark. Without either, it is
+    // something else sold from the same Stripe account.
+    const interval = item?.price?.recurring?.interval;
+    const period = periodOf(env, item?.price?.id) ?? (billingId ? (interval === "month" ? "monthly" : interval === "year" ? "yearly" : null) : null);
     if (!period) return null;
     // Newer API versions keep the period on the item, older ones on the subscription.
     const end = Number(item?.current_period_end ?? s.current_period_end ?? 0) || 0;
     const start = Number(item?.current_period_start ?? s.current_period_start ?? 0) || 0;
     const ending = s.cancel_at_period_end === true || typeof s.cancel_at === "number";
-    const lastDay = typeof s.cancel_at === "number" ? Math.min(end || s.cancel_at, s.cancel_at) : end;
     let state: SubState;
     let expiresAt = end;
+    let mayCharge = !ending;
     switch (s.status) {
       case "trialing":
       case "active":
         state = ending ? "cancelled" : "active";
-        if (ending) expiresAt = lastDay;
+        if (typeof s.cancel_at === "number") expiresAt = Math.min(end || s.cancel_at, s.cancel_at);
         break;
-      case "past_due":
-        // The period has already moved on although the new one isn't paid: grace runs from its start.
-        state = "grace";
-        expiresAt = (end && end <= now ? end : start) + GRACE_DAYS * DAY;
+      case "past_due": {
+        // The period has already moved on although the new one isn't paid: grace runs from its start. Stripe may go on
+        // trying for weeks after that, whether or not the plan was cancelled meanwhile.
+        const unpaidSince = end && end <= now ? end : start;
+        expiresAt = unpaidSince + GRACE_DAYS * DAY;
+        state = expiresAt > now ? "grace" : "on_hold";
+        mayCharge = true;
+        break;
+      }
+      case "unpaid":
+        state = "on_hold";
+        expiresAt = start;
+        mayCharge = true;
         break;
       case "incomplete":
         state = "pending";
         expiresAt = 0;
+        mayCharge = true;
         break;
       case "paused":
         state = "paused";
         expiresAt = 0;
         break;
-      default: // canceled, unpaid, incomplete_expired
+      default: // canceled, incomplete_expired
         state = "expired";
         expiresAt = Number(s.ended_at ?? 0) || Math.min(end, now);
+        mayCharge = false;
     }
-    const account = s.metadata?.contrail_account;
     const customer = typeof s.customer === "string" ? s.customer : s.customer?.id;
     return {
-      provider: "stripe", externalId: id, accountId: typeof account === "string" && ID.test(account) ? account : null, period, state, expiresAt,
-      renews: state === "active" || (state === "grace" && !ending), test: s.livemode !== true, handle: typeof customer === "string" ? customer : null, asOf,
+      provider: "stripe", externalId: id, billingId, period, state, expiresAt, renews: state === "active" || (state === "grace" && !ending), mayCharge,
+      test: s.livemode !== true, handle: typeof customer === "string" ? customer : null, asOf,
     };
   },
 
   async stop(env, id) {
-    await api(env, "POST", `/subscriptions/${encodeURIComponent(id)}`, { cancel_at_period_end: "true" });
+    const s = await api(env, "POST", `/subscriptions/${encodeURIComponent(id)}`, { cancel_at_period_end: "true" });
+    if (s?.cancel_at_period_end !== true && s?.status !== "canceled") throw new HttpError(502, "provider_unavailable");
+  },
+
+  async end(env, id) {
+    // Cancelling at once also stops Stripe from collecting its open invoices.
+    if (SESSION.test(id)) await api(env, "POST", `/checkout/sessions/${encodeURIComponent(id)}/expire`, {});
+    else await api(env, "DELETE", `/subscriptions/${encodeURIComponent(id)}`);
   },
 
   async managePage(env, sub) {
-    if (!sub.handle) return null;
+    if (!sub.handle?.startsWith("cus_")) return null;
     const s = await api(env, "POST", "/billing_portal/sessions", { customer: sub.handle, return_url: returnURL(env)! });
     return httpsURL(s?.url);
   },
 };
+
+function openPage(id: string, billingId: string, period: Period, url: string | null, test: boolean, asOf: number): Subscription {
+  return { provider: "stripe", externalId: id, billingId, period, state: "pending", expiresAt: 0, renews: false, mayCharge: false, test, handle: url, asOf };
+}
 
 /** Where Stripe sends the browser back to: always the owner's own setting, never something a request says. */
 function returnURL(env: Env): string | null {

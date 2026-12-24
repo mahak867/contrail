@@ -40,6 +40,7 @@ REPORT_HIDE_THRESHOLD = "3"
 # Contrail Premium (docs/PREMIUM.md). Leave PLAN_MODE out to keep plans off: nothing is locked and nothing is sold.
 # "test" takes only the payment providers' test keys, "live" only their live keys.
 # PLAN_MODE = "test"
+# PLAN_SALES = "off"                 # stops selling; plans already bought go on (never turn PLAN_MODE off for that)
 # PLAN_RETURN_URL = "https://example.com/plan"
 # APPLE_BUNDLE_ID = "com.example.contrail"
 # GOOGLE_PACKAGE = "com.example.contrail"

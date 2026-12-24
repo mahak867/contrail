@@ -80,6 +80,7 @@ const STATES: Record<string, SubState> = {
   SUBSCRIPTION_STATE_IN_GRACE_PERIOD: "grace",
   SUBSCRIPTION_STATE_CANCELED: "cancelled",
   SUBSCRIPTION_STATE_PAUSED: "paused",
+  SUBSCRIPTION_STATE_ON_HOLD: "on_hold",
 };
 
 export function googleId(purchaseToken: string): Promise<string> {
@@ -110,15 +111,16 @@ export async function readPurchase(env: Env, purchaseToken: string, now: number)
     autoRenew = item?.autoRenewingPlan?.autoRenewEnabled === true;
   }
   if (!period) return null;
-  let state: SubState = STATES[p.subscriptionState as string] ?? "expired"; // on hold, expired, pending purchase cancelled
+  let state: SubState = STATES[p.subscriptionState as string] ?? "expired"; // expired, or a pending purchase that was cancelled
   if (state === "active" && !autoRenew) state = "cancelled";
   if (state === "pending" || state === "paused") expiresAt = 0;
   const owner = p.externalAccountIdentifiers?.obfuscatedExternalAccountId;
   const replaces = typeof p.linkedPurchaseToken === "string" && PURCHASE_TOKEN.test(p.linkedPurchaseToken) ? p.linkedPurchaseToken : null;
   return {
     sub: {
-      provider: "google", externalId: await googleId(purchaseToken), accountId: typeof owner === "string" && ID.test(owner) ? owner : null, period, state,
-      expiresAt: state === "expired" ? Math.min(expiresAt, now) : expiresAt, renews: state === "active" || (state === "grace" && autoRenew),
+      provider: "google", externalId: await googleId(purchaseToken), billingId: typeof owner === "string" && ID.test(owner) ? owner : null, period, state,
+      expiresAt: state === "expired" || state === "on_hold" ? Math.min(expiresAt, now) : expiresAt, renews: state === "active" || (state === "grace" && autoRenew),
+      mayCharge: state === "active" || state === "grace" || state === "on_hold" || state === "paused",
       test: p.testPurchase !== undefined, handle: purchaseToken, asOf,
     },
     needsAck: p.acknowledgementState === "ACKNOWLEDGEMENT_STATE_PENDING" && (state === "active" || state === "cancelled"),

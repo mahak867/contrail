@@ -29,7 +29,7 @@ describe("info and the closed door", () => {
     expect(r.headers.get("cache-control")).toBe("no-store");
     expect(await r.json()).toEqual({
       api: 1,
-      features: { sync: true, watch: true, watchNeedsKey: true, email: true, share: true, social: true, socialPhotos: "r2", socialJobs: true, socialActivity: true, socialPush: false },
+      features: { sync: true, watch: true, watchNeedsKey: true, email: true, share: true, social: true, socialPhotos: "r2", socialJobs: true, socialActivity: true, socialPush: false, plans: "off", payments: [] },
       email: { local: "trips", domain: "example.com" },
     });
   });

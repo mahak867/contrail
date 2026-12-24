@@ -7,7 +7,7 @@ import { sameHex } from "../photos";
 const TIMEOUT_MS = 10_000;
 
 /**
- * Sends one request and returns the parsed JSON. 404 gives null and any other failure throws 502, so a webhook is
+ * Sends one request and returns the parsed JSON. 404 and 410 give null and any other failure throws 502, so a webhook is
  * retried by its sender and an app shows "try again". The provider's own message is never passed on: it can hold
  * account details. `on400` lets a caller handle a refusal itself.
  */
@@ -20,7 +20,8 @@ export async function call(url: string, init: RequestInit, on400?: () => null): 
   }
   if (!r.ok) {
     await r.body?.cancel();
-    if (r.status === 404) return null;
+    // 410: Google's answer for a purchase that ended long ago.
+    if (r.status === 404 || r.status === 410) return null;
     if (r.status === 400 && on400) return on400();
     throw new HttpError(502, "provider_unavailable");
   }
@@ -60,7 +61,7 @@ export function httpsURL(raw: unknown): string {
 
 export function parseJSON(body: Uint8Array): any {
   try {
-    const v = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(body));
+    const v = JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(body));
     if (v && typeof v === "object" && !Array.isArray(v)) return v;
   } catch {
     // falls through

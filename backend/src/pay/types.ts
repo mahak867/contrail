@@ -11,21 +11,24 @@ export type PlanMode = "off" | "test" | "live";
  *   pending    not paid yet
  *   active     paid until expiresAt
  *   grace      a renewal payment failed and is being retried; still unlocked until expiresAt
+ *   on_hold    the grace is over but the provider may still collect the payment; locked
  *   cancelled  won't renew; unlocked until expiresAt
  *   paused, expired, refunded  locked
  */
-export type SubState = "pending" | "active" | "grace" | "cancelled" | "paused" | "expired" | "refunded";
+export type SubState = "pending" | "active" | "grace" | "on_hold" | "cancelled" | "paused" | "expired" | "refunded";
 
 export interface Subscription {
   provider: ProviderName;
   externalId: string;
-  /** The Contrail account the provider was told about when it was bought, if any. */
-  accountId: string | null;
+  /** The Contrail account's billing id, as given to the provider when it was bought; null when it has none. */
+  billingId: string | null;
   period: Period;
   state: SubState;
   /** Unix seconds. */
   expiresAt: number;
   renews: boolean;
+  /** The provider may still take a payment for it, now or at the next renewal. */
+  mayCharge: boolean;
   test: boolean;
   handle: string | null;
   /** Unix milliseconds this was true at the provider. */
@@ -45,14 +48,22 @@ export interface WebProvider {
   name: "stripe" | "razorpay";
   ready(env: Env): boolean;
   offer(env: Env, period: Period): Promise<Offer>;
-  /** Starts a purchase and returns the provider's own payment page, plus a row to keep when it already has an id. */
-  checkout(env: Env, accountId: string, period: Period, now: number): Promise<{ url: string; pending: Subscription | null }>;
+  /**
+   * Opens the provider's own payment page and returns it with a row to keep while it is unpaid. `startAt` puts off the
+   * first payment to the end of time already paid for. `attempt` tells a new page from a repeat of the last request.
+   */
+  checkout(env: Env, billingId: string, period: Period, now: number, startAt: number | null, attempt: number): Promise<{ url: string; pending: Subscription }>;
   /** Checks a webhook's signature and returns the subscription it is about, or null when it is about something else. */
   webhook(env: Env, req: Request, body: Uint8Array, now: number): Promise<string | null>;
-  /** The subscription as it is now, or null when it isn't a Contrail plan. */
+  /**
+   * The subscription as it is now, or null when it isn't a Contrail plan. For an unpaid page that has since been paid,
+   * the answer has the new subscription's id.
+   */
   read(env: Env, id: string, now: number): Promise<Subscription | null>;
-  /** Stops it from renewing; the paid time stays. */
+  /** Stops it from renewing; the paid time stays. Throws unless the provider confirmed it. */
   stop(env: Env, id: string): Promise<void>;
+  /** Ends an unpaid page or a plan with a failed payment at once, so nothing more is collected. */
+  end(env: Env, id: string): Promise<void>;
   /** A page of the provider's where the customer manages it, or null when it has none. */
   managePage(env: Env, sub: { handle: string | null }): Promise<string | null>;
 }
@@ -60,6 +71,11 @@ export interface WebProvider {
 /** Days a failed renewal keeps Premium while the provider retries the payment. */
 export const GRACE_DAYS = 7;
 export const DAY = 86_400;
+
+/** Selling can be paused without touching the plans people have: PLAN_SALES = "off". */
+export function selling(env: Env): boolean {
+  return planMode(env) !== "off" && env.PLAN_SALES?.trim().toLowerCase() !== "off";
+}
 
 export function planMode(env: Env): PlanMode {
   const m = env.PLAN_MODE?.trim().toLowerCase();

@@ -14,11 +14,11 @@ These would most likely get the app rejected, or are needed for the public feed 
 - [ ] **Fill in `Contrail/App/AppLinks.swift`.** The privacy policy URL, support URL and contact address the app shows. Publish PRIVACY.md (placeholders filled in) and a support page at those addresses, and use the same URLs in App Store Connect.
 - [ ] **A public feed server.** The app has no built-in server: the feed, sync and live pages work only after someone types a server address in Settings › Sync and email import. For a public release, deploy one Worker for everyone ([backend/README.md](../backend/README.md)), set `FEED_SECRET` and `MOD_TOKEN`, and either **(code)** fill its address in by default or tell people the address in the description and support page. A free D1 database holds roughly 1,500 feed photos; bind an R2 bucket before launch if you expect more.
 - [ ] **Answer reports quickly.** Guideline 1.2 asks for "timely responses". Check `GET /v1/mod/queue` at least daily (Apple reviewers commonly expect action within 24 hours) and suspend accounts that post abuse.
-- [ ] **Permission to use the data feeds (guideline 5.2.2).** adsb.fi open data and OpenSky allow personal, non-commercial use; adsb.lol's terms for apps aren't confirmed (it is off by default). Keep Contrail free with no ads or purchases, keep the credits and links, and ideally get a short written OK from adsb.fi and OpenSky that a free App Store app is fine. AeroDataBox and the FAA NOTAM API use each person's own key, so their terms apply to that person.
+- [ ] **Permission to use the data feeds (guideline 5.2.2).** adsb.fi open data and OpenSky allow personal, non-commercial use; adsb.lol's terms for apps aren't confirmed (it is off by default). While plans are off Contrail is free, with no ads or purchases: keep the credits and links, and ideally get a short written OK from adsb.fi and OpenSky that a free App Store app is fine. **Selling Premium ends the non-commercial case**: get written permission for a paid app, or move to licensed data, before `PLAN_MODE` goes live ([PREMIUM.md](PREMIUM.md)). AeroDataBox and the FAA NOTAM API use each person's own key, so their terms apply to that person.
 - [ ] **App name.** Names are unique on the App Store. Check "Contrail" is free when you create the app record; have a fallback ready, such as "Contrail Flight Tracker".
 - [ ] **Watch app.** The default project doesn't embed the watch app. To ship it, generate with `--with-watch` (section 3) and provide Apple Watch screenshots. Otherwise leave it out for 1.0.
 
-Already in place (verified in the code): in-app account deletion for the feed (Flight feed › account menu › Delete my feed account, guideline 5.1.1(v)); report and block from every post (its ••• menu) and every comment (touch and hold, or swipe to report); a word filter on the server plus automatic hiding after 3 reports; airlines shown as two-letter code tiles, never logos; no ads, analytics, tracking SDKs or in-app purchases; privacy manifests for every target; usage descriptions for every permission the app asks for.
+Already in place (verified in the code): in-app account deletion for the feed (Flight feed › account menu › Delete my feed account, guideline 5.1.1(v)); report and block from every post (its ••• menu) and every comment (touch and hold, or swipe to report); a word filter on the server plus automatic hiding after 3 reports; airlines shown as two-letter code tiles, never logos; no ads, analytics or tracking SDKs; in-app purchases only through Apple, off until the server sells Premium, with Restore and a manage link in the app; privacy manifests for every target; usage descriptions for every permission the app asks for.
 
 ## 2. Apple Developer Program
 
@@ -185,9 +185,10 @@ This must match `Contrail/PrivacyInfo.xcprivacy`. "Collected" means sent off the
   | User Content › Photos or Videos (feed photos) | Yes | No | App Functionality |
   | User Content › Other User Content (captions, comments, reports) | Yes | No | App Functionality |
   | Other Data › Other Data Types (flight number, date and airports for server flight checks) | Yes | No | App Functionality |
+  | Purchases › Purchase History (which Premium plan the account has, and until when) | Yes | No | App Functionality |
 
   Not collected: location (never sent to your server), contacts, health, financial, browsing, search history, diagnostics, usage data. Synced flights, email imports and live pages are encrypted on the device with keys the server never has, so the server can't read them.
-- **If you don't run a server for the public,** nobody's data reaches you: answer **No, we do not collect data**, and remove the four entries from `NSPrivacyCollectedDataTypes` in `Contrail/PrivacyInfo.xcprivacy` so the two match.
+- **If you don't run a server for the public,** nobody's data reaches you: answer **No, we do not collect data**, and remove the five entries from `NSPrivacyCollectedDataTypes` in `Contrail/PrivacyInfo.xcprivacy` so the two match.
 
 ### Export compliance
 

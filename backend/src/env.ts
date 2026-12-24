@@ -33,6 +33,8 @@ export interface Env {
 
   // Contrail Premium (docs/PREMIUM.md). Off until PLAN_MODE is "test" or "live".
   PLAN_MODE?: string;
+  /** "off" stops new sales; existing plans, cancelling and webhooks go on. */
+  PLAN_SALES?: string;
   /** Where Stripe sends the browser after paying: the web app's plan page (https). */
   PLAN_RETURN_URL?: string;
   APPLE_BUNDLE_ID?: string;

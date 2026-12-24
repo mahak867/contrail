@@ -52,7 +52,8 @@ Every route takes the device's feed token, `Authorization: Bearer <64 hex>`, the
 
 - `enabled: false` (or a `501 plans_off` anywhere) means plans are off: `features` lists all of them, and the app shows no locks, prices or Premium screens.
 - `plan`: `free` or `premium`.
-- `state`: `none` (never bought), `active`, `grace` (a renewal payment failed; still unlocked, ask them to fix the payment), `cancelled` (won't renew, unlocked until `expiresAt`), `paused`, `expired` or `refunded`.
+- `state`: `none` (never bought), `active`, `grace` (a renewal payment failed; still unlocked, ask them to fix the payment), `cancelled` (won't renew, unlocked until `expiresAt`), `on_hold` (locked: the payment failed and the provider may still collect it, so ask them to fix or cancel it), `paused`, `expired` or `refunded`. Treat a state you don't know by `plan` alone.
+- `renews`: something will charge again: the running plan, or one already agreed to that starts when it ends.
 - `source`: `apple`, `google`, `stripe`, `razorpay` or null. `period`: `monthly`, `yearly` or null.
 - Times are milliseconds since 1970, as elsewhere in the API.
 - A device with no feed account gets the free answer, not an error.
@@ -74,6 +75,8 @@ Every route takes the device's feed token, `Authorization: Bearer <64 hex>`, the
 { "appleAccountToken": "7f0c…-uuid", "googleAccountId": "fwyT…22 characters" }
 ```
 
+Both ids are the same billing id in the form each store wants. Treat them as opaque: they are not the account id the feed shows, so nobody can work out from a profile who bought what.
+
 An account made this way has no name (`accounts.status` is `unnamed`). On the server, `planAccountFor` in `backend/src/plans.ts` finds it. The feed treats it as "no account yet" (`404 no_account` from `GET /v1/social/me`) until `PUT /v1/social/me` names it.
 
 ### iPhone
@@ -82,7 +85,7 @@ An account made this way has no name (`accounts.status` is `unnamed`). On the se
 2. Send the signed transaction: `POST /v1/plan/apple {"transaction": "<jwsRepresentation>"}`. The answer is the same as `GET /v1/plan`.
 3. Finish the transaction only after the server answered 200.
 4. Send every item of `Transaction.updates`, and `Transaction.currentEntitlements` at launch, the same way.
-5. Restore: after `AppStore.sync()`, send the current entitlements with `"restore": true`. Only an explicit restore moves a subscription from another Contrail account to this one (three times a month at most); without it the server answers `409 on_another_account`. At launch, treat that answer as "nothing to do".
+5. Restore: after `AppStore.sync()`, send the current entitlements with `"restore": true`. Only an explicit restore moves a subscription from another Contrail account to this one (three times in 30 days at most, counted on the subscription; then `429`); without it the server answers `409 on_another_account`. At launch, treat that answer as "nothing to do". A purchase newly made by this account under the same Apple subscription moves by itself.
 
 The server checks Apple's signature and certificate chain itself, so no App Store key is needed for this step. A device with no account can send a transaction straight away; the server makes the account.
 
@@ -109,7 +112,9 @@ So the Android app ships with Google Play Billing alone. Razorpay inside the And
    `{"offers": [{"provider": "razorpay", "period": "yearly", "amount": 99900, "currency": "INR"}]}` (`amount` in the smallest unit).
 2. `POST /v1/plan/checkout {"provider": "razorpay", "period": "yearly"}` answers `{"url": "https://…"}`. Send the browser there. The payment page belongs to the provider; card details never touch Contrail.
 3. Stripe sends the browser back to `PLAN_RETURN_URL` with `?plan=done` or `?plan=cancelled`. Razorpay's hosted page has no return address, so open it in a new tab and keep the Contrail tab waiting. Either way the redirect proves nothing: ask `GET /v1/plan` every 2 seconds for up to a minute, until `plan` is `premium`.
-4. `409 already_premium` means the account has a plan that renews (maybe from a phone): show where it is managed instead of charging twice.
+   With nothing for sale (no provider set up, or `PLAN_SALES = "off"`) the list is empty.
+4. `409 already_premium` means the account has a plan that renews (maybe from a phone): show where it is managed instead of charging twice. `409 payment_waiting` means a phone store may still collect a failed payment for an older plan: it has to be cancelled there first.
+5. Opening another payment page closes the earlier one. Someone whose cancelled plan still has paid time left pays for the new one when that time ends: the server passes that date to the provider's page.
 
 The API still refuses browser requests from other origins (`checkCors` in `backend/src/http.ts`); the web app's own change opens it for the web app's address. Webhooks send no `Origin` and are unaffected.
 
@@ -117,7 +122,7 @@ The API still refuses browser requests from other origins (`checkCors` in `backe
 
 `POST /v1/plan/manage` answers `{"url": "…", "canCancel": false}`: the App Store or Play subscriptions page, or a Stripe customer page. Razorpay has no such page, so `url` is null and `canCancel` is true.
 
-`POST /v1/plan/cancel` stops a Stripe or Razorpay plan from renewing; it stays unlocked until `expiresAt`. A plan from a phone store is cancelled in that store (`409 managed_by_store`).
+`POST /v1/plan/cancel` stops a Stripe or Razorpay plan from renewing; it stays unlocked until `expiresAt`. One whose payment failed, or that hasn't started yet, ends at once. `502` means the provider didn't confirm it: say it is not cancelled yet and offer to try again. A plan from a phone store is cancelled in that store (`409 managed_by_store`).
 
 Deleting the feed account (`DELETE /v1/social/me`) stops a web subscription from renewing. A store subscription keeps running until cancelled in the store, so the app must say so before deleting. Restoring purchases attaches it to a new account.
 
@@ -129,15 +134,21 @@ Deleting the feed account (`DELETE /v1/social/me`) stops a web subscription from
 | 501 | `provider_off` | That payment provider isn't set up |
 | 400 | `bad_transaction`, `bad_token`, `bad_period`, `bad_provider` | Malformed or not genuine |
 | 409 | `on_another_account` | Restore needed (see above) |
-| 409 | `already_premium`, `managed_by_store`, `no_plan` | See above |
+| 409 | `already_premium`, `payment_waiting`, `managed_by_store`, `no_plan` | See above |
 | 429 | `rate_limited` | Wait for `Retry-After` |
 | 502 | `provider_unavailable` | The payment provider didn't answer; try again |
 
 ## Setting it up
 
-Vars (`wrangler.toml` or the dashboard): `PLAN_MODE` (`off`, `test`, `live`), `PLAN_RETURN_URL`, `APPLE_BUNDLE_ID`, `APPLE_PRODUCT_MONTHLY`, `APPLE_PRODUCT_YEARLY`, `GOOGLE_PACKAGE`, `GOOGLE_PRODUCT_MONTHLY`, `GOOGLE_PRODUCT_YEARLY`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY`, `RAZORPAY_PLAN_MONTHLY`, `RAZORPAY_PLAN_YEARLY`.
+Apply the database migration (`0010_plans.sql`) before the Worker that uses it.
+
+Vars (`wrangler.toml` or the dashboard): `PLAN_MODE` (`off`, `test`, `live`), `PLAN_SALES` (`off` stops new web and app sales), `PLAN_RETURN_URL`, `APPLE_BUNDLE_ID`, `APPLE_PRODUCT_MONTHLY`, `APPLE_PRODUCT_YEARLY`, `GOOGLE_PACKAGE`, `GOOGLE_PRODUCT_MONTHLY`, `GOOGLE_PRODUCT_YEARLY`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY`, `RAZORPAY_PLAN_MONTHLY`, `RAZORPAY_PLAN_YEARLY`.
 
 The store product ids default to `contrail.premium.monthly` and `contrail.premium.yearly` on both stores. `STRIPE_SECRET_KEY` and `RAZORPAY_KEY_ID` must be test keys on a test server and live keys on a live one; otherwise that provider stays off.
+
+**Going live.** Once anyone has paid, never set `PLAN_MODE` back to `off`: it stops the webhooks, and renewals would go unseen. Use `PLAN_SALES = "off"` to stop selling. A live server ignores test-card and Xcode purchases left in the database, but a separate database for testing is cleaner.
+
+The iPhone app asks a server for the plan only when it has an address: the store build needs `CONTRAIL_PLAN_SERVER` set in `Config/Base.xcconfig`.
 
 Secrets (typed by the owner, never in the repo): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `GOOGLE_SERVICE_ACCOUNT` (the JSON key), `GOOGLE_HOOK_TOKEN`.
 
@@ -152,12 +163,15 @@ Webhook addresses to give each provider:
 
 A Stripe, Razorpay or Google webhook is only a nudge: the server reads the subscription's current state from the provider, so late, repeated or out-of-order events can't set a wrong plan.
 
-Stripe events to switch on: `checkout.session.completed`, `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed`. Razorpay: every `subscription.*` event. Stripe's customer portal has to be saved once in its dashboard before `manage` can open it.
+Stripe events to switch on: `checkout.session.completed`, `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed`. Razorpay: every `subscription.*` event. Stripe's customer portal has to be saved once in its dashboard before `manage` can open it. Also switch on "cancel the subscription when a payment is disputed" there.
 
 If a webhook never arrives, the cron reads the subscription again shortly after its end, up to 10 per run. Apple's can't be read that way: they rely on Apple's notices and on the app sending its transactions at launch.
 
 ## Known limits
 
 - There is no sign-in, so someone who paid on the web and loses every linked device can't get the plan back alone. Link a second device, or add Sign in with Apple and Google before launch. Store purchases don't have this problem: Restore works.
-- Two web checkouts finished at the same moment on two providers would both be charged. The second is refused as soon as the first is filed.
+- Two payment pages paid in the same moment, or a web plan bought beside a store one, both charge once. The server stops the extra web plan from renewing and marks its row `duplicate = 1` in `subscriptions`; the owner refunds it in the provider's dashboard. (`SELECT provider, external_id FROM subscriptions WHERE duplicate = 1`.) Two store plans can only be stopped by their owner.
+- Stripe takes a postponed first payment only two days or more ahead, Razorpay about an hour. Someone who buys again closer to the end than that pays straight away.
 - Refunding in the Stripe or Razorpay dashboard doesn't end the plan. Cancel the subscription there as well.
+- Linking devices (its own change) moves a phone from one account to another. The server should find accounts with `planAccountFor` so that an account made by a purchase counts, and the app should call `PlanStore.shared.refresh()` after a link or a fresh start.
+- None of this has met the real App Store, Google Play, Stripe or Razorpay: the tests use signed fakes. Try each provider's own test mode before going live.
