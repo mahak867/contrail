@@ -81,6 +81,7 @@ class Graph(private val app: Context, val alerts: Alerts) {
     @Volatile var visible = false
 
     init {
+        readClock()
         main.launch {
             whenLoaded().map { server(it.settings) }.distinctUntilChanged().collect { plan.connect(it) }
         }
@@ -177,7 +178,7 @@ class Graph(private val app: Context, val alerts: Alerts) {
 
     /** Sets every reminder again, whether or not something changed. */
     suspend fun setReminders() {
-        Fmt.clock24 = DateFormat.is24HourFormat(app)
+        readClock()
         reminders.set(remindersFor(loaded()))
     }
 
@@ -200,8 +201,7 @@ class Graph(private val app: Context, val alerts: Alerts) {
 
     /** The app is on screen again. */
     fun resumed() {
-        // This choice, unlike the language, changes without the app being told.
-        Fmt.clock24 = DateFormat.is24HourFormat(app)
+        readClock()
         flights.refreshIfDue()
         plan.refresh()
         main.launch {
@@ -210,6 +210,9 @@ class Graph(private val app: Context, val alerts: Alerts) {
             feed.refreshUnread()
         }
     }
+
+    /** 12 or 24 hours. Unlike the language, this changes without the app being told. */
+    private fun readClock() { Fmt.clock24 = DateFormat.is24HourFormat(app) }
 
     private suspend fun followConnection() {
         var online = connectivity.isOnline()

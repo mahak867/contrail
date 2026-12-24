@@ -54,6 +54,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -110,6 +112,7 @@ import app.contrail.ui.theme.Contrail
 import app.contrail.ui.theme.Corner
 import app.contrail.ui.theme.LocalReduceMotion
 import app.contrail.ui.theme.Space
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -128,6 +131,13 @@ private data class Place(val tab: Tab, val depth: Int, val screen: Screen?) {
 
 private val Navigator.place: Place get() = Place(tab, screens.size, top)
 
+/** One part of a store's state, so what shows it isn't drawn again when another part changes. */
+@Composable
+internal fun <S, T> StateFlow<S>.pick(read: (S) -> T): State<T> {
+    val whole = collectAsState()
+    return remember(this) { derivedStateOf { read(whole.value) } }
+}
+
 /**
  * The tabs, the screen on top of them, the way between them, and short messages at the bottom.
  *
@@ -145,8 +155,8 @@ fun AppShell(
     onShown: () -> Unit = {},
     onTop: (screen: Screen?, isGlobe: Boolean) -> Unit = { _, _ -> },
 ) {
-    val loaded by remember(flights) { flights.state.map { it.loaded } }.collectAsState(flights.state.value.loaded)
-    val onboarded by remember(flights) { flights.state.map { it.settings.onboarded } }.collectAsState(flights.state.value.settings.onboarded)
+    val loaded by flights.state.pick { it.loaded }
+    val onboarded by flights.state.pick { it.settings.onboarded }
     Box(Modifier.fillMaxSize().background(Contrail.colors.ground)) {
         when {
             // The splash screen covers this moment.
@@ -286,7 +296,7 @@ private fun Content(place: Place, nav: Navigator, flights: FlightsModel, feed: F
 
 @Composable
 private fun feedAvailable(feed: FeedModel): Boolean {
-    val availability by remember(feed) { feed.state.map { it.availability } }.collectAsState(feed.state.value.availability)
+    val availability by feed.state.pick { it.availability }
     return availability == FeedAvailability.Ready || availability == FeedAvailability.Sample
 }
 
@@ -361,7 +371,7 @@ private fun TabLabel(tab: Tab) {
 @Composable
 private fun TabIcon(tab: Tab, feed: FeedModel) {
     val c = Contrail.colors
-    val unread by remember(feed) { feed.state.map { it.unread } }.collectAsState(feed.state.value.unread)
+    val unread by feed.state.pick { it.unread }
     val shown = if (tab == Tab.Feed) unread else ActivityUnread()
     val text = FeedText.badge(shown)
     if (text == null) {

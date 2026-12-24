@@ -14,7 +14,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,8 +34,7 @@ import app.contrail.ui.kit.LocalPickedPhotos
 import app.contrail.ui.nav.Screen
 import app.contrail.ui.theme.ContrailColors
 import app.contrail.ui.theme.ContrailTheme
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import app.contrail.ui.pick
 
 private val Nunito = FontFamily(Font(R.font.nunito_bold, FontWeight.Bold), Font(R.font.nunito_extrabold, FontWeight.ExtraBold))
 
@@ -98,8 +96,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Content() {
         val graph = this@MainActivity.graph
-        val appearance by remember { graph.flights.state.map { it.settings.appearance }.distinctUntilChanged() }
-            .collectAsState(graph.flights.state.value.settings.appearance)
+        val appearance by graph.flights.state.pick { it.settings.appearance }
         val dark = when (appearance) {
             "light" -> false
             "dark" -> true
