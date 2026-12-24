@@ -49,7 +49,7 @@ test("a mistyped email is caught, nothing scrolls sideways and the preview is on
   await expect(page.getByLabel(/Leave your email/)).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   expect(await page.context().cookies()).toEqual([]);
-  await page.getByRole("link", { name: "Try the preview" }).click();
+  await page.getByRole("link", { name: /^Try the preview/ }).filter({ visible: true }).first().click();
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeAttached();
   await expect(page).toHaveURL(/\/$/);
 });

@@ -54,3 +54,18 @@ for (const [name, s] of Object.entries(SCENES)) if (only.test(`20-view-${name}`)
   await p.waitForTimeout(500);
   await p.screenshot({ path: `screens/20-view-${name}.jpg`, type: "jpeg", quality: 92 });
 });
+
+// The launch page's scenes at the moments that matter, with motion on.
+const MOMENTS: [string, number][] = [["window", 0], ["window", 0.36], ["window", 0.66], ["window", 1], ["gate", 0.12], ["gate", 0.3], ["gate", 0.6], ["gate", 0.96], ["logbook", 0.2], ["logbook", 0.55], ["logbook", 0.95], ["sky", 0.5], ["aisle", 0.06], ["aisle", 0.6], ["pocket", 0.1], ["pocket", 0.5], ["pocket", 0.95], ["ways", 0.15], ["ways", 0.9], ["landing", 0.35], ["landing", 0.95]];
+for (const [size, s] of Object.entries(SIZES)) if (only.test(`21-launch-${size}`)) test(`21-launch-${size}`, async ({ browser }) => {
+  test.setTimeout(120_000);
+  const p = await (await browser.newContext({ baseURL: "http://localhost:8787", viewport: { width: s.width, height: s.height }, deviceScaleFactor: s.touch ? 1.5 : 1, hasTouch: s.touch, isMobile: s.touch, locale: "en-GB", timezoneId: "Asia/Kolkata", serviceWorkers: "block" })).newPage();
+  await p.goto("/early-access"); await p.waitForTimeout(2000);
+  for (const [i, [name, at]] of MOMENTS.entries()) {
+    await p.evaluate(([n, q]) => { const e = document.querySelector<HTMLElement>(`[data-scene="${n}"]`)!; scrollTo(0, e.getBoundingClientRect().top + scrollY + (e.offsetHeight - innerHeight) * (q as number)); }, [name, at] as const);
+    await p.waitForTimeout(1100);
+    await p.screenshot({ path: `screens/21-launch-${size}-${String(i).padStart(2, "0")}-${name}.jpg`, type: "jpeg", quality: 72 });
+  }
+  for (const id of ["everything", "your-email"]) { await p.evaluate((q) => document.getElementById(q)!.scrollIntoView(), id); await p.waitForTimeout(500); await p.screenshot({ path: `screens/21-launch-${size}-3-${id}.jpg`, type: "jpeg", quality: 72 }); }
+  console.log(`FLAT ${size}: ${await p.evaluate(() => [...document.querySelectorAll<HTMLElement>(".scene.flat")].map((e) => e.dataset.scene).join(",") || "none")}`);
+});

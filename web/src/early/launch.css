@@ -1,0 +1,222 @@
+/* The launch page's scenes. The rules at the top are the page without motion: ordinary sections, everything on show.
+   Under .moving (set by launch.ts) a scene becomes a tall section whose .pin sticks, and --p runs from 0 to 1 through it. */
+@property --p { syntax: "<number>"; inherits: true; initial-value: 0; }
+.launch { background: #04070d; }
+.launch main { position: relative; z-index: 1; }
+.launch .say { display: grid; gap: 12px; }
+.launch .say h2 { font-size: clamp(2rem, 1.2rem + 3.2vw, 3.5rem); line-height: 1.04; letter-spacing: -0.03em; max-width: 15ch; }
+.launch .lead { color: #c6d0de; }
+.launch .note { color: #a9b5c6; }
+.launch .soon { width: fit-content; padding: 8px 14px; border-radius: 12px; background: #ffb5471f; color: #ffc875; font-weight: 600; }
+
+/* The sky and the globe stay put while the scenes pass over them. */
+.world { position: fixed; inset: 0; height: 100lvh; z-index: 0; overflow: hidden; pointer-events: none; }
+.world canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sky { position: absolute; inset: 0; }
+.sky.night { background: linear-gradient(#04070d, #0a1322 70%, #0d1930); }
+.sky.dawn { opacity: 0; background: linear-gradient(#121b45 0%, #33306e 30%, #7a4a86 48%, #d8697a 60%, #ffae6b 70%, #ffd796 80%); }
+
+.bar { position: fixed; inset: 0 0 auto; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: env(safe-area-inset-top) max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left)); background: linear-gradient(#04070de6, #04070d99 60%, #04070d00); }
+.bar .brand { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 800 1.2rem/1 var(--round); color: #fff; text-decoration: none; }
+.bar .brand img { border-radius: 9px; }
+.bar nav { display: flex; gap: 8px; }
+.bar .try { background: #111a27cc; }
+/* How much of the flight is behind you. */
+.flown { position: absolute; inset: auto 0 0; height: 2px; background: #ffffff1a; }
+.flown i { position: absolute; inset: 0; background: var(--route); transform-origin: 0 0; transform: scaleX(var(--far, 0)); }
+.flown svg { position: absolute; left: 0; top: -8px; width: 18px; height: 18px; fill: #fff; transform: translateX(calc(var(--far, 0) * (100vw - 18px))) rotate(90deg); }
+html:not(.moving) .flown { display: none; }
+
+.scene { position: relative; }
+.pin { position: relative; padding: 88px 0; }
+.scene:not(.s-window):not(.s-aisle) .pin { text-shadow: 0 1px 18px #04070db3; }
+
+/* 1. The window */
+.outside, .pane { background: #33306e url("/early/view-sunriseWing.webp") center / cover; }
+.outside { display: none; }
+.wall { position: absolute; inset: 0; overflow: hidden; }
+/* The shadow is the cabin wall: everything that isn't the window. */
+.pane { position: absolute; left: var(--px); top: var(--py); width: var(--pw); aspect-ratio: 0.7; translate: -50% -50%; border-radius: 46% / 33%; box-shadow: inset 0 0 0 3px #04070d, inset 0 6px 26px 4px #000b, 0 0 0 5px #26344a, 0 0 0 7px #3b4d69, 0 0 0 26px #1a2536, 0 0 0 28px #33435c, 0 0 0 150vmax #0c131f; }
+.wall::after { content: ""; position: absolute; left: var(--px); top: var(--py); width: calc(var(--pw) * 5); aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(closest-side, #ff9e6b2e, #ff7d8a14 45%, transparent); mask: radial-gradient(closest-side, transparent 24%, #000 25%); }
+.s-window { --pw: min(26svh, 52vw); --px: 50%; --py: calc(84px + var(--pw) / 1.4); }
+.s-window .pin { min-height: 100svh; }
+.pitch { position: relative; display: grid; gap: 14px; padding-top: calc(var(--pw) / 0.7 + 40px); }
+.launch h1 { font-size: clamp(2.05rem, 1.2rem + 3.7vw, 4.4rem); line-height: 1.02; letter-spacing: -0.035em; max-width: 13ch; }
+.launch #join { margin-top: 4px; scroll-margin-top: 90px; }
+.launch #join:focus { outline: none; }
+.launch #join-home { max-width: 560px; }
+
+/* 2. Gate to gate */
+.gate-grid { display: grid; gap: 28px; }
+.flight { display: grid; gap: 16px; padding: 22px; border-radius: 28px; background: linear-gradient(160deg, #12314ae6, #0b1b2ef2 55%, #0a1322f7); border: 1px solid #3a5474; box-shadow: 0 30px 80px #000a; text-shadow: none; }
+.flight-top { display: flex; align-items: center; gap: 10px; }
+.flight-top > b { font: 800 1.125rem/1 var(--round); }
+.status { margin-left: auto; padding: 6px 12px; border-radius: 99px; background: #4fd2ff26; color: #7fdfff; font-weight: 650; font-size: var(--t-foot); }
+.status[data-step="1"], .status[data-step="0"] { background: #ffb54726; color: #ffc875; }
+.status[data-step="5"] { background: #3ccf8e26; color: #6fe3b0; }
+.cities { display: flex; justify-content: space-between; }
+.cities div:last-child { text-align: right; }
+.cities strong { display: block; font: 800 clamp(2.5rem, 1.6rem + 3vw, 4rem)/1 var(--round); letter-spacing: -0.03em; }
+.cities span { color: #b9c4d3; }
+.arc { width: 100%; overflow: visible; }
+.arc path[d^="M10"] { fill: none; stroke-width: 3; stroke-linecap: round; }
+.arc .ahead { stroke: #8b98ab; stroke-dasharray: 1 8; }
+.arc .behind { stroke: var(--route); stroke-dasharray: 1; stroke-dashoffset: 0.5; }
+.arc circle { fill: var(--route); } .arc .end { fill: #0b1b2e; stroke: #8b98ab; stroke-width: 2.5; }
+#arc-plane { fill: #fff; }
+.flight-foot { display: flex; align-items: end; justify-content: space-between; gap: 12px; }
+.flight-foot > div:first-child span { display: block; color: #b9c4d3; }
+#count-down { font: 800 clamp(2rem, 1.4rem + 2vw, 3rem)/1.05 var(--round); color: var(--sky); font-variant-numeric: tabular-nums; }
+.flight .gate b { font-size: 1.7rem; }
+.gate.flip { animation: flip 460ms cubic-bezier(0.2, 0.9, 0.3, 1); }
+@keyframes flip { from { transform: perspective(500px) rotateX(-88deg); } to { transform: none; } }
+.steps { display: grid; gap: 14px; }
+.steps li { display: grid; gap: 2px; padding-left: 26px; position: relative; }
+.steps li::before { content: ""; position: absolute; left: 0; top: 5px; width: 12px; height: 12px; border-radius: 50%; border: 2.5px solid #8b98ab; }
+.steps b { font-size: 1.0625rem; }
+.steps span { color: #c6d0de; }
+
+/* 3. The logbook */
+.totals { display: grid; grid-template-columns: repeat(2, auto); justify-content: start; gap: 14px 36px; margin: 24px 0; }
+.totals dt { color: #b9c4d3; }
+.totals dd { font: 800 clamp(1.9rem, 1.3rem + 2.4vw, 3.4rem)/1.05 var(--round); font-variant-numeric: tabular-nums; }
+.totals div:first-child dd { color: var(--sky); }
+
+/* 4. The sky */
+.dial { width: min(100% - 40px, 620px); margin: 0 auto 28px; overflow: visible; }
+.dial .rings { fill: none; stroke: #5b8bc4; stroke-opacity: 0.45; stroke-width: 1.4; }
+.dial .edge { fill: #0c2442b8; stroke-opacity: 0.9; stroke-width: 2.5; }
+.dial .ticks { stroke: #8fb6e2; stroke-width: 2; }
+.dial text { fill: #dbe6f4; font: 750 17px var(--font); }
+.dial .compass text { font: 800 24px var(--round); text-anchor: middle; }
+.dial .compass text:first-child { fill: var(--route); }
+.dial .you { fill: #fff; stroke: var(--sky); stroke-width: 5; } .dial .you-word { text-anchor: middle; }
+.ac.sky path { fill: #4fd2ff; } .ac.amber path { fill: #ffb547; } .ac.violet path { fill: #b9a9ff; } .ac.route path { fill: #ff4fb8; } .dial .ac.route text { fill: #ff9ad4; font-size: 21px; }
+
+/* 5. Down the aisle */
+.s-aisle { background: linear-gradient(#151e2c, #0c131f 45%, #070b12); }
+.windows { display: flex; gap: clamp(36px, 7vw, 110px); overflow-x: auto; padding: 40px max(20px, calc(50vw - 560px)); }
+.window { flex: none; width: min(62vw, 38svh); min-width: 170px; }
+.glass { aspect-ratio: 0.7; border-radius: 46% / 33%; overflow: hidden; border: 5px solid #26344a; box-shadow: 0 0 0 2px #3b4d69, 0 0 0 20px #1a2536, 0 0 0 22px #33435c, 0 18px 50px 16px #0007; }
+.glass img { width: 100%; height: 100%; object-fit: cover; }
+.window p { margin-top: 40px; text-align: center; color: #c6d0de; } .window p b { color: #fff; }
+
+/* 6. In your pocket */
+.pocket-grid { display: grid; gap: 24px; }
+.handset { justify-self: center; width: min(66vw, 280px); padding: 8px; border-radius: 44px; background: #1b2738; border: 1px solid #44597a; box-shadow: 0 30px 80px #000c; }
+.screen { position: relative; overflow: hidden; border-radius: 36px; aspect-ratio: 520 / 1131; background: #0b111b; }
+.screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.screen img.on, .screen:not(:has(.on)) img:first-child { opacity: 1; }
+.feats { display: grid; gap: 4px; text-shadow: none; }
+.feats button { display: grid; gap: 4px; width: 100%; padding: 12px 16px; border-radius: 16px; text-align: left; border: 1px solid transparent; }
+.feats b { font-size: 1.0625rem; } .feats span { color: #c6d0de; } .feats em { display: block; font-style: normal; color: #ffc875; font-size: var(--t-foot); margin-top: 2px; }
+.feats .on button { background: #111a27e0; border-color: #2c3d56; }
+
+/* 7. Three ways in */
+.ways { display: grid; gap: 36px; margin-top: 32px; }
+.ways li { display: grid; gap: 6px; justify-items: center; text-align: center; }
+.ways img { height: auto; border: 1px solid #44597a; box-shadow: 0 30px 80px #000c; }
+.way-iphone img, .way-android img { width: 190px; border-radius: 30px; }
+.way-web img { width: 100%; border-radius: 14px; }
+.ways h3 { margin-top: 12px; font: 800 1.35rem/1.2 var(--round); }
+.ways p { max-width: 32ch; color: #c6d0de; } .ways .open { color: #6fe3b0; }
+
+/* 8 and 9. The calm part */
+.calm { position: relative; background: #070b12; }
+.index { display: grid; gap: 32px; width: 100%; }
+.index h3 { margin-bottom: 6px; font: 800 1.2rem/1.3 var(--round); }
+.index li { display: grid; gap: 1px; padding: 10px 0; border-top: 1px solid var(--line); }
+.index small { color: #a9b5c6; font-size: var(--t-foot); }
+.index .live small { color: #ffc875; }
+
+/* 10. Landing */
+.landing { display: grid; gap: 26px; justify-items: center; text-align: center; }
+.landing h2 { font-size: clamp(2.4rem, 1.4rem + 4.4vw, 5rem); line-height: 1; letter-spacing: -0.035em; }
+.landing .route { text-align: left; max-width: 900px; }
+.btn.big { min-height: 60px; padding: 0 34px; font-size: 1.125rem; }
+.launch footer { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+
+#join-dialog { width: min(100% - 24px, 540px); max-height: calc(100dvh - 24px); overflow: auto; padding: 24px; border: 1px solid #3a5474; border-radius: 26px; background: #0d1624; color: var(--ink); }
+#join-dialog::backdrop { background: #02050bd9; }
+#join-close { float: right; width: 44px; height: 44px; margin: -8px -8px 0 0; }
+.dialog-title { min-height: 40px; font: 800 1.35rem/1.3 var(--round); }
+#join-dialog .joined { padding: 0; border: 0; background: none; }
+
+.peek { display: none; } .peek a { color: #c6d0de; }
+@media (max-width: 559px) { .bar .try { display: none; } .peek { display: block; } }
+
+@media (min-width: 940px) {
+  .s-window { --pw: min(25vw, 43svh); --px: calc(50% + min(28vw, 390px)); --py: 53%; }
+  .s-window .pin { display: grid; align-items: center; }
+  .pitch { padding: 0; gap: 20px; } .pitch > * { max-width: min(52vw, 600px); }
+  .gate-grid { grid-template-columns: 1fr 1.1fr; gap: 26px 72px; align-content: center; }
+  .gate-grid .flight { grid-column: 2; grid-row: 1 / 3; align-self: center; padding: 34px; }
+  .totals { gap: 22px 56px; }
+  .s-sky .pin { display: grid; grid-template-columns: 1fr 1fr; align-items: center; } .s-sky .dial { order: 2; }
+  .s-sky .say { width: auto; margin-left: max(20px, calc(50vw - 560px)); }
+  .pocket-grid { grid-template-columns: 1fr 330px 1fr; gap: 20px 56px; align-items: center; } .handset { width: min(100%, 38svh); }
+  .pocket-grid .say { align-self: center; }
+  .ways { grid-template-columns: 210px 1fr 210px; align-items: end; gap: 48px; } .way-iphone img, .way-android img { width: 100%; }
+  .index { grid-template-columns: repeat(3, 1fr); gap: 48px; }
+}
+
+/* ---------------------------------------------------- With motion ---------------------------------------------------- */
+.moving .scene:not(.flat) .pin { position: sticky; top: 0; height: 100svh; min-height: 0; padding: 64px 0 0; overflow: clip; }
+.moving .s-window:not(.flat) { height: 230svh; } .moving .s-gate:not(.flat) { height: 480svh; } .moving .s-logbook:not(.flat) { height: 520svh; }
+.moving .s-sky:not(.flat) { height: 300svh; } .moving .s-aisle:not(.flat) { height: 420svh; } .moving .s-pocket:not(.flat) { height: 620svh; }
+.moving .s-ways:not(.flat) { height: 260svh; } .moving .s-landing:not(.flat) { height: 280svh; }
+.moving .scene:not(.flat) .pin > .wrap:only-child { height: 100%; align-content: center; }
+/* In at the start, out at the end: --in and --out are 0 to 1. */
+.moving .pin { --in: clamp(0, var(--p) * 12, 1); --out: clamp(0, (var(--p) - 0.92) * 12.5, 1); }
+
+.moving .s-window:not(.flat) .pin { padding: 0; }
+.moving .s-window:not(.flat) .outside { display: block; position: absolute; inset: 0; background: none; opacity: calc(1 - clamp(0, (var(--p) - 0.8) * 5, 1)); }
+.moving .outside img { position: absolute; left: 50%; top: 50%; width: max(100vw, 71.12svh); max-width: none; height: auto; aspect-ratio: 640 / 900; transform: translate(-50%, -50%); will-change: transform; }
+.moving .s-window:not(.flat) .wall { will-change: transform, opacity; z-index: 1; }
+.moving .s-window:not(.flat) .pane { background: none; }
+.moving .s-window:not(.flat) .pitch { z-index: 2; opacity: calc(1 - clamp(0, (var(--p) - 0.03) * 6, 1)); transform: translateY(calc(var(--p) * -160px)); }
+.moving .s-window:not(.flat) .pin { background: none; }
+
+.moving .s-gate:not(.flat) .flight { transform: translateY(calc((1 - var(--in)) * 60px)); }
+.moving .s-gate:not(.flat) .steps li { opacity: 0.42; transition: opacity 260ms; }
+.moving .s-gate:not(.flat) .steps li.on { opacity: 1; }
+.moving .s-gate:not(.flat) .steps li.on::before, .moving .s-gate:not(.flat) .steps li.done::before { border-color: var(--route); background: var(--route); }
+.moving .s-gate:not(.flat) .steps li.done { opacity: 0.7; }
+
+.moving .s-logbook:not(.flat) .wrap { height: 100%; display: grid; align-content: center; }
+
+.moving .s-sky:not(.flat) .dial { transform: scale(calc(0.55 + var(--in) * 0.45)) rotate(calc((var(--p) - 0.5) * 10deg)); will-change: transform; }
+.moving .s-sky:not(.flat) .dial text { transform: rotate(calc((var(--p) - 0.5) * -10deg)); transform-box: fill-box; transform-origin: center; }
+
+.moving .s-aisle:not(.flat) .pin { display: grid; align-content: center; }
+.moving .s-aisle:not(.flat) .windows { overflow: visible; width: max-content; will-change: transform; }
+.moving .s-aisle:not(.flat) .glass img { width: 124%; max-width: none; transform: translateX(calc(var(--p) * -19%)); }
+
+.moving .s-pocket:not(.flat) .screen img { transform: translateY(26%); transition: opacity 320ms, transform 520ms cubic-bezier(0.2, 0.9, 0.3, 1); }
+.moving .s-pocket:not(.flat) .screen img.on { transform: none; } .moving .s-pocket:not(.flat) .screen img.past { transform: translateY(-12%); }
+.moving .s-pocket:not(.flat) .handset { transform: perspective(1400px) rotateY(calc((0.5 - var(--p)) * 18deg)) rotateX(calc((var(--p) - 0.5) * 6deg)); will-change: transform; }
+.moving .s-pocket:not(.flat) .feats button { transition: background 260ms, border-color 260ms; }
+
+.moving .s-ways:not(.flat) .pin { --fan: clamp(0, var(--p) * 1.9, 1); }
+.moving .s-ways:not(.flat) .way-web { transform: scale(calc(0.8 + var(--fan) * 0.2)); }
+.moving .s-landing:not(.flat) .landing { height: 100%; align-content: center; }
+.moving .s-landing:not(.flat) .landing > * { opacity: clamp(0, (var(--p) - 0.12) * 5, 1); transform: translateY(calc((1 - clamp(0, (var(--p) - 0.12) * 5, 1)) * 40px)); }
+
+@media (max-width: 939px) {
+  /* One step, or one feature, at a time: the card or the phone keeps the rest of the screen. */
+  .moving .s-gate:not(.flat) .steps { display: grid; } .moving .s-gate:not(.flat) .steps li { grid-area: 1 / 1; opacity: 0; } .moving .s-gate:not(.flat) .steps li.on { opacity: 1; }
+  .moving .s-logbook:not(.flat) .wrap { align-content: space-between; padding: 24px 0 20px; } .moving .s-logbook:not(.flat) .totals { margin: auto 0 8px; grid-template-columns: repeat(2, 1fr); justify-content: stretch; }
+  .moving .s-logbook:not(.flat) .totals { gap: 8px 24px; }
+  .moving .s-sky:not(.flat) .pin { display: grid; align-content: center; gap: 28px; } .moving .s-sky:not(.flat) .dial { width: min(100% - 56px, 46svh); margin: 0 auto; }
+  .moving .s-pocket:not(.flat) .wrap { gap: 14px; } .moving .s-pocket:not(.flat) .handset { width: min(52vw, 23svh); border-radius: 32px; } .moving .s-pocket:not(.flat) .screen { border-radius: 25px; }
+  .moving .s-pocket:not(.flat) .feats li { grid-area: 1 / 1; opacity: 0; pointer-events: none; transition: opacity 260ms; } .moving .s-pocket:not(.flat) .feats li.on { opacity: 1; pointer-events: auto; }
+  .moving .s-ways:not(.flat) .ways { grid-template-columns: 1fr 1fr; gap: 18px 14px; margin-top: 16px; } .moving .s-ways:not(.flat) .way-web { grid-column: 1 / 3; order: -1; }
+  .moving .s-ways:not(.flat) .way-iphone img, .moving .s-ways:not(.flat) .way-android img { width: auto; height: 23svh; border-radius: 18px; } .moving .s-ways:not(.flat) .way-web img { width: auto; height: 22svh; }
+  .moving .s-ways:not(.flat) .way-iphone { transform: translateX(calc((1 - var(--fan)) * 26vw)); } .moving .s-ways:not(.flat) .way-android { transform: translateX(calc((1 - var(--fan)) * -26vw)); }
+  .moving .s-landing:not(.flat) .route { width: auto; }
+}
+@media (min-width: 940px) {
+  .moving .s-ways:not(.flat) .way-iphone { transform: translateX(calc((1 - var(--fan)) * 260px)) rotate(calc((1 - var(--fan)) * 6deg)); } .moving .s-ways:not(.flat) .way-android { transform: translateX(calc((1 - var(--fan)) * -260px)) rotate(calc((1 - var(--fan)) * -6deg)); }
+  .moving .s-ways:not(.flat) .way-web { position: relative; z-index: 1; }
+  .moving .s-ways:not(.flat) .way-web img { width: auto; max-width: 100%; max-height: 52svh; }
+}

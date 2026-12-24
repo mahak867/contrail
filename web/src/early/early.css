@@ -1,5 +1,5 @@
-/* The coming-soon page. Always the night palette: the page is one view out of the window, with the horizon behind the
-   phones and the magenta route line running through the steps. */
+/* What the launch page and the owner's list share: the night palette, the forms and the quiet sections. The scenes are in
+   launch.css. */
 .early { overflow-x: clip; }
 .early [hidden] { display: none !important; }
 .early .wrap { width: min(100% - 40px, 1120px); margin-inline: auto; }
@@ -8,15 +8,7 @@
 .early .lead { font-size: 1.0625rem; line-height: 1.5; color: #b9c4d3; max-width: 54ch; text-wrap: pretty; }
 .early p { text-wrap: pretty; }
 
-.top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding-block: 20px; }
-.top .brand { display: flex; align-items: center; gap: 10px; font: 800 1.25rem/1 var(--round); }
-.top .brand img { border-radius: 9px; }
 
-.hero { position: relative; margin-top: -84px; padding: 124px 0 72px; overflow: clip; }
-/* The edge of the earth at night, as in the app's globe. */
-.horizon { position: absolute; left: 50%; top: 610px; width: max(1700px, 150vw); aspect-ratio: 1; translate: -38% 0; border-radius: 50%; background: radial-gradient(circle at 50% 0, #14365c 0, #0c1c33 22%, #070b12 48%); box-shadow: 0 -2px 0 #6db7ff80, 0 -14px 60px #3d8fe066, 0 -40px 160px #2f7fd040; }
-.hero::after { content: ""; position: absolute; inset: auto 0 0; height: 140px; background: linear-gradient(transparent, var(--ground)); }
-.hero-grid { position: relative; z-index: 1; display: grid; gap: 56px; }
 .pitch { display: grid; gap: 20px; align-content: center; }
 #join { margin-top: 12px; }
 #join-form, .remove { display: grid; gap: 10px; align-content: start; }
@@ -44,17 +36,8 @@
 .prices label:has(:focus-visible) { outline: 2.5px solid var(--sky); outline-offset: 2px; }
 .prices input { width: 18px; height: 18px; margin: 0; accent-color: var(--route); outline: none; }
 
-.phones { position: relative; justify-self: center; width: min(100%, 420px); aspect-ratio: 0.86; }
-.phone { position: absolute; top: 0; width: 56%; height: auto; border-radius: 30px; border: 1px solid #2f4260; box-shadow: 0 30px 70px #000a; }
-.phone.front { left: 4%; }
-.phone.back { right: 0; top: 9%; }
 
 .block { display: grid; gap: 20px; padding-block: 56px; justify-items: start; }
-.wide { width: 100%; }
-.wide img { width: 100%; height: auto; border-radius: 18px; border: 1px solid var(--line); }
-.tries { display: grid; gap: 24px; width: 100%; }
-.tries h3 { font-size: 1.0625rem; margin-bottom: 6px; }
-.tries p, .later span, .route span, #your-email p { color: #b9c4d3; }
 .split > * { width: 100%; }
 .split > div { display: grid; gap: 14px; align-content: start; }
 .later { display: grid; width: 100%; }
@@ -93,12 +76,6 @@
   .prices { grid-template-columns: 1fr 1fr; }
 }
 @media (min-width: 940px) {
-  .hero { padding-bottom: 96px; }
-  /* Rises behind the phones, clear of the words. */
-  .horizon { left: calc(50% + 64px); top: 150px; width: 1360px; translate: none; background: radial-gradient(circle at 38% 12%, #1a4675 0, #0d2140 34%, #070b12 66%); }
-  .hero-grid { grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center; }
-  .phones { width: 100%; max-width: 470px; justify-self: end; }
-  .tries { grid-template-columns: repeat(3, 1fr); gap: 40px; }
   .block { padding-block: 64px; gap: 26px; }
   .split { grid-template-columns: 0.8fr 1.2fr; gap: 64px; }
   #your-email.split { grid-template-columns: 1fr 1fr; }
