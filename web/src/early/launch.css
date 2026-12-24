@@ -37,7 +37,7 @@ html:not(.moving) .flown { display: none; }
 .wall { position: absolute; inset: 0; overflow: hidden; }
 /* The shadow is the cabin wall: everything that isn't the window. */
 .pane { position: absolute; left: var(--px); top: var(--py); width: var(--pw); aspect-ratio: 0.7; translate: -50% -50%; border-radius: 46% / 33%; box-shadow: inset 0 0 0 3px #04070d, inset 0 6px 26px 4px #000b, 0 0 0 5px #26344a, 0 0 0 7px #3b4d69, 0 0 0 26px #1a2536, 0 0 0 28px #33435c, 0 0 0 150vmax #0c131f; }
-.wall::after { content: ""; position: absolute; left: var(--px); top: var(--py); width: calc(var(--pw) * 5); aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(closest-side, #ff9e6b2e, #ff7d8a14 45%, transparent); mask: radial-gradient(closest-side, transparent 24%, #000 25%); }
+.wall::after { content: ""; position: absolute; left: var(--px); top: var(--py); width: calc(var(--pw) * 5); aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(closest-side, #ff9e6b2e, #ff7d8a14 45%, transparent); }
 .s-window { --pw: min(19svh, 44vw); --px: 50%; --py: calc(84px + var(--pw) / 1.4); }
 .s-window .pin { min-height: 100svh; padding: 0 0 24px; }
 .pitch { position: relative; display: grid; gap: 14px; padding-top: calc(var(--pw) / 0.7 + 122px); }
@@ -144,7 +144,7 @@ html:not(.moving) .flown { display: none; }
 .moving #join-home #price-form { display: none; }
 #join-dialog .joined { padding: 0; border: 0; background: none; }
 
-.peek { display: none; } .peek a { color: #c6d0de; }
+.asides { display: flex; gap: 20px; } .asides a, .asides .link { color: #c6d0de; } .link { padding: 0; border: 0; background: none; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .peek { display: none; }
 @media (max-width: 559px) { .bar .try { display: none; } .peek { display: block; } }
 
 @media (min-width: 940px) {
@@ -164,9 +164,9 @@ html:not(.moving) .flown { display: none; }
 
 /* ---------------------------------------------------- With motion ---------------------------------------------------- */
 .moving .scene:not(.flat) .pin { position: sticky; top: 0; height: 100svh; min-height: 0; padding: 64px 0 0; overflow: clip; }
-.moving .s-window:not(.flat) { height: 230svh; } .moving .s-gate:not(.flat) { height: 480svh; } .moving .s-logbook:not(.flat) { height: 520svh; }
-.moving .s-sky:not(.flat) { height: 300svh; } .moving .s-aisle:not(.flat) { height: 420svh; } .moving .s-pocket:not(.flat) { height: 620svh; }
-.moving .s-ways:not(.flat) { height: 260svh; } .moving .s-landing:not(.flat) { height: 280svh; }
+.moving .s-window:not(.flat) { height: 230svh; } .moving .s-gate:not(.flat) { height: 420svh; } .moving .s-logbook:not(.flat) { height: 400svh; }
+.moving .s-sky:not(.flat) { height: 300svh; } .moving .s-aisle:not(.flat) { height: 360svh; } .moving .s-pocket:not(.flat) { height: 480svh; }
+.moving .s-ways:not(.flat) { height: 260svh; } .moving .s-landing:not(.flat) { height: 240svh; }
 .moving .pin > .wrap:only-child { height: 100%; align-content: center; }
 .moving .flat .pin > .wrap { height: auto; }
 /* In at the start, out at the end: --in and --out are 0 to 1. */
@@ -178,6 +178,9 @@ html:not(.moving) .flown { display: none; }
 .moving .s-window:not(.flat) .wall { will-change: transform, opacity; z-index: 1; }
 .moving .s-window:not(.flat) .pane { background: none; }
 .moving .s-window:not(.flat) .pitch { z-index: 2; opacity: calc(1 - clamp(0, (var(--p) - 0.03) * 6, 1)); transform: translateY(calc(var(--p) * -160px)); }
+.moving .s-window:not(.flat) .pitch.gone { pointer-events: none; }
+/* A phone's keyboard can push the page along while someone types: the box they are typing in stays in sight. */
+@media (hover: none) { .moving .s-window:not(.flat) .pitch:focus-within { opacity: 1; pointer-events: auto; } }
 .moving .s-window:not(.flat) .pin { background: none; }
 
 .moving .s-gate:not(.flat) .flight { transform: translateY(calc((1 - var(--in)) * 60px)); }
@@ -204,13 +207,12 @@ html:not(.moving) .flown { display: none; }
 .moving .s-ways:not(.flat) .ways h3, .moving .s-ways:not(.flat) .ways p { opacity: calc(var(--fan) * 2 - 1); }
 .moving .s-ways:not(.flat) .way-web { transform: scale(calc(0.8 + var(--fan) * 0.2)); }
 .moving .s-landing:not(.flat) .pin > .landing { height: 100%; align-content: start; padding-top: clamp(16px, 7svh, 90px); }
-.moving .s-landing:not(.flat) .landing > * { opacity: clamp(0, (var(--p) - 0.12) * 5, 1); transform: translateY(calc((1 - clamp(0, (var(--p) - 0.12) * 5, 1)) * 40px)); }
 
 @media (max-width: 939px) {
   /* One step, or one feature, at a time: the card or the phone keeps the rest of the screen. */
   .moving .s-gate:not(.flat) .steps { display: grid; } .moving .s-gate:not(.flat) .steps li { grid-area: 1 / 1; opacity: 0; } .moving .s-gate:not(.flat) .steps li.done { opacity: 0; } .moving .s-gate:not(.flat) .steps li.on { opacity: 1; }
   .moving .s-logbook:not(.flat) .pin > .wrap { display: grid; grid-template-rows: auto 1fr auto; padding: 24px 0 20px; }
-  .dial text { font-size: 27px; } .dial .ac.route text { font-size: 32px; } .dial .compass text { font-size: 34px; } .ac.amber text { display: none; } .moving .s-logbook:not(.flat) .totals { align-self: end; margin: 0 0 8px; grid-template-columns: repeat(2, 1fr); justify-content: stretch; }
+  .dial text { font-size: 27px; } .dial .ac.route text { font-size: 32px; } .dial .compass text { font-size: 34px; } .ac.amber text, .ac.sky text { display: none; } .moving .s-logbook:not(.flat) .totals { align-self: end; margin: 0 0 8px; grid-template-columns: repeat(2, 1fr); justify-content: stretch; }
   .moving .s-logbook:not(.flat) .totals { gap: 8px 24px; }
   .moving .s-sky:not(.flat) .pin { display: grid; align-content: center; gap: 28px; } .moving .s-sky:not(.flat) .dial { width: min(100% - 56px, 46svh); margin: 0 auto; }
   .moving .s-pocket:not(.flat) .wrap { gap: 14px; } .moving .s-pocket:not(.flat) .handset { width: min(52vw, 23svh); border-radius: 32px; } .moving .s-pocket:not(.flat) .screen { border-radius: 25px; }

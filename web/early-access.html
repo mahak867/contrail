@@ -35,7 +35,7 @@
                 <label for="email">It isn't finished yet. Leave your email to be first in.</label>
                 <div class="join-row">
                   <input class="input" id="email" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" maxlength="254" required aria-describedby="join-hint join-error" />
-                  <button class="btn btn-primary" type="submit">I want early access</button>
+                  <button class="btn btn-primary" type="submit" disabled>I want early access</button>
                 </div>
                 <div class="trap" aria-hidden="true"><label>Leave this empty<input name="nickname" type="text" tabindex="-1" autocomplete="off" /></label></div>
                 <p class="error-text" id="join-error" role="alert"></p>
@@ -59,14 +59,14 @@
               <noscript><p class="error-text">Signing up needs JavaScript. Please turn it on for this page.</p></noscript>
             </section>
             </div>
-            <p class="foot peek"><a href="/">Try the preview first</a></p>
+            <p class="foot asides"><a class="peek" href="/">Try the preview first</a><button type="button" class="link" data-motion>Turn motion off</button></p>
           </div>
         </div>
       </section>
 
       <section class="scene s-gate" data-scene="gate">
         <div class="pin"><div class="wrap gate-grid">
-          <div class="say"><h2>From check-in to the baggage belt</h2><p class="lead">One card follows the whole trip and always shows the next thing that matters.</p></div>
+          <div class="say"><h2>From check-in to the baggage belt</h2><p class="lead">One card shows the next thing that matters.</p><p class="soon">Live times, gates and positions are coming.</p></div>
           <div class="flight" role="group" aria-label="Sample flight VL 12, London to New York">
             <div class="flight-top"><b>VL 12</b><span class="sample">Sample</span><span class="status" id="status">In the air</span></div>
             <div class="cities"><div><strong>LHR</strong><span>London 6:38</span></div><div><strong>JFK</strong><span>New York 8:47</span></div></div>
@@ -76,7 +76,7 @@
           <ol class="steps" id="steps">
               <li data-status="Check-in open" data-label="Boards in" data-value="22:41:10"><b>Check-in opens</b><span>A reminder the moment it does, with your booking code ready.</span></li>
               <li data-status="Boarding" data-label="Departs in" data-value="0:32:08"><b>Gate and boarding</b><span>Terminal, gate and the time to be there. If the gate moves, the tile moves with it.</span></li>
-              <li data-status="Taking off" data-label="Lands in" data-value="7:58:21"><b>Takeoff</b><span>The countdown turns round and starts counting to landing.</span></li>
+              <li data-status="Taking off" data-label="Lands in" data-value="7:08:21"><b>Takeoff</b><span>The countdown turns round and starts counting to landing.</span></li>
               <li data-status="In the air" data-label="Lands in" data-value="4:09:32"><b>In the air</b><span>Where the plane is, how high, how fast and what time it is where you're going.</span></li>
               <li data-status="Landing" data-label="At the gate in" data-value="0:11:45"><b>Landing</b><span>The time to the gate, not only the runway.</span></li>
               <li data-status="Arrived" data-label="Belt" data-value="11"><b>Bags</b><span>The belt, as soon as there is one.</span></li>
@@ -87,7 +87,7 @@
       <section class="scene s-logbook" data-scene="logbook">
         <div class="pin"><div class="wrap">
           <div class="say"><h2>Everywhere you've been, on one globe</h2><p class="lead">Every flight you add draws its line and joins your logbook.</p></div>
-          <dl class="totals"><div><dt>Flights</dt><dd id="t-flights">9</dd></div><div><dt>Kilometres</dt><dd id="t-km">0</dd></div><div><dt>Airports</dt><dd id="t-airports">0</dd></div><div><dt>Countries</dt><dd id="t-countries">0</dd></div></dl>
+          <dl class="totals"><div><dt>Flights</dt><dd id="t-flights">9</dd></div><div><dt>Kilometres</dt><dd id="t-km">48,317</dd></div><div><dt>Airports</dt><dd id="t-airports">9</dd></div><div><dt>Countries</dt><dd id="t-countries">7</dd></div></dl>
           <p class="foot muted note"><span class="sample">Sample</span> Nine made-up flights.</p>
         </div></div>
       </section>
@@ -129,23 +129,23 @@
 
       <section class="scene s-pocket" data-scene="pocket">
         <div class="pin"><div class="wrap pocket-grid">
-          <div class="say"><h2>The rest of the trip, in your pocket</h2><p class="lead">All of this is built in the iPhone app, which isn't in a store yet.</p></div>
+          <div class="say"><h2>The rest of the trip, in your pocket</h2><p class="lead">All of this is built in the iPhone app, which isn't in a store yet. <span class="sample">Sample</span> flights shown.</p></div>
           <div class="handset"><div class="screen" id="screens">
-              <img src="/early/app/delay.webp" alt="A delay forecast that shows its reasons in the iPhone app, with a sample flight." width="520" height="1131" loading="lazy" decoding="async" />
-              <img src="/early/app/rights.webp" alt="What the airline may owe you in the iPhone app, with a sample flight." width="520" height="1131" loading="lazy" decoding="async" />
               <img src="/early/app/guide.webp" alt="The way to your gate in the iPhone app, with a sample flight." width="520" height="1131" loading="lazy" decoding="async" />
               <img src="/early/app/weather.webp" alt="Weather at both ends in the iPhone app, with a sample flight." width="520" height="1131" loading="lazy" decoding="async" />
               <img src="/early/app/window-side.webp" alt="The right side of the plane in the iPhone app, with a sample flight." width="520" height="1131" loading="lazy" decoding="async" />
+              <img src="/early/app/delay.webp" alt="A delay forecast that shows its reasons in the iPhone app, with a sample flight." width="520" height="1131" loading="lazy" decoding="async" />
+              <img src="/early/app/rights.webp" alt="What the airline may owe you in the iPhone app, with a sample flight." width="520" height="1131" loading="lazy" decoding="async" />
               <img src="/early/app/replay.webp" alt="Fly it again in the iPhone app, with a sample flight." width="520" height="1131" loading="lazy" decoding="async" />
               <img src="/early/app/phrasebook.webp" alt="Six phrases for when you land in the iPhone app, with a sample flight." width="520" height="1131" loading="lazy" decoding="async" />
               <img src="/early/app/lock-screen.webp" alt="One glance is enough in the iPhone app, with a sample flight." width="520" height="1131" loading="lazy" decoding="async" />
           </div></div>
           <ol class="feats" id="feats">
-              <li><button type="button"><b>A delay forecast that shows its reasons</b><span>How likely it is, how long, and why: the plane coming in, the weather, the airport. <em>Needs live flight data</em></span></button></li>
-              <li><button type="button"><b>What the airline may owe you</b><span>India's rules, the EU's, the UK's and the US refund rule, in plain words, with a claim summary to share. <em>Needs live flight data</em></span></button></li>
               <li><button type="button"><b>The way to your gate</b><span>How long the walk is, and the lounges, food and charging along it.</span></button></li>
               <li><button type="button"><b>Weather at both ends</b><span>The airport's own forecast, turned into plain language and a timeline.</span></button></li>
               <li><button type="button"><b>The right side of the plane</b><span>Which side gets the sunrise, and whether your seat is on it.</span></button></li>
+              <li><button type="button"><b>A delay forecast that shows its reasons</b><span>How likely it is, how long, and why: the plane coming in, the weather, the airport. <em>Needs live flight data</em></span></button></li>
+              <li><button type="button"><b>What the airline may owe you</b><span>India's rules, the EU's, the UK's and the US refund rule, in plain words, with a claim summary to share. <em>Needs live flight data</em></span></button></li>
               <li><button type="button"><b>Fly it again</b><span>Play a flight back with its height and speed. <em>Needs live flight data</em></span></button></li>
               <li><button type="button"><b>Six phrases for when you land</b><span>Baggage, a taxi, the train into town. Tap one to show it full screen.</span></button></li>
               <li><button type="button"><b>One glance is enough</b><span>Countdowns and gates on your Lock Screen, Home Screen and Apple Watch, and answers from Siri.</span></button></li>
@@ -157,7 +157,7 @@
         <div class="pin"><div class="wrap">
           <div class="say"><h2>One logbook, three ways in</h2></div>
           <ul class="ways">
-            <li class="way-iphone"><img src="/early/app/iphone.webp" alt="Contrail on an iPhone: a globe above the next flight." width="520" height="1131" loading="lazy" /><h3>iPhone</h3><p>Built, with iPad, Mac and Apple Watch. Not in a store yet.</p></li>
+            <li class="way-iphone"><img src="/early/app/iphone.webp" alt="Contrail on an iPhone: a sample flight that has landed, and the picture made from it." width="520" height="1131" loading="lazy" /><h3>iPhone</h3><p>Built, with iPad, Mac and Apple Watch. Not in a store yet.</p></li>
             <li class="way-web"><img src="/early/computer.webp" alt="Contrail in a browser on a computer: trips, one flight's details and its route on a globe." width="1440" height="900" loading="lazy" /><h3>Web</h3><p><b class="open">Open now as a preview.</b> Any browser, nothing to install. <a href="/">Take a look</a></p></li>
             <li class="way-android"><img src="/early/app/android.webp" alt="Contrail on an Android phone: a map with routes above a list of flights." width="520" height="1126" loading="lazy" /><h3>Android</h3><p>Running in testing. Not in a store yet.</p></li>
           </ul>
@@ -247,14 +247,14 @@
           <label for="remove-email">Remove my email</label>
           <div class="join-row">
             <input class="input" id="remove-email" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" maxlength="254" required aria-describedby="remove-error" />
-            <button class="btn btn-quiet" type="submit">Remove it</button>
+            <button class="btn btn-quiet" type="submit" disabled>Remove it</button>
           </div>
           <p class="error-text" id="remove-error" role="alert"></p>
           <p class="hint" id="remove-done" role="status"></p>
         </form>
       </section></div>
     </main>
-    <footer class="wrap foot muted"><p>Contrail is made by a student. No ads and no trackers on this page.</p><button type="button" id="motion" class="btn btn-quiet btn-small" hidden>Turn motion off</button></footer>
+    <footer class="wrap foot muted"><p>Contrail is made by a student. No ads and no trackers on this page.</p><button type="button" id="motion" data-motion class="btn btn-quiet btn-small" hidden>Turn motion off</button></footer>
     <dialog id="join-dialog" aria-label="Get early access"><button type="button" class="icon-btn filled" id="join-close" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button><p class="dialog-title">Early access to Contrail</p></dialog>
     <script type="module" src="/src/early/join.ts"></script>
     <script type="module" src="/src/early/launch.ts"></script>

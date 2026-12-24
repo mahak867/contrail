@@ -20,7 +20,7 @@ try { off = localStorage.getItem(KEY) === "off"; } catch { /* storage is blocked
 const moving = () => !off && !quiet.matches;
 
 // --- What each scene does with its progress ---------------------------------------------------------------------------
-const pane = document.querySelector<HTMLElement>(".pane")!, wall = document.querySelector<HTMLElement>(".wall")!, view = document.querySelector<HTMLElement>(".outside img")!;
+const pane = document.querySelector<HTMLElement>(".pane")!, wall = document.querySelector<HTMLElement>(".wall")!, view = document.querySelector<HTMLElement>(".outside img")!, pitch = document.querySelector<HTMLElement>(".pitch")!;
 let box = { x: 0, y: 0, fit: 1, cover: 1 };
 function throughTheWindow(p: number): void {
   // The wall rushes past. The view, far away, grows more slowly, but never less than the opening shows; then, with the
@@ -28,6 +28,7 @@ function throughTheWindow(p: number): void {
   const z = clamp((p - 0.06) / 0.58), e = z * z * (3 - 2 * z), near = Math.exp(e * 2.5), r = clamp((p - 0.62) / 0.2), rest = r * r * (3 - 2 * r);
   const grown = Math.min(box.cover, Math.max(Math.exp(mix(Math.log(box.fit), Math.log(box.cover), e)), box.fit * near * 0.95)), s = mix(grown, 1, rest);
   wall.style.transform = `scale(${near.toFixed(4)})`; wall.style.opacity = String(clamp((0.98 - z) / 0.16)); wall.style.visibility = z >= 0.98 ? "hidden" : "visible";
+  pitch.classList.toggle("gone", p > 0.15);
   view.style.transform = `translate(-50%, -50%) translate(${(box.x * (1 - rest)).toFixed(1)}px, ${(box.y * (1 - rest)).toFixed(1)}px) scale(${s.toFixed(4)})`;
 }
 
@@ -39,7 +40,7 @@ function gateToGate(p: number): void {
   arc.style.strokeDashoffset = String(1 - t);
   const a = arc.getPointAtLength(arcLength * t), b = arc.getPointAtLength(arcLength * Math.min(1, t + 0.01)), c = t > 0.99 ? arc.getPointAtLength(arcLength * 0.99) : a;
   arcPlane.setAttribute("transform", `translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${((Math.atan2(b.y - c.y, b.x - c.x) * 180) / Math.PI + 90).toFixed(1)})`);
-  if (n === 3 || n === 2) $("count-down").textContent = clock(mix(28_701, 705, clamp((p - 0.36) / 0.32)));
+  if (n === 3 || n === 2) $("count-down").textContent = clock(mix(25_701, 705, clamp((p - 0.36) / 0.32)));
   if (n === step) return;
   step = n;
   steps.forEach((s, i) => { s.classList.toggle("on", i === n); s.classList.toggle("done", i < n); });
@@ -78,16 +79,16 @@ const act: Record<string, (p: number) => void> = { window: throughTheWindow, gat
 type Key = Shot & { y: number };
 let keys: Key[] = [], vh = 1;
 function plan(w: number, h: number): void {
-  const big = Math.max(w, h), wide = w >= 940, k = wide ? Math.min(w * 0.25, h * 0.38) : Math.min(w * 0.42, h * 0.23), home = follow(0);
+  const big = Math.max(w, h), wide = w >= 940, k = wide ? Math.min(w * 0.25, h * 0.38) : Math.min(w * 0.42, h * (h < 760 ? 0.195 : 0.23)), home = follow(0);
   const base: Shot = { lat: 47, lon: -4, k: big * 2.1, top: 0.66, cx: 0.5, dawn: 1, stars: 0.35, routes: 0, runway: 0 };
   const key = (name: string, p: number, s: Partial<Shot>): Key => { const c = scene(name); return { ...base, ...s, y: c.top + c.span * p }; };
-  const globe: Partial<Shot> = { ...home, k, top: ((wide ? 0.53 : 0.52) * h - k) / h, cx: wide ? 0.72 : 0.5, dawn: 0, stars: 1 };
+  const globe: Partial<Shot> = { ...home, k, top: ((wide ? 0.53 : h < 760 ? 0.545 : 0.52) * h - k) / h, cx: wide ? 0.72 : 0.5, dawn: 0, stars: 1 };
   keys = [
     key("window", 0, {}), key("window", 1, {}),
     key("gate", 0, { lat: 49, lon: 2, top: 0.68 }), key("gate", 0.5, { lat: 52, lon: -38, k: big * 1.7, top: 0.74, dawn: 0.75, stars: 0.6 }), key("gate", 1, { lat: 42, lon: -72, k: big * 1.3, top: 0.8, dawn: 0.35, stars: 0.9 }),
     key("logbook", 0, { ...globe, routes: 1 }), key("logbook", 0.93, { ...globe, routes: 1 }), key("logbook", 1, { ...globe, routes: 1 }),
     key("sky", 0, { ...globe, routes: 0, k: k * 1.3, top: 1.15 }), key("sky", 1, { ...globe, routes: 0, k: k * 1.3, top: 1.2 }),
-    key("ways", 0, { lat: 18, lon: 60, k: big * 1.8, top: 0.98, dawn: 0, stars: 1 }), key("ways", 1, { lat: 22, lon: 84, k: big * 1.8, top: 0.8, dawn: 0.25, stars: 0.9 }),
+    key("ways", 0, { lat: 18, lon: 60, k: big * 1.8, top: 0.98, dawn: 0, stars: 1 }), key("ways", 1, { lat: 22, lon: 84, k: big * 1.8, top: wide ? 0.88 : 0.94, dawn: 0.25, stars: 0.9 }),
     key("landing", 0, { top: 1.2, dawn: 0, stars: 1, runway: 0 }), key("landing", 0.9, { top: 1.2, dawn: 0.6, stars: 0.4, runway: 1 }), key("landing", 1, { top: 1.2, dawn: 0.6, stars: 0.4, runway: 1 }),
   ];
 }
@@ -106,7 +107,7 @@ const frames: number[] = [];
 function frame(now: number): void {
   asked = 0;
   if (!moving()) return;
-  const gap = last ? now - last : 16.7, dt = Math.min(gap, 64), away = scrollY - y;
+  const gap = last ? now - last : 16.7, dt = Math.min(gap, 250), away = scrollY - y;
   last = now;
   // Glides the last few pixels, so a mouse wheel's steps don't show. The scrolling itself is never touched.
   y = Math.abs(away) < 0.4 || Math.abs(away) > vh * 2.5 ? scrollY : y + away * (1 - Math.exp(-dt / 70));
@@ -127,6 +128,8 @@ function frame(now: number): void {
 }
 function ask(): void { asked ||= requestAnimationFrame(frame); }
 
+const main = document.querySelector("main")!;
+let tall = 0, later: ReturnType<typeof setTimeout> | undefined;
 /** Works out where everything is. A scene whose words don't fit the screen (large text, a phone on its side) stops sticking. */
 function measure(): void {
   const on = moving();
@@ -145,7 +148,8 @@ function measure(): void {
     // `fit` fills the window; `cover` fills the whole screen from where the window is.
     box = { x: dx, y: dy, fit: 1.12 * Math.max(r.h / view.offsetHeight, r.w / view.offsetWidth), cover: 1.01 * Math.max((W + 2 * Math.abs(dx)) / view.offsetWidth, (H + 2 * Math.abs(dy)) / view.offsetHeight) };
     wall.style.transformOrigin = `${x}px ${z}px`;
-  } else { wall.removeAttribute("style"); view.style.transform = ""; }
+    throughTheWindow(clamp((scrollY - scene("window").top) / scene("window").span)); // right from the first paint
+  } else { wall.removeAttribute("style"); view.style.transform = ""; pitch.classList.remove("gone"); }
   const slide = on && !scene("aisle").flat;
   track.tabIndex = slide ? -1 : 0; if (slide) track.scrollLeft = 0; else track.style.transform = "";
   along = Math.max(0, track.scrollWidth - innerWidth);
@@ -153,25 +157,29 @@ function measure(): void {
   if (!on || scene("logbook").flat) logbook(1);
   if (!on || scene("sky").flat) sky(0.5);
   if (!on || scene("pocket").flat) { feat = -1; pocket(0); }
+  tall = main.offsetHeight;
   world.size(); plan(innerWidth, vh); drawn = ""; y = scrollY; last = 0;
   if (on) ask(); else { const h = keys.find((k) => k.routes === 1)!; world.draw({ ...h, cx: innerWidth >= 940 ? 0.74 : 0.5 }, 1); dawn.style.opacity = "0"; }
 }
 
-let width = innerWidth, height = innerHeight, later: ReturnType<typeof setTimeout> | undefined;
+let width = innerWidth, height = innerHeight;
+const soon = () => { clearTimeout(later); later = setTimeout(measure, 120); };
 addEventListener("scroll", ask, { passive: true });
 addEventListener("resize", () => {
   // A phone's address bar sliding away changes the height a little, many times: not worth starting over for.
   if (innerWidth === width && Math.abs(innerHeight - height) < 130) return;
-  width = innerWidth; height = innerHeight; clearTimeout(later); later = setTimeout(measure, 120);
+  width = innerWidth; height = innerHeight; soon();
 });
+// Anything that makes the page itself taller or shorter moves the scenes: a computer window losing a little height, an error under the form.
+if ("ResizeObserver" in window) new ResizeObserver(() => { if (Math.abs(main.offsetHeight - tall) > 1) soon(); }).observe(main);
 quiet.addEventListener("change", () => { label(); measure(); });
 
-// The switch at the foot of the page. The system's own setting always wins.
-const motion = $<HTMLButtonElement>("motion"), label = () => { motion.hidden = quiet.matches; motion.textContent = off ? "Turn motion on" : "Turn motion off"; };
-motion.addEventListener("click", () => {
+// The switches, under the sign-up and at the foot of the page. The system's own setting always wins.
+const switches = [...document.querySelectorAll<HTMLButtonElement>("[data-motion]")], label = () => switches.forEach((b) => { b.hidden = quiet.matches; b.textContent = off ? "Turn motion on" : "Turn motion off"; });
+switches.forEach((b) => b.addEventListener("click", () => {
   off = !off; try { localStorage.setItem(KEY, off ? "off" : "on"); } catch { /* it still works for this visit */ }
-  label(); measure(); motion.scrollIntoView({ block: "center" }); motion.focus({ preventScroll: true });
-});
+  label(); measure(); b.scrollIntoView({ block: "center" }); b.focus({ preventScroll: true });
+}));
 
 // --- Keyboard and clicks ----------------------------------------------------------------------------------------------
 const goTo = (s: Scene, p: number) => scrollTo({ top: s.top + s.span * p });
@@ -180,7 +188,6 @@ document.addEventListener("focusin", (e) => {
   if (!moving()) return;
   const t = e.target as HTMLElement, s = scenes.find((x) => !x.flat && x.el.contains(t)); if (!s) return;
   if (s.name === "window" && clamp((scrollY - s.top) / s.span) > 0.05) goTo(s, 0);
-  if (s.name === "landing" && clamp((scrollY - s.top) / s.span) < 0.55) goTo(s, 0.75);
   if (s.name === "ways" && clamp((scrollY - s.top) / s.span) < 0.5) goTo(s, 0.9);
   const i = feats.findIndex((f) => f.contains(t)); if (i >= 0 && t.matches(":focus-visible")) goTo(s, 0.03 + (0.94 * (i + 0.5)) / feats.length);
 });
@@ -190,6 +197,8 @@ feats.forEach((f, i) => f.addEventListener("click", () => { const s = scene("poc
 const dialog = $<HTMLDialogElement>("join-dialog"), join = $("join"), home = $("join-home");
 function openJoin(): boolean {
   if (!dialog.showModal) return false;
+  // Focus has to leave the form before it moves, so that closing the dialog has somewhere to put it back.
+  if (!dialog.open && join.contains(document.activeElement)) document.querySelector<HTMLElement>(".bar [data-join]")!.focus({ preventScroll: true });
   if (!dialog.open) { home.style.minHeight = `${home.offsetHeight}px`; dialog.append(join); dialog.showModal(); }
   ($("joined").hidden ? $("email") : $("joined-title")).focus();
   return true;
@@ -206,6 +215,7 @@ join.addEventListener("click", (e) => { if ((e.target as HTMLElement).closest('a
 label(); measure();
 void document.fonts?.ready.then(measure);
 addEventListener("load", measure);
-const start = () => void world.load().then(() => { drawn = ""; if (moving()) ask(); else measure(); }, () => undefined);
+const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+const start = () => void (saving ? Promise.reject(new Error("saving data")) : world.load()).then(() => { drawn = ""; if (moving()) ask(); else measure(); }, () => undefined);
 if ("requestIdleCallback" in window) requestIdleCallback(start, { timeout: 1200 }); else setTimeout(start, 300);
 Object.assign(window, { launch: { frames, world, legs: LEG_COUNT } });

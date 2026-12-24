@@ -75,3 +75,6 @@ removeForm.addEventListener("submit", (e) => {
     $("remove-done").textContent = "Done. If that email was on the list, it's gone now.";
   });
 });
+
+// Before this script is here a press would only reload the page, so the buttons wait for it.
+for (const b of document.querySelectorAll<HTMLButtonElement>("#join-form [type=submit], #remove-form [type=submit]")) b.disabled = false;
