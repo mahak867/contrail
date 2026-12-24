@@ -23,6 +23,7 @@
 // routes, countries) and its home airport only to its owner and to people the owner follows, and is never suggested. Its posts stay in
 // the public feed, so the grid stays too: hiding it would only pretend.
 
+import { premiumColumn, premiumMark } from "./plans";
 import { countCountries } from "./airportCountries";
 import { AIRPORT_CODES } from "./airports";
 import type { Env } from "./env";
@@ -127,7 +128,7 @@ interface Signer {
 }
 
 async function viewerOf(env: Env, keyId: string): Promise<{ account_id: string; status: string } | null> {
-  return env.DB.prepare("SELECT a.account_id, a.status FROM account_keys k JOIN accounts a ON a.account_id = k.account_id WHERE k.key_id = ?1")
+  return env.DB.prepare("SELECT a.account_id, a.status FROM account_keys k JOIN accounts a ON a.account_id = k.account_id WHERE k.key_id = ?1 AND a.status <> 'unnamed'")
     .bind(keyId)
     .first<{ account_id: string; status: string }>();
 }
@@ -159,6 +160,7 @@ interface ProfileRow {
   places_rev: number | null;
   countries_count: number | null;
   countries_rev: number | null;
+  premium_mark: number;
 }
 
 interface Relation {
@@ -170,7 +172,7 @@ interface Relation {
 
 const PROFILE_SELECT = `SELECT a.account_id, a.display_name, a.status, a.created_at, p.bio, p.home_airport, p.avatar_photo_id,
   ph.has_thumb AS avatar_has_thumb, p.is_private, p.posts_count, p.flights_count, p.followers_count, p.following_count,
-  p.airports_count, p.routes_count, p.places_rev, p.countries_count, p.countries_rev
+  p.airports_count, p.routes_count, p.places_rev, p.countries_count, p.countries_rev, ${premiumColumn("a")} AS premium_mark
   FROM accounts a LEFT JOIN profiles p ON p.account_id = a.account_id LEFT JOIN photos ph ON ph.photo_id = p.avatar_photo_id
   WHERE a.account_id = ?1`;
 
@@ -232,6 +234,7 @@ async function profileJSON(env: Env, s: Signer, row: ProfileRow, rel: Relation, 
   return {
     id: row.account_id,
     displayName: row.display_name,
+    ...premiumMark(row.premium_mark, s.now),
     bio: row.bio ?? "",
     // Where someone is based is kept with the travel counts on a private profile.
     homeAirport: details ? (row.home_airport ?? null) : null,

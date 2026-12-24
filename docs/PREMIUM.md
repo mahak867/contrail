@@ -16,7 +16,7 @@ How the iPhone app, the web app and the Android app find out what plan someone h
 | Id | Free | Premium |
 |---|---|---|
 | (always free) | Flight status, live map, gates, belts, connections, when to leave, airport guide, weather, passenger rights, alerts for announced changes (delay, gate, boarding, cancelled, diverted), sharing, import and export, widgets, and reading, posting, liking and commenting in the feed | The same |
-| `early_warnings` | A delay once the airline announces it | The delay forecast with its reasons, and alerts before the airline says so: your plane is running late on an earlier flight, or your flight is holding or going around |
+| `early_warnings` | A delay once the airline announces it | The delay forecast with its reasons, and alerts before the airline says so: your plane is running late on an earlier flight, or your flight is holding or going around. A "likely delay" alert that comes from the forecast alone counts as early; a delay the airline announced never does |
 | `plane_history` | Your aircraft's type and registration, and where it is coming from | The plane's earlier flights that day, and how often this flight has been on time |
 | `full_replays` | Replay of your most recent recorded flight | Replay of every recorded flight |
 | `detailed_stats` | Lifetime and yearly totals, route map, badges, year recap | The full flight, delay and aircraft statistics pages, and the monthly charts |
@@ -30,7 +30,7 @@ Ids are stable strings. An app ignores an id it doesn't know, and treats a missi
 
 Every route takes the device's feed token, `Authorization: Bearer <64 hex>`, the same one `/v1/social` uses.
 
-`GET /v1/info` (no token) has `features.plans`: `"off"`, `"test"` or `"live"`, and `features.payments`, the providers that are set up, such as `["apple", "razorpay"]`.
+`GET /v1/info` (no token) has `features.plans`: `"off"`, `"test"` or `"live"`, and `features.payments`, the providers that are set up, such as `["apple", "razorpay"]`. An app offers to sell only when its own provider is in that list, so nobody pays for something the server can't confirm.
 
 `GET /v1/plan`
 
@@ -50,13 +50,14 @@ Every route takes the device's feed token, `Authorization: Bearer <64 hex>`, the
 }
 ```
 
-- `enabled: false` means plans are off: `features` lists all of them, and the app shows no locks, prices or Premium screens.
+- `enabled: false` (or a `501 plans_off` anywhere) means plans are off: `features` lists all of them, and the app shows no locks, prices or Premium screens.
 - `plan`: `free` or `premium`.
 - `state`: `none` (never bought), `active`, `grace` (a renewal payment failed; still unlocked, ask them to fix the payment), `cancelled` (won't renew, unlocked until `expiresAt`), `paused`, `expired` or `refunded`.
 - `source`: `apple`, `google`, `stripe`, `razorpay` or null. `period`: `monthly`, `yearly` or null.
 - Times are milliseconds since 1970, as elsewhere in the API.
 - A device with no feed account gets the free answer, not an error.
-- `badge`: whether the Premium mark shows in the feed. `PUT /v1/plan/badge {"show": false}` hides it.
+- `badge`: whether the Premium mark shows in the feed. `PUT /v1/plan/badge {"show": false}` hides it and answers like `GET /v1/plan`.
+- `test`: the plan came from a sandbox or test-mode purchase.
 
 ### When to ask, and what to do offline
 
@@ -73,7 +74,7 @@ Every route takes the device's feed token, `Authorization: Bearer <64 hex>`, the
 { "appleAccountToken": "7f0c…-uuid", "googleAccountId": "fwyT…22 characters" }
 ```
 
-An account made this way has no name. The feed treats it as "no account yet" (`404 no_account` from `GET /v1/social/me`) until `PUT /v1/social/me` names it.
+An account made this way has no name (`accounts.status` is `unnamed`). On the server, `planAccountFor` in `backend/src/plans.ts` finds it. The feed treats it as "no account yet" (`404 no_account` from `GET /v1/social/me`) until `PUT /v1/social/me` names it.
 
 ### iPhone
 
@@ -81,9 +82,11 @@ An account made this way has no name. The feed treats it as "no account yet" (`4
 2. Send the signed transaction: `POST /v1/plan/apple {"transaction": "<jwsRepresentation>"}`. The answer is the same as `GET /v1/plan`.
 3. Finish the transaction only after the server answered 200.
 4. Send every item of `Transaction.updates`, and `Transaction.currentEntitlements` at launch, the same way.
-5. Restore: after `AppStore.sync()`, send the current entitlements with `"restore": true`. Only an explicit restore moves a subscription from another Contrail account to this one; without it the server answers `409 on_another_account`.
+5. Restore: after `AppStore.sync()`, send the current entitlements with `"restore": true`. Only an explicit restore moves a subscription from another Contrail account to this one (three times a month at most); without it the server answers `409 on_another_account`. At launch, treat that answer as "nothing to do".
 
-The server checks Apple's signature and certificate chain itself, so no App Store key is needed for this step.
+The server checks Apple's signature and certificate chain itself, so no App Store key is needed for this step. A device with no account can send a transaction straight away; the server makes the account.
+
+A live server also accepts Apple's sandbox, marked `test: true`: App Review and TestFlight buy there, and refusing them would fail the review. Only testers the App Store account lets in can make such a purchase, and Google's licence testers work the same way. Xcode's local purchases work only on a test server that has `APPLE_TEST_CERT_SHA256` set to the SHA-256 of the certificate Xcode exports (Editor > Save Public Certificate, with the `.storekit` file open).
 
 ### Android
 
@@ -125,7 +128,6 @@ Deleting the feed account (`DELETE /v1/social/me`) stops a web subscription from
 | 501 | `plans_off` | Plans are off, or `PLAN_MODE` is missing |
 | 501 | `provider_off` | That payment provider isn't set up |
 | 400 | `bad_transaction`, `bad_token`, `bad_period`, `bad_provider` | Malformed or not genuine |
-| 403 | `test_purchase` | A sandbox or test purchase sent to a live server |
 | 409 | `on_another_account` | Restore needed (see above) |
 | 409 | `already_premium`, `managed_by_store`, `no_plan` | See above |
 | 429 | `rate_limited` | Wait for `Retry-After` |
@@ -135,9 +137,9 @@ Deleting the feed account (`DELETE /v1/social/me`) stops a web subscription from
 
 Vars (`wrangler.toml` or the dashboard): `PLAN_MODE` (`off`, `test`, `live`), `PLAN_RETURN_URL`, `APPLE_BUNDLE_ID`, `APPLE_PRODUCT_MONTHLY`, `APPLE_PRODUCT_YEARLY`, `GOOGLE_PACKAGE`, `GOOGLE_PRODUCT_MONTHLY`, `GOOGLE_PRODUCT_YEARLY`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY`, `RAZORPAY_PLAN_MONTHLY`, `RAZORPAY_PLAN_YEARLY`.
 
-Secrets (typed by the owner, never in the repo): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `GOOGLE_SERVICE_ACCOUNT` (the JSON key), `GOOGLE_HOOK_TOKEN`.
+The store product ids default to `contrail.premium.monthly` and `contrail.premium.yearly` on both stores. `STRIPE_SECRET_KEY` and `RAZORPAY_KEY_ID` must be test keys on a test server and live keys on a live one; otherwise that provider stays off.
 
-A live server refuses test keys and test purchases, and a test server refuses live keys, so the two can't be mixed up.
+Secrets (typed by the owner, never in the repo): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `GOOGLE_SERVICE_ACCOUNT` (the JSON key), `GOOGLE_HOOK_TOKEN`.
 
 Webhook addresses to give each provider:
 
@@ -149,3 +151,13 @@ Webhook addresses to give each provider:
 | Razorpay | `/v1/pay/razorpay` | `X-Razorpay-Signature`, then the subscription is read again from Razorpay |
 
 A Stripe, Razorpay or Google webhook is only a nudge: the server reads the subscription's current state from the provider, so late, repeated or out-of-order events can't set a wrong plan.
+
+Stripe events to switch on: `checkout.session.completed`, `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed`. Razorpay: every `subscription.*` event. Stripe's customer portal has to be saved once in its dashboard before `manage` can open it.
+
+If a webhook never arrives, the cron reads the subscription again shortly after its end, up to 10 per run. Apple's can't be read that way: they rely on Apple's notices and on the app sending its transactions at launch.
+
+## Known limits
+
+- There is no sign-in, so someone who paid on the web and loses every linked device can't get the plan back alone. Link a second device, or add Sign in with Apple and Google before launch. Store purchases don't have this problem: Restore works.
+- Two web checkouts finished at the same moment on two providers would both be charged. The second is refused as soon as the first is filed.
+- Refunding in the Stripe or Razorpay dashboard doesn't end the plan. Cancel the subscription there as well.

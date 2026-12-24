@@ -1,0 +1,737 @@
+import { env } from "cloudflare:test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { handleFetch } from "../src/api";
+import { toBase64, toHex } from "../src/crypto";
+import type { Env } from "../src/env";
+import { accountFromUUID, accountUUID } from "../src/pay/apple";
+import { forgetGoogleToken } from "../src/pay/google";
+import { hmacHex } from "../src/pay/http";
+import { stripeSignatureOK } from "../src/pay/stripe";
+import { FEATURES, forgetOffers, reconcilePlans } from "../src/plans";
+import { INTERMEDIATE, LEAF, type Party, certificate, jws } from "./x509maker";
+
+const BASE = "https://contrail.example.workers.dev";
+const BUNDLE = "com.example.contrail";
+const DAY = 86_400;
+const OFF = env as unknown as Env;
+const enc = new TextEncoder();
+const now = () => Math.floor(Date.now() / 1000);
+
+// Shapes the server checks, not real keys: joined here so no scanner mistakes them for one.
+const FAKE = {
+  stripe: ["sk", "test", "notreal"].join("_"),
+  stripeLive: ["sk", "live", "notreal"].join("_"),
+  razorpay: ["rzp", "test", "notreal"].join("_"),
+};
+const E: Env = {
+  ...OFF,
+  PLAN_MODE: "test",
+  PLAN_RETURN_URL: "https://app.example.com/plan",
+  APPLE_BUNDLE_ID: BUNDLE,
+  GOOGLE_PACKAGE: BUNDLE,
+  GOOGLE_HOOK_TOKEN: "test-google-hook-token-not-real-0123456789",
+  STRIPE_SECRET_KEY: FAKE.stripe,
+  STRIPE_WEBHOOK_SECRET: "stripe-hook-not-real",
+  STRIPE_PRICE_MONTHLY: "price_m",
+  STRIPE_PRICE_YEARLY: "price_y",
+  RAZORPAY_KEY_ID: FAKE.razorpay,
+  RAZORPAY_KEY_SECRET: "razorpay-secret-not-real",
+  RAZORPAY_WEBHOOK_SECRET: "razorpay-hook-not-real",
+  RAZORPAY_PLAN_MONTHLY: "plan_m",
+  RAZORPAY_PLAN_YEARLY: "plan_y",
+};
+
+let n = 0;
+const token = () => (++n + 0xabc000).toString(16).padStart(8, "0").repeat(8);
+type Opts = { token?: string; body?: unknown; e?: Env; headers?: Record<string, string>; ip?: string };
+function call(method: string, path: string, o: Opts = {}) {
+  const headers: Record<string, string> = { "cf-connecting-ip": o.ip ?? `10.9.${n % 250}.${Math.floor(Math.random() * 250)}`, ...o.headers };
+  if (o.token) headers.authorization = `Bearer ${o.token}`;
+  let body: string | undefined;
+  if (o.body !== undefined) {
+    body = typeof o.body === "string" ? o.body : JSON.stringify(o.body);
+    headers["content-type"] = "application/json";
+  }
+  return handleFetch(new Request(BASE + path, { method, headers, body }), o.e ?? E);
+}
+async function ok(r: Promise<Response>, status = 200): Promise<any> {
+  const res = await r;
+  const body = await res.json();
+  if (res.status !== status) throw new Error(`${res.status} ${JSON.stringify(body)}`);
+  return body;
+}
+const refused = async (r: Promise<Response>, status: number, error: string) => {
+  const res = await r;
+  expect([res.status, ((await res.json()) as any).error]).toEqual([status, error]);
+};
+const plan = (t: string, e: Env = E) => ok(call("GET", "/v1/plan", { token: t, e }));
+/** A device with an account (not named), and the account's id. */
+async function buyer(e: Env = E): Promise<{ t: string; id: string; uuid: string }> {
+  const t = token();
+  const a = await ok(call("POST", "/v1/plan/account", { token: t, e }));
+  return { t, id: a.googleAccountId, uuid: a.appleAccountToken };
+}
+
+// MARK: Fake provider APIs
+
+type Handler = (url: URL, init: { method: string; headers: Headers; body: string }) => unknown;
+let routes: Record<string, Handler> = {};
+let calls: string[] = [];
+beforeEach(() => {
+  routes = {};
+  calls = [];
+  forgetOffers();
+  forgetGoogleToken();
+  vi.stubGlobal("fetch", async (input: string, init: RequestInit = {}) => {
+    const url = new URL(input);
+    const method = init.method ?? "GET";
+    calls.push(`${method} ${url.pathname}`);
+    for (const [k, h] of Object.entries(routes)) {
+      const [m, prefix] = k.split(" ");
+      if (m !== method || !(url.origin + url.pathname).startsWith(prefix)) continue;
+      const out = await h(url, { method, headers: new Headers(init.headers), body: String(init.body ?? "") });
+      return out instanceof Response ? out : Response.json(out);
+    }
+    return new Response("{}", { status: 404 });
+  });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+// MARK: Plans off, and the free answer
+
+describe("plans off (today's state)", () => {
+  it("locks nothing, sells nothing and says so", async () => {
+    const t = token();
+    expect((await ok(call("GET", "/v1/info", { e: OFF }))).features).toMatchObject({ plans: "off", payments: [] });
+    expect(await plan(t, OFF)).toMatchObject({ enabled: false, plan: "free", features: [...FEATURES], state: "none", source: null });
+    for (const [m, p] of [["POST", "/v1/plan/account"], ["POST", "/v1/plan/apple"], ["GET", "/v1/plan/offers"], ["POST", "/v1/plan/checkout"], ["POST", "/v1/plan/cancel"]]) {
+      await refused(call(m, p, { token: t, body: m === "GET" ? undefined : {}, e: OFF }), 501, "plans_off");
+    }
+    for (const p of ["apple", "google", "stripe", "razorpay"]) await refused(call("POST", `/v1/pay/${p}`, { body: {}, e: OFF }), 404, "not_found");
+    expect(await reconcilePlans(OFF, now())).toBe(0);
+  });
+  it("treats any other PLAN_MODE as off", async () => {
+    expect((await plan(token(), { ...E, PLAN_MODE: "yes" })).enabled).toBe(false);
+  });
+});
+
+describe("the free answer and accounts", () => {
+  it("gives a device without an account the free plan, and needs a token", async () => {
+    expect(await plan(token())).toMatchObject({ enabled: true, plan: "free", features: [], state: "none", expiresAt: null, renews: false, badge: true, test: false });
+    await refused(call("GET", "/v1/plan"), 401, "unauthorized");
+  });
+  it("makes an account without a name that the feed doesn't see until it is named", async () => {
+    const { t, id, uuid } = await buyer();
+    expect(accountFromUUID(uuid)).toBe(id);
+    expect(accountUUID(id)).toBe(uuid);
+    expect((await ok(call("POST", "/v1/plan/account", { token: t }))).googleAccountId).toBe(id);
+    await refused(call("GET", "/v1/social/me", { token: t }), 404, "no_account");
+    await refused(call("POST", "/v1/social/posts", { token: t, body: { caption: "hi" } }), 403, "no_account");
+    await refused(call("GET", "/v1/social/activity", { token: t }), 403, "no_account");
+    const me = await ok(call("PUT", "/v1/social/me", { token: t, body: { displayName: "Window Seat" } }));
+    expect(me.account).toMatchObject({ id, displayName: "Window Seat" });
+    expect((await ok(call("GET", "/v1/social/me", { token: t }))).account.id).toBe(id);
+  });
+  it("makes one account when two requests race", async () => {
+    const t = token();
+    const [a, b] = await Promise.all([ok(call("POST", "/v1/plan/account", { token: t })), ok(call("POST", "/v1/plan/account", { token: t }))]);
+    expect(a.googleAccountId).toBe(b.googleAccountId);
+  });
+  it("lists only providers that are fully set up, with keys that fit the mode", async () => {
+    const payments = async (e: Env) => (await ok(call("GET", "/v1/info", { e }))).features.payments;
+    expect(await payments(E)).toEqual(["apple", "stripe", "razorpay"]);
+    expect(await payments({ ...E, PLAN_MODE: "live" })).toEqual(["apple"]);
+    expect(await payments({ ...E, STRIPE_SECRET_KEY: FAKE.stripeLive })).toEqual(["apple", "razorpay"]);
+    expect(await payments({ ...E, STRIPE_WEBHOOK_SECRET: "" })).toEqual(["apple", "razorpay"]);
+    expect(await payments({ ...E, PLAN_RETURN_URL: "http://app.example.com" })).toEqual(["apple", "razorpay"]);
+  });
+});
+
+// MARK: Apple
+
+describe("Apple", () => {
+  let chain: Party[];
+  let A: Env;
+  beforeEach(async () => {
+    const root = await certificate("Test Root", null, { curve: "P-384", ca: true });
+    const mid = await certificate("Test Intermediate", root, { curve: "P-384", ca: true, marks: [INTERMEDIATE] });
+    const leaf = await certificate("Test Leaf", mid, { marks: [LEAF] });
+    chain = [leaf, mid, root];
+    A = { ...E, APPLE_TEST_CERT_SHA256: toHex(await crypto.subtle.digest("SHA-256", root.der)) };
+  });
+  let txn = 1000;
+  const tx = (over: Record<string, unknown> = {}) => {
+    txn++;
+    return {
+      transactionId: String(txn), originalTransactionId: String(txn), bundleId: BUNDLE, productId: "contrail.premium.yearly", environment: "Sandbox",
+      purchaseDate: Date.now(), expiresDate: Date.now() + 365 * DAY * 1000, signedDate: Date.now(), ...over,
+    };
+  };
+  const send = async (t: string, payload: unknown, extra: object = {}, c = chain, e = A) =>
+    call("POST", "/v1/plan/apple", { token: t, body: { transaction: await jws(payload, c), ...extra }, e });
+  const notify = async (data: Record<string, unknown>, renewal: Record<string, unknown> | null, type = "DID_CHANGE_RENEWAL_STATUS") =>
+    call("POST", "/v1/pay/apple", {
+      e: A,
+      body: {
+        signedPayload: await jws({
+          notificationType: type, signedDate: Date.now(),
+          data: { bundleId: BUNDLE, environment: "Sandbox", signedTransactionInfo: await jws(data, chain), ...(renewal ? { signedRenewalInfo: await jws(renewal, chain) } : {}) },
+        }, chain),
+      },
+    });
+
+  it("unlocks Premium from a genuine transaction, on every device of the account", async () => {
+    const { t, uuid } = await buyer(A);
+    const r = await ok(send(t, tx({ appAccountToken: uuid })));
+    expect(r).toMatchObject({ enabled: true, plan: "premium", features: [...FEATURES], state: "active", source: "apple", period: "yearly", renews: true, test: true });
+    expect(r.offlineUntil).toBeLessThan(Date.now() + 7 * DAY * 1000 + 5000);
+    expect(await plan(t, A)).toMatchObject({ plan: "premium" });
+  });
+  it("takes a transaction from a device with no account yet", async () => {
+    expect((await ok(send(token(), tx({ productId: "contrail.premium.monthly" })))).period).toBe("monthly");
+  });
+  it("refuses forged, altered and foreign transactions", async () => {
+    const { t } = await buyer(A);
+    const bad = (r: Promise<Response>) => refused(r, 400, "bad_transaction");
+    const good = await jws(tx(), chain);
+    const [h, , s] = good.split(".");
+    const other = toBase64(enc.encode(JSON.stringify(tx({ expiresDate: Date.now() + 9e11 })))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    for (const transaction of [`${h}.${other}.${s}`, "a.b.c", "", 7, null, `${good}.x`, good.slice(0, -4) + "AAAA"]) await bad(call("POST", "/v1/plan/apple", { token: t, body: { transaction }, e: A }));
+    await bad(send(t, tx({ bundleId: "com.someone.else" })));
+    await bad(send(t, tx({ productId: "contrail.tip" })));
+    await bad(send(t, tx({ environment: "LocalTesting" })));
+    await bad(send(t, tx({ signedDate: Date.now() + 2 * DAY * 1000 })));
+    await bad(send(t, tx({ signedDate: undefined })));
+    await bad(call("POST", "/v1/plan/apple", { token: t, body: { transaction: await jws(tx(), chain, { alg: "none" }) }, e: A }));
+    expect((await plan(t, A)).plan).toBe("free");
+  });
+  it("refuses a chain that doesn't lead to the trusted root", async () => {
+    const { t } = await buyer(A);
+    const [leaf, mid, root] = chain;
+    const evilRoot = await certificate("Test Root", null, { curve: "P-384", ca: true });
+    const evilMid = await certificate("Test Intermediate", evilRoot, { curve: "P-384", ca: true, marks: [INTERMEDIATE] });
+    const evilLeaf = await certificate("Test Leaf", evilMid, { marks: [LEAF] });
+    const now1 = now();
+    const chains: Record<string, Party[]> = {
+      "own root": [evilLeaf, evilMid, evilRoot],
+      "real root on a false chain": [evilLeaf, evilMid, root],
+      "real root and intermediate on a false leaf": [evilLeaf, mid, root],
+      "leaf without Apple's mark": [await certificate("Test Leaf", mid), mid, root],
+      "intermediate without Apple's mark": await (async () => { const m = await certificate("M", root, { curve: "P-384", ca: true }); return [await certificate("L", m, { marks: [LEAF] }), m, root]; })(),
+      "intermediate that is no CA": await (async () => { const m = await certificate("M", root, { curve: "P-384", marks: [INTERMEDIATE] }); return [await certificate("L", m, { marks: [LEAF] }), m, root]; })(),
+      "a leaf signing another leaf": [await certificate("L2", leaf, { marks: [LEAF] }), leaf, root],
+      "a broken signature": [await certificate("L", mid, { marks: [LEAF], broken: true }), mid, root],
+      "an expired leaf": [await certificate("L", mid, { marks: [LEAF], from: now1 - 90 * DAY, to: now1 - DAY }), mid, root],
+      "no root": [leaf, mid],
+      "one certificate": [leaf],
+      "four certificates": [leaf, mid, root, root],
+    };
+    for (const [what, c] of Object.entries(chains)) {
+      const r = await send(t, tx(), {}, c);
+      expect([what, r.status]).toEqual([what, 400]);
+    }
+    // The test root means nothing on a live server, nor on a test server that wasn't told of it.
+    expect((await send(t, tx(), {}, chain, { ...A, PLAN_MODE: "live" })).status).toBe(400);
+    expect((await send(t, tx(), {}, chain, E)).status).toBe(400);
+  });
+  it("takes Xcode's self-signed certificate only on a test server that names it", async () => {
+    const xcode = await certificate("StoreKit Testing in Xcode", null);
+    const e = { ...E, APPLE_TEST_CERT_SHA256: toHex(await crypto.subtle.digest("SHA-256", xcode.der)).toUpperCase() };
+    const p = tx({ environment: "Xcode", originalTransactionId: "0" });
+    expect((await ok(send(token(), p, {}, [xcode], e))).plan).toBe("premium");
+    expect((await send(token(), p, {}, [xcode], { ...e, PLAN_MODE: "live" })).status).toBe(400);
+    expect((await send(token(), p, {}, [xcode], E)).status).toBe(400);
+  });
+  it("ends when the time is up, with a day's leeway only while it renews", async () => {
+    const lapsed = await buyer(A);
+    expect(await ok(send(lapsed.t, tx({ expiresDate: Date.now() - 2 * DAY * 1000 })))).toMatchObject({ plan: "free", features: [], state: "expired", renews: false });
+    const late = await buyer(A);
+    expect(await ok(send(late.t, tx({ expiresDate: Date.now() - 3600_000 })))).toMatchObject({ plan: "premium" });
+  });
+  it("follows renewal notices: switched off, grace, lapsed, renewed", async () => {
+    const { t, uuid } = await buyer(A);
+    const p = tx({ appAccountToken: uuid });
+    const renewal = (o: object) => ({ originalTransactionId: p.originalTransactionId, signedDate: Date.now(), ...o });
+    // The notice can arrive before the app says anything: the account is in the transaction.
+    await ok(notify(p, renewal({ autoRenewStatus: 1 }), "SUBSCRIBED"));
+    expect(await plan(t, A)).toMatchObject({ plan: "premium", state: "active", renews: true });
+    await ok(notify({ ...p, signedDate: Date.now() }, renewal({ autoRenewStatus: 0 })));
+    expect(await plan(t, A)).toMatchObject({ plan: "premium", state: "cancelled", renews: false });
+    // The app sending the same transaction again doesn't undo that.
+    expect(await ok(send(t, { ...p, signedDate: Date.now() }))).toMatchObject({ state: "cancelled", renews: false });
+    const second = tx({ originalTransactionId: "77001", appAccountToken: uuid, expiresDate: Date.now() - 1000 });
+    const r2 = (o: object) => ({ originalTransactionId: "77001", signedDate: Date.now(), ...o });
+    await ok(notify(second, r2({ autoRenewStatus: 1, isInBillingRetryPeriod: true, gracePeriodExpiresDate: Date.now() + 10 * DAY * 1000 }), "DID_FAIL_TO_RENEW"));
+    const row = () => E.DB.prepare("SELECT state, access_until FROM subscriptions WHERE external_id = 'test-77001'").first<{ state: string; access_until: number }>();
+    expect((await row())!.state).toBe("grace");
+    await ok(notify({ ...second, signedDate: Date.now() }, r2({ autoRenewStatus: 1, isInBillingRetryPeriod: true }), "GRACE_PERIOD_EXPIRED"));
+    expect(await row()).toMatchObject({ state: "expired", access_until: 0 });
+    await ok(notify({ ...second, transactionId: "9", expiresDate: Date.now() + 30 * DAY * 1000, signedDate: Date.now() }, r2({ autoRenewStatus: 1 }), "DID_RENEW"));
+    expect((await row())!.state).toBe("active");
+  });
+  it("takes Premium back on a refund, and an old copy of the transaction can't return it", async () => {
+    const { t, uuid } = await buyer(A);
+    const p = tx({ appAccountToken: uuid, signedDate: Date.now() - 5000 });
+    await ok(send(t, p));
+    await ok(notify({ ...p, revocationDate: Date.now(), revocationReason: 0, signedDate: Date.now() - 1000 }, null, "REFUND"));
+    expect(await plan(t, A)).toMatchObject({ plan: "free", state: "refunded", features: [] });
+    expect(await ok(send(t, p))).toMatchObject({ plan: "free", state: "refunded" });
+    // Refund reversed: Apple signs the transaction again without the revocation.
+    await ok(notify({ ...p, signedDate: Date.now() }, null, "REFUND_REVERSED"));
+    expect(await plan(t, A)).toMatchObject({ plan: "premium" });
+  });
+  it("ignores news about an earlier period", async () => {
+    const { t, uuid } = await buyer(A);
+    const p = tx({ appAccountToken: uuid, signedDate: Date.now() - 5000 });
+    await ok(send(t, p));
+    const older = { ...p, transactionId: "5", expiresDate: Date.now() - 1000, signedDate: Date.now() };
+    await ok(send(t, older));
+    await ok(notify({ ...older, revocationDate: Date.now() }, null, "REFUND"));
+    expect(await plan(t, A)).toMatchObject({ plan: "premium", state: "active", expiresAt: Math.floor(p.expiresDate / 1000) * 1000 });
+  });
+  it("moves to another account only on an explicit restore, a few times a month", async () => {
+    const one = await buyer(A), two = await buyer(A);
+    const p = tx({ appAccountToken: one.uuid });
+    await ok(send(one.t, p));
+    await refused(send(two.t, p), 409, "on_another_account");
+    expect((await plan(two.t, A)).plan).toBe("free");
+    expect((await ok(send(two.t, p, { restore: true }))).plan).toBe("premium");
+    expect((await plan(one.t, A)).plan).toBe("free");
+    await ok(send(one.t, p, { restore: true }));
+    await ok(send(two.t, p, { restore: true }));
+    await refused(send(one.t, p, { restore: true }), 429, "rate_limited");
+  });
+  it("won't give a stranger a purchase made for another account", async () => {
+    const owner = await buyer(A), stranger = await buyer(A);
+    await refused(send(stranger.t, tx({ appAccountToken: owner.uuid })), 409, "on_another_account");
+    expect((await plan(owner.t, A)).plan).toBe("premium");
+  });
+  it("survives deleting the account: the purchase can be restored to a new one", async () => {
+    const { t, uuid } = await buyer(A);
+    const p = tx({ appAccountToken: uuid });
+    await ok(send(t, p));
+    expect((await ok(call("DELETE", "/v1/social/me", { token: t, e: A }))).deleted).toBe(true);
+    expect((await plan(t, A)).plan).toBe("free");
+    expect((await ok(send(t, p))).plan).toBe("premium");
+  });
+  it("refuses unsigned notices and ignores a test ping", async () => {
+    await refused(call("POST", "/v1/pay/apple", { e: A, body: { signedPayload: "a.b.c" } }), 400, "bad_transaction");
+    await ok(call("POST", "/v1/pay/apple", { e: A, body: { signedPayload: await jws({ notificationType: "TEST", signedDate: Date.now(), data: { bundleId: BUNDLE } }, chain) } }));
+  });
+});
+
+// MARK: Stripe
+
+describe("Stripe", () => {
+  const subs: Record<string, any> = {};
+  const sub = (id: string, account: string | null, over: Record<string, unknown> = {}, end = now() + 30 * DAY) => {
+    subs[id] = {
+      id, status: "active", livemode: false, customer: "cus_1", metadata: account ? { contrail_account: account } : {},
+      items: { data: [{ price: { id: "price_m" }, current_period_start: end - 30 * DAY, current_period_end: end }] }, ...over,
+    };
+  };
+  beforeEach(() => {
+    routes["GET https://api.stripe.com/v1/subscriptions/"] = (u) => subs[u.pathname.split("/").pop()!] ?? new Response("{}", { status: 404 });
+  });
+  const hook = async (event: unknown, o: { secret?: string; at?: number; e?: Env } = {}) => {
+    const body = JSON.stringify(event), t = o.at ?? now();
+    const sig = await hmacHex(o.secret ?? E.STRIPE_WEBHOOK_SECRET!, enc.encode(`${t}.${body}`));
+    return call("POST", "/v1/pay/stripe", { body, headers: { "stripe-signature": `t=${t},v1=${"0".repeat(64)},v1=${sig},v0=x` }, e: o.e });
+  };
+  const changed = (id: string, type = "customer.subscription.updated") => ({ id: "evt_1", type, livemode: false, data: { object: { id } } });
+
+  it("opens Stripe's own page for the account and never trusts a return address from the request", async () => {
+    let sent = new URLSearchParams(), auth = "", idem = "";
+    routes["POST https://api.stripe.com/v1/checkout/sessions"] = (_u, i) => {
+      sent = new URLSearchParams(i.body);
+      auth = i.headers.get("authorization")!;
+      idem = i.headers.get("idempotency-key")!;
+      return { url: "https://checkout.stripe.com/c/pay/x" };
+    };
+    const { t, id } = await buyer();
+    const r = await ok(call("POST", "/v1/plan/checkout", { token: t, body: { provider: "stripe", period: "yearly", success_url: "https://evil.example" } }));
+    expect(r).toEqual({ provider: "stripe", url: "https://checkout.stripe.com/c/pay/x" });
+    expect(Object.fromEntries(sent)).toMatchObject({
+      mode: "subscription", "line_items[0][price]": "price_y", client_reference_id: id, "subscription_data[metadata][contrail_account]": id,
+      success_url: "https://app.example.com/plan?plan=done", cancel_url: "https://app.example.com/plan?plan=cancelled",
+    });
+    expect(auth).toBe(`Bearer ${FAKE.stripe}`);
+    expect(idem).toContain(id);
+    expect((await plan(t)).plan).toBe("free");
+  });
+  it("unlocks only after a signed webhook, from what Stripe says now", async () => {
+    const { t, id } = await buyer();
+    sub("sub_A1", id);
+    await ok(hook({ id: "evt", type: "checkout.session.completed", livemode: false, data: { object: { subscription: "sub_A1" } } }));
+    expect(await plan(t)).toMatchObject({ plan: "premium", source: "stripe", period: "monthly", state: "active", renews: true, test: true });
+  });
+  it("refuses a wrong, missing or old signature", async () => {
+    const { t, id } = await buyer();
+    sub("sub_A2", id);
+    await refused(hook(changed("sub_A2"), { secret: "wrong" }), 400, "bad_signature");
+    await refused(hook(changed("sub_A2"), { at: now() - 600 }), 400, "bad_signature");
+    await refused(hook(changed("sub_A2"), { at: now() + 600 }), 400, "bad_signature");
+    await refused(call("POST", "/v1/pay/stripe", { body: changed("sub_A2") }), 400, "bad_signature");
+    expect((await plan(t)).plan).toBe("free");
+    expect(calls).toEqual([]);
+    expect(await stripeSignatureOK("t=1,v1=", new Uint8Array(), "x", 1)).toBe(false);
+    expect(await stripeSignatureOK("v1=" + "a".repeat(64), new Uint8Array(), "x", 1)).toBe(false);
+  });
+  it("ignores live events on a test server, other products and unknown subscriptions", async () => {
+    const { t, id } = await buyer();
+    sub("sub_A3", id);
+    await ok(hook({ ...changed("sub_A3"), livemode: true }));
+    sub("sub_A4", id, { items: { data: [{ price: { id: "price_mug" }, current_period_end: now() + DAY }] } });
+    await ok(hook(changed("sub_A4")));
+    await ok(hook(changed("sub_Unknown")));
+    await ok(hook({ type: "charge.refunded", livemode: false, data: { object: { id: "ch_1" } } }));
+    expect((await plan(t)).plan).toBe("free");
+  });
+  it("maps every state, and a failed renewal gets seven days from the period's start, not the new month", async () => {
+    const { t, id } = await buyer();
+    const start = now() - DAY, end = start + 30 * DAY;
+    const states: Array<[Record<string, unknown>, string, string]> = [
+      [{ status: "trialing" }, "premium", "active"],
+      [{ cancel_at_period_end: true }, "premium", "cancelled"],
+      [{ cancel_at: now() + 5 * DAY }, "premium", "cancelled"],
+      [{ status: "past_due" }, "premium", "grace"],
+      [{ status: "unpaid" }, "free", "expired"],
+      [{ status: "active" }, "premium", "active"],
+      [{ status: "paused" }, "free", "paused"],
+      [{ status: "canceled", ended_at: now() - 5 }, "free", "expired"],
+    ];
+    for (const [over, p, state] of states) {
+      sub("sub_A5", id, over, end);
+      await ok(hook(changed("sub_A5")));
+      const got = await plan(t);
+      expect([over, got.plan, got.state]).toEqual([over, p, state]);
+      if (state === "grace") expect(got.expiresAt).toBe((start + 7 * DAY) * 1000);
+    }
+    sub("sub_A6", id, { status: "incomplete" });
+    await ok(hook(changed("sub_A6")));
+    expect((await plan(t)).state).toBe("expired");
+  });
+  it("keeps the newest state when two webhooks overlap and the older read finishes last", async () => {
+    const { t, id } = await buyer();
+    sub("sub_A9", id);
+    const old = structuredClone(subs.sub_A9);
+    let release = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    let first = true;
+    routes["GET https://api.stripe.com/v1/subscriptions/"] = async () => {
+      if (!first) return subs.sub_A9;
+      first = false;
+      await gate;
+      return old;
+    };
+    const slow = hook(changed("sub_A9"));
+    await new Promise((r) => setTimeout(r, 20));
+    sub("sub_A9", id, { status: "canceled", ended_at: now() - 5 });
+    await ok(hook(changed("sub_A9")));
+    release();
+    await ok(slow);
+    expect(await plan(t)).toMatchObject({ plan: "free", state: "expired" });
+  });
+  it("asks Stripe to try again when Stripe's API is down", async () => {
+    routes = { "GET https://api.stripe.com/v1/subscriptions/": () => new Response("secret detail", { status: 500 }) };
+    const r = await hook(changed("sub_A7"));
+    expect(r.status).toBe(502);
+    expect(await r.text()).toBe('{"error":"provider_unavailable"}');
+  });
+  it("doesn't sell twice, and cancels at the end of the paid time", async () => {
+    const { t, id } = await buyer();
+    sub("sub_A8", id);
+    await ok(hook(changed("sub_A8")));
+    await refused(call("POST", "/v1/plan/checkout", { token: t, body: { provider: "stripe", period: "monthly" } }), 409, "already_premium");
+    await refused(call("POST", "/v1/plan/checkout", { token: t, body: { provider: "razorpay", period: "monthly" } }), 409, "already_premium");
+    routes["POST https://api.stripe.com/v1/billing_portal/sessions"] = () => ({ url: "https://billing.stripe.com/p/x" });
+    expect(await ok(call("POST", "/v1/plan/manage", { token: t }))).toEqual({ source: "stripe", url: "https://billing.stripe.com/p/x", canCancel: true });
+    routes["POST https://api.stripe.com/v1/subscriptions/sub_A8"] = (_u, i) => {
+      expect(i.body).toBe("cancel_at_period_end=true");
+      subs.sub_A8.cancel_at_period_end = true;
+      return subs.sub_A8;
+    };
+    expect(await ok(call("POST", "/v1/plan/cancel", { token: t }))).toMatchObject({ plan: "premium", state: "cancelled", renews: false });
+    await refused(call("POST", "/v1/plan/cancel", { token: t }), 409, "no_plan");
+  });
+});
+
+// MARK: Razorpay
+
+describe("Razorpay", () => {
+  const subs: Record<string, any> = {};
+  const sub = (id: string, account: string, over: Record<string, unknown> = {}) => {
+    subs[id] = { id, plan_id: "plan_y", status: "active", paid_count: 1, current_start: now() - DAY, current_end: now() + 364 * DAY, notes: { contrail_account: account }, short_url: `https://rzp.io/i/${id}`, ...over };
+  };
+  const hook = async (id: string, secret = E.RAZORPAY_WEBHOOK_SECRET!, event = "subscription.charged") => {
+    const body = JSON.stringify({ entity: "event", event, payload: { subscription: { entity: { id, status: "active" } } } });
+    return call("POST", "/v1/pay/razorpay", { body, headers: { "x-razorpay-signature": await hmacHex(secret, enc.encode(body)) } });
+  };
+  beforeEach(() => {
+    routes["GET https://api.razorpay.com/v1/subscriptions/"] = (u) => subs[u.pathname.split("/").pop()!] ?? new Response("{}", { status: 404 });
+  });
+
+  it("opens one payment page per account and period, and unlocks once it is paid", async () => {
+    const { t, id } = await buyer();
+    let made = 0;
+    routes["POST https://api.razorpay.com/v1/subscriptions"] = (_u, i) => {
+      made++;
+      const b = JSON.parse(i.body);
+      expect(b).toMatchObject({ plan_id: "plan_y", total_count: 10, notes: { contrail_account: id } });
+      expect(i.headers.get("authorization")).toBe(`Basic ${toBase64(enc.encode(`${FAKE.razorpay}:razorpay-secret-not-real`))}`);
+      sub("sub_R1", id, { status: "created", paid_count: 0, current_start: null, current_end: null });
+      return subs.sub_R1;
+    };
+    const buy = () => ok(call("POST", "/v1/plan/checkout", { token: t, body: { provider: "razorpay", period: "yearly" } }));
+    expect(await buy()).toEqual({ provider: "razorpay", url: "https://rzp.io/i/sub_R1" });
+    expect(await buy()).toEqual({ provider: "razorpay", url: "https://rzp.io/i/sub_R1" });
+    expect(made).toBe(1);
+    expect(await plan(t)).toMatchObject({ plan: "free", state: "none" });
+    // "active" in the event itself counts for nothing while Razorpay still says "created".
+    await ok(hook("sub_R1"));
+    expect((await plan(t)).plan).toBe("free");
+    sub("sub_R1", id);
+    await ok(hook("sub_R1"));
+    expect(await plan(t)).toMatchObject({ plan: "premium", source: "razorpay", period: "yearly", renews: true });
+  });
+  it("refuses a wrong signature before looking anything up", async () => {
+    await refused(hook("sub_R2", "wrong"), 400, "bad_signature");
+    await refused(call("POST", "/v1/pay/razorpay", { body: {} }), 400, "bad_signature");
+    expect(calls).toEqual([]);
+  });
+  it("maps states: retrying, halted, cut short, completed", async () => {
+    const { t, id } = await buyer();
+    for (const [over, p, state] of [
+      [{ status: "pending" }, "premium", "grace"], [{ status: "halted" }, "free", "expired"], [{ status: "active" }, "premium", "active"],
+      [{ status: "completed" }, "premium", "cancelled"], [{ status: "cancelled", ended_at: now() - 5 }, "free", "expired"],
+      [{ status: "pending", paid_count: 0 }, "free", "none"],
+    ] as const) {
+      sub("sub_R3", id, over);
+      await ok(hook("sub_R3"));
+      const got = await plan(t);
+      expect([over, got.plan, got.state]).toEqual([over, p, state]);
+    }
+  });
+  it("remembers a cancellation that Razorpay doesn't report back", async () => {
+    const { t, id } = await buyer();
+    sub("sub_R4", id);
+    await ok(hook("sub_R4"));
+    expect(await ok(call("POST", "/v1/plan/manage", { token: t }))).toEqual({ source: "razorpay", url: null, canCancel: true });
+    const asked: unknown[] = [];
+    routes["POST https://api.razorpay.com/v1/subscriptions/sub_R4/cancel"] = (_u, i) => (asked.push(JSON.parse(i.body)), subs.sub_R4);
+    expect(await ok(call("POST", "/v1/plan/cancel", { token: t }))).toMatchObject({ plan: "premium", state: "cancelled", renews: false });
+    await ok(hook("sub_R4"));
+    expect(await plan(t)).toMatchObject({ state: "cancelled", renews: false });
+    expect(asked).toEqual([{ cancel_at_cycle_end: true }]);
+  });
+  it("stops at once when no paid cycle is running, but never cuts paid time short", async () => {
+    const { t, id } = await buyer();
+    sub("sub_R5", id, { status: "pending" });
+    await ok(hook("sub_R5"));
+    const asked: unknown[] = [];
+    routes["POST https://api.razorpay.com/v1/subscriptions/sub_R5/cancel"] = (_u, i) => {
+      const b = JSON.parse(i.body);
+      asked.push(b.cancel_at_cycle_end);
+      if (b.cancel_at_cycle_end) return new Response("{}", { status: 400 });
+      return (subs.sub_R5 = { ...subs.sub_R5, status: "cancelled", ended_at: now() });
+    };
+    expect((await ok(call("POST", "/v1/plan/cancel", { token: t }))).plan).toBe("free");
+    expect(asked).toEqual([true, false]);
+    const last = await buyer();
+    sub("sub_R6", last.id);
+    await ok(hook("sub_R6"));
+    const again: unknown[] = [];
+    routes["POST https://api.razorpay.com/v1/subscriptions/sub_R6/cancel"] = (_u, i) => (again.push(JSON.parse(i.body).cancel_at_cycle_end), new Response("{}", { status: 400 }));
+    expect(await ok(call("POST", "/v1/plan/cancel", { token: last.t }))).toMatchObject({ plan: "premium", state: "cancelled" });
+    expect(again).toEqual([true]);
+  });
+  it("stops a web plan whose account was deleted, from the cron", async () => {
+    const { t, id } = await buyer();
+    sub("sub_R7", id);
+    await ok(hook("sub_R7"));
+    let stopped = 0;
+    routes["POST https://api.razorpay.com/v1/subscriptions/sub_R7/cancel"] = () => (stopped++, subs.sub_R7);
+    await ok(call("DELETE", "/v1/social/me", { token: t }));
+    await reconcilePlans(E, now());
+    expect(stopped).toBe(1);
+    await reconcilePlans(E, now() + 400 * DAY);
+    expect(stopped).toBe(1);
+  });
+  it("catches a renewal whose webhook never came, and an outage doesn't lose it", async () => {
+    const { t, id } = await buyer();
+    sub("sub_R8", id, { current_end: now() - 2 * DAY });
+    await ok(hook("sub_R8"));
+    expect((await plan(t)).plan).toBe("free");
+    routes["GET https://api.razorpay.com/v1/subscriptions/"] = () => new Response("", { status: 503 });
+    await reconcilePlans(E, now() + 2 * 3600);
+    sub("sub_R8", id);
+    routes["GET https://api.razorpay.com/v1/subscriptions/"] = (u) => subs[u.pathname.split("/").pop()!] ?? new Response("{}", { status: 404 });
+    await reconcilePlans(E, now() + 4 * 3600);
+    expect((await plan(t)).plan).toBe("premium");
+  });
+});
+
+// MARK: Google
+
+describe("Google Play", () => {
+  const bought: Record<string, any> = {};
+  let G: Env;
+  let acked: string[] = [];
+  const T = (s: string) => `${s}.`.padEnd(40, "x");
+  const purchase = (s: string, over: Record<string, unknown> = {}, days = 30) => {
+    bought[T(s)] = {
+      subscriptionState: "SUBSCRIPTION_STATE_ACTIVE", acknowledgementState: "ACKNOWLEDGEMENT_STATE_PENDING",
+      lineItems: [{ productId: "contrail.premium.monthly", expiryTime: new Date(Date.now() + days * DAY * 1000).toISOString(), autoRenewingPlan: { autoRenewEnabled: true } }], ...over,
+    };
+    return T(s);
+  };
+  beforeEach(async () => {
+    const pair = (await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"])) as CryptoKeyPair;
+    const der = new Uint8Array((await crypto.subtle.exportKey("pkcs8", pair.privateKey)) as ArrayBuffer);
+    const label = "PRIVATE KEY";
+    G = { ...E, GOOGLE_SERVICE_ACCOUNT: JSON.stringify({ client_email: "a@b.example", private_key: `-----BEGIN ${label}-----\n${toBase64(der)}\n-----END ${label}-----\n` }) };
+    acked = [];
+    routes["POST https://oauth2.googleapis.com/token"] = () => ({ access_token: "at", expires_in: 3600 });
+    routes["GET https://androidpublisher.googleapis.com/"] = (u, i) => {
+      expect(i.headers.get("authorization")).toBe("Bearer at");
+      return bought[decodeURIComponent(u.pathname.split("/").pop()!)] ?? new Response("{}", { status: 400 });
+    };
+    routes["POST https://androidpublisher.googleapis.com/"] = (u) => {
+      const t = decodeURIComponent(u.pathname.split("/").pop()!).replace(/:acknowledge$/, "");
+      acked.push(t);
+      bought[t].acknowledgementState = "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED";
+      return new Response(null, { status: 200 });
+    };
+  });
+  const send = (t: string, purchaseToken: string, restore?: boolean) => call("POST", "/v1/plan/google", { token: t, body: { purchaseToken, restore }, e: G });
+  const push = (purchaseToken: string, tok = E.GOOGLE_HOOK_TOKEN!, pkg = BUNDLE) =>
+    call("POST", `/v1/pay/google?token=${tok}`, { e: G, body: { message: { data: toBase64(enc.encode(JSON.stringify({ version: "1.0", packageName: pkg, subscriptionNotification: { notificationType: 4, purchaseToken } }))), messageId: "1" } } });
+
+  it("looks the token up, unlocks, and acknowledges once", async () => {
+    const { t, id } = await buyer(G);
+    const p = purchase("g1", { externalAccountIdentifiers: { obfuscatedExternalAccountId: id }, testPurchase: {} });
+    expect(await ok(send(t, p))).toMatchObject({ plan: "premium", source: "google", period: "monthly", renews: true, test: true });
+    await ok(send(t, p));
+    expect(acked).toEqual([p]);
+    expect(calls.filter((c) => c === "POST /token").length).toBe(1);
+  });
+  it("refuses unknown and malformed tokens", async () => {
+    const { t } = await buyer(G);
+    await refused(send(t, T("nope")), 400, "bad_token");
+    await refused(send(t, "../../x"), 400, "bad_token");
+    await refused(send(t, purchase("g2", { lineItems: [{ productId: "other.app", expiryTime: new Date(Date.now() + 9e8).toISOString() }] })), 400, "bad_token");
+    expect((await plan(t, G)).plan).toBe("free");
+  });
+  it("answers 202 while a payment is pending, then unlocks on Google's notice", async () => {
+    const { t, id } = await buyer(G);
+    const p = purchase("g3", { subscriptionState: "SUBSCRIPTION_STATE_PENDING", externalAccountIdentifiers: { obfuscatedExternalAccountId: id } });
+    expect(await ok(send(t, p), 202)).toEqual({ pending: true });
+    expect(acked).toEqual([]);
+    bought[p].subscriptionState = "SUBSCRIPTION_STATE_ACTIVE";
+    await ok(push(p));
+    expect((await plan(t, G)).plan).toBe("premium");
+    expect(acked).toEqual([p]);
+  });
+  it("checks the notice's address token and package", async () => {
+    const { t, id } = await buyer(G);
+    const p = purchase("g4", { externalAccountIdentifiers: { obfuscatedExternalAccountId: id } });
+    await refused(push(p, "wrong"), 401, "unauthorized");
+    await ok(push(p, undefined, "com.other"));
+    expect((await plan(t, G)).plan).toBe("free");
+  });
+  it("retries a failed acknowledgement from the cron", async () => {
+    const { t } = await buyer(G);
+    const fine = routes["POST https://androidpublisher.googleapis.com/"];
+    routes["POST https://androidpublisher.googleapis.com/"] = () => new Response("", { status: 500 });
+    const p = purchase("g5");
+    expect((await ok(send(t, p))).plan).toBe("premium");
+    routes["POST https://androidpublisher.googleapis.com/"] = fine;
+    await reconcilePlans(G, now() + 700);
+    expect(acked).toEqual([p]);
+  });
+  it("hands the plan over when a new purchase replaces an old one", async () => {
+    const { t, id } = await buyer(G);
+    const old = purchase("g6", { externalAccountIdentifiers: { obfuscatedExternalAccountId: id } }, 90);
+    await ok(send(t, old));
+    const next = purchase("g7", { linkedPurchaseToken: old, lineItems: [{ productId: "contrail.premium.yearly", expiryTime: new Date(Date.now() + 365 * DAY * 1000).toISOString(), autoRenewingPlan: { autoRenewEnabled: true } }] });
+    await ok(push(next));
+    expect(await plan(t, G)).toMatchObject({ plan: "premium", period: "yearly" });
+    const rows = await E.DB.prepare("SELECT COUNT(*) AS n FROM subscriptions WHERE account_id = ?1 AND access_until > 0").bind(id).first<{ n: number }>();
+    expect(rows!.n).toBe(1);
+  });
+  it("maps on hold, paused, cancelled and grace", async () => {
+    const { t, id } = await buyer(G);
+    for (const [state, p, mine] of [["ON_HOLD", "free", "expired"], ["PAUSED", "free", "paused"], ["CANCELED", "premium", "cancelled"], ["IN_GRACE_PERIOD", "premium", "grace"], ["EXPIRED", "free", "expired"]]) {
+      const tok = purchase("g8", { subscriptionState: `SUBSCRIPTION_STATE_${state}`, externalAccountIdentifiers: { obfuscatedExternalAccountId: id } });
+      await ok(push(tok));
+      const got = await plan(t, G);
+      expect([state, got.plan, got.state]).toEqual([state, p, mine]);
+    }
+  });
+});
+
+// MARK: Offers, the feed and the mark
+
+describe("offers", () => {
+  it("shows the providers' own prices, and one that is down doesn't hide the other", async () => {
+    routes["GET https://api.stripe.com/v1/prices/"] = (u) => ({ active: true, unit_amount: u.pathname.endsWith("price_m") ? 299 : 1999, currency: "usd", recurring: { interval: u.pathname.endsWith("price_m") ? "month" : "year", interval_count: 1 } });
+    const t = token();
+    expect((await ok(call("GET", "/v1/plan/offers", { token: t }))).offers).toEqual([
+      { provider: "stripe", period: "monthly", amount: 299, currency: "USD" }, { provider: "stripe", period: "yearly", amount: 1999, currency: "USD" },
+    ]);
+    routes["GET https://api.razorpay.com/v1/plans/"] = (u) => ({ period: u.pathname.endsWith("plan_m") ? "monthly" : "yearly", interval: 1, item: { amount: u.pathname.endsWith("plan_m") ? 14900 : 99900, currency: "INR" } });
+    expect((await ok(call("GET", "/v1/plan/offers", { token: t }))).offers.length).toBe(4);
+    const before = calls.length;
+    await ok(call("GET", "/v1/plan/offers", { token: t }));
+    expect(calls.length).toBe(before);
+  });
+  it("refuses a price set up for the wrong period, and says when nobody answers", async () => {
+    routes["GET https://api.stripe.com/v1/prices/"] = () => ({ active: true, unit_amount: 299, currency: "usd", recurring: { interval: "week" } });
+    await refused(call("GET", "/v1/plan/offers", { token: token() }), 502, "provider_unavailable");
+  });
+  it("checks what a checkout asks for", async () => {
+    const t = token();
+    await refused(call("POST", "/v1/plan/checkout", { token: t, body: { provider: "paypal", period: "monthly" } }), 400, "bad_provider");
+    await refused(call("POST", "/v1/plan/checkout", { token: t, body: { provider: "constructor", period: "monthly" } }), 400, "bad_provider");
+    await refused(call("POST", "/v1/plan/checkout", { token: t, body: { provider: "stripe", period: "weekly" } }), 400, "bad_period");
+    await refused(call("POST", "/v1/plan/checkout", { token: t, body: { provider: "stripe", period: "monthly" }, e: { ...E, STRIPE_SECRET_KEY: "" } }), 501, "provider_off");
+    routes["POST https://api.stripe.com/v1/checkout/sessions"] = () => ({ url: "javascript:alert(1)" });
+    await refused(call("POST", "/v1/plan/checkout", { token: t, body: { provider: "stripe", period: "monthly" } }), 502, "provider_unavailable");
+  });
+});
+
+describe("feed extras", () => {
+  const premium = async (id: string) => E.DB.prepare("UPDATE accounts SET premium_until = ?2 WHERE account_id = ?1").bind(id, now() + DAY).run();
+  async function author(): Promise<{ t: string; id: string }> {
+    const t = token();
+    return { t, id: (await ok(call("PUT", "/v1/social/me", { token: t, body: { displayName: "Night Owl" } }))).account.id };
+  }
+  const post = (t: string, i: number, e: Env = E) => call("POST", "/v1/social/posts", { token: t, body: { caption: `Post ${i}` }, e });
+
+  it("raises the posting limits for Premium only, and only while plans are on", async () => {
+    const free = await author(), paid = await author();
+    await premium(paid.id);
+    for (let i = 0; i < 10; i++) await ok(post(free.t, i));
+    expect((await post(free.t, 10)).status).toBe(429);
+    for (let i = 0; i < 10; i++) await ok(post(paid.t, i));
+    expect((await post(paid.t, 98, OFF)).status).toBe(429);
+    await ok(post(paid.t, 11));
+  });
+  it("marks a Premium author on posts, comments and the profile, unless they hide it", async () => {
+    const a = await author();
+    const shown = async () => {
+      const posts = (await ok(call("GET", `/v1/social/posts?author=${a.id}`, { token: a.t }))).posts;
+      const comments = (await ok(call("GET", `/v1/social/posts/${posts[0].id}/comments`, { token: a.t }))).comments;
+      const profile = (await ok(call("GET", `/v1/social/profiles/${a.id}`, { token: a.t }))).profile;
+      return [posts[0].author.premium, comments[0].author.premium, profile.premium];
+    };
+    const p = (await ok(post(a.t, 1))).post;
+    await ok(call("POST", `/v1/social/posts/${p.id}/comments`, { token: a.t, body: { text: "Nice light" } }));
+    expect(await shown()).toEqual([undefined, undefined, undefined]);
+    await premium(a.id);
+    expect(await shown()).toEqual([true, true, true]);
+    expect((await ok(call("PUT", "/v1/plan/badge", { token: a.t, body: { show: false } }))).badge).toBe(false);
+    expect(await shown()).toEqual([undefined, undefined, undefined]);
+    await refused(call("PUT", "/v1/plan/badge", { token: a.t, body: { show: "no" } }), 400, "bad_badge");
+  });
+});

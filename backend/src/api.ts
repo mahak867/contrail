@@ -11,6 +11,7 @@ import { handleMod } from "./modqueue";
 import { deleteShare, handleShareRead, putShare } from "./share";
 import { bearerMatches, handlePhotoRead, handleSocial, socialFeatures } from "./social";
 import { activityFeatures, afterSocialRequest } from "./activity";
+import { handlePay, handlePlan, planFeatures } from "./plans";
 
 /** Largest sync document (base64 of the sealed JSON). */
 export const MAX_BLOB = 1_000_000;
@@ -31,6 +32,8 @@ export function features(env: Env) {
     // Flight feed: on once the FEED_SECRET secret is set (see README.md, "Flight feed").
     ...socialFeatures(env),
     ...activityFeatures(env),
+    // Contrail Premium: "off" until PLAN_MODE is set (docs/PREMIUM.md).
+    ...planFeatures(env),
   };
 }
 
@@ -45,6 +48,9 @@ export async function handleFetch(req: Request, env: Env, ctx?: ExecutionContext
     // Feed photos have their own, larger allowance (one feed page shows up to 20 of them), counted only when the
     // edge cache can't answer: a cached photo costs no D1 write and no D1 read.
     if (isPhoto) return await handlePhotoRead(req, env, url, clientIP(req), now, ctx);
+    // Payment webhooks carry the provider's signature instead of a token, and are checked before D1 is touched. They come
+    // in bursts from few addresses, so they don't share the per-IP allowance.
+    if (url.pathname.startsWith("/v1/pay/")) return await handlePay(req, env, url, now);
     const isInfo = url.pathname === "/v1/info" && req.method === "GET";
     const isHelper = url.pathname.startsWith("/v1/jobs/") || url.pathname.startsWith("/v1/mod/");
     // A device request counts its IP and its key together below, all or nothing, so a refused one writes no row.
@@ -77,6 +83,7 @@ export async function handleFetch(req: Request, env: Env, ctx?: ExecutionContext
       [env.KEY_LIMITER, `id:${id}`, lim.keyPerMinute],
     ]);
     if (url.pathname.startsWith("/v1/social/")) return afterSocialRequest(env, req, ctx, await handleSocial(req, env, url, id, clientIP(req), now, ctx));
+    if (url.pathname === "/v1/plan" || url.pathname.startsWith("/v1/plan/")) return await handlePlan(req, env, url, id, clientIP(req), now);
     const share = /^\/v1\/share\/([^/]+)$/.exec(url.pathname);
     if (share) {
       if (req.method === "PUT") return await putShare(env, share[1], id, await readJSON(req, SMALL_BODY), clientIP(req), now);

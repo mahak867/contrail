@@ -8,6 +8,8 @@ A small Cloudflare Worker you can run on your own free Cloudflare account. The a
 4. **Live pages.** Share one flight as a web page anyone can open in a browser, without the app: open a flight, then **⋯ > Share live page**. The page lives at `https://<your-worker>/s/<id>#<key>` (see [Live pages](#live-pages) below). Only the server address is needed, not a sync key.
 5. **Flight feed (optional).** A public feed of flight photos with captions, likes and comments, each post tied to a Contrail flight (route, aircraft and date filled in from the flight). Off until you set `FEED_SECRET`. See [Flight feed](#flight-feed) below.
 
+6. **Contrail Premium (optional).** Keeps who has a paid plan and checks purchases from Apple, Google Play, Stripe and Razorpay. Off until you set `PLAN_MODE`; until then nothing is locked. See [docs/PREMIUM.md](../docs/PREMIUM.md).
+
 ## What it is not
 
 - **Not instant push.** Real push needs Apple's push service (APNs), which needs a paid Apple Developer account, so this server doesn't send pushes. Devices pick up the fresh copy when they next refresh (foreground, pull to refresh or background refresh). The `statuses` table records `changed_at` for each flight, so an APNs sender could later be added to the cron job without changing the store (see the comment in `src/poller.ts`).
