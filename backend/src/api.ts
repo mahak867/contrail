@@ -1,4 +1,4 @@
-// The HTTP API the app calls. Every route but /v1/info needs "Authorization: Bearer <token>".
+// The HTTP API the app calls. Every route but /v1/info and /v1/early needs "Authorization: Bearer <token>".
 // Nothing here logs request or response bodies.
 
 import { fromBase64, wrapSecret } from "./crypto";
@@ -6,6 +6,7 @@ import type { Env } from "./env";
 import { HttpError, authId, checkCors, clientIP, errorResponse, json, readJSON } from "./http";
 import { check, limits, minuteLimit, minuteLimits } from "./ratelimit";
 import { validateWatches } from "./schedule";
+import { handleEarly } from "./early";
 import { handleJobs } from "./jobs";
 import { handleMod } from "./modqueue";
 import { deleteShare, handleShareRead, putShare } from "./share";
@@ -48,7 +49,8 @@ export async function handleFetch(req: Request, env: Env, ctx?: ExecutionContext
     const isInfo = url.pathname === "/v1/info" && req.method === "GET";
     const isHelper = url.pathname.startsWith("/v1/jobs/") || url.pathname.startsWith("/v1/mod/");
     // A device request counts its IP and its key together below, all or nothing, so a refused one writes no row.
-    const isDevice = url.pathname.startsWith("/v1/") && !isInfo && !isHelper;
+    const isEarly = url.pathname === "/v1/early" || url.pathname.startsWith("/v1/early/");
+    const isDevice = url.pathname.startsWith("/v1/") && !isInfo && !isHelper && !isEarly;
     if (!isDevice) await minuteLimit(env.DB, env.IP_LIMITER, `ip:${clientIP(req)}`, lim.ipPerMinute, now);
 
     if (isInfo) {
@@ -57,6 +59,9 @@ export async function handleFetch(req: Request, env: Env, ctx?: ExecutionContext
     }
     if (isPage) return await handleShareRead(req, env, url, now);
     if (!url.pathname.startsWith("/v1/")) throw new HttpError(404, "not_found");
+
+    // The early access list: people without an account, and the owner's own key for reading it.
+    if (isEarly) return await handleEarly(req, env, url, now);
 
     // The background helper (oracle/) and the moderator use long secrets of their own, not device tokens.
     if (url.pathname.startsWith("/v1/jobs/")) {

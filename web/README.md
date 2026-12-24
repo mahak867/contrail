@@ -27,6 +27,17 @@ Two steps, because public posts and private flights are kept apart on purpose:
 
 `src/app/preview.ts` has one switch. While it is on, every page says the site is a preview and nothing is for sale, whatever the server answers. Turn it off for the real launch, and change the title in `index.html`.
 
+## The coming-soon page
+
+`/early-access` (`early-access.html`, `src/early`) says what Contrail is, what works in the preview and what doesn't yet, and collects emails for first access and a founder discount. It loads none of the app, sets no cookie and works without the app being signed in to anything. The server keeps the email, the answer to what they'd pay, and when; an email is deleted after a year, or at once when its owner asks on the page.
+
+1. Apply `../backend/migrations/0013_early_access.sql` and deploy the server. Until then the form says something went wrong.
+2. Give the server a list key of your own, 32 characters or more: in the Cloudflare dashboard, **contrail-backend > Settings > Variables and Secrets > Add**, type Secret, name `EARLY_LIST_KEY`. A password manager can make one and keep it.
+3. Open `/early-access-list` on your site and type the key: the count, what people would pay, the emails, and a download for a spreadsheet.
+4. Build with your address so shared links show a picture: `SITE_URL=https://<your address> npm run build`.
+
+Emails aren't confirmed, because nothing here sends mail, so expect a few with typing mistakes.
+
 ## Live data
 
 Off until you choose a source, because the free ones don't clearly allow a public app that sells a plan. Read [../docs/DATA-SOURCES.md](../docs/DATA-SOURCES.md) first. Until then lookups say they're off, flights can be added by hand or synced from a phone, and the sky view shows made-up planes marked as samples.
