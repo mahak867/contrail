@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
   page.on("pageerror", (e) => { throw e; });
   page.on("console", (m) => { if (m.type() === "error" && /Content Security Policy|Refused to|Uncaught/i.test(m.text())) throw new Error(m.text()); });
 });
-async function addByHand(page: Page, number = "AI 302") {
+async function addByHand(page: Page, number = "AI 302", inDays = 5) {
   await page.getByRole("button", { name: "Add a flight" }).click();
   const d = page.getByRole("dialog", { name: "Add a flight" });
   await d.getByLabel("Flight number").fill(number);
@@ -15,7 +15,7 @@ async function addByHand(page: Page, number = "AI 302") {
   await d.getByRole("combobox", { name: "To" }).pressSequentially("bom");
   await expect(d.getByRole("option", { name: /Mumbai/ }).first()).toBeVisible();
   await page.keyboard.press("Enter");
-  const day = new Date(Date.now() + 5 * 86400_000).toISOString().slice(0, 10);
+  const day = new Date(Date.now() + inDays * 86400_000).toISOString().slice(0, 10);
   await d.getByLabel("Date it leaves").fill(day);
   await d.getByLabel("Leaves", { exact: true }).fill("14:30");
   await d.getByRole("button", { name: "Add flight", exact: true }).click();
@@ -36,7 +36,10 @@ test("opens on sample trips, clearly marked, and shows one with its map", async 
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("adds a flight by hand, keeps it after a reload, and can undo removing it", async ({ page }) => {
+/** Without a graphics card, as on the test machines, WebKit takes a second or more to put the globe on screen, and every step below redraws it. */
+const slowGlobe = (browserName: string) => test.slow(browserName === "webkit", "WebKit draws the globe in software here");
+test("adds a flight by hand, keeps it after a reload, and can undo removing it", async ({ page, browserName }) => {
+  slowGlobe(browserName);
   await page.goto("/");
   await addByHand(page);
   await expect(page.getByRole("heading", { name: "Delhi to Mumbai" })).toBeVisible();
@@ -46,10 +49,28 @@ test("adds a flight by hand, keeps it after a reload, and can undo removing it",
   await page.getByRole("menuitem", { name: "Remove flight" }).click();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("heading", { name: "Delhi to Mumbai" })).toBeVisible();
+});
+
+test("an edit is saved the moment Save is pressed", async ({ page, browserName }) => {
+  slowGlobe(browserName);
+  await page.goto("/");
+  await addByHand(page);
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByRole("textbox", { name: "Seat" }).fill("12a");
   await page.getByRole("button", { name: "Save" }).click();
+  // Read at once and again after a reload, so an edit that only shows on screen would be noticed.
+  expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).toContain("12A");
+  await page.reload();
   await expect(page.getByText("12A")).toBeVisible();
+});
+
+test("a flight that has landed is no longer on now", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "one engine is enough for a rule");
+  await page.goto("/");
+  await addByHand(page, "AI 302", -2);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Past" })).toBeVisible();
+  await expect(page.getByText("On now")).toHaveCount(0);
 });
 
 test("says what is missing instead of guessing", async ({ page }) => {
