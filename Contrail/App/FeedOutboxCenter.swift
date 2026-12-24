@@ -217,7 +217,7 @@ final class FeedOutboxCenter: ObservableObject {
                 onEvent?(event)
             } catch {
                 let retryAt = FeedRateLimitClock.shared.retryAt(item.bucket) ?? FeedRateLimitClock.shared.retryAt()
-                let failure = FeedFailure.classify(error, retryAt: retryAt)
+                let failure = FeedFailure.classify(error, retryAt: retryAt, deviceOnline: FeedConnectivity.shared.isOnline)
                 outbox.markFailed(item.id, failure: failure, now: Date(), jitter: Double.random(in: 0.5...1))
                 settleFailure(of: item.id, failure: failure)
                 save()

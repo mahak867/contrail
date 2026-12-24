@@ -33,7 +33,7 @@ describe("pollDue", () => {
       calls.push({ url, key: new Headers(init.headers).get("x-rapidapi-key") });
       return new Response(answer("G1"));
     });
-    expect(report).toEqual({ checked: 1, changed: 1, skipped: 0 });
+    expect(report).toEqual({ checked: 1, changed: 1, skipped: 0, bytes: answer("G1").length });
     expect(calls).toEqual([{ url: "https://aerodatabox.p.rapidapi.com/flights/number/UA841/2033-05-18?withAircraftImage=false&withLocation=true&dateLocalRole=Departure", key: "owner-key" }]);
     const row = await env.DB.prepare("SELECT data, fetched_at, changed_at, next_poll FROM statuses").first<any>();
     expect(row.data).toBe(answer("G1"));
@@ -61,7 +61,7 @@ describe("pollDue", () => {
     expect(seen).toEqual(["shared-key"]);
     await env.DB.prepare("UPDATE statuses SET next_poll = ?1").bind(NOW).run();
     const r = await pollDue(e, NOW + 60, async () => new Response(answer("G2")));
-    expect(r).toEqual({ checked: 0, changed: 0, skipped: 1 });
+    expect(r).toEqual({ checked: 0, changed: 0, skipped: 1, bytes: 0 });
     expect(await env.DB.prepare("SELECT next_poll FROM statuses").first("next_poll")).toBe(NOW + 60 + H);
   });
 
@@ -74,7 +74,7 @@ describe("pollDue", () => {
   it("does nothing when the server has neither key option", async () => {
     await watch("dev-a", "UA841|2033-05-18", NOW + H, NOW + 10 * H);
     const r = await pollDue({ ...(env as Env), KEY_WRAP_SECRET: undefined }, NOW, async () => { throw new Error("must not fetch"); });
-    expect(r).toEqual({ checked: 0, changed: 0, skipped: 0 });
+    expect(r).toEqual({ checked: 0, changed: 0, skipped: 0, bytes: 0 });
   });
 
   it("backs off after a rate-limit answer and caps calls per run", async () => {

@@ -347,7 +347,7 @@ struct FeedProfileEditSheet: View {
                     Toggle("Private profile", isOn: $isPrivate)
                         .accessibilityIdentifier("profile.edit.private")
                 } footer: {
-                    Text("Only people you follow see your followers, who you follow, your routes and your travel counts. Your posts stay in the public feed.")
+                    Text("Only people you follow see your followers, who you follow, your home airport, your routes map and your travel counts. Your posts, and the flights on them, stay public.")
                 }
                 if let failure = model.failure {
                     Section { Text(failure).foregroundStyle(Theme.bad) }

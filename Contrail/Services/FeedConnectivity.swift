@@ -95,6 +95,7 @@ struct FaultyFlightFeedService: FlightFeedService {
     }
     func deleteComment(_ commentID: String) async throws { try await base.deleteComment(commentID) }
     func report(kind: String, id: String, reason: FeedReportReason) async throws { try await base.report(kind: kind, id: id, reason: reason) }
+    func reportAccount(id: String, reason: FeedReportReason) async throws { try await base.reportAccount(id: id, reason: reason) }
     func setFollowing(_ on: Bool, accountID: String) async throws {
         if writesFail { throw scenario.error() }
         try await base.setFollowing(on, accountID: accountID)

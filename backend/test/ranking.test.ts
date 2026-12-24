@@ -27,6 +27,7 @@ import {
   readerData,
   refreshTrending,
   refreshTrendingIfDue,
+  TRENDING_SLOTS,
   routeKey,
   tailQuery,
   tallyTrending,
@@ -483,15 +484,19 @@ describe("trending", () => {
     expect(body).toEqual({ airports: [], aircraft: [], hours: 24, computedAt: null });
 
     const now = Math.floor(Date.now() / 1000);
-    const notDue = now - (now % 1800) + 900;
+    // xx:20 or xx:50, a slot that isn't one of TRENDING_SLOTS (src/cron.ts).
+    const notDue = now - (now % 1800) + 1200;
     // On a server that has never counted, the first cron run counts even when it isn't due.
     expect(await refreshTrendingIfDue(E, notDue)).toBe(true);
     expect(await refreshTrendingIfDue(E, notDue)).toBe(false);
-    expect(await refreshTrendingIfDue(E, notDue - 900 + 30)).toBe(true);
+    // The next trending slot (xx:10 or xx:40) is due, 20 minutes on.
+    const due = notDue + 1200;
+    expect(TRENDING_SLOTS).toContain(Math.floor((due % 3600) / 600));
+    expect(await refreshTrendingIfDue(E, due)).toBe(true);
 
     body = await j(call("GET", "/v1/social/trending", { token: reader.token }));
     expect(body.hours).toBe(24);
-    expect(body.computedAt).toBe((notDue - 900 + 30) * 1000);
+    expect(body.computedAt).toBe(due * 1000);
     expect(body.airports).toEqual([
       { key: "DEL", posts: 2, authors: 2, likes: 7 },
       { key: "LHR", posts: 2, authors: 2, likes: 7 },
@@ -504,7 +509,7 @@ describe("trending", () => {
     ]);
     // A recount replaces the table rather than adding to it.
     await refreshTrending(E, Date.now());
-    const n = await E.DB.prepare("SELECT COUNT(*) AS n FROM trending").first<{ n: number }>();
+    const n = await E.DB.prepare("SELECT COUNT(*) AS n FROM trending WHERE kind != 'counted'").first<{ n: number }>();
     expect(n!.n).toBe(6);
     expect((await call("POST", "/v1/social/trending", { token: reader.token, body: {} })).status).toBe(405);
   });

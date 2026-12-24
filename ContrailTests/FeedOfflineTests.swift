@@ -386,6 +386,56 @@ final class FeedFailureTests: XCTestCase {
         if case .failed = FeedFailure.classify(BackendError.decoding) {} else { XCTFail("an unreadable answer may work next time") }
     }
 
+    func testConnectionErrorsCountAsOfflineOnlyWhenTheDeviceIsOffline() {
+        let reach = BackendError.unreachable.localizedDescription
+        let connectionErrors: [Error] = [
+            BackendError.unreachable,
+            URLError(.cannotFindHost),
+            URLError(.dnsLookupFailed),
+            URLError(.secureConnectionFailed),
+            URLError(.badServerResponse),
+        ]
+        for error in connectionErrors {
+            XCTAssertEqual(FeedFailure.classify(error, deviceOnline: false), .offline, "\(error) with no network")
+            XCTAssertEqual(FeedFailure.classify(error, deviceOnline: true), .failed(reach), "\(error) with the network up")
+        }
+        // The device's own network going away always means waiting for a connection, whatever the reading says.
+        for code in [URLError.Code.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .cancelled] {
+            XCTAssertEqual(FeedFailure.classify(URLError(code), deviceOnline: true), .offline, "\(code) with the network up")
+        }
+        // Left out, the reading is the old one (a screen deciding whether to show saved posts).
+        XCTAssertEqual(FeedFailure.classify(URLError(.cannotFindHost)), .offline)
+        // The rest doesn't depend on the network.
+        XCTAssertEqual(FeedFailure.classify(URLError(.timedOut), deviceOnline: true), .timedOut)
+        XCTAssertEqual(FeedFailure.classify(URLError(.timedOut), deviceOnline: false), .timedOut)
+        XCTAssertEqual(FeedFailure.classify(BackendError.http(503, nil), deviceOnline: true), .serverDown)
+        XCTAssertEqual(FeedFailure.classify(BackendError.http(429, nil), now: t0, retryAt: t0.addingTimeInterval(90), deviceOnline: true),
+                       .rateLimited(until: t0.addingTimeInterval(90)))
+        if case .permanent = FeedFailure.classify(FlightFeedError.textNotAllowed, deviceOnline: true) {} else { XCTFail("refused text is permanent") }
+        XCTAssertFalse(FeedFailure.classify(URLError(.cannotFindHost), deviceOnline: true).isOffline)
+        XCTAssertTrue(FeedFailure.classify(URLError(.cannotFindHost), deviceOnline: true).isRetryable)
+    }
+
+    func testAnUnreachableServerWithTheNetworkUpStopsAfterMaxAttempts() {
+        let item = post(1)
+        var box = FeedOutbox()
+        box.enqueue(item)
+        var now = t0
+        let failure = FeedFailure.classify(URLError(.cannotFindHost), deviceOnline: true)
+        for n in 1..<FeedOutbox.maxAttempts {
+            box.markSending(item.id)
+            box.markFailed(item.id, failure: failure, now: now)
+            XCTAssertEqual(box.items[0].state, .waiting)
+            XCTAssertFalse(box.items[0].waitsForConnection, "the network is up, so it isn't waiting for one")
+            XCTAssertEqual(box.items[0].nextAttemptAt, now.addingTimeInterval(FeedOutbox.backoff(afterAttempts: n)))
+            now = box.items[0].nextAttemptAt ?? now
+        }
+        box.markFailed(item.id, failure: failure, now: now)
+        XCTAssertEqual(box.items[0].state, .failed, "stops with Try again and Delete")
+        XCTAssertEqual(box.items[0].failure, BackendError.unreachable.localizedDescription)
+        XCTAssertNil(box.items[0].nextAttemptAt)
+    }
+
     func testOnlyNetworkAndServerTroubleIsKeptForLater() {
         XCTAssertTrue(FeedFailure.offline.queuesForLater)
         XCTAssertTrue(FeedFailure.timedOut.queuesForLater)

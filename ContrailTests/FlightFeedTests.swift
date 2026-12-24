@@ -199,6 +199,30 @@ final class FlightFeedTests: XCTestCase {
         XCTAssertEqual(client.blockRequest(accountID: postID, on: false)?.httpMethod, "DELETE")
     }
 
+    func testReportsAPersonByTheirAccountID() throws {
+        let r = try XCTUnwrap(client.reportAccountRequest(accountID: postID, reason: .offensive))
+        XCTAssertEqual(r.httpMethod, "POST")
+        XCTAssertEqual(r.url?.path, "/v1/social/reports")
+        XCTAssertEqual(String(data: try XCTUnwrap(r.httpBody), encoding: .utf8), #"{"id":"\#(postID)","kind":"account","reason":"offensive"}"#)
+        XCTAssertEqual(r.value(forHTTPHeaderField: "Authorization"), "Bearer " + identity.authToken)
+        XCTAssertNil(client.reportAccountRequest(accountID: "../me", reason: .spam), "only ids from the server reach the path")
+        XCTAssertEqual(FeedRateLimitClock.bucket(method: "POST", path: r.url?.path ?? ""), .report)
+    }
+
+    func testLocalFeedTakesAReportOnAPersonOnlyWithAnAccount() async throws {
+        let sample = FlightFeedSamples.make(now: Date(timeIntervalSince1970: 1_900_000_000))
+        let feed = LocalFlightFeedService(account: nil, posts: sample.posts, comments: sample.comments)
+        let someone = sample.posts[1].author.id
+        do {
+            try await feed.reportAccount(id: someone, reason: .spam)
+            XCTFail("reporting without an account should fail")
+        } catch {
+            XCTAssertEqual(error as? FlightFeedError, .needsAccount)
+        }
+        _ = try await feed.setDisplayName("Roshini")
+        try await feed.reportAccount(id: someone, reason: .spam)
+    }
+
     func testCreatesAPostWithItsFlight() throws {
         let tag = FeedFlightTag(number: "UA 838", from: "NRT", to: "SFO", date: "2030-03-17")
         let r = client.createPostRequest(caption: "Hi", photoID: postID, flight: tag)

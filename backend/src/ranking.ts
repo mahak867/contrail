@@ -58,6 +58,15 @@ export const TRENDING_TOP = 8;
 export const TRENDING_HOURS = 24;
 /** How often the cron recounts trending (it runs every ten minutes). */
 export const TRENDING_EVERY_SECONDS = 1800;
+/**
+ * The cron runs that recount trending, by ten-minute slot of the hour (src/cron.ts): xx:10 and xx:40. Neither is the
+ * hourly clean-up's slot (0), and those runs skip the feed clean-ups, so the recount never shares a run's CPU with them.
+ */
+export const TRENDING_SLOTS: readonly number[] = [1, 4];
+/** A count at least this old is due in a trending slot (a little under 30 minutes, for the cron's own jitter). */
+export const TRENDING_MIN_AGE_SECONDS = 20 * 60;
+/** A recount skipped for a busy run, or missed, is made up in the next run (other than slot 0) once this old. */
+export const TRENDING_STALE_SECONDS = 45 * 60;
 /** Seconds the trending list is kept in the edge cache. */
 export const TRENDING_CACHE_SECONDS = 300;
 
@@ -638,7 +647,9 @@ export async function refreshTrending(env: Env, nowMs: number): Promise<{ airpor
   const res = await env.DB.prepare(q.text).bind(...q.params).all<TrendingRow>();
   const t = tallyTrending(res.results);
   const insert = "INSERT INTO trending (kind, rank, key, posts, authors, likes, computed_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
-  const stmts = [env.DB.prepare("DELETE FROM trending")];
+  // A 'counted' row (rank 0, never shown) records the count's time even when nothing is trending, so a quiet server
+  // doesn't read as never counted and recount on every cron run.
+  const stmts = [env.DB.prepare("DELETE FROM trending"), env.DB.prepare(insert).bind("counted", 0, "", 0, 0, 0, nowMs)];
   for (const kind of ["airport", "aircraft"] as const) {
     t[kind].forEach((x, i) => stmts.push(env.DB.prepare(insert).bind(kind, i + 1, x.key, x.posts, x.authors, x.likes, nowMs)));
   }
@@ -646,16 +657,25 @@ export async function refreshTrending(env: Env, nowMs: number): Promise<{ airpor
   return t;
 }
 
+/** True when a recount is due in this cron run. `lastMs` is the last count's time (null when never counted). */
+export function trendingDue(now: number, slot: number, lastMs: number | null, busy: boolean): boolean {
+  // A server that has never counted counts at once, whatever the run.
+  if (lastMs === null) return true;
+  if (busy) return false;
+  const age = now - Math.floor(lastMs / 1000);
+  if (TRENDING_SLOTS.includes(slot) && age >= TRENDING_MIN_AGE_SECONDS) return true;
+  return slot !== 0 && age >= TRENDING_STALE_SECONDS;
+}
+
 /**
- * The cron's hook: recounts once every TRENDING_EVERY_SECONDS (the cron runs every ten minutes), and at once on a
- * server that has never counted. `now` in seconds, as the cron passes it.
+ * The cron's hook: recounts every TRENDING_EVERY_SECONDS, in the TRENDING_SLOTS runs, and at once on a server that
+ * has never counted. `now` in seconds, as the cron passes it; `slot` is the run's ten-minute slot of the hour
+ * (src/cron.ts); `busy` skips the recount for a run that already spent its CPU on large flight answers.
  */
-export async function refreshTrendingIfDue(env: Env, now: number): Promise<boolean> {
-  const due = now % TRENDING_EVERY_SECONDS < 600;
-  if (!due) {
-    const any = await env.DB.prepare("SELECT computed_at FROM trending LIMIT 1").first<{ computed_at: number }>();
-    if (any) return false;
-  }
+export async function refreshTrendingIfDue(env: Env, now: number, opts: { slot?: number; busy?: boolean } = {}): Promise<boolean> {
+  const slot = opts.slot ?? Math.floor((now % 3600) / 600);
+  const last = await env.DB.prepare("SELECT MAX(computed_at) AS at FROM trending").first<{ at: number | null }>();
+  if (!trendingDue(now, slot, last?.at ?? null, opts.busy ?? false)) return false;
   await refreshTrending(env, now * 1000);
   return true;
 }

@@ -2,22 +2,27 @@
 // (a Worker secret); without MOD_TOKEN these routes answer 404 and only the automatic rules run.
 //
 // A post or comment lands in the queue ("held", hidden from everyone but its author) when REPORT_HIDE_THRESHOLD
-// different people report it (default 3), or when the background helper's check flags it.
+// different people report it (default 3), or when the background helper's check flags it. An account lands in it
+// with its first open report (about its avatar or bio); at the threshold, or when the check flags it, its avatar is
+// held too (no longer served; the app shows the initial).
 //
-//   GET  /v1/mod/queue                 held posts and comments with their open reports, oldest first, paged
-//                                      (?limit=, ?postsAfter=, ?commentsAfter=; see nextPosts and nextComments)
+//   GET  /v1/mod/queue                 held posts and comments, and reported accounts, with their open reports,
+//                                      posts and comments oldest first, accounts by id, paged (?limit=, ?postsAfter=,
+//                                      ?commentsAfter=, ?accountsAfter=; see nextPosts, nextComments, nextAccounts)
 //   POST /v1/mod/review                {kind: post|comment, id, action: approve|remove}
+//                                      {kind: account, id, action: approve|clear}: clear deletes the avatar and
+//                                      empties the bio (the account stays; see suspend for more)
 //   POST /v1/mod/suspend               {accountId, suspended: true|false}: hides everything they posted, stops new posts
 
 import type { Env } from "./env";
 import { HttpError, json, readJSON } from "./http";
-import { deletePhoto } from "./photos";
+import { deletePhoto, forgetCachedPhoto } from "./photos";
 import { parseCursor, recountComments } from "./social";
 
 export async function handleMod(req: Request, env: Env, url: URL): Promise<Response> {
   const path = url.pathname.slice("/v1/mod".length);
   if (path === "/queue" && req.method === "GET") return queue(env, url);
-  if (path === "/review" && req.method === "POST") return review(env, await readJSON(req, 4096));
+  if (path === "/review" && req.method === "POST") return review(env, await readJSON(req, 4096), url.origin);
   if (path === "/suspend" && req.method === "POST") return suspend(env, await readJSON(req, 4096));
   throw new HttpError(404, "not_found");
 }
@@ -28,7 +33,7 @@ export const MAX_QUEUE_PAGE = 100;
 type Report = { reason: string; note: string | null; createdAt: number };
 
 /** Open reports for a page of posts or comments, in one query (never one per item: the free plan allows 50 a run). */
-async function reportsFor(env: Env, kind: "post" | "comment", targets: string[]): Promise<Map<string, Report[]>> {
+async function reportsFor(env: Env, kind: "post" | "comment" | "account", targets: string[]): Promise<Map<string, Report[]>> {
   const out = new Map<string, Report[]>();
   if (targets.length === 0) return out;
   const rows = await env.DB.prepare(
@@ -54,8 +59,10 @@ async function queue(env: Env, url: URL): Promise<Response> {
   const n = Math.min(MAX_QUEUE_PAGE, Math.max(1, Math.floor(Number(q.get("limit") ?? QUEUE_PAGE)) || QUEUE_PAGE));
   const postsAfter = parseCursor(q.get("postsAfter"));
   const commentsAfter = parseCursor(q.get("commentsAfter"));
+  const accountsAfter = q.get("accountsAfter");
   if ((q.get("postsAfter") && !postsAfter) || (q.get("commentsAfter") && !commentsAfter)) throw new HttpError(400, "bad_cursor");
-  const [posts, comments] = await env.DB.batch([
+  if (accountsAfter !== null && !/^[A-Za-z0-9_-]{22}$/.test(accountsAfter)) throw new HttpError(400, "bad_cursor");
+  const [posts, comments, accounts] = await env.DB.batch([
     env.DB.prepare(
       `SELECT p.post_id, p.author, a.display_name, p.caption, p.photo_id, p.flight_number, p.dep, p.arr, p.held_reason, p.created_at
        FROM posts p JOIN accounts a ON a.account_id = p.author
@@ -66,11 +73,21 @@ async function queue(env: Env, url: URL): Promise<Response> {
        FROM comments c JOIN accounts a ON a.account_id = c.author
        WHERE c.status = 'held' AND (c.created_at, c.comment_id) > (?1, ?2) ORDER BY c.created_at, c.comment_id LIMIT ?3`,
     ).bind(commentsAfter?.t ?? -1, commentsAfter?.id ?? "", n),
+    // Accounts with open reports, by id, through the reports primary key (kind, target, reporter).
+    env.DB.prepare(
+      `SELECT r.target, a.display_name, a.status, p.bio, p.avatar_photo_id, ph.status AS avatar_status, MIN(r.created_at) AS first_report
+       FROM reports r JOIN accounts a ON a.account_id = r.target LEFT JOIN profiles p ON p.account_id = r.target
+       LEFT JOIN photos ph ON ph.photo_id = p.avatar_photo_id
+       WHERE r.kind = 'account' AND r.resolved = 0 AND r.target > ?1 GROUP BY r.target ORDER BY r.target LIMIT ?2`,
+    ).bind(accountsAfter ?? "", n),
   ]);
   const postRows = posts.results as Array<{ post_id: string; author: string; display_name: string; caption: string; photo_id: string | null; flight_number: string | null; dep: string | null; arr: string | null; held_reason: string | null; created_at: number }>;
   const commentRows = comments.results as Array<{ comment_id: string; post_id: string; author: string; display_name: string; body: string; created_at: number }>;
   const postReports = await reportsFor(env, "post", postRows.map((p) => p.post_id));
   const commentReports = await reportsFor(env, "comment", commentRows.map((c) => c.comment_id));
+  const accountRows = accounts.results as Array<{ target: string; display_name: string; status: string; bio: string | null; avatar_photo_id: string | null; avatar_status: string | null; first_report: number }>;
+  const accountReports = await reportsFor(env, "account", accountRows.map((a) => a.target));
+  const lastAccount = accountRows[accountRows.length - 1];
   const lastPost = postRows[postRows.length - 1];
   const lastComment = commentRows[commentRows.length - 1];
   return json({
@@ -93,12 +110,24 @@ async function queue(env: Env, url: URL): Promise<Response> {
       reports: commentReports.get(c.comment_id) ?? [],
     })),
     nextPosts: postRows.length === n && lastPost ? `${lastPost.created_at}_${lastPost.post_id}` : null,
+    accounts: accountRows.map((a) => ({
+      id: a.target,
+      displayName: a.display_name,
+      suspended: a.status !== "active",
+      bio: a.bio ?? "",
+      hasAvatar: Boolean(a.avatar_photo_id),
+      avatarHeld: a.avatar_status === "held",
+      firstReportAt: a.first_report,
+      reports: accountReports.get(a.target) ?? [],
+    })),
     nextComments: commentRows.length === n && lastComment ? `${lastComment.created_at}_${lastComment.comment_id}` : null,
+    nextAccounts: accountRows.length === n && lastAccount ? lastAccount.target : null,
   });
 }
 
-async function review(env: Env, body: Record<string, unknown>): Promise<Response> {
+async function review(env: Env, body: Record<string, unknown>, origin: string): Promise<Response> {
   const { kind, id, action } = body;
+  if (kind === "account") return reviewAccount(env, id, action, origin);
   if (kind !== "post" && kind !== "comment") throw new HttpError(400, "bad_kind");
   if (typeof id !== "string") throw new HttpError(400, "bad_id");
   if (action !== "approve" && action !== "remove") throw new HttpError(400, "bad_action");
@@ -123,6 +152,37 @@ async function review(env: Env, body: Record<string, unknown>): Promise<Response
     ]);
   }
   return json({ reviewed: true, action });
+}
+
+/**
+ * An account's profile: approve keeps it as it is (and serves a held avatar again); clear deletes the avatar with its
+ * bytes and empties the bio. Either way its open reports are resolved, the check's included.
+ */
+async function reviewAccount(env: Env, id: unknown, action: unknown, origin: string): Promise<Response> {
+  if (typeof id !== "string") throw new HttpError(400, "bad_id");
+  if (action !== "approve" && action !== "clear") throw new HttpError(400, "bad_action");
+  const p = await env.DB.prepare("SELECT a.account_id, p.avatar_photo_id FROM accounts a LEFT JOIN profiles p ON p.account_id = a.account_id WHERE a.account_id = ?1")
+    .bind(id)
+    .first<{ account_id: string; avatar_photo_id: string | null }>();
+  if (!p) throw new HttpError(404, "not_found");
+  const resolve = env.DB.prepare("UPDATE reports SET resolved = 1 WHERE kind = 'account' AND target = ?1").bind(id);
+  if (action === "approve") {
+    await env.DB.batch([
+      env.DB.prepare("UPDATE photos SET status = 'attached' WHERE photo_id = ?1 AND status = 'held'").bind(p.avatar_photo_id ?? ""),
+      resolve,
+    ]);
+    return json({ reviewed: true, action, cleared: [] });
+  }
+  // Only unlink the avatar the moderator saw: a new one set in the meantime stays linked and gets its own check.
+  const unlink = await env.DB.batch([
+    env.DB.prepare("UPDATE profiles SET avatar_photo_id = NULL, bio = '' WHERE account_id = ?1 AND avatar_photo_id IS ?2").bind(id, p.avatar_photo_id),
+    resolve,
+  ]);
+  if (p.avatar_photo_id && (unlink[0]?.meta?.changes ?? 0) > 0) {
+    await deletePhoto(env, p.avatar_photo_id);
+    await forgetCachedPhoto(origin, p.avatar_photo_id);
+  }
+  return json({ reviewed: true, action, cleared: ["avatar", "bio"] });
 }
 
 async function suspend(env: Env, body: Record<string, unknown>): Promise<Response> {

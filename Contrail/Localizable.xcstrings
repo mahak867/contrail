@@ -106061,46 +106061,6 @@
         }
       }
     },
-    "Only people you follow see your followers, who you follow, your routes and your travel counts. Your posts stay in the public feed." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Solo las personas que sigues ven tus seguidores, a quién sigues, tus rutas y tus cifras de viaje. Tus publicaciones siguen en el feed público."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seules les personnes que vous suivez voient vos abonnés, qui vous suivez, vos lignes et vos chiffres de voyage. Vos publications restent dans le fil public."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nur Personen, denen du folgst, sehen deine Follower, wem du folgst, deine Strecken und deine Reisezahlen. Deine Beiträge bleiben im öffentlichen Feed."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フォロワー、フォロー中、路線、旅の記録は、あなたがフォローしている人にだけ表示されます。投稿は公開フィードに残ります。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "आपके फ़ॉलोअर, आप किसे फ़ॉलो करते हैं, आपके रूट और यात्रा के आँकड़े सिर्फ़ उन्हें दिखते हैं जिन्हें आप फ़ॉलो करते हैं। आपकी पोस्ट सार्वजनिक फ़ीड में रहती हैं।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "只有你关注的人能看到你的粉丝、关注、航线和旅行数据。你的帖子仍会出现在公开动态中。"
-          }
-        }
-      }
-    },
     "Opens their profile." : {
       "localizations" : {
         "es" : {
@@ -106577,46 +106537,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法使用这张照片，请换一张。"
-          }
-        }
-      }
-    },
-    "Their followers, routes and travel counts show only to people they follow. Their posts are public." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sus seguidores, rutas y cifras de viaje solo las ven las personas que sigue. Sus publicaciones son públicas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ses abonnés, ses lignes et ses chiffres de voyage ne sont visibles que par les personnes qu'il ou elle suit. Ses publications sont publiques."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Follower, Strecken und Reisezahlen sehen nur Personen, denen dieses Profil folgt. Die Beiträge sind öffentlich."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フォロワー、路線、旅の記録は、この人がフォローしている人にだけ表示されます。投稿は公開されています。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "इनके फ़ॉलोअर, रूट और यात्रा के आँकड़े सिर्फ़ उन्हें दिखते हैं जिन्हें ये फ़ॉलो करते हैं। इनकी पोस्ट सार्वजनिक हैं।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "对方的粉丝、航线和旅行数据只对其关注的人可见。帖子是公开的。"
           }
         }
       }
@@ -114854,6 +114774,246 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不是你的网络问题。请过几分钟再试。"
+          }
+        }
+      }
+    },
+    "Only people you follow see your followers, who you follow, your home airport, your routes map and your travel counts. Your posts, and the flights on them, stay public." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo las personas que sigues ven tus seguidores, a quién sigues, tu aeropuerto de origen, tu mapa de rutas y tus cifras de viaje. Tus publicaciones, y los vuelos que muestran, siguen siendo públicas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seules les personnes que vous suivez voient vos abonnés, qui vous suivez, votre aéroport d'attache, votre carte des routes et vos statistiques de voyage. Vos publications, et les vols qu'elles montrent, restent publiques."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Personen, denen du folgst, sehen deine Follower, wem du folgst, deinen Heimatflughafen, deine Routenkarte und deine Reisezahlen. Deine Beiträge und die Flüge darauf bleiben öffentlich."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォロワー、フォロー中、ホーム空港、ルートマップ、旅の記録は、あなたがフォローしている人だけに表示されます。投稿とそのフライトは公開のままです。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके फ़ॉलोअर, आप किसे फ़ॉलो करते हैं, आपका होम एयरपोर्ट, रूट मैप और यात्रा के आँकड़े सिर्फ़ उन लोगों को दिखते हैं जिन्हें आप फ़ॉलो करते हैं। आपकी पोस्ट और उनकी फ़्लाइट सार्वजनिक रहती हैं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有你关注的人能看到你的粉丝、你关注的人、你的常驻机场、航线地图和旅行统计。你的帖子及其中的航班仍然公开。"
+          }
+        }
+      }
+    },
+    "Their followers, who they follow, home airport, routes map and travel counts show only to people they follow. Their posts stay public." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sus seguidores, a quién sigue, su aeropuerto de origen, su mapa de rutas y sus cifras de viaje solo los ven las personas a las que sigue. Sus publicaciones siguen siendo públicas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses abonnés, les personnes qu'il ou elle suit, son aéroport d'attache, sa carte des routes et ses statistiques de voyage ne sont visibles que par les personnes qu'il ou elle suit. Ses publications restent publiques."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follower, wem diese Person folgt, Heimatflughafen, Routenkarte und Reisezahlen sehen nur Personen, denen sie folgt. Ihre Beiträge bleiben öffentlich."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォロワー、フォロー中、ホーム空港、ルートマップ、旅の記録は、この人がフォローしている人だけに表示されます。投稿は公開のままです。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इनके फ़ॉलोअर, ये किसे फ़ॉलो करते हैं, होम एयरपोर्ट, रूट मैप और यात्रा के आँकड़े सिर्फ़ उन लोगों को दिखते हैं जिन्हें ये फ़ॉलो करते हैं। इनकी पोस्ट सार्वजनिक रहती हैं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其粉丝、关注的人、常驻机场、航线地图和旅行统计只对其关注的人可见。其帖子仍然公开。"
+          }
+        }
+      }
+    },
+    "Report this person" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denunciar a esta persona"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signaler cette personne"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Person melden"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この人を報告"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस व्यक्ति की रिपोर्ट करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "举报这个人"
+          }
+        }
+      }
+    },
+    "Report this person?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Denunciar a esta persona?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signaler cette personne ?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Person melden?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この人を報告しますか？"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस व्यक्ति की रिपोर्ट करें?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "举报这个人？"
+          }
+        }
+      }
+    },
+    "For their photo, name or bio. Your report is anonymous." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por su foto, nombre o biografía. Tu denuncia es anónima."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour sa photo, son nom ou sa bio. Votre signalement est anonyme."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für Foto, Name oder Bio. Deine Meldung ist anonym."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロフィール写真、名前、自己紹介についての報告です。報告は匿名です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इनकी फ़ोटो, नाम या बायो के लिए। आपकी रिपोर्ट गुमनाम है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "针对对方的头像、名字或简介。你的举报是匿名的。"
+          }
+        }
+      }
+    },
+    "Thanks. Your report has been sent." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gracias. Tu denuncia se ha enviado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merci. Votre signalement a été envoyé."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danke. Deine Meldung wurde gesendet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ありがとうございます。報告を送信しました。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "धन्यवाद। आपकी रिपोर्ट भेज दी गई है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "谢谢。你的举报已发送。"
           }
         }
       }

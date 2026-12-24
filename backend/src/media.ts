@@ -6,7 +6,9 @@
 // The app resizes, turns upright and strips every photo before it leaves the phone (Contrail/Services/
 // FeedMediaPipeline.swift), so it can make the feed-sized thumbnail at the same time for almost nothing. A thumbnail sent this
 // way is stored as the photo's existing "thumb" variant (has_thumb = 1), in R2 or D1 like the photo, and any queued
-// thumbnail job for the optional background helper is closed, so the helper never does the same work twice. Older
+// thumbnail job for the optional background helper is closed, so the helper never does the same work twice. It is
+// taken only until the photo is attached to a post or avatar (409 photo_attached after that); attaching a photo that
+// has one queues a moderation check of the thumbnail itself (src/jobs.ts), since the feed's small cards show it. Older
 // apps that send no thumbnail still get one from the helper when it runs, and the full photo when it doesn't.
 //
 // The main colour ("#rrggbb", POST /v1/social/uploads {tint}) is shown as the photo's placeholder while it loads.
@@ -26,6 +28,8 @@ import { ID, MIN_PHOTO_SIDE, looksLike, putBytes, sameHex, signUpload } from "./
 export const MAX_CLIENT_THUMB_BYTES = 250_000;
 /** Longest side a thumbnail from the app may have. The app sends 1080; the helper makes 640. */
 export const MAX_CLIENT_THUMB_SIDE = 1080;
+/** Photo states that still take a thumbnail from the app: not yet on a post or avatar. */
+export const THUMB_OPEN_STATUSES: readonly string[] = ["pending", "uploaded"];
 /** How far a thumbnail's shape may differ from its photo's (rounding to whole pixels moves it a little). */
 export const THUMB_ASPECT_TOLERANCE = 0.03;
 
@@ -162,11 +166,14 @@ export async function putClientThumb(
   const a = await account();
   if (!sameHex(sig, await signUpload(secret, id, a.account_id, exp))) throw new HttpError(403, "bad_signature");
 
-  const row = await env.DB.prepare("SELECT owner, storage, has_thumb, width, height FROM photos WHERE photo_id = ?1")
+  const row = await env.DB.prepare("SELECT owner, status, storage, has_thumb, width, height FROM photos WHERE photo_id = ?1")
     .bind(id)
-    .first<{ owner: string; storage: string; has_thumb: number; width: number; height: number }>();
+    .first<{ owner: string; status: string; storage: string; has_thumb: number; width: number; height: number }>();
   if (!row || row.owner !== a.account_id) throw new HttpError(404, "not_found");
   if (row.has_thumb) throw new HttpError(409, "already_uploaded");
+  // Only before the photo is on a post or avatar: attaching it queues a check of the thumbnail it has then, so one
+  // sent later would never be checked.
+  if (!THUMB_OPEN_STATUSES.includes(row.status)) throw new HttpError(409, "photo_attached");
 
   // Streams at most MAX_CLIENT_THUMB_BYTES and stops there, whatever Content-Length said.
   const bytes = await readBody(req, MAX_CLIENT_THUMB_BYTES);
@@ -176,14 +183,25 @@ export async function putClientThumb(
   const problem = thumbProblem(size, row);
   if (problem) throw new HttpError(400, problem);
 
-  await putBytes(env, row.storage, id, "thumb", "image/jpeg", bytes);
-  await env.DB.batch([
-    env.DB.prepare("UPDATE photos SET has_thumb = 1 WHERE photo_id = ?1").bind(id),
+  // Claimed in one statement before the bytes are written: only while the photo is still unattached and has no
+  // thumbnail, so of two uploads at once only one writes, and none writes once a post or avatar has taken the photo.
+  const [claimed] = await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE photos SET has_thumb = 1 WHERE photo_id = ?1 AND has_thumb = 0 AND status IN (${THUMB_OPEN_STATUSES.map((x) => `'${x}'`).join(", ")})
+       RETURNING 1 AS ok`,
+    ).bind(id),
     // The helper has nothing left to do for this photo. A job it holds right now finds itself gone and moves on.
     env.DB.prepare(
       `UPDATE jobs SET status = 'done', result = '{"skipped":"client_thumb"}'
-       WHERE target = ?1 AND kind = 'thumbnail' AND status IN ('queued', 'leased')`,
+       WHERE target = ?1 AND kind = 'thumbnail' AND status IN ('queued', 'leased') AND changes() = 1`,
     ).bind(id),
   ]);
+  if (claimed.results.length === 0) throw new HttpError(409, "photo_attached");
+  try {
+    await putBytes(env, row.storage, id, "thumb", "image/jpeg", bytes);
+  } catch (e) {
+    await env.DB.prepare("UPDATE photos SET has_thumb = 0 WHERE photo_id = ?1").bind(id).run().catch(() => undefined);
+    throw e;
+  }
   return json({ photoId: id, thumbBytes: bytes.byteLength, width: size.width, height: size.height });
 }

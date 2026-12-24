@@ -21,7 +21,7 @@
 //   GET    /v1/social/posts/<id>/comments ?after=
 //   POST   /v1/social/posts/<id>/comments {text}
 //   DELETE /v1/social/comments/<id>       your own comment, or one on your post
-//   POST   /v1/social/reports             {kind: post|comment, id, reason, note?}
+//   POST   /v1/social/reports             {kind: post|comment|account, id, reason, note?} (account: its avatar and bio)
 //   PUT    /v1/social/follows/<account>   follow; DELETE to stop; GET /v1/social/follows lists them
 //   PUT    /v1/social/blocks/<account>    block; DELETE to unblock; GET /v1/social/blocks lists them
 //   GET    /ph/<photo>/<full|thumb>?exp&sig  a photo, no auth (signed URLs from the posts above)
@@ -36,7 +36,7 @@
 import { sha256Hex } from "./crypto";
 import type { Env } from "./env";
 import { HttpError, json, readBody, readJSON } from "./http";
-import { enqueue } from "./jobs";
+import { enqueue, enqueuePostChecks, holdAvatarStatement, profileJobTargets } from "./jobs";
 import { declaredSizeProblem, etagMatches, photoETag, photoShapeProblem, photoTint, putClientThumb, thumbUploadURL } from "./media";
 import { checkText, cleanText, reportThreshold } from "./moderation";
 import {
@@ -51,6 +51,7 @@ import {
   UPLOAD_TTL,
   deletePhoto,
   deletePhotos,
+  forgetCachedPhoto,
   getBytes,
   looksLike,
   newId,
@@ -254,7 +255,7 @@ export async function handleSocial(
     throw new HttpError(405, "method_not_allowed");
   }
   if ((r = /^\/comments\/([^/]+)$/.exec(path)) && m === "DELETE") return deleteComment(env, r[1], await requireAccount(env, keyId));
-  if (path === "/reports" && m === "POST") return report(env, await requireAccount(env, keyId), await readJSON(req, SMALL_BODY), ip, now);
+  if (path === "/reports" && m === "POST") return report(env, await requireAccount(env, keyId), await readJSON(req, SMALL_BODY), ip, now, url.origin);
 
   if (path === "/follows" && m === "GET") return listRelations(env, "follows", await requireAccount(env, keyId));
   if (path === "/blocks" && m === "GET") return listRelations(env, "blocks", await requireAccount(env, keyId));
@@ -301,7 +302,7 @@ async function putMe(env: Env, keyId: string, body: Record<string, unknown>, ip:
   return json({ account: accountJSON(a) });
 }
 
-/** Deletes the account with its posts, photos, comments, likes, follows, blocks and reports. */
+/** Deletes the account with its posts, photos, comments, likes, follows, blocks, reports and stored replies. */
 export async function deleteAccount(env: Env, accountId: string): Promise<void> {
   const photos = await env.DB.prepare("SELECT photo_id, storage FROM photos WHERE owner = ?1").bind(accountId).all<{ photo_id: string; storage: string }>();
   await deletePhotos(env, photos.results);
@@ -325,11 +326,15 @@ export async function deleteAccount(env: Env, accountId: string): Promise<void> 
     env.DB.prepare(`DELETE FROM comments WHERE post_id IN (${posts})`).bind(accountId),
     env.DB.prepare("DELETE FROM reports WHERE reporter = ?1").bind(accountId),
     env.DB.prepare(`DELETE FROM reports WHERE kind = 'post' AND target IN (${posts})`).bind(accountId),
-    env.DB.prepare(`DELETE FROM jobs WHERE target IN (${posts})`).bind(accountId),
+    env.DB.prepare(`DELETE FROM jobs WHERE target IN (${posts}) OR target IN (SELECT 'thumb:' || post_id FROM posts WHERE author = ?1)`).bind(accountId),
+    env.DB.prepare("DELETE FROM jobs WHERE target IN (?1, ?2)").bind(...profileJobTargets(accountId)),
+    env.DB.prepare("DELETE FROM reports WHERE kind = 'account' AND target = ?1").bind(accountId),
     env.DB.prepare("DELETE FROM posts WHERE author = ?1").bind(accountId),
     env.DB.prepare("DELETE FROM follows WHERE follower = ?1 OR followee = ?1").bind(accountId),
     env.DB.prepare("DELETE FROM blocks WHERE blocker = ?1 OR blocked = ?1").bind(accountId),
     env.DB.prepare("DELETE FROM account_keys WHERE account_id = ?1").bind(accountId),
+    // Stored replies to repeated requests hold the account's own comments and name (src/idempotency.ts).
+    env.DB.prepare("DELETE FROM idempotency WHERE account_id = ?1").bind(accountId),
     env.DB.prepare("DELETE FROM accounts WHERE account_id = ?1").bind(accountId),
     ...accountActivityDeletes(env, accountId),
   ]);
@@ -366,7 +371,7 @@ async function newUpload(env: Env, secret: string, origin: string, a: Account, b
   const insert = env.DB.prepare(
     "INSERT INTO photos (photo_id, owner, status, content_type, bytes, width, height, storage, created_at, tint) VALUES (?1, ?2, 'pending', ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
   ).bind(id, a.account_id, type, bytes, width, height, storageKind(env), now, photoTint(body.tint));
-  await env.DB.batch(claim ? [insert, claim.done({ photoId: id })] : [insert]);
+  await env.DB.batch(claim ? [insert, ...claim.done({ photoId: id })] : [insert]);
   return uploadTicket(secret, origin, a, id, now);
 }
 
@@ -471,7 +476,8 @@ export async function handlePhotoRead(req: Request, env: Env, url: URL, ip: stri
   const row = await env.DB.prepare("SELECT status, content_type, storage, has_thumb FROM photos WHERE photo_id = ?1")
     .bind(id)
     .first<{ status: string; content_type: string; storage: string; has_thumb: number }>();
-  if (!row || row.status === "pending" || (variant === "thumb" && !row.has_thumb)) throw new HttpError(404, "not_found");
+  // "held": an avatar waiting for a moderator (src/jobs.ts holdAvatarStatement).
+  if (!row || row.status === "pending" || row.status === "held" || (variant === "thumb" && !row.has_thumb)) throw new HttpError(404, "not_found");
   const bytes = await getBytes(env, row.storage, id, variant as "full" | "thumb");
   if (!bytes) throw new HttpError(404, "not_found");
   const type = variant === "thumb" ? "image/jpeg" : row.content_type;
@@ -959,11 +965,13 @@ async function createPost(env: Env, secret: string, origin: string, a: Account, 
     ).bind(id, a.account_id, caption, photoId, flight?.number ?? null, flight?.airline ?? null, flight?.from ?? null, flight?.to ?? null,
       flight?.date ?? null, flight?.aircraft ?? null, flight?.registration ?? null, Date.now()),
   ];
-  if (photoId) stmts.push(env.DB.prepare("UPDATE photos SET status = 'attached' WHERE photo_id = ?1").bind(photoId));
+  // From here the photo takes no thumbnail from the app (src/media.ts), so has_thumb read here is the one to check.
+  if (photoId) stmts.push(env.DB.prepare("UPDATE photos SET status = 'attached' WHERE photo_id = ?1 RETURNING has_thumb").bind(photoId));
   stmts.push(...(await captionActivity(env, a.account_id, id, caption, ip, now)));
-  if (claim) stmts.push(claim.done({ postId: id }));
-  await env.DB.batch(stmts);
-  await enqueue(env, "moderate", id, now);
+  if (claim) stmts.push(...claim.done({ postId: id }));
+  const results = await env.DB.batch(stmts);
+  const attached = photoId ? (results[1].results as Array<{ has_thumb: number }>)[0] : undefined;
+  await enqueuePostChecks(env, id, Boolean(attached?.has_thumb), now);
   const row = await visiblePost(env, id, a.account_id);
   return json({ post: await postJSON(row!, a.account_id, secret, origin, now) });
 }
@@ -991,7 +999,7 @@ function removePostsStatements(env: Env, ids: string): D1PreparedStatement[] {
     env.DB.prepare(`DELETE FROM reports WHERE kind = 'comment' AND target IN (SELECT comment_id FROM comments WHERE post_id IN (${list}))`).bind(ids),
     env.DB.prepare(`DELETE FROM comments WHERE post_id IN (${list})`).bind(ids),
     env.DB.prepare(`DELETE FROM reports WHERE kind = 'post' AND target IN (${list})`).bind(ids),
-    env.DB.prepare(`DELETE FROM jobs WHERE target IN (${list})`).bind(ids),
+    env.DB.prepare(`DELETE FROM jobs WHERE target IN (${list}) OR target IN (SELECT 'thumb:' || value FROM json_each(?1))`).bind(ids),
     env.DB.prepare(`DELETE FROM posts WHERE post_id IN (${list})`).bind(ids),
   ];
 }
@@ -1102,7 +1110,7 @@ async function addComment(env: Env, postId: string, a: Account, body: Record<str
       c.comment_id, postId, a.account_id, text, c.created_at),
     env.DB.prepare("UPDATE posts SET comment_count = comment_count + 1 WHERE post_id = ?1").bind(postId),
     ...(await commentActivity(env, post.author, a.account_id, postId, c.comment_id, text, ip, now)),
-    ...(claim ? [claim.done({ comment: out })] : []),
+    ...(claim ? claim.done({ comment: out }) : []),
   ]);
   return json({ comment: out });
 }
@@ -1133,17 +1141,25 @@ async function deleteComment(env: Env, commentId: string, a: Account): Promise<R
 
 export const REPORT_REASONS = ["spam", "offensive", "unsafe", "other"] as const;
 
-async function report(env: Env, a: Account, body: Record<string, unknown>, ip: string, now: number): Promise<Response> {
+async function report(env: Env, a: Account, body: Record<string, unknown>, ip: string, now: number, origin: string): Promise<Response> {
   const { kind, id, reason } = body;
-  if (kind !== "post" && kind !== "comment") throw new HttpError(400, "bad_kind");
+  if (kind !== "post" && kind !== "comment" && kind !== "account") throw new HttpError(400, "bad_kind");
   if (typeof id !== "string" || !ID.test(id)) throw new HttpError(400, "bad_id");
   if (typeof reason !== "string" || !(REPORT_REASONS as readonly string[]).includes(reason)) throw new HttpError(400, "bad_reason");
   const note = body.note == null || body.note === "" ? null : cleanText(body.note, 200);
   if (note === null && body.note != null && body.note !== "") throw new HttpError(400, "bad_note");
+  // An account report is about what its profile shows everywhere: the avatar and the bio. "held" there means the
+  // avatar is held (no longer served) while it waits for a moderator.
   const target =
     kind === "post"
       ? await env.DB.prepare("SELECT author, status, post_id FROM posts WHERE post_id = ?1").bind(id).first<{ author: string; status: string; post_id: string }>()
-      : await env.DB.prepare("SELECT author, status, post_id FROM comments WHERE comment_id = ?1").bind(id).first<{ author: string; status: string; post_id: string }>();
+      : kind === "comment"
+        ? await env.DB.prepare("SELECT author, status, post_id FROM comments WHERE comment_id = ?1").bind(id).first<{ author: string; status: string; post_id: string }>()
+        : await env.DB.prepare(
+            `SELECT a.account_id AS author, CASE WHEN a.status <> 'active' THEN 'removed' WHEN ph.status = 'held' THEN 'held' ELSE 'visible' END AS status, '' AS post_id
+             FROM accounts a LEFT JOIN profiles p ON p.account_id = a.account_id LEFT JOIN photos ph ON ph.photo_id = p.avatar_photo_id
+             WHERE a.account_id = ?1`,
+          ).bind(id).first<{ author: string; status: string; post_id: string }>();
   if (!target || target.status === "removed") throw new HttpError(404, "not_found");
   if (target.author === a.account_id) throw new HttpError(400, "own_content");
   const lim = socialLimits(env);
@@ -1164,6 +1180,11 @@ async function report(env: Env, a: Account, body: Record<string, unknown>, ip: s
     hidden = true;
     if (kind === "post") {
       await env.DB.prepare("UPDATE posts SET status = 'held', held_reason = 'reports' WHERE post_id = ?1 AND status = 'visible'").bind(id).run();
+    } else if (kind === "account") {
+      // The avatar stops showing; the bio stays until a moderator clears it (an account has no "held" state).
+      const held = await holdAvatarStatement(env, id).all<{ photo_id: string }>();
+      hidden = held.results.length > 0;
+      for (const h of held.results) await forgetCachedPhoto(origin, h.photo_id);
     } else {
       await env.DB.batch([
         env.DB.prepare("UPDATE comments SET status = 'held' WHERE comment_id = ?1 AND status = 'visible'").bind(id),

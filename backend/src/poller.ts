@@ -42,13 +42,29 @@ export async function cleanup(env: Env, now: number, hourly = true): Promise<voi
       env.DB.prepare("DELETE FROM sync_docs WHERE updated_at < ?1").bind(nowMs - 400 * 86400_000),
       env.DB.prepare("DELETE FROM rate WHERE rowid IN (SELECT rowid FROM rate WHERE win < ?1 LIMIT ?2)").bind(now - 2 * 86400, RATE_CLEANUP_ROWS),
       env.DB.prepare("DELETE FROM budgets WHERE day < ?1").bind(utcDay(now - 3 * 86400)),
-      // Idempotency keys past their 24 hours (src/idempotency.ts), in batches like the rate rows.
-      env.DB.prepare(
-        "DELETE FROM idempotency WHERE (account_id, idem_key) IN (SELECT account_id, idem_key FROM idempotency WHERE created_at < ?1 LIMIT ?2)",
-      ).bind(now - IDEMPOTENCY_TTL, RATE_CLEANUP_ROWS),
     );
   }
   await env.DB.batch(statements);
+  if (hourly) await cleanupIdempotency(env, now);
+}
+
+/**
+ * Idempotency keys past their 24 hours (src/idempotency.ts), in batches like the rate rows. Run on its own after the
+ * main clean-up, so a database that doesn't have the table yet (the Worker deployed before migration 0009) loses only
+ * this step, not the rest of the clean-up or the cron steps after it. Returns false when the delete failed.
+ */
+export async function cleanupIdempotency(env: Env, now: number): Promise<boolean> {
+  try {
+    await env.DB.prepare(
+      "DELETE FROM idempotency WHERE (account_id, idem_key) IN (SELECT account_id, idem_key FROM idempotency WHERE created_at < ?1 LIMIT ?2)",
+    )
+      .bind(now - IDEMPOTENCY_TTL, RATE_CLEANUP_ROWS)
+      .run();
+    return true;
+  } catch (e) {
+    console.warn("idempotency clean-up skipped:", e instanceof Error ? e.message : String(e));
+    return false;
+  }
 }
 
 interface Due {
@@ -73,10 +89,12 @@ export interface PollReport {
   checked: number;
   changed: number;
   skipped: number;
+  /** Bytes of provider answers parsed in this run: most of this step's CPU time. */
+  bytes: number;
 }
 
 export async function pollDue(env: Env, now: number, fetcher: Fetcher = fetch): Promise<PollReport> {
-  const report: PollReport = { checked: 0, changed: 0, skipped: 0 };
+  const report: PollReport = { checked: 0, changed: 0, skipped: 0, bytes: 0 };
   if (!env.AERODATABOX_KEY && !env.KEY_WRAP_SECRET) return report;
   const near = Number(env.NEAR_POLL_MINUTES ?? "15") || 15;
   const budget = Number(env.DAILY_POLL_BUDGET ?? "25") || 25;
@@ -141,6 +159,7 @@ export async function pollDue(env: Env, now: number, fetcher: Fetcher = fetch): 
       } else if (res.ok && res.status !== 204) {
         const text = await res.text();
         if (text.length <= MAX_STATUS_BYTES) {
+          report.bytes += text.length;
           const parsed = JSON.parse(text);
           const sig = statusSignature(parsed);
           const changed = sig !== row.signature;

@@ -16,7 +16,8 @@ struct FeedProfileView: View {
     @State private var naming = false
     @State private var openPost: FeedGridPost?
     @State private var confirmsBlock = false
-    /// What to do once a display name is set (a follow or a block tapped before there was an account).
+    @State private var reportsAccount = false
+    /// What to do once a display name is set (a follow, report or block tapped before there was an account).
     @State private var afterName: (() -> Void)?
 
     init(author: FeedAuthor) {
@@ -59,6 +60,13 @@ struct FeedProfileView: View {
         } message: {
             Text("You won't see \(author.displayName)'s posts or comments, and they won't see yours. You can unblock them from the feed's menu.")
         }
+        .confirmationDialog(Text("Report this person?"), isPresented: $reportsAccount, titleVisibility: .visible) {
+            ForEach(FeedReportReason.allCases) { reason in
+                Button(reason.title) { Task { await reportAccount(reason) } }
+            }
+        } message: {
+            Text("For their photo, name or bio. Your report is anonymous.")
+        }
         .accessibilityIdentifier("profile.screen")
     }
 
@@ -99,13 +107,21 @@ struct FeedProfileView: View {
             Menu {
                 if p.viewer.isMe {
                     Button { editing = true } label: { Label("Edit profile", systemImage: "pencil") }
-                } else if p.viewer.blockedByMe {
-                    Button { Task { await model.setBlocked(false) } } label: { Label("Unblock \(p.displayName)", systemImage: "hand.raised.slash") }
                 } else {
-                    Button(role: .destructive) {
-                        withAccount { confirmsBlock = true }
+                    Button {
+                        withAccount { reportsAccount = true }
                     } label: {
-                        Label("Block \(p.displayName)", systemImage: "hand.raised")
+                        Label("Report this person", systemImage: "flag")
+                    }
+                    .accessibilityIdentifier("feed.profile.report")
+                    if p.viewer.blockedByMe {
+                        Button { Task { await model.setBlocked(false) } } label: { Label("Unblock \(p.displayName)", systemImage: "hand.raised.slash") }
+                    } else {
+                        Button(role: .destructive) {
+                            withAccount { confirmsBlock = true }
+                        } label: {
+                            Label("Block \(p.displayName)", systemImage: "hand.raised")
+                        }
                     }
                 }
             } label: {
@@ -113,6 +129,16 @@ struct FeedProfileView: View {
             }
             .accessibilityLabel(Text("More"))
             .accessibilityIdentifier("profile.more")
+        }
+    }
+
+    private func reportAccount(_ reason: FeedReportReason) async {
+        let person: FeedAuthor = model.profile?.author ?? author
+        if await store.reportAccount(person, reason: reason) {
+            store.toast = FeedToast.reported(String(localized: "Thanks. Your report has been sent."))
+        } else {
+            store.toast = FeedToast.failure(.failed(store.lastError ?? FlightFeedError.noServer.localizedDescription))
+            store.lastError = nil
         }
     }
 
@@ -346,7 +372,7 @@ struct FeedTravelStrip: View {
                 Image(systemName: "lock.fill").font(.title3).foregroundStyle(Theme.route).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Private profile").font(.subheadline.weight(.semibold))
-                    Text("Their followers, routes and travel counts show only to people they follow. Their posts are public.")
+                    Text("Their followers, who they follow, home airport, routes map and travel counts show only to people they follow. Their posts stay public.")
                         .font(.footnote)
                         .foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
