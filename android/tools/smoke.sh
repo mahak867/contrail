@@ -8,6 +8,8 @@ app="$(find "$apks" -name '*-debug.apk' | head -1)"
 tests="$(find "$apks" -name '*-debug-androidTest.apk' | head -1)"
 package="$(sed -n 's/^contrail.applicationId=//p' gradle.properties).debug"
 
+# A slow emulator's own launcher may stop answering; its dialog must not cover the app.
+adb shell settings put global hide_error_dialogs 1
 adb install -r -g "$app"
 adb install -r -g "$tests"
 mkdir -p out/shots

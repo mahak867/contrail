@@ -5,6 +5,7 @@ name: android-tests
 # the builds/android branch, where they can be downloaded without signing in to GitHub.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - 'android/**'
       - '.github/workflows/android-tests.yml'
