@@ -853,6 +853,10 @@ async function getBytes(env, storage, photoId, variant) {
   if (!row) return null;
   return row.data instanceof ArrayBuffer ? new Uint8Array(row.data) : new Uint8Array(row.data);
 }
+async function forgetCachedPhoto(origin, photoId) {
+  if (typeof caches === "undefined") return;
+  await Promise.all(["full", "thumb"].map((v) => caches.default.delete(new Request(`${origin}/ph-cache/${photoId}/${v}`)).catch(() => false)));
+}
 async function deletePhoto(env, photoId) {
   const row = await env.DB.prepare("SELECT storage FROM photos WHERE photo_id = ?1").bind(photoId).first();
   await deletePhotos(env, row ? [{ photo_id: photoId, storage: row.storage }] : []);
@@ -877,6 +881,40 @@ var JOB_MAX_AGE = 3 * 86400;
 async function enqueue(env, kind, target, now) {
   if (!env.JOBS_TOKEN) return;
   await env.DB.prepare("INSERT INTO jobs (job_id, kind, target, status, created_at) VALUES (?1, ?2, ?3, 'queued', ?4)").bind(newId(), kind, target, now).run();
+}
+var CHECK_REPORTER = "check";
+var CHECK_PREFIX = { post: { full: "", thumb: "thumb:" }, profile: { full: "profile:", thumb: "profile-thumb:" } };
+function checkJobTarget(t) {
+  return CHECK_PREFIX[t.kind][t.variant] + t.id;
+}
+function checkTarget(target) {
+  for (const kind of ["profile", "post"]) {
+    for (const variant of ["thumb", "full"]) {
+      const prefix = CHECK_PREFIX[kind][variant];
+      if (prefix && target.startsWith(prefix)) return { kind, id: target.slice(prefix.length), variant };
+    }
+  }
+  return { kind: "post", id: target, variant: "full" };
+}
+async function enqueuePostChecks(env, postId, hasThumb, now) {
+  await enqueue(env, "moderate", postId, now);
+  if (hasThumb) await enqueue(env, "moderate", checkJobTarget({ kind: "post", id: postId, variant: "thumb" }), now);
+}
+async function enqueueProfileChecks(env, accountId, hasThumb, now) {
+  await enqueue(env, "moderate", checkJobTarget({ kind: "profile", id: accountId, variant: "full" }), now);
+  if (hasThumb) await enqueue(env, "moderate", checkJobTarget({ kind: "profile", id: accountId, variant: "thumb" }), now);
+}
+function profileJobTargets(accountId) {
+  return ["full", "thumb"].map((variant) => checkJobTarget({ kind: "profile", id: accountId, variant }));
+}
+function holdAvatarStatement(env, accountId) {
+  return env.DB.prepare(
+    "UPDATE photos SET status = 'held' WHERE photo_id = (SELECT avatar_photo_id FROM profiles WHERE account_id = ?1) AND status = 'attached' RETURNING photo_id"
+  ).bind(accountId);
+}
+async function checkPhoto(env, t) {
+  const row = t.kind === "post" ? await env.DB.prepare("SELECT photo_id FROM posts WHERE post_id = ?1").bind(t.id).first() : await env.DB.prepare("SELECT avatar_photo_id AS photo_id FROM profiles WHERE account_id = ?1").bind(t.id).first();
+  return row?.photo_id ? { photoId: row.photo_id, variant: t.variant } : null;
 }
 async function leased(env, jobId, kind, now) {
   const row = await env.DB.prepare("SELECT job_id, kind, target, attempts FROM jobs WHERE job_id = ?1 AND status = 'leased' AND lease_until >= ?2").bind(jobId, now).first();
@@ -910,11 +948,13 @@ async function handleJobs(req, env, url, now) {
   }
   if ((r = /^\/([^/]+)\/photo$/.exec(path)) && m === "GET") {
     const job = await leased(env, r[1], null, now);
-    const photoId = job.kind === "thumbnail" ? job.target : (await env.DB.prepare("SELECT photo_id FROM posts WHERE post_id = ?1").bind(job.target).first())?.photo_id ?? null;
-    const p = photoId ? await env.DB.prepare("SELECT content_type, storage FROM photos WHERE photo_id = ?1 AND status <> 'pending'").bind(photoId).first() : null;
-    const bytes = p && photoId ? await getBytes(env, p.storage, photoId, "full") : null;
-    if (!p || !bytes) throw new HttpError(404, "photo_gone");
-    return new Response(bytes, { headers: { "content-type": p.content_type, "cache-control": "no-store" } });
+    const pick = job.kind === "thumbnail" ? { photoId: job.target, variant: "full" } : await checkPhoto(env, checkTarget(job.target));
+    const p = pick ? await env.DB.prepare("SELECT content_type, storage, has_thumb FROM photos WHERE photo_id = ?1 AND status <> 'pending'").bind(pick.photoId).first() : null;
+    const usable = p && pick && (pick.variant === "full" || p.has_thumb);
+    const bytes = usable ? await getBytes(env, p.storage, pick.photoId, pick.variant) : null;
+    if (!p || !pick || !bytes) throw new HttpError(404, "photo_gone");
+    const type = pick.variant === "thumb" ? "image/jpeg" : p.content_type;
+    return new Response(bytes, { headers: { "content-type": type, "cache-control": "no-store" } });
   }
   if ((r = /^\/([^/]+)\/thumb$/.exec(path)) && m === "PUT") {
     const job = await leased(env, r[1], "thumbnail", now);
@@ -937,7 +977,24 @@ async function handleJobs(req, env, url, now) {
     const verdict = body.verdict;
     if (verdict !== "ok" && verdict !== "flag") throw new HttpError(400, "bad_verdict");
     const labels = Array.isArray(body.labels) ? body.labels.filter((l) => typeof l === "string" && /^[a-z0-9_-]{1,32}$/.test(l)).slice(0, 10) : [];
-    if (verdict === "flag") await env.DB.prepare("UPDATE posts SET status = 'held', held_reason = 'check' WHERE post_id = ?1 AND status = 'visible'").bind(job.target).run();
+    if (verdict === "flag") {
+      const t = checkTarget(job.target);
+      if (t.kind === "post") {
+        await env.DB.prepare("UPDATE posts SET status = 'held', held_reason = 'check' WHERE post_id = ?1 AND status = 'visible'").bind(t.id).run();
+      } else {
+        const note = `check${t.variant === "thumb" ? " (thumbnail)" : ""}: ${labels.join(", ") || "flagged"}`.slice(0, 200);
+        const [held] = await env.DB.batch([
+          holdAvatarStatement(env, t.id),
+          // One open report from the check per account; a new flag after a moderator's review opens it again.
+          env.DB.prepare(
+            `INSERT INTO reports (kind, target, reporter, reason, note, created_at) SELECT 'account', ?1, ?2, 'other', ?3, ?4
+             WHERE EXISTS (SELECT 1 FROM accounts WHERE account_id = ?1)
+             ON CONFLICT (kind, target, reporter) DO UPDATE SET resolved = 0, note = excluded.note, created_at = excluded.created_at`
+          ).bind(t.id, CHECK_REPORTER, note, Date.now())
+        ]);
+        for (const h of held.results) await forgetCachedPhoto(url.origin, h.photo_id);
+      }
+    }
     await finish(env, job.job_id, { verdict, labels });
     return json({ done: true });
   }
@@ -959,13 +1016,23 @@ async function jobInput(env, j) {
     const p = await env.DB.prepare("SELECT content_type, width, height FROM photos WHERE photo_id = ?1").bind(j.target).first();
     return { photoId: j.target, contentType: p?.content_type ?? null, width: p?.width ?? null, height: p?.height ?? null };
   }
-  const post = await env.DB.prepare("SELECT caption, photo_id, dep, arr, flight_number FROM posts WHERE post_id = ?1").bind(j.target).first();
-  return { postId: j.target, caption: post?.caption ?? null, hasPhoto: Boolean(post?.photo_id), flight: post?.flight_number ? `${post.flight_number} ${post.dep}-${post.arr}` : null };
+  const t = checkTarget(j.target);
+  if (t.kind === "profile") {
+    const pr = await env.DB.prepare("SELECT p.bio, p.avatar_photo_id, ph.has_thumb FROM profiles p LEFT JOIN photos ph ON ph.photo_id = p.avatar_photo_id WHERE p.account_id = ?1").bind(t.id).first();
+    const hasPhoto = Boolean(pr?.avatar_photo_id) && (t.variant === "full" || Boolean(pr?.has_thumb));
+    return { accountId: t.id, check: t.variant === "thumb" ? "avatar_thumbnail" : "profile", caption: t.variant === "full" ? pr?.bio ?? null : null, hasPhoto, flight: null };
+  }
+  const post = await env.DB.prepare("SELECT p.caption, p.photo_id, p.dep, p.arr, p.flight_number, ph.has_thumb FROM posts p LEFT JOIN photos ph ON ph.photo_id = p.photo_id WHERE p.post_id = ?1").bind(t.id).first();
+  if (t.variant === "thumb") {
+    return { postId: t.id, check: "thumbnail", caption: null, hasPhoto: Boolean(post?.photo_id && post.has_thumb), flight: null };
+  }
+  return { postId: t.id, caption: post?.caption ?? null, hasPhoto: Boolean(post?.photo_id), flight: post?.flight_number ? `${post.flight_number} ${post.dep}-${post.arr}` : null };
 }
 
 // src/media.ts
 var MAX_CLIENT_THUMB_BYTES = 25e4;
 var MAX_CLIENT_THUMB_SIDE = 1080;
+var THUMB_OPEN_STATUSES = ["pending", "uploaded"];
 var THUMB_ASPECT_TOLERANCE = 0.03;
 var MAX_PHOTO_ASPECT = 8;
 function photoShapeProblem(width, height) {
@@ -1050,24 +1117,34 @@ async function putClientThumb(req, env, secret, url, id, account, now) {
   if (!Number.isInteger(exp) || exp < now || !/^[0-9a-f]{64}$/.test(sig)) throw new HttpError(403, "bad_signature");
   const a = await account();
   if (!sameHex(sig, await signUpload(secret, id, a.account_id, exp))) throw new HttpError(403, "bad_signature");
-  const row = await env.DB.prepare("SELECT owner, storage, has_thumb, width, height FROM photos WHERE photo_id = ?1").bind(id).first();
+  const row = await env.DB.prepare("SELECT owner, status, storage, has_thumb, width, height FROM photos WHERE photo_id = ?1").bind(id).first();
   if (!row || row.owner !== a.account_id) throw new HttpError(404, "not_found");
   if (row.has_thumb) throw new HttpError(409, "already_uploaded");
+  if (!THUMB_OPEN_STATUSES.includes(row.status)) throw new HttpError(409, "photo_attached");
   const bytes = await readBody(req, MAX_CLIENT_THUMB_BYTES);
   if (!looksLike("image/jpeg", bytes)) throw new HttpError(400, "not_an_image");
   const size = jpegSize(bytes);
   if (!size) throw new HttpError(400, "not_an_image");
   const problem = thumbProblem(size, row);
   if (problem) throw new HttpError(400, problem);
-  await putBytes(env, row.storage, id, "thumb", "image/jpeg", bytes);
-  await env.DB.batch([
-    env.DB.prepare("UPDATE photos SET has_thumb = 1 WHERE photo_id = ?1").bind(id),
+  const [claimed] = await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE photos SET has_thumb = 1 WHERE photo_id = ?1 AND has_thumb = 0 AND status IN (${THUMB_OPEN_STATUSES.map((x) => `'${x}'`).join(", ")})
+       RETURNING 1 AS ok`
+    ).bind(id),
     // The helper has nothing left to do for this photo. A job it holds right now finds itself gone and moves on.
     env.DB.prepare(
       `UPDATE jobs SET status = 'done', result = '{"skipped":"client_thumb"}'
-       WHERE target = ?1 AND kind = 'thumbnail' AND status IN ('queued', 'leased')`
+       WHERE target = ?1 AND kind = 'thumbnail' AND status IN ('queued', 'leased') AND changes() = 1`
     ).bind(id)
   ]);
+  if (claimed.results.length === 0) throw new HttpError(409, "photo_attached");
+  try {
+    await putBytes(env, row.storage, id, "thumb", "image/jpeg", bytes);
+  } catch (e) {
+    await env.DB.prepare("UPDATE photos SET has_thumb = 0 WHERE photo_id = ?1").bind(id).run().catch(() => void 0);
+    throw e;
+  }
   return json({ photoId: id, thumbBytes: bytes.byteLength, width: size.width, height: size.height });
 }
 
@@ -1189,7 +1266,9 @@ var AUTHOR_PER_WINDOW = 3;
 var TRENDING_POSTS_READ = 2e3;
 var TRENDING_TOP = 8;
 var TRENDING_HOURS = 24;
-var TRENDING_EVERY_SECONDS = 1800;
+var TRENDING_SLOTS = [1, 4];
+var TRENDING_MIN_AGE_SECONDS = 20 * 60;
+var TRENDING_STALE_SECONDS = 45 * 60;
 var TRENDING_CACHE_SECONDS = 300;
 var DECADE_MS = 45e6;
 var WEIGHTS = {
@@ -1577,19 +1656,24 @@ async function refreshTrending(env, nowMs) {
   const res = await env.DB.prepare(q.text).bind(...q.params).all();
   const t = tallyTrending(res.results);
   const insert2 = "INSERT INTO trending (kind, rank, key, posts, authors, likes, computed_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
-  const stmts = [env.DB.prepare("DELETE FROM trending")];
+  const stmts = [env.DB.prepare("DELETE FROM trending"), env.DB.prepare(insert2).bind("counted", 0, "", 0, 0, 0, nowMs)];
   for (const kind of ["airport", "aircraft"]) {
     t[kind].forEach((x, i) => stmts.push(env.DB.prepare(insert2).bind(kind, i + 1, x.key, x.posts, x.authors, x.likes, nowMs)));
   }
   await env.DB.batch(stmts);
   return t;
 }
-async function refreshTrendingIfDue(env, now) {
-  const due = now % TRENDING_EVERY_SECONDS < 600;
-  if (!due) {
-    const any = await env.DB.prepare("SELECT computed_at FROM trending LIMIT 1").first();
-    if (any) return false;
-  }
+function trendingDue(now, slot, lastMs, busy) {
+  if (lastMs === null) return true;
+  if (busy) return false;
+  const age = now - Math.floor(lastMs / 1e3);
+  if (TRENDING_SLOTS.includes(slot) && age >= TRENDING_MIN_AGE_SECONDS) return true;
+  return slot !== 0 && age >= TRENDING_STALE_SECONDS;
+}
+async function refreshTrendingIfDue(env, now, opts = {}) {
+  const slot = opts.slot ?? Math.floor(now % 3600 / 600);
+  const last = await env.DB.prepare("SELECT MAX(computed_at) AS at FROM trending").first();
+  if (!trendingDue(now, slot, last?.at ?? null, opts.busy ?? false)) return false;
   await refreshTrending(env, now * 1e3);
   return true;
 }
@@ -2488,7 +2572,8 @@ async function profileJSON(env, s, row, rel, details, viewer) {
     id: row.account_id,
     displayName: row.display_name,
     bio: row.bio ?? "",
-    homeAirport: row.home_airport ?? null,
+    // Where someone is based is kept with the travel counts on a private profile.
+    homeAirport: details ? row.home_airport ?? null : null,
     avatar: await avatarJSON(s, row.avatar_photo_id, row.avatar_has_thumb),
     isPrivate: row.is_private === 1,
     createdAt: row.created_at,
@@ -2551,6 +2636,7 @@ async function editProfile(env, s, accountId, body, ip, now) {
     throw new HttpError(400, "nothing_to_change");
   }
   let replaced = null;
+  let newAvatar = false;
   if (avatar !== void 0) {
     const [cur, photo] = await env.DB.batch([
       env.DB.prepare("SELECT avatar_photo_id AS id FROM profiles WHERE account_id = ?1").bind(accountId),
@@ -2560,6 +2646,7 @@ async function editProfile(env, s, accountId, body, ip, now) {
     const p = photo.results[0];
     if (avatar !== null && avatar !== current2 && (!p || p.owner !== accountId || p.status !== "uploaded")) throw new HttpError(400, "bad_avatar");
     if (current2 && current2 !== avatar) replaced = current2;
+    newAvatar = avatar !== null && avatar !== current2;
   }
   const lim = profileLimits(env);
   await enforce(env.DB, now, [
@@ -2590,9 +2677,14 @@ async function editProfile(env, s, accountId, body, ip, now) {
     )
   ];
   if (name !== void 0) stmts.push(env.DB.prepare("UPDATE accounts SET display_name = ?2 WHERE account_id = ?1").bind(accountId, name));
-  if (avatar) stmts.push(env.DB.prepare("UPDATE photos SET status = 'attached' WHERE photo_id = ?1 AND owner = ?2").bind(avatar, accountId));
-  await env.DB.batch(stmts);
+  const attachAt = stmts.length;
+  if (newAvatar) stmts.push(env.DB.prepare("UPDATE photos SET status = 'attached' WHERE photo_id = ?1 AND owner = ?2 RETURNING has_thumb").bind(avatar, accountId));
+  const results = await env.DB.batch(stmts);
   if (replaced) await deletePhoto(env, replaced);
+  if (newAvatar || bio !== void 0 && bio !== "") {
+    const attached = newAvatar ? results[attachAt].results[0] : void 0;
+    await enqueueProfileChecks(env, accountId, Boolean(attached?.has_thumb), now);
+  }
   return json({ profile: await getProfile(env, s, accountId, accountId) });
 }
 function parsePeopleCursor(raw) {
@@ -2605,7 +2697,7 @@ function pageSize(raw, normal, max) {
   return Number.isFinite(n) && n >= 1 ? Math.min(max, n) : normal;
 }
 var PERSON_COLUMNS = `x.account_id, x.display_name, p.bio, p.home_airport, p.avatar_photo_id, ph.has_thumb AS avatar_has_thumb,
-  p.followers_count, p.posts_count`;
+  p.followers_count, p.posts_count, p.is_private`;
 async function personJSON(s, r, viewer) {
   const firstLine = (r.bio ?? "").split("\n")[0];
   return {
@@ -2613,7 +2705,9 @@ async function personJSON(s, r, viewer) {
     displayName: r.display_name,
     avatar: await avatarJSON(s, r.avatar_photo_id, r.avatar_has_thumb),
     bio: [...firstLine].length > 80 ? [...firstLine].slice(0, 79).join("") + "\u2026" : firstLine,
-    homeAirport: r.home_airport ?? null,
+    // A private account's home airport shows on its own profile to the people it follows; a list row doesn't know
+    // who that is, so it leaves it out for everyone but the account itself.
+    homeAirport: r.is_private === 1 && r.account_id !== viewer ? null : r.home_airport ?? null,
     followers: r.followers_count ?? 0,
     posts: r.posts_count ?? 0,
     followedByMe: r.followed_by_me === 1,
@@ -2846,6 +2940,7 @@ function idempotencyKey(req) {
   if (!KEY.test(key)) throw new HttpError(400, "bad_idempotency_key");
   return key;
 }
+var TAKEN_OVER = "claim_taken_over";
 async function claim(env, accountId, key, route, now) {
   const [taken, row] = await env.DB.batch([
     env.DB.prepare(
@@ -2873,13 +2968,28 @@ async function once(env, accountId, key, route, now, work, replay) {
     }
     await env.DB.prepare("UPDATE idempotency SET state = 'pending', result = NULL, created_at = ?3 WHERE account_id = ?1 AND idem_key = ?2").bind(accountId, key, now).run();
   }
+  const claimedAt = now;
   const c = {
-    done: (result) => env.DB.prepare("UPDATE idempotency SET state = 'done', result = ?3 WHERE account_id = ?1 AND idem_key = ?2").bind(accountId, key, JSON.stringify(result))
+    done: (result) => [
+      env.DB.prepare("UPDATE idempotency SET state = 'done', result = ?3 WHERE account_id = ?1 AND idem_key = ?2 AND created_at = ?4 AND state = 'pending'").bind(
+        accountId,
+        key,
+        JSON.stringify(result),
+        claimedAt
+      ),
+      // No row changed: the claim is someone else's now. json() of text that isn't JSON fails, and the batch with it.
+      env.DB.prepare("SELECT json(CASE WHEN changes() = 1 THEN '1' ELSE ?1 END) AS ok").bind(TAKEN_OVER)
+    ]
   };
   try {
     return await work(c);
   } catch (e) {
-    await env.DB.prepare("DELETE FROM idempotency WHERE account_id = ?1 AND idem_key = ?2 AND state = 'pending'").bind(accountId, key).run().catch(() => void 0);
+    const after = await env.DB.batch([
+      env.DB.prepare("DELETE FROM idempotency WHERE account_id = ?1 AND idem_key = ?2 AND state = 'pending' AND created_at = ?3").bind(accountId, key, claimedAt),
+      env.DB.prepare("SELECT created_at FROM idempotency WHERE account_id = ?1 AND idem_key = ?2").bind(accountId, key)
+    ]).catch(() => null);
+    const row = after?.[1].results?.[0];
+    if (row && row.created_at !== claimedAt && !(e instanceof HttpError)) throw new HttpError(409, "request_in_progress");
     throw e;
   }
 }
@@ -3041,7 +3151,7 @@ async function handleSocial(req, env, url, keyId, ip, now, ctx) {
     throw new HttpError(405, "method_not_allowed");
   }
   if ((r = /^\/comments\/([^/]+)$/.exec(path)) && m === "DELETE") return deleteComment(env, r[1], await requireAccount(env, keyId));
-  if (path === "/reports" && m === "POST") return report(env, await requireAccount(env, keyId), await readJSON(req, SMALL_BODY), ip, now);
+  if (path === "/reports" && m === "POST") return report(env, await requireAccount(env, keyId), await readJSON(req, SMALL_BODY), ip, now, url.origin);
   if (path === "/follows" && m === "GET") return listRelations(env, "follows", await requireAccount(env, keyId));
   if (path === "/blocks" && m === "GET") return listRelations(env, "blocks", await requireAccount(env, keyId));
   if (r = /^\/(follows|blocks)\/([^/]+)$/.exec(path)) {
@@ -3101,11 +3211,15 @@ async function deleteAccount(env, accountId) {
     env.DB.prepare(`DELETE FROM comments WHERE post_id IN (${posts})`).bind(accountId),
     env.DB.prepare("DELETE FROM reports WHERE reporter = ?1").bind(accountId),
     env.DB.prepare(`DELETE FROM reports WHERE kind = 'post' AND target IN (${posts})`).bind(accountId),
-    env.DB.prepare(`DELETE FROM jobs WHERE target IN (${posts})`).bind(accountId),
+    env.DB.prepare(`DELETE FROM jobs WHERE target IN (${posts}) OR target IN (SELECT 'thumb:' || post_id FROM posts WHERE author = ?1)`).bind(accountId),
+    env.DB.prepare("DELETE FROM jobs WHERE target IN (?1, ?2)").bind(...profileJobTargets(accountId)),
+    env.DB.prepare("DELETE FROM reports WHERE kind = 'account' AND target = ?1").bind(accountId),
     env.DB.prepare("DELETE FROM posts WHERE author = ?1").bind(accountId),
     env.DB.prepare("DELETE FROM follows WHERE follower = ?1 OR followee = ?1").bind(accountId),
     env.DB.prepare("DELETE FROM blocks WHERE blocker = ?1 OR blocked = ?1").bind(accountId),
     env.DB.prepare("DELETE FROM account_keys WHERE account_id = ?1").bind(accountId),
+    // Stored replies to repeated requests hold the account's own comments and name (src/idempotency.ts).
+    env.DB.prepare("DELETE FROM idempotency WHERE account_id = ?1").bind(accountId),
     env.DB.prepare("DELETE FROM accounts WHERE account_id = ?1").bind(accountId),
     ...accountActivityDeletes(env, accountId)
   ]);
@@ -3136,7 +3250,7 @@ async function newUpload(env, secret, origin, a, body, ip, now, claim2 = null) {
   const insert2 = env.DB.prepare(
     "INSERT INTO photos (photo_id, owner, status, content_type, bytes, width, height, storage, created_at, tint) VALUES (?1, ?2, 'pending', ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
   ).bind(id, a.account_id, type, bytes, width, height, storageKind(env), now, photoTint(body.tint));
-  await env.DB.batch(claim2 ? [insert2, claim2.done({ photoId: id })] : [insert2]);
+  await env.DB.batch(claim2 ? [insert2, ...claim2.done({ photoId: id })] : [insert2]);
   return uploadTicket(secret, origin, a, id, now);
 }
 async function uploadTicket(secret, origin, a, id, now) {
@@ -3210,7 +3324,7 @@ async function handlePhotoRead(req, env, url, ip, now, ctx) {
   }
   await minuteLimit(env.DB, env.PHOTO_LIMITER, `ph:${ip}`, socialLimits(env).photoReadsPerMinute, now);
   const row = await env.DB.prepare("SELECT status, content_type, storage, has_thumb FROM photos WHERE photo_id = ?1").bind(id).first();
-  if (!row || row.status === "pending" || variant === "thumb" && !row.has_thumb) throw new HttpError(404, "not_found");
+  if (!row || row.status === "pending" || row.status === "held" || variant === "thumb" && !row.has_thumb) throw new HttpError(404, "not_found");
   const bytes = await getBytes(env, row.storage, id, variant);
   if (!bytes) throw new HttpError(404, "not_found");
   const type = variant === "thumb" ? "image/jpeg" : row.content_type;
@@ -3539,11 +3653,12 @@ async function createPost(env, secret, origin, a, body, ip, now, claim2 = null) 
       Date.now()
     )
   ];
-  if (photoId) stmts.push(env.DB.prepare("UPDATE photos SET status = 'attached' WHERE photo_id = ?1").bind(photoId));
+  if (photoId) stmts.push(env.DB.prepare("UPDATE photos SET status = 'attached' WHERE photo_id = ?1 RETURNING has_thumb").bind(photoId));
   stmts.push(...await captionActivity(env, a.account_id, id, caption, ip, now));
-  if (claim2) stmts.push(claim2.done({ postId: id }));
-  await env.DB.batch(stmts);
-  await enqueue(env, "moderate", id, now);
+  if (claim2) stmts.push(...claim2.done({ postId: id }));
+  const results = await env.DB.batch(stmts);
+  const attached = photoId ? results[1].results[0] : void 0;
+  await enqueuePostChecks(env, id, Boolean(attached?.has_thumb), now);
   const row = await visiblePost(env, id, a.account_id);
   return json({ post: await postJSON(row, a.account_id, secret, origin, now) });
 }
@@ -3564,7 +3679,7 @@ function removePostsStatements(env, ids) {
     env.DB.prepare(`DELETE FROM reports WHERE kind = 'comment' AND target IN (SELECT comment_id FROM comments WHERE post_id IN (${list}))`).bind(ids),
     env.DB.prepare(`DELETE FROM comments WHERE post_id IN (${list})`).bind(ids),
     env.DB.prepare(`DELETE FROM reports WHERE kind = 'post' AND target IN (${list})`).bind(ids),
-    env.DB.prepare(`DELETE FROM jobs WHERE target IN (${list})`).bind(ids),
+    env.DB.prepare(`DELETE FROM jobs WHERE target IN (${list}) OR target IN (SELECT 'thumb:' || value FROM json_each(?1))`).bind(ids),
     env.DB.prepare(`DELETE FROM posts WHERE post_id IN (${list})`).bind(ids)
   ];
 }
@@ -3654,7 +3769,7 @@ async function addComment(env, postId, a, body, ip, now, claim2 = null) {
     ),
     env.DB.prepare("UPDATE posts SET comment_count = comment_count + 1 WHERE post_id = ?1").bind(postId),
     ...await commentActivity(env, post.author, a.account_id, postId, c.comment_id, text, ip, now),
-    ...claim2 ? [claim2.done({ comment: out })] : []
+    ...claim2 ? claim2.done({ comment: out }) : []
   ]);
   return json({ comment: out });
 }
@@ -3676,14 +3791,18 @@ async function deleteComment(env, commentId, a) {
   return json({ deleted: true });
 }
 var REPORT_REASONS = ["spam", "offensive", "unsafe", "other"];
-async function report(env, a, body, ip, now) {
+async function report(env, a, body, ip, now, origin) {
   const { kind, id, reason } = body;
-  if (kind !== "post" && kind !== "comment") throw new HttpError(400, "bad_kind");
+  if (kind !== "post" && kind !== "comment" && kind !== "account") throw new HttpError(400, "bad_kind");
   if (typeof id !== "string" || !ID.test(id)) throw new HttpError(400, "bad_id");
   if (typeof reason !== "string" || !REPORT_REASONS.includes(reason)) throw new HttpError(400, "bad_reason");
   const note = body.note == null || body.note === "" ? null : cleanText(body.note, 200);
   if (note === null && body.note != null && body.note !== "") throw new HttpError(400, "bad_note");
-  const target = kind === "post" ? await env.DB.prepare("SELECT author, status, post_id FROM posts WHERE post_id = ?1").bind(id).first() : await env.DB.prepare("SELECT author, status, post_id FROM comments WHERE comment_id = ?1").bind(id).first();
+  const target = kind === "post" ? await env.DB.prepare("SELECT author, status, post_id FROM posts WHERE post_id = ?1").bind(id).first() : kind === "comment" ? await env.DB.prepare("SELECT author, status, post_id FROM comments WHERE comment_id = ?1").bind(id).first() : await env.DB.prepare(
+    `SELECT a.account_id AS author, CASE WHEN a.status <> 'active' THEN 'removed' WHEN ph.status = 'held' THEN 'held' ELSE 'visible' END AS status, '' AS post_id
+             FROM accounts a LEFT JOIN profiles p ON p.account_id = a.account_id LEFT JOIN photos ph ON ph.photo_id = p.avatar_photo_id
+             WHERE a.account_id = ?1`
+  ).bind(id).first();
   if (!target || target.status === "removed") throw new HttpError(404, "not_found");
   if (target.author === a.account_id) throw new HttpError(400, "own_content");
   const lim = socialLimits(env);
@@ -3709,6 +3828,10 @@ async function report(env, a, body, ip, now) {
     hidden = true;
     if (kind === "post") {
       await env.DB.prepare("UPDATE posts SET status = 'held', held_reason = 'reports' WHERE post_id = ?1 AND status = 'visible'").bind(id).run();
+    } else if (kind === "account") {
+      const held = await holdAvatarStatement(env, id).all();
+      hidden = held.results.length > 0;
+      for (const h of held.results) await forgetCachedPhoto(origin, h.photo_id);
     } else {
       await env.DB.batch([
         env.DB.prepare("UPDATE comments SET status = 'held' WHERE comment_id = ?1 AND status = 'visible'").bind(id),
@@ -3811,7 +3934,7 @@ async function bearerMatches(req, secret) {
 async function handleMod(req, env, url) {
   const path = url.pathname.slice("/v1/mod".length);
   if (path === "/queue" && req.method === "GET") return queue(env, url);
-  if (path === "/review" && req.method === "POST") return review(env, await readJSON(req, 4096));
+  if (path === "/review" && req.method === "POST") return review(env, await readJSON(req, 4096), url.origin);
   if (path === "/suspend" && req.method === "POST") return suspend(env, await readJSON(req, 4096));
   throw new HttpError(404, "not_found");
 }
@@ -3835,8 +3958,10 @@ async function queue(env, url) {
   const n = Math.min(MAX_QUEUE_PAGE, Math.max(1, Math.floor(Number(q.get("limit") ?? QUEUE_PAGE)) || QUEUE_PAGE));
   const postsAfter = parseCursor(q.get("postsAfter"));
   const commentsAfter = parseCursor(q.get("commentsAfter"));
+  const accountsAfter = q.get("accountsAfter");
   if (q.get("postsAfter") && !postsAfter || q.get("commentsAfter") && !commentsAfter) throw new HttpError(400, "bad_cursor");
-  const [posts, comments] = await env.DB.batch([
+  if (accountsAfter !== null && !/^[A-Za-z0-9_-]{22}$/.test(accountsAfter)) throw new HttpError(400, "bad_cursor");
+  const [posts, comments, accounts] = await env.DB.batch([
     env.DB.prepare(
       `SELECT p.post_id, p.author, a.display_name, p.caption, p.photo_id, p.flight_number, p.dep, p.arr, p.held_reason, p.created_at
        FROM posts p JOIN accounts a ON a.account_id = p.author
@@ -3846,12 +3971,22 @@ async function queue(env, url) {
       `SELECT c.comment_id, c.post_id, c.author, a.display_name, c.body, c.created_at
        FROM comments c JOIN accounts a ON a.account_id = c.author
        WHERE c.status = 'held' AND (c.created_at, c.comment_id) > (?1, ?2) ORDER BY c.created_at, c.comment_id LIMIT ?3`
-    ).bind(commentsAfter?.t ?? -1, commentsAfter?.id ?? "", n)
+    ).bind(commentsAfter?.t ?? -1, commentsAfter?.id ?? "", n),
+    // Accounts with open reports, by id, through the reports primary key (kind, target, reporter).
+    env.DB.prepare(
+      `SELECT r.target, a.display_name, a.status, p.bio, p.avatar_photo_id, ph.status AS avatar_status, MIN(r.created_at) AS first_report
+       FROM reports r JOIN accounts a ON a.account_id = r.target LEFT JOIN profiles p ON p.account_id = r.target
+       LEFT JOIN photos ph ON ph.photo_id = p.avatar_photo_id
+       WHERE r.kind = 'account' AND r.resolved = 0 AND r.target > ?1 GROUP BY r.target ORDER BY r.target LIMIT ?2`
+    ).bind(accountsAfter ?? "", n)
   ]);
   const postRows = posts.results;
   const commentRows = comments.results;
   const postReports = await reportsFor(env, "post", postRows.map((p) => p.post_id));
   const commentReports = await reportsFor(env, "comment", commentRows.map((c) => c.comment_id));
+  const accountRows = accounts.results;
+  const accountReports = await reportsFor(env, "account", accountRows.map((a) => a.target));
+  const lastAccount = accountRows[accountRows.length - 1];
   const lastPost = postRows[postRows.length - 1];
   const lastComment = commentRows[commentRows.length - 1];
   return json({
@@ -3874,11 +4009,23 @@ async function queue(env, url) {
       reports: commentReports.get(c.comment_id) ?? []
     })),
     nextPosts: postRows.length === n && lastPost ? `${lastPost.created_at}_${lastPost.post_id}` : null,
-    nextComments: commentRows.length === n && lastComment ? `${lastComment.created_at}_${lastComment.comment_id}` : null
+    accounts: accountRows.map((a) => ({
+      id: a.target,
+      displayName: a.display_name,
+      suspended: a.status !== "active",
+      bio: a.bio ?? "",
+      hasAvatar: Boolean(a.avatar_photo_id),
+      avatarHeld: a.avatar_status === "held",
+      firstReportAt: a.first_report,
+      reports: accountReports.get(a.target) ?? []
+    })),
+    nextComments: commentRows.length === n && lastComment ? `${lastComment.created_at}_${lastComment.comment_id}` : null,
+    nextAccounts: accountRows.length === n && lastAccount ? lastAccount.target : null
   });
 }
-async function review(env, body) {
+async function review(env, body, origin) {
   const { kind, id, action } = body;
+  if (kind === "account") return reviewAccount(env, id, action, origin);
   if (kind !== "post" && kind !== "comment") throw new HttpError(400, "bad_kind");
   if (typeof id !== "string") throw new HttpError(400, "bad_id");
   if (action !== "approve" && action !== "remove") throw new HttpError(400, "bad_action");
@@ -3902,6 +4049,29 @@ async function review(env, body) {
     ]);
   }
   return json({ reviewed: true, action });
+}
+async function reviewAccount(env, id, action, origin) {
+  if (typeof id !== "string") throw new HttpError(400, "bad_id");
+  if (action !== "approve" && action !== "clear") throw new HttpError(400, "bad_action");
+  const p = await env.DB.prepare("SELECT a.account_id, p.avatar_photo_id FROM accounts a LEFT JOIN profiles p ON p.account_id = a.account_id WHERE a.account_id = ?1").bind(id).first();
+  if (!p) throw new HttpError(404, "not_found");
+  const resolve = env.DB.prepare("UPDATE reports SET resolved = 1 WHERE kind = 'account' AND target = ?1").bind(id);
+  if (action === "approve") {
+    await env.DB.batch([
+      env.DB.prepare("UPDATE photos SET status = 'attached' WHERE photo_id = ?1 AND status = 'held'").bind(p.avatar_photo_id ?? ""),
+      resolve
+    ]);
+    return json({ reviewed: true, action, cleared: [] });
+  }
+  const unlink = await env.DB.batch([
+    env.DB.prepare("UPDATE profiles SET avatar_photo_id = NULL, bio = '' WHERE account_id = ?1 AND avatar_photo_id IS ?2").bind(id, p.avatar_photo_id),
+    resolve
+  ]);
+  if (p.avatar_photo_id && (unlink[0]?.meta?.changes ?? 0) > 0) {
+    await deletePhoto(env, p.avatar_photo_id);
+    await forgetCachedPhoto(origin, p.avatar_photo_id);
+  }
+  return json({ reviewed: true, action, cleared: ["avatar", "bio"] });
 }
 async function suspend(env, body) {
   const { accountId, suspended } = body;
@@ -10486,14 +10656,22 @@ async function cleanup(env, now, hourly = true) {
       // Sync documents nobody has touched for over a year.
       env.DB.prepare("DELETE FROM sync_docs WHERE updated_at < ?1").bind(nowMs - 400 * 864e5),
       env.DB.prepare("DELETE FROM rate WHERE rowid IN (SELECT rowid FROM rate WHERE win < ?1 LIMIT ?2)").bind(now - 2 * 86400, RATE_CLEANUP_ROWS),
-      env.DB.prepare("DELETE FROM budgets WHERE day < ?1").bind(utcDay(now - 3 * 86400)),
-      // Idempotency keys past their 24 hours (src/idempotency.ts), in batches like the rate rows.
-      env.DB.prepare(
-        "DELETE FROM idempotency WHERE (account_id, idem_key) IN (SELECT account_id, idem_key FROM idempotency WHERE created_at < ?1 LIMIT ?2)"
-      ).bind(now - IDEMPOTENCY_TTL, RATE_CLEANUP_ROWS)
+      env.DB.prepare("DELETE FROM budgets WHERE day < ?1").bind(utcDay(now - 3 * 86400))
     );
   }
   await env.DB.batch(statements);
+  if (hourly) await cleanupIdempotency(env, now);
+}
+async function cleanupIdempotency(env, now) {
+  try {
+    await env.DB.prepare(
+      "DELETE FROM idempotency WHERE (account_id, idem_key) IN (SELECT account_id, idem_key FROM idempotency WHERE created_at < ?1 LIMIT ?2)"
+    ).bind(now - IDEMPOTENCY_TTL, RATE_CLEANUP_ROWS).run();
+    return true;
+  } catch (e) {
+    console.warn("idempotency clean-up skipped:", e instanceof Error ? e.message : String(e));
+    return false;
+  }
 }
 async function spend(env, owner, now, budget) {
   const row = await env.DB.prepare(
@@ -10502,7 +10680,7 @@ async function spend(env, owner, now, budget) {
   return (row?.used ?? 1) <= budget;
 }
 async function pollDue(env, now, fetcher = fetch) {
-  const report2 = { checked: 0, changed: 0, skipped: 0 };
+  const report2 = { checked: 0, changed: 0, skipped: 0, bytes: 0 };
   if (!env.AERODATABOX_KEY && !env.KEY_WRAP_SECRET) return report2;
   const near = Number(env.NEAR_POLL_MINUTES ?? "15") || 15;
   const budget = Number(env.DAILY_POLL_BUDGET ?? "25") || 25;
@@ -10553,6 +10731,7 @@ async function pollDue(env, now, fetcher = fetch) {
       } else if (res.ok && res.status !== 204) {
         const text = await res.text();
         if (text.length <= MAX_STATUS_BYTES) {
+          report2.bytes += text.length;
           const parsed = JSON.parse(text);
           const sig = statusSignature(parsed);
           const changed = sig !== row.signature;
@@ -10571,18 +10750,34 @@ async function pollDue(env, now, fetcher = fetch) {
   return report2;
 }
 
+// src/cron.ts
+var POLL_BYTES_BEFORE_TRENDING = 15e4;
+function cronSlot(now) {
+  return Math.floor((now % 3600 + 3600) % 3600 / 600);
+}
+async function runScheduled(env, now) {
+  const slot = cronSlot(now);
+  const poll = await pollDue(env, now);
+  const hourly = slot === 0;
+  await cleanup(env, now, hourly);
+  const run = { slot, poll, hourly, trending: false, cleanups: false };
+  if (!env.FEED_SECRET) return run;
+  run.trending = await refreshTrendingIfDue(env, now, { slot, busy: poll.bytes > POLL_BYTES_BEFORE_TRENDING });
+  if (!run.trending && !TRENDING_SLOTS.includes(slot)) {
+    await cleanupSocial(env, now);
+    await cleanupActivity(env, now);
+    run.cleanups = true;
+  }
+  return run;
+}
+
 // src/index.ts
 var index_default = {
   fetch(req, env, ctx) {
     return handleFetch(req, env, ctx);
   },
   async scheduled(_controller, env) {
-    const now = Math.floor(Date.now() / 1e3);
-    await pollDue(env, now);
-    await cleanup(env, now, now % 3600 < 600);
-    if (env.FEED_SECRET) await cleanupSocial(env, now);
-    if (env.FEED_SECRET) await refreshTrendingIfDue(env, now);
-    if (env.FEED_SECRET) await cleanupActivity(env, now);
+    await runScheduled(env, Math.floor(Date.now() / 1e3));
   },
   email(message, env) {
     return handleEmail(message, env);
