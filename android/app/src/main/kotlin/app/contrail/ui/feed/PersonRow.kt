@@ -37,7 +37,7 @@ fun PersonRow(person: FeedPerson, actions: FeedActions, modifier: Modifier = Mod
             Avatar(person.author, 46.dp)
             Column(Modifier.weight(1f)) {
                 Text(person.displayName, style = MaterialTheme.typography.titleMedium, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = c.muted, maxLines = if (largeText) 2 else 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (person.isMe) Text(tr("You"), Modifier.padding(horizontal = Space.m), style = MaterialTheme.typography.labelLarge, color = c.route)

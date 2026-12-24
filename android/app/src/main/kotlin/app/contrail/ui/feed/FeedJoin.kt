@@ -99,9 +99,11 @@ class JoinGate(private val feed: FeedModel) {
         private set
     private var then: (() -> Unit)? = null
 
+    /** There is a name, and the rules are agreed to. */
+    val complete: Boolean get() = feed.state.value.let { it.account != null && it.agreedToRules }
+
     fun run(why: JoinFor, action: () -> Unit) {
-        val s = feed.state.value
-        if (s.account != null && s.agreedToRules) return action()
+        if (complete) return action()
         then = action
         reason = why
     }

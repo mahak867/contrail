@@ -95,7 +95,8 @@ class FeedActions(val feed: FeedModel, val nav: Navigator, val join: JoinGate, p
         scope.launch {
             val problem = work()
             if (problem == null) then()
-            if (problem?.kind == FeedProblem.Kind.SignedOut) join.run(JoinFor.Other) { run(done, then, work) }
+            // Only when something is really missing: asking the server again for the same answer would go round for ever.
+            if (problem?.kind == FeedProblem.Kind.SignedOut && !join.complete) join.run(JoinFor.Other) { run(done, then, work) }
             else say(problem?.message ?: done ?: return@launch)
         }
     }
