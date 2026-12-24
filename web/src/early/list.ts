@@ -29,7 +29,7 @@ function show(l: List): void {
   people = l.people;
   $("key-form").hidden = true; $("list").hidden = false;
   $("count").textContent = l.count.toLocaleString(); $("count-label").textContent = l.count === 1 ? "person wants early access" : "people want early access";
-  const order = ["high", "mid", "low", "free", null], rows = [...l.answers].sort((a, b) => order.indexOf(a.price) - order.indexOf(b.price) || String(a.currency).localeCompare(String(b.currency)));
+  const order = ["high", "mid", "low", "free", null], rows = [...l.answers].sort((a, b) => (a.currency ?? "~").localeCompare(b.currency ?? "~") || order.indexOf(a.price) - order.indexOf(b.price));
   $("answers").replaceChildren(...rows.map((a) => {
     const li = document.createElement("li"), bar = document.createElement("meter");
     bar.max = l.count; bar.value = a.people; bar.setAttribute("aria-hidden", "true");

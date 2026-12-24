@@ -14,12 +14,12 @@
 
 .hero { position: relative; margin-top: -84px; padding: 124px 0 72px; overflow: clip; }
 /* The edge of the earth at night, as in the app's globe. */
-.horizon { position: absolute; left: 50%; top: 300px; width: max(1700px, 150vw); aspect-ratio: 1; translate: -38% 0; border-radius: 50%; background: radial-gradient(circle at 50% 0, #14365c 0, #0c1c33 22%, #070b12 48%); box-shadow: 0 -2px 0 #6db7ff80, 0 -14px 60px #3d8fe066, 0 -40px 160px #2f7fd040; }
+.horizon { position: absolute; left: 50%; top: 610px; width: max(1700px, 150vw); aspect-ratio: 1; translate: -38% 0; border-radius: 50%; background: radial-gradient(circle at 50% 0, #14365c 0, #0c1c33 22%, #070b12 48%); box-shadow: 0 -2px 0 #6db7ff80, 0 -14px 60px #3d8fe066, 0 -40px 160px #2f7fd040; }
 .hero-grid { position: relative; display: grid; gap: 56px; }
 .pitch { display: grid; gap: 20px; align-content: center; }
 #join { margin-top: 12px; }
-#join-form, .remove { display: grid; gap: 10px; }
-#join-form > label, .remove > label { font-weight: 650; }
+#join-form, .remove { display: grid; gap: 10px; align-content: start; }
+#join-form > label, .remove > label { font-weight: 650; text-wrap: balance; }
 .join-row { display: grid; gap: 10px; }
 .join-row .input { min-height: 52px; background: #0b1320; border-color: #7f90a8; }
 .join-row .btn { min-height: 52px; }
@@ -54,14 +54,15 @@
 .tries { display: grid; gap: 24px; width: 100%; }
 .tries h3 { font-size: 1.0625rem; margin-bottom: 6px; }
 .tries p, .later span, .route span, #your-email p { color: #b9c4d3; }
-.split > div { display: grid; gap: 14px; }
+.split > * { width: 100%; }
+.split > div { display: grid; gap: 14px; align-content: start; }
 .later { display: grid; width: 100%; }
 .later li { display: grid; gap: 4px; padding: 18px 0; border-top: 1px solid var(--line); }
 .later li:last-child { border-bottom: 1px solid var(--line); }
 
 /* The route: flown up to where you are now, dotted from there. */
 .route { display: grid; gap: 0; width: 100%; margin-bottom: 4px; }
-.route li { position: relative; display: grid; gap: 4px; padding: 0 0 28px 34px; }
+.route li { position: relative; display: grid; gap: 4px; align-content: start; padding: 0 0 28px 34px; }
 .route li::before { content: ""; position: absolute; left: 2px; top: 3px; width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid var(--muted); background: var(--ground); z-index: 1; }
 .route li:first-child::before { border-color: var(--route); background: var(--route); }
 .route li:not(:last-child)::after { content: ""; position: absolute; left: 8px; top: 12px; bottom: -4px; border-left: 2.5px dotted var(--muted); }
@@ -92,10 +93,12 @@
 }
 @media (min-width: 940px) {
   .hero { padding-bottom: 96px; }
+  /* Fades out before it reaches the words. */
+  .horizon { top: 300px; mask-image: linear-gradient(90deg, transparent 30%, #000 50%); }
   .hero-grid { grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center; }
   .phones { width: 100%; max-width: 470px; justify-self: end; }
   .tries { grid-template-columns: repeat(3, 1fr); gap: 40px; }
-  .block { padding-block: 76px; gap: 26px; }
+  .block { padding-block: 64px; gap: 26px; }
   .split { grid-template-columns: 0.8fr 1.2fr; gap: 64px; }
   #your-email.split { grid-template-columns: 1fr 1fr; }
   .route { grid-template-columns: repeat(3, 1fr); }

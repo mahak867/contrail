@@ -33,8 +33,9 @@ Two steps, because public posts and private flights are kept apart on purpose:
 
 1. Apply `../backend/migrations/0013_early_access.sql` and deploy the server. Until then the form says something went wrong.
 2. Give the server a list key of your own, 32 characters or more: in the Cloudflare dashboard, **contrail-backend > Settings > Variables and Secrets > Add**, type Secret, name `EARLY_LIST_KEY`. A password manager can make one and keep it.
-3. Open `/early-access-list` on your site and type the key: the count, what people would pay, the emails, and a download for a spreadsheet.
-4. Build with your address so shared links show a picture: `SITE_URL=https://<your address> npm run build`.
+3. Join once yourself, then look in the database's `rate` table: the `early:ip:` row must hold your own network's address. If it holds the same one for everybody, raise `RATE_EARLY_JOINS_PER_HOUR_PER_IP` and `RATE_EARLY_JOINS_PER_DAY_PER_IP` before posting the link, or the 41st person in an hour is turned away.
+4. Open `/early-access-list` on your site and type the key: the count, what people would pay, the emails, and a download for a spreadsheet.
+5. Build with your address so shared links show a picture: `SITE_URL=https://<your address> npm run build`.
 
 Emails aren't confirmed, because nothing here sends mail, so expect a few with typing mistakes.
 
