@@ -24,6 +24,7 @@
 //   POST   /v1/social/reports             {kind: post|comment|account, id, reason, note?} (account: its avatar and bio)
 //   PUT    /v1/social/follows/<account>   follow; DELETE to stop; GET /v1/social/follows lists them
 //   PUT    /v1/social/blocks/<account>    block; DELETE to unblock; GET /v1/social/blocks lists them
+//   POST   /v1/social/links               a code another browser or phone can join this account with (links.ts)
 //   GET    /ph/<photo>/<full|thumb>?exp&sig  a photo, no auth (signed URLs from the posts above)
 //
 // A new post, comment or upload ticket may carry an Idempotency-Key header; a repeat with the same key within 24 hours
@@ -67,6 +68,7 @@ import { handleRanking } from "./ranking";
 import { accountActivityDeletes, blockActivity, captionActivity, commentActivity, followActivity, handleActivity, likeActivity } from "./activity";
 import { handleProfiles } from "./profiles";
 import { type Claim, idempotencyKey, once } from "./idempotency";
+import { accountLinkDeletes, expiredLinkCodes, handleLinks } from "./links";
 
 const SMALL_BODY = 16_384;
 export const MAX_CAPTION = 500;
@@ -149,14 +151,14 @@ export function socialFeatures(env: Env) {
   return { social: on, socialPhotos: on ? storageKind(env) : null, socialJobs: on && Boolean(env.JOBS_TOKEN) };
 }
 
-interface Account {
+export interface Account {
   account_id: string;
   display_name: string;
   status: string;
   created_at: number;
 }
 
-async function accountFor(env: Env, keyId: string): Promise<Account | null> {
+export async function accountFor(env: Env, keyId: string): Promise<Account | null> {
   return env.DB.prepare(
     "SELECT a.account_id, a.display_name, a.status, a.created_at FROM account_keys k JOIN accounts a ON a.account_id = k.account_id WHERE k.key_id = ?1",
   )
@@ -176,7 +178,7 @@ function limitAction(env: Env, now: number, rules: Rule[]): Promise<void> {
   return enforce(env.DB, now, rules);
 }
 
-function accountJSON(a: Account) {
+export function accountJSON(a: Account) {
   return { id: a.account_id, displayName: a.display_name, createdAt: a.created_at, signIn: ["device"] };
 }
 
@@ -198,6 +200,7 @@ export async function handleSocial(
   const m = req.method;
   let r: RegExpExecArray | null;
   if (path === "/me/profile" || path.startsWith("/profiles/")) return handleProfiles(req, env, url, path, keyId, ip, now, ctx);
+  if (path === "/links" || path.startsWith("/links/")) return handleLinks(req, env, secret, path, keyId, ip, now);
 
   if (path === "/me") {
     if (m === "GET") {
@@ -337,6 +340,7 @@ export async function deleteAccount(env: Env, accountId: string): Promise<void> 
     env.DB.prepare("DELETE FROM idempotency WHERE account_id = ?1").bind(accountId),
     env.DB.prepare("DELETE FROM accounts WHERE account_id = ?1").bind(accountId),
     ...accountActivityDeletes(env, accountId),
+    ...accountLinkDeletes(env, accountId),
   ]);
 }
 
@@ -1261,10 +1265,10 @@ async function listRelations(env: Env, kind: "follows" | "blocks", a: Account): 
 // MARK: Clean-up
 
 /**
- * Called by the cron job: drops uploads never posted, posts a moderator removed long ago, finished or abandoned jobs
- * and removed comments. Every step is a bounded batch (CLEANUP_BATCH, CLEANUP_ROWS) read through an index, so one
- * run stays inside the free plan's 10 ms of CPU and 50 D1 queries however much has piled up; the next run, ten
- * minutes later, takes the next batch.
+ * Called by the cron job: drops uploads never posted, posts a moderator removed long ago, finished or abandoned jobs,
+ * removed comments and expired link codes. Every step is a bounded batch (CLEANUP_BATCH, CLEANUP_ROWS) read through an
+ * index, so one run stays inside the free plan's 10 ms of CPU and 50 D1 queries however much has piled up; the next
+ * run, ten minutes later, takes the next batch.
  */
 export async function cleanupSocial(env: Env, now: number): Promise<{ photos: number; posts: number }> {
   const stale = await env.DB.prepare(
@@ -1292,6 +1296,7 @@ export async function cleanupSocial(env: Env, now: number): Promise<{ photos: nu
       now - 7 * 86400, CLEANUP_ROWS),
     env.DB.prepare("DELETE FROM comments WHERE rowid IN (SELECT rowid FROM comments WHERE status = 'removed' AND created_at < ?1 LIMIT ?2)").bind(
       (now - 30 * 86400) * 1000, CLEANUP_ROWS),
+    expiredLinkCodes(env, now, CLEANUP_ROWS),
   ];
   if (removed.results.length) statements.unshift(...removePostsStatements(env, JSON.stringify(removed.results.map((r) => r.post_id))));
   await env.DB.batch(statements);
