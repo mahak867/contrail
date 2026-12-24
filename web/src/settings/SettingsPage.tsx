@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { PREVIEW } from "../app/preview";
 import { go, Link, useScreen } from "../app/router";
 import * as fmt from "../core/format";
 import { ApiError, explain } from "../data/api";
@@ -24,6 +25,11 @@ export default function SettingsPage() {
   return (
     <div className="page"><div className="page-inner">
       <header className="page-head"><h1>Settings</h1></header>
+      {PREVIEW && <Card title="This is a preview" icon="info">
+        <p className="foot">Contrail isn't finished, and you're welcome to try it. Some things aren't real yet:</p>
+        <ul className="set-preview foot"><li>The sample trips and the planes in the sky view are made up, and marked Sample.</li><li>Live flight tracking isn't on. Flights you add keep the times you type, so check with your airline before you travel.</li><li>Nothing is for sale.</li></ul>
+        <p className="foot muted">Posts, profiles and comments in the feed are real, and anyone with this address can see them.</p>
+      </Card>}
       <section className="card set-list"><h2 className="vh">Your phone and plan</h2>
         <Go to="/link" icon="phone" label="Connect your phone" value={on ? "Flights in sync" : "Not connected"} />
         {plan.enabled && <Go to="/premium" icon="star" label="Premium" value={plan.plan === "premium" ? "On" : "Free plan"} />}

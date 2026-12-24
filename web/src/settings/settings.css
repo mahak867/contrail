@@ -10,3 +10,4 @@
 .set-big-code { padding: var(--s4) 0; text-align: center; font: 800 clamp(2rem, 11vw, 3rem)/1 var(--round); letter-spacing: 0.06em; }
 .set-qr { width: min(260px, 100%); margin-inline: auto; border-radius: 16px; }
 .set-video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; background: #000; }
+.set-preview { display: grid; gap: 6px; padding-left: 18px; list-style: disc; }

@@ -1,6 +1,7 @@
 // What Premium adds, what this account has, and buying it on the web. The server decides everything: this page sends
 // the browser to the payment company's own page and then asks the server until the plan shows.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { PREVIEW } from "../app/preview";
 import { go, Link, useQuery, useScreen } from "../app/router";
 import * as fmt from "../core/format";
 import { api, ApiError, explain } from "../data/api";
@@ -56,7 +57,7 @@ export default function PremiumPage() {
           {plan.test && <Notice icon="info" tone="warn">Test mode: no real money moves.</Notice>}
           <Card title="What it adds"><ul className="pr-gains">{GAINS.map((g) => <li key={g.id} className={q.get("for") === g.id ? "asked" : undefined}><Icon name="check" size={18} stroke={2.6} /><span><b>{g.title}</b><span className="foot muted">{g.body}</span></span></li>)}</ul></Card>
           {plan.plan === "premium" || (plan.state !== "none" && plan.source) ? <Current plan={plan} /> : null}
-          {plan.plan === "free" && (waiting ? <Card><div role="status"><b>Waiting for the payment</b><p className="foot muted">Finish on the payment page. This page notices by itself.</p></div><Button kind="quiet" onClick={() => { stop.current = true; setWaiting(false); }}>Stop waiting</Button></Card> : <Buy onOpened={() => void wait()} />)}
+          {plan.plan === "free" && (PREVIEW ? <Notice>Nothing is for sale in this preview.</Notice> : waiting ? <Card><div role="status"><b>Waiting for the payment</b><p className="foot muted">Finish on the payment page. This page notices by itself.</p></div><Button kind="quiet" onClick={() => { stop.current = true; setWaiting(false); }}>Stop waiting</Button></Card> : <Buy onOpened={() => void wait()} />)}
           <p className="foot muted">Bought Premium on your phone? <Link to="/link">Link this browser</Link> to the same account and it's here too.</p>
         </>
       )}

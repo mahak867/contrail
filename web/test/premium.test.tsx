@@ -4,6 +4,9 @@ import type { Plan } from "../src/premium/plan";
 import PremiumPage, { planWords } from "../src/premium/PremiumPage";
 import { Toasts } from "../src/ui";
 
+const mode = vi.hoisted(() => ({ PREVIEW: false }));
+vi.mock("../src/app/preview", () => mode);
+
 const base = { enabled: true, plan: "free", features: [], state: "none", source: null, period: null, expiresAt: null, renews: false, offlineUntil: null, badge: false, test: false } as Plan;
 let answers: Record<string, { status?: number; body: unknown }>;
 beforeEach(() => {
@@ -23,6 +26,10 @@ describe("the plan in words", () => {
 });
 describe("the Premium page", () => {
   it("offers no price when nothing is for sale", async () => { show(); expect(await screen.findByText("Premium can't be bought on the web yet.")).toBeTruthy(); expect(screen.queryByText("Choose a plan")).toBeNull(); });
+  it("shows no price in the preview, whatever the server offers", async () => {
+    mode.PREVIEW = true; answers["/v1/plan/offers"] = { body: { offers: [{ provider: "stripe", period: "yearly", amount: 100, currency: "USD" }] } };
+    show(); expect(await screen.findByText("Nothing is for sale in this preview.")).toBeTruthy(); expect(screen.queryByText(/Continue with/)).toBeNull(); mode.PREVIEW = false;
+  });
   it("explains an older plan that a phone store may still charge", async () => {
     answers["/v1/plan/offers"] = { body: { offers: [{ provider: "stripe", period: "yearly", amount: 100, currency: "USD" }] } }; answers["/v1/plan/checkout"] = { status: 409, body: { error: "payment_waiting" } };
     show(); fireEvent.click(await screen.findByRole("button", { name: "Continue with Stripe" })); expect(await screen.findByText("Cancel your older plan first.")).toBeTruthy();

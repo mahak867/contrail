@@ -6,6 +6,7 @@ import { useStore } from "../store/store";
 import { sync } from "../sync/sync";
 import { Button, cx, Empty, Icon, IconButton, Skeleton, Toasts, type IconName } from "../ui";
 import { Guard } from "./Guard";
+import { PREVIEW } from "./preview";
 import { go, Link, match, usePath, useQuery } from "./router";
 
 const SkyPage = lazy(() => import("../sky/SkyPage"));
@@ -64,7 +65,7 @@ export function App() {
     <div className="app">
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); const m = document.getElementById("main")!; m.focus(); m.scrollIntoView(); }}>Skip to content</a>
       <nav className="rail" aria-label="Main">
-        <Link to="/" className="brand"><img src="/icons/icon-180.png" alt="" width={32} height={32} style={{ borderRadius: 9 }} />Contrail</Link>
+        <Link to="/" className="brand"><img src="/icons/icon-180.png" alt="" width={32} height={32} style={{ borderRadius: 9 }} />Contrail{PREVIEW && <span className="preview-tag">Preview</span>}</Link>
         {TABS.map((x) => <Link key={x.to} to={x.to} className="rail-link" aria-current={here === x.to ? "page" : undefined}><Icon name={x.icon} />{x.label}{x.to === "/feed" && badge}</Link>)}
         <Button icon="plus" className="rail-add" onClick={() => setAdding(true)}>Add a flight</Button>
         <div className="rail-foot">
@@ -72,6 +73,7 @@ export function App() {
           <Link to="/settings" className="rail-link" aria-current={here === "/settings" ? "page" : undefined}><Icon name="settings" />Settings</Link>
         </div>
       </nav>
+      {PREVIEW && <Link to="/settings" className="preview-strip"><b>Preview</b><span>Live flights aren't on yet</span><Icon name="next" size={14} /></Link>}
       <main id="main" tabIndex={-1} style={{ outline: "none", minWidth: 0 }}><Guard key={path}><Suspense fallback={<Loading />}>{screen(path)}</Suspense></Guard></main>
       <div className="tabbar">
         <nav className="tabs" aria-label="Main">

@@ -1,6 +1,12 @@
 /* The frame around every page: a floating tab bar on a phone, a side rail from 1000 px. */
 .app { min-height: 100dvh; }
 .rail { display: none; }
+/* While the site is a preview, a line over every page on a phone and a tag beside the name on a computer. */
+.preview-strip { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: env(safe-area-inset-top) 12px 0; background: var(--gate-tile); color: #fff; font: 500 var(--t-foot)/1.2 var(--font); text-decoration: none; }
+.preview-strip + main .page { padding-top: var(--s4); }
+.preview-strip:focus-visible { outline-offset: -3px; }
+.preview-tag { padding: 3px 7px; border: 1px solid currentColor; border-radius: 999px; font: 700 0.625rem/1.2 var(--font); letter-spacing: 0.04em; color: var(--muted); }
+@media (min-width: 1000px) { .preview-strip { display: none; } .preview-strip + main .page { padding-top: var(--s6); } }
 .tabbar { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; align-items: center; gap: 10px; padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); pointer-events: none; }
 .tabbar > * { pointer-events: auto; }
 .tabs { display: flex; flex: 1; max-width: 340px; padding: 5px; border-radius: 999px; background: color-mix(in oklab, var(--card) 97%, transparent); border: 1px solid var(--hairline); box-shadow: var(--shadow); backdrop-filter: blur(20px) saturate(1.5); }

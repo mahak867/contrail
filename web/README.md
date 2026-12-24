@@ -23,6 +23,10 @@ Two steps, because public posts and private flights are kept apart on purpose:
 1. **Flights:** paste or scan the sync key from the phone's **Settings > Sync and email import**.
 2. **Feed account and plan:** on the phone, open the feed's account menu, then **Linked devices**, make a code and type it in the browser within five minutes.
 
+## Preview or launch
+
+`src/app/preview.ts` has one switch. While it is on, every page says the site is a preview and nothing is for sale, whatever the server answers. Turn it off for the real launch, and change the title in `index.html`.
+
 ## Live data
 
 Off until you choose a source, because the free ones don't clearly allow a public app that sells a plan. Read [../docs/DATA-SOURCES.md](../docs/DATA-SOURCES.md) first. Until then lookups say they're off, flights can be added by hand or synced from a phone, and the sky view shows made-up planes marked as samples.

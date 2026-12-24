@@ -66,7 +66,7 @@ export default function SkyPage(): ReactElement {
     <div className="page sky"><div className="page-inner">
       <header className="page-head"><h1>What's that plane?</h1><SettingsButton /></header>
       {!ready ? <div className="sky-grid" aria-busy="true"><span className="vh" role="status">Loading the sky</span><Skeleton h={360} r="50%" /><div className="stack"><Skeleton h={80} r={18} /><Skeleton h={80} r={18} /><Skeleton h={80} r={18} /></div></div> : <>
-        {!live && <Notice icon={online ? "info" : "offline"}><p><SampleTag /> <b>{online ? "Live positions aren't switched on yet." : "You're offline."}</b> {online ? "Our free sources haven't said yes to a public app, so the planes here are made up to show how it works." : "Live positions need a connection. The planes here are made up."}{all.some((s) => s.own && s.own.source !== "demo") && " Your own flights are real, placed from their times."}</p></Notice>}
+        {!live && <Notice icon={online ? "info" : "offline"}><p><SampleTag /> <b>{online ? "Live positions aren't switched on yet." : "You're offline."}</b> {online ? "The planes here are made up, to show how it works." : "Live positions need a connection. The planes here are made up."}{all.some((s) => s.own && s.own.source !== "demo") && " Your own flights are real, placed from their times."}</p></Notice>}
         {problem && <Notice icon="locate" tone="warn" action={<IconButton icon="close" label="Dismiss" size={18} onClick={() => setProblem(null)} />}><p role="alert">{SPOT_PROBLEM[problem]}</p></Notice>}
         <section className="sky-place" aria-label="Where you're looking from">
           <p><Icon name={spot.here ? "locate" : "target"} size={18} /><span>Looking up from <b>{spot.name}</b></span></p>

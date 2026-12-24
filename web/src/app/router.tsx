@@ -2,6 +2,7 @@
 // new screen's heading, so a screen reader announces where it is.
 import { useEffect, type AnchorHTMLAttributes, type MouseEvent } from "react";
 import { createStore, useStore } from "../store/store";
+import { PREVIEW } from "./preview";
 
 const route = createStore<{ path: string; search: string; n: number }>({ path: location.pathname, search: location.search, n: 0 });
 const scrolls = new Map<string, number>();
@@ -49,7 +50,7 @@ export function Link({ to, onClick, ...p }: AnchorHTMLAttributes<HTMLAnchorEleme
 /** The tab's title for a screen, and focus on its heading after moving there from another one. */
 export function useScreen(title: string): void {
   const n = useStore(route, (s) => s.n);
-  useEffect(() => { document.title = title === "Contrail" ? title : `${title} · Contrail`; }, [title]);
+  useEffect(() => { document.title = title === "Contrail" ? title : `${title} · Contrail${PREVIEW ? " preview" : ""}`; }, [title]);
   useEffect(() => {
     if (n === 0 || document.querySelector("dialog[open]")) return;
     const h = document.querySelector<HTMLElement>("main h1");
