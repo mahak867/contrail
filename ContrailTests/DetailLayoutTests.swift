@@ -139,7 +139,9 @@ final class DetailLayoutTests: XCTestCase {
     }
 
     func testBoardingLeadsWithGateAndMilestones() {
-        let c = DetailLayout.cards(for: .boarding, flight: flight())
+        var f = flight()
+        f.departure.gate = "B12"
+        let c = DetailLayout.cards(for: .boarding, flight: f)
         XCTAssertEqual(Array(c.prefix(2)), [.gate, .milestones])
     }
 
@@ -149,7 +151,9 @@ final class DetailLayoutTests: XCTestCase {
     }
 
     func testLandedLeadsWithArrivalBaggageConnection() {
-        let c = DetailLayout.cards(for: .landed, flight: flight(), hasOutgoingConnection: true)
+        var f = flight()
+        f.arrival.baggageBelt = "7"
+        let c = DetailLayout.cards(for: .landed, flight: f, hasOutgoingConnection: true)
         XCTAssertEqual(Array(c.prefix(3)), [.arrival, .gate, .outgoingConnection])
     }
 

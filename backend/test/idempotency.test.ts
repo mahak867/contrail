@@ -235,12 +235,20 @@ describe("refused requests", () => {
     const them = await person();
     const p = ((await (await call("POST", "/v1/social/posts", { token: them.token, body: { caption: "Flooded" } })).json()) as any).post;
     const tight = { ...E, RATE_KEY_PER_MINUTE: "5" } as Env;
-    const statuses: number[] = [];
-    for (let i = 0; i < 9; i++) statuses.push((await call("PUT", `/v1/social/posts/${p.id}/like`, { token: me.token, ip: "10.6.9.9", e: tight })).status);
-    expect(statuses.filter((s) => s === 429).length).toBeGreaterThan(0);
-    const ip = await E.DB.prepare("SELECT count FROM rate WHERE bucket = 'ip:10.6.9.9'").first<number>("count");
-    // The IP was counted only for the requests let through, not for the refused ones.
-    expect(ip).toBe(statuses.filter((s) => s !== 429).length);
+    // The counters are per minute: a run that crosses a minute starts fresh counters, so try again in the next one.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const ipAddr = `10.6.9.${10 + attempt}`;
+      const minute = Math.floor(Date.now() / 60_000);
+      const statuses: number[] = [];
+      for (let i = 0; i < 9; i++) statuses.push((await call("PUT", `/v1/social/posts/${p.id}/like`, { token: me.token, ip: ipAddr, e: tight })).status);
+      if (Math.floor(Date.now() / 60_000) !== minute) continue;
+      expect(statuses.filter((s) => s === 429).length).toBeGreaterThan(0);
+      const ip = await E.DB.prepare("SELECT count FROM rate WHERE bucket = ?").bind(`ip:${ipAddr}`).first<number>("count");
+      // The IP was counted only for the requests let through, not for the refused ones.
+      expect(ip).toBe(statuses.filter((s) => s !== 429).length);
+      return;
+    }
+    throw new Error("every attempt crossed a minute");
   });
 
   it("refuses a request without a valid token before touching D1", async () => {

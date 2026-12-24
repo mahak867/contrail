@@ -97,6 +97,7 @@ jobs:
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -derivedDataPath build \
             -only-testing:ContrailTests \
+            -parallel-testing-enabled NO \
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 120 \
             -resultBundlePath UnitTests.xcresult \
@@ -107,8 +108,7 @@ jobs:
           if [ $status -ne 0 ]; then
             echo "---- failing tests ----"
             grep -E 'failed|XCTAssert|recorded an issue|✘|error|crash|Restarting|exceeded|timed out' xcodebuild.log | grep -v 'warning:' | tail -n 80 || true
-            # Tests run in parallel simulator clones, whose assertion messages don't reach xcodebuild.log.
-            # The result bundle keeps them, so print each failure's message too.
+            # The result bundle keeps each failure's message, so print those too.
             echo "---- failure messages ----"
             xcrun xcresulttool get test-results summary --path UnitTests.xcresult 2>/dev/null \
               | python3 -c 'import json,sys; [print(f.get("testIdentifierString") or f.get("testName"), "::", f.get("failureText")) for f in json.load(sys.stdin).get("testFailures", [])]' \

@@ -243,12 +243,13 @@ final class PhoneFlowUITests: ContrailUITestCase {
         attachScreenshot("Activity")
     }
 
-    func testSettingsSectionsAndPages() {
+    /// Alerts and flight data are one row each on the first page of Settings, with their switches and keys a tap away.
+    /// Kept apart from the rest of Settings so each test stays well inside the UI test time limit.
+    func testSettingsAlertsAndFlightData() {
         launchWithDemoFlights(["-contrail.uitest.server", "https://contrail.invalid"])
         tap(element("header.settings"), "Profile and settings", timeout: launchTimeout)
         waitFor(navigationBar("Settings"), "Settings")
 
-        // Alerts and flight data are one row each on the first page, with their switches and keys a tap away.
         openSettingsPage(element("settings.alerts"), title: "Alerts") {
             for header in ["Alerts: changes to your flight", "Alerts: schedule and arrival", "Alerts: your journey",
                            "Alerts: friends and live view"] {
@@ -261,6 +262,15 @@ final class PhoneFlowUITests: ContrailUITestCase {
                 XCTAssertTrue(self.reveal(self.text(header)), "Flight data has no \(header) section")
             }
         }
+        tap(navigationBar("Settings").buttons["Done"], "Done")
+        waitGone(navigationBar("Settings"), "Settings")
+    }
+
+    func testSettingsSectionsAndPages() {
+        launchWithDemoFlights(["-contrail.uitest.server", "https://contrail.invalid"])
+        tap(element("header.settings"), "Profile and settings", timeout: launchTimeout)
+        waitFor(navigationBar("Settings"), "Settings")
+
         XCTAssertTrue(reveal(text("Trip planning")), "Settings has no Trip planning section")
         openSettingsPage(button("Airport routine"), title: "Airport routine")
 
