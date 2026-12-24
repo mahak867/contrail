@@ -126,7 +126,12 @@ function frame(now: number): void {
   if (gap < 250) { frames.push(gap); if (frames.length > 2000) frames.shift(); slow = mix(slow, gap, 0.08); if (++busy > 30 && slow > 24) { busy = 0; slow = 16; world.ease(); drawn = ""; ask(); } }
   if (y !== scrollY) ask(); else last = 0;
 }
-function ask(): void { asked ||= requestAnimationFrame(frame); }
+function ask(): void {
+  if (asked) return;
+  const mine = asked = requestAnimationFrame(frame);
+  // Safari's engine can drop a frame asked for while the page is still loading; without this the scenes would wait for it for good.
+  setTimeout(() => { if (asked === mine) { cancelAnimationFrame(mine); frame(performance.now()); } }, 400);
+}
 
 const main = document.querySelector("main")!;
 let tall = 0, later: ReturnType<typeof setTimeout> | undefined;
