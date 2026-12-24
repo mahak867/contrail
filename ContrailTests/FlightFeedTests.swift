@@ -89,6 +89,16 @@ final class FlightFeedTests: XCTestCase {
         XCTAssertEqual(FeedPhoto(url: "full", thumbURL: "thumb", width: 1, height: 1).feedURL, "thumb")
     }
 
+    func testCardFramesPhotosAsTallSquareOrWide() {
+        XCTAssertEqual(FeedPhoto(url: "", width: 1200, height: 1500).cardAspect, 1, "a tall photo is shown square")
+        XCTAssertEqual(FeedPhoto(url: "", width: 400, height: 4000).cardAspect, 1, "a very tall photo is shown square too")
+        XCTAssertEqual(FeedPhoto(url: "", width: 1080, height: 1080).cardAspect, 1)
+        XCTAssertEqual(FeedPhoto(url: "", width: 1200, height: 1000).cardAspect, 1)
+        XCTAssertEqual(FeedPhoto(url: "", width: 1600, height: 1200).cardAspect, 1.6)
+        XCTAssertEqual(FeedPhoto(url: "", width: 9000, height: 1000).cardAspect, 1.6)
+        XCTAssertEqual(FeedPhoto(url: "", width: 0, height: 0).cardAspect, 1)
+    }
+
     func testMapsServerErrorsToWhatThePersonCanDo() {
         XCTAssertEqual(FlightFeedError.from(status: 403, code: "no_account"), .needsAccount)
         XCTAssertEqual(FlightFeedError.from(status: 400, code: "links_not_allowed"), .linksNotAllowed)

@@ -93,7 +93,7 @@ enum FeedActivitySamples {
         let yuki = actor("localyuki0000000000000", "Yuki", following: true)
         let tomas = actor("localtomas000000000000", "Tomás")
         // The sample feed's own post (FlightFeedSamples) and two of other people's.
-        let mine = FeedActivityPost(id: "localpost0000000000003", thumbURL: "sample:2")
+        let mine = FeedActivityPost(id: "localpost0000000000003", thumbURL: "sample:5")
         let anas = FeedActivityPost(id: "localpost0000000000001", thumbURL: "sample:0")
         let kenjis = FeedActivityPost(id: "localpost0000000000006", thumbURL: "sample:1")
 

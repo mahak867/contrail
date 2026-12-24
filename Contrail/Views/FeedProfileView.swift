@@ -43,6 +43,10 @@ struct FeedProfileView: View {
         }
         .task {
             if model.profile == nil { await model.load() }
+            if ScreenshotScenario.feedScreen == "profile-report" {
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                reportsAccount = true
+            }
         }
         .refreshable { await model.load() }
         .feedToast($store.toast)
@@ -53,19 +57,15 @@ struct FeedProfileView: View {
         }) {
             FeedNameSheet().environmentObject(app)
         }
+        .sheet(isPresented: $reportsAccount) {
+            FeedReportPersonSheet { reason in Task { await reportAccount(reason) } }
+        }
         .sheet(item: $openPost) { tile in FeedProfilePostSheet(postID: tile.id).environmentObject(app) }
         .alert(Text("Block this person?"), isPresented: $confirmsBlock) {
             Button("Block", role: .destructive) { Task { await model.setBlocked(true) } }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("You won't see \(author.displayName)'s posts or comments, and they won't see yours. You can unblock them from the feed's menu.")
-        }
-        .confirmationDialog(Text("Report this person?"), isPresented: $reportsAccount, titleVisibility: .visible) {
-            ForEach(FeedReportReason.allCases) { reason in
-                Button(reason.title) { Task { await reportAccount(reason) } }
-            }
-        } message: {
-            Text("For their photo, name or bio. Your report is anonymous.")
         }
         .accessibilityIdentifier("profile.screen")
     }
@@ -127,6 +127,8 @@ struct FeedProfileView: View {
             } label: {
                 Image(systemName: "ellipsis.circle").font(.title3)
             }
+            // Quiet like the feed's toolbar: the Follow button is the screen's one magenta action.
+            .tint(Color.primary)
             .accessibilityLabel(Text("More"))
             .accessibilityIdentifier("profile.more")
         }
@@ -163,7 +165,14 @@ struct FeedProfileView: View {
         return Array(repeating: GridItem(.flexible(), spacing: 3), count: n)
     }
 
-    @ViewBuilder private func grid(_ p: FeedProfile) -> some View {
+    /// The posts header and the photo grid, close together under the travel counts.
+    private func grid(_ p: FeedProfile) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            gridContent(p)
+        }
+    }
+
+    @ViewBuilder private func gridContent(_ p: FeedProfile) -> some View {
         HStack {
             Text("Posts").font(.headline).accessibilityAddTraits(.isHeader)
             Spacer()
@@ -350,26 +359,14 @@ struct FeedProfileHeader: View {
 /// Flights, airports, routes and countries from the person's flight posts, or a note when the profile is private.
 struct FeedTravelStrip: View {
     let profile: FeedProfile
-    @Environment(\.horizontalSizeClass) private var sizeClass
-
-    /// Two by two on a phone, one row of four on wide windows, so the four tiles never split three and one.
-    private var tileColumns: [GridItem] {
-        let n: Int = sizeClass == .regular ? 4 : 2
-        return Array(repeating: GridItem(.flexible(), spacing: 8), count: n)
-    }
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if profile.viewer.canSeeDetails {
-            LazyVGrid(columns: tileColumns, spacing: 8) {
-                tile(symbol: "airplane", value: profile.stats.flights, label: String(localized: "Flights"), tint: Theme.route)
-                tile(symbol: "building.2", value: profile.stats.airports, label: String(localized: "Airports"), tint: Theme.sky)
-                tile(symbol: "point.topleft.down.to.point.bottomright.curvepath", value: profile.stats.routes,
-                     label: String(localized: "Routes"), tint: Theme.gold)
-                tile(symbol: "globe.europe.africa.fill", value: profile.stats.countries, label: String(localized: "Countries"), tint: Theme.ok)
-            }
+            counts
         } else {
             HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "lock.fill").font(.title3).foregroundStyle(Theme.route).accessibilityHidden(true)
+                Image(systemName: "lock.fill").font(.title3).foregroundStyle(Theme.muted).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Private profile").font(.subheadline.weight(.semibold))
                     Text("Their followers, who they follow, home airport, routes map and travel counts show only to people they follow. Their posts stay public.")
@@ -386,14 +383,40 @@ struct FeedTravelStrip: View {
         }
     }
 
-    private func tile(symbol: String, value: Int?, label: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: symbol)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(tint)
-                .accessibilityHidden(true)
+    /// The four counts in one card, side by side (two by two at the largest text sizes), so they never outweigh the
+    /// photos below.
+    private var counts: some View {
+        Group {
+            if typeSize.isAccessibilitySize {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 12) {
+                    cells
+                }
+            } else {
+                HStack(spacing: 0) {
+                    cells
+                }
+            }
+        }
+        .padding(.vertical, 12)
+        .padding(.horizontal, 4)
+        .frame(maxWidth: .infinity)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.5))
+        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder private var cells: some View {
+        cell(value: profile.stats.flights, label: String(localized: "Flights"))
+        cell(value: profile.stats.airports, label: String(localized: "Airports"))
+        cell(value: profile.stats.routes, label: String(localized: "Routes"))
+        cell(value: profile.stats.countries, label: String(localized: "Countries"))
+    }
+
+    /// One count: the number over its label.
+    private func cell(value: Int?, label: String) -> some View {
+        VStack(spacing: 2) {
             Text(verbatim: value.map { FeedProfileRules.count($0) } ?? "\u{2014}")
-                .font(.system(.title3, design: .rounded).weight(.bold))
+                .font(.system(.headline, design: .rounded).weight(.bold))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -401,12 +424,9 @@ struct FeedTravelStrip: View {
                 .font(.caption)
                 .foregroundStyle(Theme.muted)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.7)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.5))
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: label))
         .accessibilityValue(Text(verbatim: value.map { $0.formatted() } ?? String(localized: "Not available")))
@@ -640,5 +660,59 @@ struct FeedProfilePostSheet: View {
         } else {
             takeStoreToast()
         }
+    }
+}
+
+
+// MARK: - Report a person
+
+/// The reasons for reporting someone's photo, name or bio, on a solid sheet so the choices read clearly over any profile.
+struct FeedReportPersonSheet: View {
+    var onPick: (FeedReportReason) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ScrollView {
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Report this person?").font(.title3.weight(.semibold))
+                Text("For their photo, name or bio. Your report is anonymous.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            VStack(spacing: 0) {
+                ForEach(Array(FeedReportReason.allCases.enumerated()), id: \.element) { index, reason in
+                    if index > 0 { Divider().padding(.leading, 16) }
+                    Button {
+                        dismiss()
+                        onPick(reason)
+                    } label: {
+                        HStack {
+                            Text(reason.title).foregroundStyle(.primary)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                        }
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 50)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("feed.profile.report.\(reason.rawValue)")
+                }
+            }
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            Button("Cancel", role: .cancel) { dismiss() }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 2)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 24)
+        .padding(.bottom, 12)
+        }
+        // Medium fits the four reasons; at large text sizes the sheet can grow and its contents scroll.
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(Theme.sheet)
     }
 }

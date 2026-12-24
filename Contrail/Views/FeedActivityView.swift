@@ -14,10 +14,29 @@ struct FeedActivityButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: activity.badgeText == nil ? "heart" : "heart.fill")
-                .font(.title3)
-                .overlay(alignment: .topTrailing) { badge }
-                .contrailAnimation(Theme.Motion.snappy, value: activity.badgeText)
+            // The badge sits inside the button's own frame, so the toolbar's rounded background never cuts it off.
+            ZStack(alignment: .topTrailing) {
+                Image(systemName: activity.badgeText == nil ? "heart" : "heart.fill")
+                    .font(.title3)
+                    .foregroundStyle(Color.primary)
+                    .frame(width: 36, height: 32)
+                    // The toolbar draws its items slightly see-through, so the heart is cut away under the badge
+                    // instead of showing through it.
+                    .mask {
+                        Rectangle()
+                            .overlay(alignment: .topTrailing) {
+                                if let text = activity.badgeText {
+                                    Capsule()
+                                        .frame(width: text.count > 1 ? 32 : 23, height: 23)
+                                        .offset(x: 2.5, y: -2.5)
+                                        .blendMode(.destinationOut)
+                                }
+                            }
+                            .compositingGroup()
+                    }
+                badge
+            }
+            .contrailAnimation(Theme.Motion.snappy, value: activity.badgeText)
         }
         .accessibilityLabel(Text(String(localized: "Activity")))
         .accessibilityValue(Text(verbatim: FeedActivityText.badgeSpoken(activity.badge) ?? ""))
@@ -35,8 +54,8 @@ struct FeedActivityButton: View {
                 .frame(minWidth: 18, minHeight: 18)
                 .background(Theme.routeFill, in: Capsule())
                 .overlay(Capsule().stroke(Theme.sheet, lineWidth: 1.5))
-                .offset(x: 11, y: -9)
-                .transition(.scale.combined(with: .opacity))
+                // Scale only: a fade left the badge half see-through in the toolbar.
+                .transition(.scale)
                 .accessibilityHidden(true)
                 .accessibilityIdentifier("feed.activity.badge")
         }

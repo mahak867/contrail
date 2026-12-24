@@ -42,7 +42,7 @@ struct FeedScopeBar: View {
         } label: {
             Image(systemName: isMore ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
                 .font(.title3)
-                .foregroundStyle(isMore ? Theme.route : Theme.muted)
+                .foregroundStyle(isMore ? Theme.sky : Theme.muted)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -75,6 +75,7 @@ struct FeedTrendingRow: View {
                 }
                 .chipRowBleed()
             }
+            .padding(.bottom, 12)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text("Trending"))
             .accessibilityIdentifier("feed.trending")
@@ -85,7 +86,7 @@ struct FeedTrendingRow: View {
         HStack(spacing: 6) {
             Image(systemName: "chart.line.uptrend.xyaxis")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(Theme.route)
+                .foregroundStyle(Theme.muted)
                 .accessibilityHidden(true)
             Text("Trending")
                 .font(.footnote.weight(.semibold))
@@ -113,6 +114,7 @@ private struct FeedTrendChipButton: View {
             .accessibilityIdentifier("feed.trend.\(chip.id)")
     }
 
-    /// Airports in the route's magenta, aircraft in the sky cyan.
-    private var tint: Color { chip.isAirport ? Theme.route : Theme.sky }
+    /// Aircraft in the sky cyan the feed uses for flights; airports in the quiet ink, so magenta stays for posting,
+    /// a liked heart and the unread badge.
+    private var tint: Color { chip.isAirport ? Theme.muted : Theme.sky }
 }
