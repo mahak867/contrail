@@ -1,17 +1,18 @@
 /* Contrail's palette and scale (docs/DESIGN.md): a navigation display. The active route is magenta, live data is
-   cyan, cautions are amber and red, everything else is quiet. */
+   cyan, cautions are amber and red, everything else is quiet. In light, words are a shade deeper than the fills so
+   they read at 4.5:1 on their own tint. */
 :root {
   color-scheme: light dark;
-  --route: light-dark(#c2187a, #ff4fb8);
+  --route: light-dark(#b5166f, #ff4fb8);
   --route-fill: light-dark(#c2187a, #d81b7f);
   --route-soft: light-dark(#c2187a14, #ff4fb81f);
-  --sky: light-dark(#0b7da3, #4fd2ff);
+  --sky: light-dark(#096a8b, #4fd2ff);
   --sky-soft: light-dark(#0b7da31a, #4fd2ff24);
-  --ok: light-dark(#1a7f4b, #3ccf8e);
+  --ok: light-dark(#156c40, #3ccf8e);
   --ok-soft: light-dark(#1a7f4b1a, #3ccf8e24);
-  --warn: light-dark(#9a5b00, #ffb547);
+  --warn: light-dark(#8c5200, #ffb547);
   --warn-soft: light-dark(#9a5b001a, #ffb54724);
-  --bad: light-dark(#c62f2f, #ff6b6b);
+  --bad: light-dark(#b82a2a, #ff6b6b);
   --bad-soft: light-dark(#c62f2f1a, #ff6b6b24);
   --violet: light-dark(#6a4fc4, #a996ff);
   --ground: light-dark(#eef1f5, #070b12);

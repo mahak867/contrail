@@ -25,11 +25,9 @@ test("posts a photo and someone else likes and comments on it", async ({ page, b
     const b = await new Promise<Blob>((r) => c.toBlob((x) => r(x!), "image/jpeg", 0.9));
     return btoa(Array.from(new Uint8Array(await b.arrayBuffer()), (x) => String.fromCharCode(x)).join(""));
   });
-  const agree = page.getByRole("button", { name: /agree/i });
-  if (await agree.isVisible({ timeout: 4000 }).catch(() => false)) await agree.click();
+  await page.getByRole("button", { name: "I agree" }).click();
   await page.locator('input[type="file"]').first().setInputFiles({ name: "wing.jpg", mimeType: "image/jpeg", buffer: Buffer.from(jpeg, "base64") });
   await page.getByRole("dialog").getByRole("textbox").first().fill(words);
-  if (await agree.isVisible().catch(() => false)) await agree.click();
   await page.getByRole("dialog").getByRole("button", { name: /^Post$/ }).click();
   await expect(page.getByRole("dialog")).toBeHidden({ timeout: 20_000 });
   await expect(page.getByText(words).first()).toBeVisible();

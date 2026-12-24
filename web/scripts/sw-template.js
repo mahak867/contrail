@@ -1,6 +1,6 @@
 // Keeps the app itself available offline: pages, scripts, fonts and the map and airport data. Never touches the
 // server's answers (/v1, /ph, /session, /data/live), so nothing personal is cached here and nothing stale is shown
-// as new. __VERSION__ and __FILES__ are filled in by scripts/build-sw.mjs after each build.
+// as new. scripts/build-sw.mjs fills in the version and the list of files after each build.
 const CACHE = "contrail-__VERSION__";
 const FILES = __FILES__;
 const LIVE = /^\/(v1|ph|s|session|data\/live)(\/|$)/;
@@ -16,7 +16,7 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || url.origin !== location.origin || LIVE.test(url.pathname)) return;
   if (e.request.mode === "navigate") {
     // The newest page when online, the saved one when not.
-    e.respondWith(fetch(e.request).catch(() => caches.match("/index.html")));
+    e.respondWith(fetch(e.request).catch(() => caches.match("/")));
     return;
   }
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request)));

@@ -98,4 +98,30 @@ describe("syncing with a server", () => {
     sync.disconnect(); expect(flights.flights.get().own).toHaveLength(2); expect(localStorage.getItem("contrail.syncKey")).toBeNull();
     vi.unstubAllGlobals();
   });
+  it("never takes flights this browser lost for deletions, and picks up what another tab saved", async () => {
+    const id = (await parseIdentity(await exported()))!, a = flight({ dep: T, id: "66666666-6666-4666-A666-666666666666", number: "VL 6" }), b = flight({ dep: T + 1e5, id: "77777777-7777-4777-A777-777777777777", number: "VL 7" });
+    const server = { version: 1, blob: await seal(JSON.stringify({ v: 1, entries: [a, b].map((f) => ({ id: f.id, updatedAt: 10, deleted: false, flight: f })) }), id) };
+    vi.stubGlobal("fetch", async (path: string, init: RequestInit = {}) => {
+      const answer = (x: unknown) => new Response(JSON.stringify(x));
+      if (path.startsWith("/data/airports")) return answer([]);
+      if (path.startsWith("/v1/feed")) return answer({ sync: { version: server.version }, statuses: [] });
+      if (init.method === "PUT") { server.version++; server.blob = (JSON.parse(init.body as string) as { blob: string }).blob; }
+      return answer(server);
+    });
+    const load = async () => { vi.resetModules(); return { flights: await import("../src/store/flights"), sync: await import("../src/sync/sync") }; };
+    let app = await load();
+    await app.sync.join(await exported());
+    for (const broken of [null, "{oops", "7", JSON.stringify([a, { id: b.id }])]) {
+      if (broken === null) localStorage.removeItem("contrail.flights"); else localStorage.setItem("contrail.flights", broken);
+      app = await load();
+      await app.sync.syncNow(true);
+      expect(app.flights.flights.get().own.map((f) => f.number).sort()).toEqual(["VL 6", "VL 7"]);
+      expect((JSON.parse(await open(server.blob, id)) as SyncDocument).entries.filter((e) => e.deleted)).toEqual([]);
+    }
+    const c = flight({ dep: T + 2e5, id: "88888888-8888-4888-A888-888888888888", number: "VL 8" });
+    localStorage.setItem("contrail.flights", JSON.stringify([a, b, c]));
+    await app.sync.syncNow(true);
+    expect((JSON.parse(await open(server.blob, id)) as SyncDocument).entries.filter((e) => !e.deleted)).toHaveLength(3);
+    app.sync.disconnect(); vi.unstubAllGlobals();
+  });
 });

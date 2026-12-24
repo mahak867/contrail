@@ -23,8 +23,8 @@ img, svg, canvas { display: block; max-width: 100%; }
 .spread { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
 .stack { display: grid; gap: var(--s3); align-content: start; }
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.skip { position: fixed; top: 8px; left: 8px; z-index: 100; padding: 10px 16px; background: var(--card); color: var(--ink); border-radius: 10px; box-shadow: var(--lift); transform: translateY(-200%); }
-.skip:focus { transform: none; }
+.skip { position: fixed; top: 8px; left: 8px; z-index: 100; padding: 10px 16px; background: var(--card); color: var(--ink); border-radius: 10px; transform: translateY(-200%); }
+.skip:focus { transform: none; box-shadow: var(--lift); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }

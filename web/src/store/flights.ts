@@ -1,7 +1,7 @@
 // The person's flights, kept in this browser and, when connected, in step with their phone.
 import { airports, loadAirports } from "../core/airports";
 import { phase } from "../core/clock";
-import { best, hasDeparted, now, uuid, type Flight, type Secs } from "../core/models";
+import { best, hasDeparted, now, readable, uuid, type Flight, type Secs } from "../core/models";
 import { applyFresh } from "../data/merge";
 import { LiveFailure, liveConfig, refreshFlight, type LiveError } from "../data/provider";
 import { sampleFlights } from "../data/sample";
@@ -21,7 +21,18 @@ interface State {
   unsaved: boolean;
 }
 const KEY = "contrail.flights";
-export const flights = createStore<State>({ own: readJSON<Flight[]>(KEY, []), samples: [], ready: false, failed: false, refreshing: false, problem: null, unsaved: false });
+/** The saved list. Anything damaged is left out, so one bad entry can't stop the app. */
+export function savedFlights(): Flight[] {
+  const list = readJSON<unknown>(KEY, null), good = Array.isArray(list) ? list.filter(readable) : [];
+  // Part of the list is gone without anyone deleting it. Forget what was synced too, or the next sync would take
+  // the gap for deletions and remove those flights from the person's phone.
+  if (!Array.isArray(list) || good.length < list.length) try { localStorage.removeItem("contrail.sync"); } catch { /* private window */ }
+  return good;
+}
+export const flights = createStore<State>({ own: savedFlights(), samples: [], ready: false, failed: false, refreshing: false, problem: null, unsaved: false });
+
+// Another tab saved: take its list, or the next save here would undo it.
+addEventListener("storage", (e) => { if (e.key === KEY || e.key === null) flights.set({ own: savedFlights() }); });
 
 const listeners = new Set<() => void>();
 /** Runs after a change made here (not one that arrived from sync). */

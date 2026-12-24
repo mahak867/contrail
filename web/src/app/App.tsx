@@ -5,6 +5,7 @@ import { account } from "../store/account";
 import { useStore } from "../store/store";
 import { sync } from "../sync/sync";
 import { Button, cx, Empty, Icon, IconButton, Skeleton, Toasts, type IconName } from "../ui";
+import { Guard } from "./Guard";
 import { go, Link, match, usePath, useQuery } from "./router";
 
 const SkyPage = lazy(() => import("../sky/SkyPage"));
@@ -71,7 +72,7 @@ export function App() {
           <Link to="/settings" className="rail-link" aria-current={here === "/settings" ? "page" : undefined}><Icon name="settings" />Settings</Link>
         </div>
       </nav>
-      <main id="main" tabIndex={-1} style={{ outline: "none", minWidth: 0 }}><Suspense fallback={<Loading />}>{screen(path)}</Suspense></main>
+      <main id="main" tabIndex={-1} style={{ outline: "none", minWidth: 0 }}><Guard key={path}><Suspense fallback={<Loading />}>{screen(path)}</Suspense></Guard></main>
       <div className="tabbar">
         <nav className="tabs" aria-label="Main">
           {TABS.map((x) => <Link key={x.to} to={x.to} className={cx("tab")} aria-current={here === x.to ? "page" : undefined}><Icon name={x.icon} size={24} />{x.label}{x.to === "/feed" && badge}</Link>)}

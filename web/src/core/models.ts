@@ -167,3 +167,9 @@ export function isWidebody(a?: AircraftInfo): boolean {
   const m = (a?.model ?? "").toLowerCase();
   return ["777", "787", "747", "767", "a330", "a340", "a350", "a380", "a300", "a310", "md-11", "il-96"].some((x) => m.includes(x));
 }
+
+/** True when a saved or synced flight has what the screens need. */
+export function readable(f: unknown): f is Flight {
+  const x = f as Flight | undefined;
+  return Boolean(x && typeof x.id === "string" && typeof x.number === "string" && x.departure?.airport && x.arrival?.airport && typeof x.departure.scheduled === "number" && typeof x.arrival.scheduled === "number" && Array.isArray(x.events));
+}

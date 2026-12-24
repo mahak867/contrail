@@ -122,14 +122,14 @@ function Inbound({ f, t, full }: { f: Flight; t: Secs; full: boolean }) {
 }
 
 function Timeline({ f, t }: { f: Flight; t: Secs }) {
-  const list = steps(f, t), at = list.findIndex((s) => !s.done);
+  const list = steps(f, t), at = list.findIndex((s) => !s.done), day = fmt.day(best(f.departure), f.departure.airport.tz);
   return (
     <Card title="Step by step" icon="clock">
       <ol className="fl-steps">{list.map((s, i) => {
         const moved = s.planned !== undefined && Math.abs(s.at - s.planned) >= 300;
         return <li key={s.id} className={cx(s.done && "done", i === at && "now")} aria-current={i === at ? "step" : undefined}>
           <span className="mark" aria-hidden="true">{s.done && <Icon name="check" size={12} stroke={3.2} />}</span><span>{s.label}{s.done && <span className="vh">, done</span>}</span>
-          <span className="num">{moved && <s className="muted"><span className="vh">instead of </span>{fmt.time(s.planned!, s.tz)}</s>} {fmt.time(s.at, s.tz)}{s.estimated && <span className="muted" title="Estimated"> est.</span>}</span>
+          <span className="num">{fmt.day(s.at, s.tz) !== day && <span className="muted">{fmt.day(s.at, s.tz)} </span>}{moved && <s className="muted"><span className="vh">instead of </span>{fmt.time(s.planned!, s.tz)}</s>} {fmt.time(s.at, s.tz)}{s.estimated && <span className="muted" title="Estimated"> est.</span>}</span>
         </li>;
       })}</ol>
     </Card>

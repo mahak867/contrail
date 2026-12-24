@@ -10,7 +10,7 @@ for (const scheme of ["light", "dark"] as const) for (const [name, path] of PAGE
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     const { profile } = await stubFeed(page, true);
     await page.goto(path.replace("PROFILE", profile));
-    await expect(page.locator("main h1")).toBeAttached();
+    await expect(page.locator("main h1").first()).toBeAttached();
     await page.waitForTimeout(900);
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"]).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes.slice(0, 4).map((n) => `${n.target.join(" ")} ${n.any[0]?.message ?? ""}`).join(" | ")}`)).toEqual([]);

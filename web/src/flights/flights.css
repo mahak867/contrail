@@ -1,14 +1,14 @@
 /* Flights: the list, one open flight, and the map behind them. */
 .fl-phone { min-height: 100dvh; }
 .fl-phone .fl-stage { position: sticky; top: 0; height: 44dvh; min-height: 260px; max-height: 460px; }
-.fl-map { position: absolute; inset: 0; }
+.fl-stage > .fl-map { position: absolute; inset: 0; }
 .fl-over { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 14px; right: 14px; display: flex; justify-content: space-between; pointer-events: none; }
 .fl-over > * { pointer-events: auto; }
 .fl-over .icon-btn { width: 44px; height: 44px; }
 /* The sheet scrolls up over the map. */
 .fl-sheet { position: relative; z-index: 1; margin-top: -26px; min-height: calc(56dvh + 26px); padding: var(--s5) var(--s4) calc(var(--tabbar) + var(--s6)); border-radius: 26px 26px 0 0; background: var(--sheet); box-shadow: 0 -10px 34px light-dark(#0b12201f, #0009); }
 .fl-stage:empty { height: 0; min-height: 0; } .fl-stage:empty + .fl-sheet { margin-top: 0; border-radius: 0; min-height: 100dvh; box-shadow: none; padding-top: calc(var(--s4) + env(safe-area-inset-top)); }
-.fl-list { display: grid; gap: var(--s4); align-content: start; }
+.fl-list { display: grid; grid-auto-rows: max-content; gap: var(--s4); align-content: start; }
 .fl-list .icon-btn.spin svg { animation: fl-spin 0.9s linear infinite; }
 @keyframes fl-spin { to { transform: rotate(1turn); } }
 

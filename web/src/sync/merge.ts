@@ -2,7 +2,7 @@
 // wins a tie, and the same trip added on two devices becomes one. Entries this browser can't read are passed on
 // untouched, so it never erases what a newer phone wrote.
 import { sameTrip } from "../store/flights";
-import type { Flight, Secs } from "../core/models";
+import { readable, type Flight, type Secs } from "../core/models";
 
 export interface SyncEntry { id: string; updatedAt: Secs; deleted: boolean; flight?: Flight }
 export interface SyncDocument { v: number; entries: SyncEntry[]; settingsJSON?: string; settingsUpdatedAt?: Secs }
@@ -26,12 +26,6 @@ export function mark(f: Flight): string {
   b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
   return (b >>> 0).toString(36) + (a >>> 0).toString(36) + s.length.toString(36);
 }
-/** True when a synced flight has what the screens need. */
-export function readable(f: unknown): f is Flight {
-  const x = f as Flight | undefined;
-  return Boolean(x && typeof x.id === "string" && typeof x.number === "string" && x.departure?.airport && x.arrival?.airport && typeof x.departure.scheduled === "number" && typeof x.arrival.scheduled === "number" && Array.isArray(x.events));
-}
-
 export function localDocument(own: Flight[], old: Ledger, t: Secs): { doc: SyncDocument; changed: boolean } {
   let changed = false;
   const entries: SyncEntry[] = [], present = new Set(own.map((f) => f.id));
@@ -84,7 +78,7 @@ export function apply(doc: SyncDocument, current: Flight[], sent: Flight[]): { o
   const own: Flight[] = [];
   for (const f of current) {
     const m = live.get(f.id);
-    if (m) { live.delete(f.id); own.push(sentBy.get(f.id) === f ? m : f); }
+    if (m) { live.delete(f.id); const was = sentBy.get(f.id); own.push(was && (was === f || mark(was) === mark(f)) ? m : f); }
     else if (!sentBy.has(f.id) && !dead.has(f.id)) own.push(f);
   }
   // Gone from here while the request was under way: leave it out; the next sync sends the delete.

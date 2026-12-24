@@ -16,7 +16,8 @@
 .rmap-top:active { cursor: grabbing; }
 .rmap-top:focus-visible { outline-offset: -3px; border-radius: inherit; }
 .rmap-free .rmap-top { touch-action: none; }
-.rmap-probe { position: absolute; visibility: hidden; font-family: var(--round); }
+/* No transition: with "reduce motion" on, a colour read right after it is set would still be the last one. */
+.rmap-probe { transition: none !important; position: absolute; visibility: hidden; font-family: var(--round); }
 .rmap-buttons { position: absolute; display: grid; gap: 8px; }
 .rmap-buttons .icon-btn { width: 44px; height: 44px; }
 .rmap-pulse { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }

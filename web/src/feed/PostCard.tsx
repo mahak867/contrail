@@ -44,7 +44,7 @@ export function PostCard({ id, full, eager, onGone, level = 2 }: { id: string; f
         <Link to={`/people/${p.author.id}`} tabIndex={-1} aria-hidden="true"><Avatar id={p.author.id} name={name} photo={p.author.avatar} /></Link>
         <div className="feed-who">
           <H id={`post-${id}`} className="truncate"><Link to={`/people/${p.author.id}`}>{name}</Link></H>
-          <p className="feed-meta truncate"><Link to={`/feed/${id}`}><Time at={p.createdAt} /></Link>{f && <><span aria-hidden="true"> · </span><Route from={f.from} to={f.to} /></>}</p>
+          <p className="feed-meta truncate"><Link to={`/feed/${id}`}><Time at={p.createdAt} /></Link></p>
         </div>
         {!p.mine && <FollowButton id={p.author.id} name={name} />}
         <MenuButton label={`More about ${name}'s post`} items={items} />

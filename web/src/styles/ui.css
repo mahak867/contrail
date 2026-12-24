@@ -3,6 +3,7 @@
 .card > .card-title { display: flex; align-items: center; gap: 6px; font: 650 var(--t-caption)/1.3 var(--font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; font-weight: 650; text-decoration: none; white-space: nowrap; transition: background var(--snappy), transform var(--snappy), opacity var(--snappy); }
+.btn > svg { flex: none; }
 .btn:active:not(:disabled) { transform: scale(0.97); }
 .btn:disabled { opacity: 0.5; }
 .btn-primary { background: var(--route-fill); color: #fff; }
@@ -21,7 +22,7 @@
 
 .icon-btn { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; color: var(--ink); transition: background var(--snappy); }
 .icon-btn.filled { background: var(--card); border: 1px solid var(--hairline); }
-.icon-btn.glass { background: var(--glass); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); border: 1px solid var(--hairline); }
+.icon-btn.glass { background: var(--glass); backdrop-filter: blur(16px) saturate(1.4); border: 1px solid var(--hairline); }
 @media (hover: hover) { .icon-btn:hover:not(:disabled) { background: color-mix(in oklab, var(--card) 88%, var(--ink)); } }
 
 .pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font: 650 var(--t-caption)/1.35 var(--font); white-space: nowrap; }
@@ -31,8 +32,13 @@
 .tone-bad { color: var(--bad); background: var(--bad-soft); }
 .tone-route { color: var(--route); background: var(--route-soft); }
 .tone-quiet { color: var(--muted); background: color-mix(in oklab, var(--muted) 14%, transparent); }
-/* Pills on a hero card use the dark palette in both appearances. */
-.on-dark { color-scheme: dark; color: var(--hero-ink); }
+/* A hero card is dark in both appearances, so what sits on it uses the dark palette. Named one by one because older
+   browsers get light-dark() worked out once, at the root. */
+.on-dark {
+  color-scheme: dark; color: var(--hero-ink);
+  --ink: #f4f6fa; --muted: #a9b5c6; --route: #ff4fb8; --route-soft: #ff4fb81f; --sky: #4fd2ff; --sky-soft: #4fd2ff24;
+  --ok: #3ccf8e; --ok-soft: #3ccf8e24; --warn: #ffb547; --warn-soft: #ffb54724; --bad: #ff8585; --bad-soft: #ff6b6b24;
+}
 
 .sample { display: inline-block; padding: 1px 7px; border: 1px solid var(--warn); border-radius: 999px; color: var(--warn); font: 750 0.625rem/1.5 var(--font); letter-spacing: 0.08em; text-transform: uppercase; }
 .airline { display: grid; place-items: center; flex: none; border-radius: 28%; color: #fff; font-family: var(--round); font-weight: 800; }
@@ -50,7 +56,7 @@
 .chip[aria-pressed="true"] .count, .chip[aria-checked="true"] .count { color: var(--route); }
 
 .segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; gap: 2px; border-radius: 999px; background: color-mix(in oklab, var(--muted) 15%, transparent); }
-.segmented button { min-height: 36px; padding: 0 12px; border-radius: 999px; font: 600 var(--t-foot)/1.2 var(--font); color: var(--muted); transition: background var(--snappy), color var(--snappy); }
+.segmented button { min-height: 36px; padding: 0 12px; border-radius: 999px; font: 600 var(--t-foot)/1.2 var(--font); color: color-mix(in oklab, var(--muted) 75%, var(--ink)); transition: background var(--snappy), color var(--snappy); }
 .segmented button[aria-checked="true"] { background: var(--raised); color: var(--ink); box-shadow: 0 1px 3px #0002; }
 
 .field { display: grid; gap: 6px; }
@@ -86,7 +92,8 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; line-he
 .dialog[open] { display: flex; flex-direction: column; animation: rise var(--smooth); }
 .dialog::backdrop { background: #04070cb3; animation: fade var(--snappy); }
 .dialog-head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--s3); padding: var(--s4) var(--s4) var(--s3); }
-.dialog-body { overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--s4) calc(var(--s5) + env(safe-area-inset-bottom)); display: grid; gap: var(--s4); align-content: start; }
+/* Rows keep their full height: a row that hides its overflow would otherwise be squeezed before the panel scrolls. */
+.dialog-body { grid-auto-rows: max-content; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--s4) calc(var(--s5) + env(safe-area-inset-bottom)); display: grid; gap: var(--s4); align-content: start; }
 @keyframes rise { from { transform: translateY(32px); opacity: 0; } }
 @keyframes fade { from { opacity: 0; } }
 @media (min-width: 700px) { .dialog { margin: auto; border-radius: 24px; } .dialog.wide { max-width: 760px; } }

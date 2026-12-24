@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { airlineName } from "../core/airlines";
 import { airports, loadAirports } from "../core/airports";
 import * as fmt from "../core/format";
@@ -35,7 +35,8 @@ export function AddFlight({ onClose, onAdded }: { onClose: () => void; onAdded: 
   const [busy, setBusy] = useState(false), [problem, setProblem] = useState<LiveError | null>(null), [legs, setLegs] = useState<Flight[] | null>(null);
   const first = useRef<HTMLInputElement>(null);
   useEffect(() => { void loadAirports().catch(() => undefined); void liveConfig().then((c) => { setLive(c); if (!c.flights) { setWay("hand"); setProblem("off"); } }); }, []);
-  useEffect(() => { first.current?.focus(); }, [way]);
+  // In the same moment the form appears, so it never takes the cursor from a field already being filled in.
+  useLayoutEffect(() => { first.current?.focus(); }, [way]);
 
   const parsed = parseNumber(number), name = parsed && airlineName(parsed.airline);
   const add = (f: Flight) => {

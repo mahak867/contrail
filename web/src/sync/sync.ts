@@ -3,7 +3,7 @@ import { loadAirports } from "../core/airports";
 import { localDay } from "../core/format";
 import { now, type Flight, type Secs } from "../core/models";
 import { parseLegs, pickLeg, watchKey } from "../data/aerodatabox";
-import { applyAnswer, flights, onFlightsEdited, setOwn } from "../store/flights";
+import { applyAnswer, flights, onFlightsEdited, savedFlights, setOwn } from "../store/flights";
 import { createStore, readJSON, writeJSON } from "../store/store";
 import { generateIdentity, open, parseIdentity, seal, type Identity } from "./identity";
 import { apply, emptyLedger, localDocument, merge, type Ledger, type SyncDocument } from "./merge";
@@ -70,7 +70,8 @@ export async function syncNow(force = false): Promise<void> {
   lastRun = Date.now();
   sync.set({ syncing: true });
   try {
-    await run(id);
+    // One tab at a time: two would each take the other's changes for deletions.
+    await (navigator.locks ? navigator.locks.request("contrail.sync", () => run(id)) : run(id));
     sync.set({ last: now(), problem: null });
   } catch (e) {
     sync.set({ problem: e instanceof SyncError ? e.problem : "server" });
@@ -81,6 +82,8 @@ export async function syncNow(force = false): Promise<void> {
 }
 
 async function run(id: Identity): Promise<void> {
+  // Another tab may have saved since; its list is the one the record below belongs to.
+  if (!flights.get().unsaved) flights.set({ own: savedFlights() });
   const saved = { ...fresh(), ...readJSON<Partial<Saved>>(STATE, {}) };
   const feed = (await call<Feed>(id, "GET", `/v1/feed?since=${Math.max(0, Math.floor(saved.since))}`)).body;
   const db = await loadAirports();
@@ -116,7 +119,9 @@ async function run(id: Identity): Promise<void> {
     }
   }
   // Disconnected while the request was under way: don't bring the saved state back.
-  if (readKey() === id.exported) writeJSON(STATE, { ...saved, last: now() });
+  if (readKey() !== id.exported) return;
+  // When the flights couldn't be saved, neither is the record of them: a reload would look like deletions.
+  if (flights.get().unsaved) localStorage.removeItem(STATE); else writeJSON(STATE, { ...saved, last: now() });
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;

@@ -16,7 +16,7 @@
 
 .pass-mapbox { position: relative; }
 .pass-map { height: 340px; border-radius: 22px; border: 1px solid var(--hairline); }
-.pass-caption { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px); display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 7px 14px; border-radius: 18px; background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--hairline); font-size: var(--t-foot); pointer-events: none; }
+.pass-caption { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px); display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 7px 14px; border-radius: 18px; background: var(--glass); backdrop-filter: blur(14px); border: 1px solid var(--hairline); font-size: var(--t-foot); pointer-events: none; }
 .pass-caption button { position: relative; color: var(--route); font-weight: 650; pointer-events: auto; }
 .pass-caption button::after { content: ""; position: absolute; inset: -12px -10px; }
 

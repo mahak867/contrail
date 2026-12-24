@@ -47,7 +47,7 @@ test("adds a flight by hand, keeps it after a reload, and can undo removing it",
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("heading", { name: "Delhi to Mumbai" })).toBeVisible();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByLabel("Seat").fill("12a");
+  await page.getByRole("textbox", { name: "Seat" }).fill("12a");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("12A")).toBeVisible();
 });
@@ -78,6 +78,7 @@ test("works with the keyboard alone", async ({ page, browserName }) => {
   // Safari moves to links with Option-Tab unless a setting says otherwise.
   const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
   await page.reload();
+  await expect(page.getByText("These are sample trips")).toBeVisible();
   await page.keyboard.press(tab);
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await page.keyboard.press("Enter");
@@ -118,7 +119,7 @@ test("sky and passport work without location or an account", async ({ page }) =>
 test("nothing is wider than the screen", async ({ page }) => {
   for (const path of ["/", "/feed", "/sky", "/passport", "/settings", "/link", "/activity", "/premium"]) {
     await page.goto(path);
-    await expect(page.locator("main h1")).toBeAttached();
+    await expect(page.locator("main h1").first()).toBeAttached();
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBeLessThanOrEqual(0);
   }

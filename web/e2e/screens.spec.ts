@@ -28,9 +28,10 @@ for (const [size, s] of Object.entries(SIZES)) for (const scheme of ["light", "d
     await expect(p.locator("main h1").first()).toBeAttached();
     await p.waitForTimeout(1500);
     if (act) await act(p);
-    await p.waitForTimeout(400);
-    // Phone pages are shown whole up to three screens, so what is below the first one can be judged too.
-    const full = s.touch && !act && !["05-feed", "09-new-post"].includes(name);
+    await p.waitForFunction(() => [...document.images].filter((i) => { const b = i.getBoundingClientRect(); return b.width > 1 && b.top < innerHeight && b.bottom > 0; }).every((i) => i.complete && i.naturalWidth > 0));
+    await p.waitForTimeout(900);
+    // What a person sees; SHOTS_FULL=1 takes the whole page.
+    const full = Boolean(process.env.SHOTS_FULL);
     await p.screenshot({ path: `screens/${file}.jpg`, type: "jpeg", quality: 78, fullPage: full });
     await c.close();
   });
