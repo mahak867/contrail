@@ -137,6 +137,8 @@ shot social-foryou-01 dark -contrail.shot.tab friends -contrail.shot.feed foryou
 shot social-activity-01 dark -contrail.shot.tab friends -contrail.shot.feed activity
 # A profile on the flight feed (made-up people): header, travel counts and photo grid.
 shot social-profile-01 dark -contrail.shot.tab friends -contrail.shot.feed profile
+# Someone else's profile with "Report this person?" open: the same reasons as posts, for their photo, name or bio.
+shot social-profile-02-report light -contrail.shot.tab friends -contrail.shot.feed profile-report
 # First run: the welcome, What's new and an empty My Flights (the demo flights come back on the next launch).
 shot 18-onboard-welcome dark -contrail.shot.launch welcome
 shot 19-onboard-whats-new light -contrail.shot.launch whatsNew

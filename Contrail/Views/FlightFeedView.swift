@@ -400,8 +400,8 @@ struct FlightFeedView: View {
         }
     }
 
-    /// `-contrail.shot.feed compose|comments|profile` opens the composer, the first post's comments or its author's
-    /// profile for the screenshot.
+    /// `-contrail.shot.feed compose|comments|profile|profile-report` opens the composer, the first post's comments or its
+    /// author's profile (with the report choices open, for profile-report) for the screenshot.
     @MainActor private func openForScreenshot() async {
         guard let screen = ScreenshotScenario.feedScreen else { return }
         try? await Task.sleep(nanoseconds: 600_000_000)
@@ -409,7 +409,7 @@ struct FlightFeedView: View {
         case "compose": composing = true
         case "comments": commentsFor = store.posts.first
         case "activity": showsActivity = true
-        case "profile": profileFor = store.posts.first?.author
+        case "profile", "profile-report": profileFor = store.posts.first?.author
         default: break
         }
         try? await Task.sleep(nanoseconds: 1_200_000_000)
