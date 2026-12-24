@@ -647,7 +647,9 @@ export async function refreshTrending(env: Env, nowMs: number): Promise<{ airpor
   const res = await env.DB.prepare(q.text).bind(...q.params).all<TrendingRow>();
   const t = tallyTrending(res.results);
   const insert = "INSERT INTO trending (kind, rank, key, posts, authors, likes, computed_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
-  const stmts = [env.DB.prepare("DELETE FROM trending")];
+  // A 'counted' row (rank 0, never shown) records the count's time even when nothing is trending, so a quiet server
+  // doesn't read as never counted and recount on every cron run.
+  const stmts = [env.DB.prepare("DELETE FROM trending"), env.DB.prepare(insert).bind("counted", 0, "", 0, 0, 0, nowMs)];
   for (const kind of ["airport", "aircraft"] as const) {
     t[kind].forEach((x, i) => stmts.push(env.DB.prepare(insert).bind(kind, i + 1, x.key, x.posts, x.authors, x.likes, nowMs)));
   }

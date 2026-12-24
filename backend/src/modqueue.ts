@@ -173,14 +173,15 @@ async function reviewAccount(env: Env, id: unknown, action: unknown, origin: str
     ]);
     return json({ reviewed: true, action, cleared: [] });
   }
-  if (p.avatar_photo_id) {
+  // Only unlink the avatar the moderator saw: a new one set in the meantime stays linked and gets its own check.
+  const unlink = await env.DB.batch([
+    env.DB.prepare("UPDATE profiles SET avatar_photo_id = NULL, bio = '' WHERE account_id = ?1 AND avatar_photo_id IS ?2").bind(id, p.avatar_photo_id),
+    resolve,
+  ]);
+  if (p.avatar_photo_id && (unlink[0]?.meta?.changes ?? 0) > 0) {
     await deletePhoto(env, p.avatar_photo_id);
     await forgetCachedPhoto(origin, p.avatar_photo_id);
   }
-  await env.DB.batch([
-    env.DB.prepare("UPDATE profiles SET avatar_photo_id = NULL, bio = '' WHERE account_id = ?1").bind(id),
-    resolve,
-  ]);
   return json({ reviewed: true, action, cleared: ["avatar", "bio"] });
 }
 

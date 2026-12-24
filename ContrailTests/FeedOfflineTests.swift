@@ -390,7 +390,6 @@ final class FeedFailureTests: XCTestCase {
         let reach = BackendError.unreachable.localizedDescription
         let connectionErrors: [Error] = [
             BackendError.unreachable,
-            URLError(.notConnectedToInternet),
             URLError(.cannotFindHost),
             URLError(.dnsLookupFailed),
             URLError(.secureConnectionFailed),
@@ -399,6 +398,10 @@ final class FeedFailureTests: XCTestCase {
         for error in connectionErrors {
             XCTAssertEqual(FeedFailure.classify(error, deviceOnline: false), .offline, "\(error) with no network")
             XCTAssertEqual(FeedFailure.classify(error, deviceOnline: true), .failed(reach), "\(error) with the network up")
+        }
+        // The device's own network going away always means waiting for a connection, whatever the reading says.
+        for code in [URLError.Code.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .cancelled] {
+            XCTAssertEqual(FeedFailure.classify(URLError(code), deviceOnline: true), .offline, "\(code) with the network up")
         }
         // Left out, the reading is the old one (a screen deciding whether to show saved posts).
         XCTAssertEqual(FeedFailure.classify(URLError(.cannotFindHost)), .offline)

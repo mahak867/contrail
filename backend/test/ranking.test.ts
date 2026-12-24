@@ -509,7 +509,7 @@ describe("trending", () => {
     ]);
     // A recount replaces the table rather than adding to it.
     await refreshTrending(E, Date.now());
-    const n = await E.DB.prepare("SELECT COUNT(*) AS n FROM trending").first<{ n: number }>();
+    const n = await E.DB.prepare("SELECT COUNT(*) AS n FROM trending WHERE kind != 'counted'").first<{ n: number }>();
     expect(n!.n).toBe(6);
     expect((await call("POST", "/v1/social/trending", { token: reader.token, body: {} })).status).toBe(405);
   });

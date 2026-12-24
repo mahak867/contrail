@@ -151,6 +151,21 @@ describe("cron CPU plan (review item 2)", () => {
     expect(await runScheduled(e, hour + 3600 + 600)).toMatchObject({ slot: 1, trending: false, cleanups: false });
     expect(POLL_BYTES_BEFORE_TRENDING).toBeGreaterThan(50_000);
   });
+
+  it("still runs the clean-ups on a quiet server where nothing is trending", async () => {
+    const e: Env = { ...E, AERODATABOX_KEY: undefined, KEY_WRAP_SECRET: undefined };
+    const hour = Math.floor(Date.now() / 1000 / 3600) * 3600 + 7 * 86_400;
+    // A week ahead, so no post falls inside the last day.
+    await E.DB.prepare("DELETE FROM trending").run();
+    // The first count finds nothing, but leaves its time behind.
+    expect(await runScheduled(e, hour + 600)).toMatchObject({ slot: 1, trending: true });
+    const reader = await person("Quiet Reader");
+    const body = await j(call("GET", "/v1/social/trending", { token: reader.token }));
+    expect(body.airports).toEqual([]);
+    expect(body.aircraft).toEqual([]);
+    expect(await runScheduled(e, hour + 1200)).toMatchObject({ slot: 2, trending: false, cleanups: true });
+    expect(await runScheduled(e, hour + 3600)).toMatchObject({ slot: 0, hourly: true, trending: false, cleanups: true });
+  });
 });
 
 describe("thumbnails in moderation (review item 3)", () => {

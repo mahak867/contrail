@@ -37,7 +37,12 @@ enum FeedFailure: Error, Equatable {
             }
         }
         if let e = error as? URLError {
-            return e.code == .timedOut ? .timedOut : unreachable
+            switch e.code {
+            case .timedOut: return .timedOut
+            // The device's own network is down or the send was cut off: always wait for a connection.
+            case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .cancelled, .internationalRoamingOff: return .offline
+            default: return unreachable
+            }
         }
         if let e = error as? FlightFeedError {
             switch e {
