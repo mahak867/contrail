@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,24 +39,27 @@ import java.util.Locale
 fun TopList(entries: List<Logbook.Entry>, modifier: Modifier = Modifier, shown: Int = 5, name: (Logbook.Entry) -> String = { it.name }, detail: (Logbook.Entry) -> String = { "" }) {
     val c = Contrail.colors
     val most = entries.maxOfOrNull { it.count } ?: return
+    // Bars that are all the same length say nothing.
+    val differ = entries.take(shown).any { it.count != most }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         for (e in entries.take(shown)) Column(
             Modifier.clearAndSetSemantics { contentDescription = listOf(name(e), detail(e), trCount(e.count, "%@ flight", "%@ flights")).filter { it.isNotEmpty() }.joinToString(", ") },
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically) {
-                Text(name(e), style = Contrail.type.small, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (detail(e).isNotEmpty()) Text(detail(e), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                else Box(Modifier.weight(0.01f))
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically) {
+                    Text(name(e), Modifier.weight(1f, fill = false), style = Contrail.type.small, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (detail(e).isNotEmpty()) Text(detail(e), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyMedium, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
                 Text(e.count.toString(), style = Contrail.type.small, color = c.ink)
             }
-            Bar(e.count / most.toFloat())
+            if (differ) Bar(e.count / most.toFloat())
         }
     }
 }
 
 @Composable
-fun Bar(share: Float, modifier: Modifier = Modifier, tint: androidx.compose.ui.graphics.Color = Contrail.colors.sky) {
+fun Bar(share: Float, modifier: Modifier = Modifier, tint: Color = Contrail.colors.sky) {
     val shown by animateFloatAsState(share.coerceIn(0f, 1f), Motion.smooth(LocalReduceMotion.current))
     Box(modifier.fillMaxWidth().height(6.dp).clip(Corner.pill).background(Contrail.colors.raised)) {
         Box(Modifier.fillMaxWidth(shown).fillMaxHeight().clip(Corner.pill).background(tint))

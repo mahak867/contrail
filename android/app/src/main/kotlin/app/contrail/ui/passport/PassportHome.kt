@@ -116,7 +116,8 @@ private fun FlownGlobe(book: Logbook, now: Instant, loaded: Boolean, covered: Pa
         GlobeScene(routes.map { GlobeRoute(it.departure.airport.coord, it.arrival.airport.coord, quiet = routes.size > 14) }, ends.map { GlobeMark(it.coord, it.code) })
     }
     Box(modifier.fillMaxSize()) {
-        Globe(globe, scene, trCount(scene.routes.size, "Globe with the %@ route you have flown", "Globe with the %@ routes you have flown"), now, Modifier.fillMaxSize(), covered, idle = loaded && ends.isEmpty())
+        // Routes on both sides of the Earth only show if it turns.
+        Globe(globe, scene, trCount(scene.routes.size, "Globe with the %@ route you have flown", "Globe with the %@ routes you have flown"), now, Modifier.fillMaxSize(), covered, idle = loaded && (ends.isEmpty() || view.zoom < 1))
         if (ends.isNotEmpty()) Recenter(globe, view, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(Space.s))
     }
 }
