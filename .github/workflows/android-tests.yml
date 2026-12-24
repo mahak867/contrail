@@ -1,18 +1,23 @@
 name: android-tests
 
-# The Android app in android/. Everything runs on Linux runners: unit tests, lint, the test APK, the Play bundle
-# (unsigned) and, in the second job, the app itself on an emulator.
+# The Android app in android/, on Linux runners: unit tests, lint, the test APK, the Play bundle (unsigned), and the
+# app itself on an emulator.
 on:
   pull_request:
     paths:
       - 'android/**'
       - '.github/workflows/android-tests.yml'
   push:
-    branches: [main, feature/android-app]
+    branches: [main]
     paths:
       - 'android/**'
       - '.github/workflows/android-tests.yml'
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Put the test APK and the emulator screenshots on the builds/android branch'
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -38,8 +43,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests
         run: ./gradlew :core:test --console=plain
-      - name: Test APK
-        run: ./gradlew :app:assembleDebug --console=plain
+      - name: Test APKs
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --console=plain
       - name: Lint
         run: ./gradlew :app:lintDebug --console=plain
       - name: Play bundle (unsigned)
@@ -49,4 +54,64 @@ jobs:
           name: contrail-android
           path: |
             android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/apk/androidTest/debug/*.apk
             android/app/build/outputs/bundle/release/*.aab
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: contrail-android
+          path: android/out
+      - name: Let the emulator use the processor's virtualization
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Open the app and use it
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          disable-animations: true
+          working-directory: android
+          script: bash tools/smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: contrail-android-screens
+          path: android/out/shots
+          if-no-files-found: ignore
+
+  publish:
+    needs: [build, emulator]
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.publish && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+      - name: Replace the builds/android branch with this build
+        run: |
+          mkdir -p site && cp "$(find out -name '*-debug.apk' ! -name '*androidTest*' | head -1)" site/contrail-test.apk
+          [ -d out/contrail-android-screens ] && cp -r out/contrail-android-screens site/screens
+          echo "Test build of the Android app from commit $GITHUB_SHA." > site/README.md
+          cd site
+          git init -q -b builds/android
+          git config user.name "$GITHUB_ACTOR"
+          git config user.email "$GITHUB_ACTOR@users.noreply.github.com"
+          git add -A
+          git commit -qm "Android test build"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' '${{ github.token }}' | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" builds/android

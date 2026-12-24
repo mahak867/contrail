@@ -83,7 +83,7 @@ import app.contrail.core.flight.FlightsModel
 import app.contrail.core.i18n.tr
 import app.contrail.core.plan.PlanModel
 import app.contrail.ui.detail.FlightDetailScreen
-import app.contrail.ui.feed.ActivityScreen
+import app.contrail.ui.profile.ActivityScreen
 import app.contrail.ui.feed.FeedHome
 import app.contrail.ui.feed.NewPostScreen
 import app.contrail.ui.feed.PostScreen
@@ -157,12 +157,14 @@ fun AppShell(
 ) {
     val loaded by flights.state.pick { it.loaded }
     val onboarded by flights.state.pick { it.settings.onboarded }
+    // "Add a flight" on the last welcome page: the add screen opens once the tabs are there.
+    var first by remember { mutableStateOf<Screen?>(null) }
     Box(Modifier.fillMaxSize().background(Contrail.colors.ground)) {
         when {
             // The splash screen covers this moment.
             !loaded -> Unit
-            !onboarded -> OnboardingScreen(flights = flights, onDone = { flights.updateSettings { it.copy(onboarded = true) } })
-            else -> Tabs(flights, feed, plan, version, backHandler, asked, onShown, onTop)
+            !onboarded -> OnboardingScreen(flights = flights, onDone = {}, onAddFlight = { first = Screen.AddFlight })
+            else -> Tabs(flights, feed, plan, version, backHandler, first ?: asked, { if (first != null) first = null else onShown() }, onTop)
         }
     }
     if (loaded && !onboarded) LaunchedEffect(Unit) { onTop(null, false) }
@@ -282,9 +284,9 @@ private fun Content(place: Place, nav: Navigator, flights: FlightsModel, feed: F
         is Screen.People -> PeopleScreen(id = screen.id, followers = screen.followers, feed = feed, nav = nav)
         Screen.EditProfile -> EditProfileScreen(feed = feed, flights = flights, nav = nav)
         Screen.Activity -> ActivityScreen(feed = feed, nav = nav)
-        Screen.Settings -> SettingsScreen(flights = flights, feed = feed, plan = plan, nav = nav, version = version)
+        Screen.Settings -> SettingsScreen(flights = flights, plan = plan, nav = nav, feedAvailable = feedAvailable(feed))
         Screen.FlightData -> FlightDataScreen(flights = flights, nav = nav)
-        Screen.Alerts -> AlertsScreen(flights = flights, plan = plan, nav = nav)
+        Screen.Alerts -> AlertsScreen(flights = flights, plan = plan, nav = nav, feedAvailable = feedAvailable(feed))
         Screen.FeedAccount -> FeedAccountScreen(feed = feed, nav = nav)
         Screen.Devices -> DevicesScreen(feed = feed, nav = nav)
         Screen.Blocked -> BlockedScreen(feed = feed, nav = nav)

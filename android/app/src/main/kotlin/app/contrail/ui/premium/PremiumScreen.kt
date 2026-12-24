@@ -83,12 +83,26 @@ fun PremiumScreen(plan: PlanModel, nav: Navigator) {
     Column(Modifier.fillMaxSize().background(c.sheet).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         ScreenBar(tr("Contrail Premium"), { nav.back() }, Modifier.widthIn(max = Space.reading))
         if (!state.enabled) return@Column
-        val sells = !state.premium && !state.pending
+        // A payment that may still be collected has to be settled first, or a new plan would charge twice.
+        val held = state.answer?.takeIf { !state.premium && it.state == "on_hold" }
+        val sells = !state.premium && !state.pending && held == null
         LazyColumn(Modifier.widthIn(max = Space.reading).weight(1f).fillMaxWidth(), contentPadding = PaddingValues(start = Space.edge, end = Space.edge, top = Space.xs, bottom = Space.xl), verticalArrangement = Arrangement.spacedBy(Space.l)) {
             if (state.answer?.test == true) item(key = "test") { Notice(tr("Test mode. Nothing here costs real money."), tint = c.sky) }
             state.message?.let { m -> item(key = "message") { Notice(m, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, tint = c.sky, action = tr("OK"), onAction = plan::clearMessage) } }
             if (state.pending) item(key = "pending") {
                 Standing(Icons.Rounded.HourglassTop, c.warn, tr("Waiting for your payment"), tr("Google Play hasn't received it yet. Premium turns on by itself as soon as it does, and you can close this page."))
+            }
+            held?.let { a ->
+                item(key = "held") {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
+                        Standing(
+                            Icons.Rounded.Warning, c.warn, tr("Premium is paused"),
+                            if (a.source == "google") tr("Google Play couldn't take your last payment and may still try again. Update how you pay in Google Play, or cancel the plan there.")
+                            else tr("Your last payment didn't go through and may still be collected. Update how you pay, or cancel, where you started this plan."),
+                        )
+                        if (a.source == "google") SoftButton(tr("Open Google Play"), plan::manage, Modifier.fillMaxWidth())
+                    }
+                }
             }
             state.answer?.takeIf { state.premium }?.let { a -> item(key = "yours") { YourPlan(a, plan) } }
             if (sells) item(key = "lead") {
