@@ -37,6 +37,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -63,6 +64,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -115,6 +117,7 @@ import kotlinx.coroutines.flow.map
 
 /** From here on there is room for the tabs at the side. */
 private val RAIL_FROM = 600.dp
+private const val LARGEST_LABEL = 1.3f
 
 /** One stop of the navigator: a tab when [screen] is null. [key] keeps what was typed or scrolled there apart from the others. */
 private data class Place(val tab: Tab, val depth: Int, val screen: Screen?) {
@@ -316,9 +319,9 @@ private fun Bar(visible: Boolean, nav: Navigator, feed: FeedModel, modifier: Mod
             Tab.entries.forEach { tab ->
                 NavigationBarItem(
                     selected = nav.tab == tab, onClick = { nav.select(tab) },
-                    icon = { TabIcon(tab, feed) }, label = { Text(tab.title, maxLines = 1) },
+                    icon = { TabIcon(tab, feed) }, label = { TabLabel(tab) },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = c.route, selectedTextColor = c.ink, indicatorColor = c.route.copy(alpha = 0.14f),
+                        selectedIconColor = c.route, selectedTextColor = c.ink, indicatorColor = c.route.copy(alpha = 0.16f).compositeOver(c.card),
                         unselectedIconColor = c.muted, unselectedTextColor = c.muted,
                     ),
                 )
@@ -335,15 +338,23 @@ private fun Rail(nav: Navigator, feed: FeedModel) {
         Tab.entries.forEach { tab ->
             NavigationRailItem(
                 selected = nav.tab == tab, onClick = { nav.select(tab) }, modifier = Modifier.padding(vertical = Space.xs),
-                icon = { TabIcon(tab, feed) }, label = { Text(tab.title, maxLines = 1) },
+                icon = { TabIcon(tab, feed) }, label = { TabLabel(tab) },
                 colors = NavigationRailItemDefaults.colors(
-                    selectedIconColor = c.route, selectedTextColor = c.ink, indicatorColor = c.route.copy(alpha = 0.14f),
+                    selectedIconColor = c.route, selectedTextColor = c.ink, indicatorColor = c.route.copy(alpha = 0.16f).compositeOver(c.card),
                     unselectedIconColor = c.muted, unselectedTextColor = c.muted,
                 ),
             )
         }
         Spacer(Modifier.weight(1f))
     }
+}
+
+/** The tabs have a fixed height, so their names stop growing before they would cover the icons. */
+@Composable
+private fun TabLabel(tab: Tab) {
+    val scale = LocalDensity.current.fontScale
+    val style = LocalTextStyle.current
+    Text(tab.title, style = if (scale > LARGEST_LABEL) style.copy(fontSize = style.fontSize * (LARGEST_LABEL / scale), lineHeight = style.lineHeight * (LARGEST_LABEL / scale)) else style, maxLines = 1)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
