@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { SettingsButton } from "../app/App";
 import { go, Link, useScreen } from "../app/router";
 import { featured, phase } from "../core/clock";
-import { code, hasDeparted } from "../core/models";
+import { code, hasDeparted, isFinished } from "../core/models";
 import { LIVE_ERROR_TEXT } from "../data/provider";
 import { RouteMap } from "../map/RouteMap";
 import { flights, isSample, refresh, start, visible } from "../store/flights";
@@ -67,7 +67,7 @@ export function FlightsPage({ id }: { id?: string }) {
         <Empty icon="flights" title="No flights yet" actions={<><Button icon="plus" onClick={() => go("/?add=1")}>Add a flight</Button><Button kind="quiet" icon="phone" onClick={() => go("/link")}>Connect your phone</Button></>}>Add one by its number, or bring over the flights you already follow on your phone.<br /><button type="button" className="btn btn-plain btn-small" onClick={() => changeSettings({ samplesHidden: false })}>Show sample trips</button></Empty>
       ) : (
         <>
-          {top && !query && <NextUp flight={top} t={t} open={wide && top === open} />}
+          {top && !query && !isFinished(phase(top, t)) && <NextUp flight={top} t={t} open={wide && top === open} />}
           {all.length > 5 && <div className="fl-search"><Icon name="search" size={18} /><input className="input" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Number, city or airline" aria-label="Find in your flights" /></div>}
           {query && list.length === 0 && <Empty icon="search" level={2} title="No matches">Nothing in your flights fits "{query}".</Empty>}
           {section(g.now.some((f) => hasDeparted(phase(f, t))) ? "Now and today" : "Next 24 hours", g.now)}
