@@ -1,0 +1,107 @@
+name: web-tests
+
+# The web app in web/: types, unit tests, then the built app in three browser engines against the real server with a
+# throwaway local database. Linux runners are cheap, so this runs on every pull request that touches it. Add the label
+# web-screens to a pull request to also print pictures of every screen into the log. It never deploys anything.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - 'web/**'
+      - 'backend/src/**'
+      - 'backend/migrations/**'
+      - 'Contrail/Resources/airports.json'
+      - '.github/workflows/web-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - '.github/workflows/web-tests.yml'
+  workflow_dispatch:
+    inputs:
+      shots:
+        description: Only take the pictures whose names match this pattern (such as ^05-feed); empty takes them all
+        type: string
+        default: ''
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event.label.name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  WRANGLER_SEND_METRICS: 'false'
+
+jobs:
+  unit:
+    if: github.event.action != 'labeled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Types, build and the offline file list
+        run: npm run build
+      - run: npx vitest run
+      - name: Worker bundles
+        run: npx wrangler deploy --dry-run --outdir /tmp/worker
+
+  browsers:
+    if: github.event.action != 'labeled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit firefox
+      - run: npm run build
+      - run: npx playwright test --project=chromium --project=webkit --project=firefox --project=iphone-webkit --project=android-chromium
+
+  screens:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && (github.event.action != 'labeled' || github.event.label.name == 'web-screens') && contains(github.event.pull_request.labels.*.name, 'web-screens'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: npm run build
+      - name: Take the pictures
+        env:
+          SHOTS: ${{ inputs.shots }}
+        run: npx playwright test --project=screens
+      - name: Print the pictures into the log
+        if: ${{ !cancelled() }}
+        run: |
+          for f in screens/*.jpg; do
+            n=$(basename "$f")
+            echo "=====BEGIN $n====="
+            base64 -w 76 "$f"
+            echo "=====END $n====="
+          done

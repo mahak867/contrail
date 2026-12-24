@@ -1,0 +1,6 @@
+.pr-locked .btn { justify-self: start; }
+.pr-hero { display: grid; gap: var(--s2); padding: var(--s6) var(--s5); border-radius: 22px; background: var(--hero-aircraft); color: var(--hero-ink); }
+.pr-hero h2 { font: 800 1.625rem/1.15 var(--round); letter-spacing: -0.02em; } .pr-hero p { color: var(--hero-ink-2); max-width: 44ch; } .pr-hero svg { color: #ffc2e4; }
+.pr-gains { display: grid; gap: var(--s3); } .pr-gains li { display: flex; gap: 10px; } .pr-gains li > span { display: grid; } .pr-gains svg { flex: none; margin-top: 2px; color: var(--route); }
+.pr-gains .asked { margin: -8px; padding: 8px; border-radius: 12px; background: var(--route-soft); }
+.pr-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); } .pr-price { font: 800 1.5rem/1.1 var(--round); }

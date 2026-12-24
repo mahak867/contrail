@@ -155,6 +155,10 @@ Every external service the app, widgets, watch app and server call, with its ter
 
 `Contrail/Resources/airports.json` (and `backend/src/airports.ts`, generated from it) holds fields from the OpenFlights airport database, so that file is offered under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/), with its contents under the Database Contents License, whatever [LICENSE](LICENSE) says about the rest of the repository. Contents © OpenFlights contributors and OurAirports (public domain). The rest of Contrail is not affected.
 
+## The web app
+
+[`web/`](web/README.md) is Contrail in the browser: your flights and their map, the sky view, Passport and the flight feed, in Safari, Chrome, Edge and Firefox on phones and computers. It shares the feed account, the synced flights and the plan with the phone app.
+
 ## Updating the airport list
 
 `Contrail/Resources/airports.json` is generated. To refresh it from the latest OurAirports data:
@@ -171,7 +175,7 @@ The script downloads `airports.csv` and `countries.csv`, keeps airports with an 
 - No server needed: alerts come from background refresh plus local notifications. iOS decides the timing (usually 15-60 minutes), so they are not instant push. The optional self-hosted server in [`backend/`](backend/README.md) checks flights on a schedule so every device reads one fresh copy, but it still isn't instant push (that needs Apple's push service and a paid developer account).
 - Delay forecasts are heuristic models built on public signals, not guarantees.
 - CarPlay shows Contrail through its Live Activity (iOS 26); there is no separate CarPlay app.
-- Mac and Vision Pro run the iPad app (Designed for iPad); no Android.
+- Mac and Vision Pro run the iPad app (Designed for iPad). Any computer or phone with a browser can use the [web app](web/README.md).
 - Translations were machine-assisted; native-speaker review welcome.
 - Gate zoom only works where OpenStreetMap has the airport's gates mapped with gate numbers.
 - Schedule watch looks the flight up by number and date: a flight renumbered under a different number, or moved to another day, shows up as not found rather than as a change. Notice is measured from when Contrail saw the change; the airline may have told you sooner.
