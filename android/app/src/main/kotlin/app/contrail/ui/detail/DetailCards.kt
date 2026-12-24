@@ -111,7 +111,7 @@ fun TroubleCard(f: Flight, modifier: Modifier = Modifier) {
             )
         }
         val points = if (cancelled) listOf(
-            tr("The airline has to offer you another flight or your money back. Its app is usually the fastest way to choose."),
+            tr("Airlines usually offer another flight or your money back. Their app is often the fastest way to choose."),
             tr("Keep your booking code ready, and keep receipts for food and a hotel."),
         ) else listOf(
             tr("Stay with the crew's instructions. The airline arranges how you get to %@.", f.arrival.airport.place),

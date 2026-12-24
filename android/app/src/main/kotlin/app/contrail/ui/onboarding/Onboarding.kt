@@ -101,7 +101,7 @@ fun OnboardingScreen(flights: FlightsModel, onDone: () -> Unit, onAddFlight: () 
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = Space.xl, end = Space.xl, top = 28.dp, bottom = Space.s), verticalArrangement = Arrangement.spacedBy(Space.m)) {
                     val (title, text) = when (shown) {
                         Page.Welcome -> tr("Follow every flight") to tr("Add a flight and Contrail follows it for you: the gate, delays, where the plane is and when it lands.")
-                        Page.Alerts -> tr("Hear about a change first") to tr("Gates and times change while you're on the way to the airport. Contrail can tell you at once, even when the app is closed.")
+                        Page.Alerts -> tr("Don't miss a gate change") to tr("Gates and times change while you're on the way to the airport. Contrail keeps checking and tells you, even when the app is closed.")
                         Page.Start -> tr("Which flight is next?") to tr("Add it by its number, or look around with a few made-up trips first.")
                     }
                     Text(title, Modifier.semantics { heading() }, style = Contrail.type.title, color = c.ink)
