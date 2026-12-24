@@ -126,7 +126,7 @@ export class World {
   }
   /** The runway from the flight deck: `r` 0 is over a kilometre out, 1 is just short of the green threshold lights. */
   private runway(g: CanvasRenderingContext2D, r: number): void {
-    const { w, h } = this, f = Math.max(w, h) * 0.9, hy = h * 0.6, cx = w / 2, out = 1 - r, height = 13 + 105 * out * out, gone = 1195 * (1 - out * out), fade = clamp(r * 5);
+    const { w, h } = this, f = Math.max(w, h) * 0.9, hy = h * (w >= 940 ? 0.6 : h < 760 ? 0.76 : 0.68), cx = w / 2, out = 1 - r, height = 13 + 105 * out * out, gone = 1195 * (1 - out * out), fade = clamp(r * 5);
     const light = (x: number, z: number, colour: string, size: number) => {
       const d = z - gone; if (d < 9) return;
       const sx = cx + (f * x) / d, sy = hy + (f * height) / d; if (sy > h + 30 || sx < -30 || sx > w + 30) return;

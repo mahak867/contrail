@@ -209,8 +209,8 @@ html:not(.moving) .flown { display: none; }
 @media (max-width: 939px) {
   /* One step, or one feature, at a time: the card or the phone keeps the rest of the screen. */
   .moving .s-gate:not(.flat) .steps { display: grid; } .moving .s-gate:not(.flat) .steps li { grid-area: 1 / 1; opacity: 0; } .moving .s-gate:not(.flat) .steps li.done { opacity: 0; } .moving .s-gate:not(.flat) .steps li.on { opacity: 1; }
-  .moving .s-logbook:not(.flat) .pin > .wrap { display: grid; align-content: space-between; padding: 24px 0 20px; }
-  .dial text { font-size: 27px; } .dial .ac.route text { font-size: 32px; } .dial .compass text { font-size: 34px; } .ac.amber text { display: none; } .moving .s-logbook:not(.flat) .totals { margin: auto 0 8px; grid-template-columns: repeat(2, 1fr); justify-content: stretch; }
+  .moving .s-logbook:not(.flat) .pin > .wrap { display: grid; grid-template-rows: auto 1fr auto; padding: 24px 0 20px; }
+  .dial text { font-size: 27px; } .dial .ac.route text { font-size: 32px; } .dial .compass text { font-size: 34px; } .ac.amber text { display: none; } .moving .s-logbook:not(.flat) .totals { align-self: end; margin: 0 0 8px; grid-template-columns: repeat(2, 1fr); justify-content: stretch; }
   .moving .s-logbook:not(.flat) .totals { gap: 8px 24px; }
   .moving .s-sky:not(.flat) .pin { display: grid; align-content: center; gap: 28px; } .moving .s-sky:not(.flat) .dial { width: min(100% - 56px, 46svh); margin: 0 auto; }
   .moving .s-pocket:not(.flat) .wrap { gap: 14px; } .moving .s-pocket:not(.flat) .handset { width: min(52vw, 23svh); border-radius: 32px; } .moving .s-pocket:not(.flat) .screen { border-radius: 25px; }
@@ -222,12 +222,13 @@ html:not(.moving) .flown { display: none; }
 }
 /* A phone browser with its bars showing leaves little height: the same scenes, packed closer. */
 @media (max-width: 939px) and (max-height: 760px) {
-  .s-window { --pw: min(22svh, 42vw); } .moving .s-window:not(.flat) .pitch { padding-top: calc(var(--pw) / 0.7 + 112px); gap: 10px; } .moving .s-window:not(.flat) .pitch .lead, .moving .s-window:not(.flat) .peek { display: none; }
+  .s-window { --pw: min(22svh, 42vw); } .moving .s-window:not(.flat) .pitch { padding-top: calc(var(--pw) / 0.7 + 112px); gap: 10px; } .moving .s-window:not(.flat) .pitch .lead { display: none; }
   .moving .s-window:not(.flat) .join-row { grid-template-columns: 1fr auto; gap: 8px; } .moving .s-window:not(.flat) .join-row .btn { padding: 0 14px; } .moving .s-window:not(.flat) .joined { padding: 14px; gap: 6px; }
   .moving .s-gate:not(.flat) .gate-grid { gap: 16px; } .moving .s-gate:not(.flat) .flight { padding: 16px; gap: 10px; border-radius: 22px; }
   .moving .s-aisle:not(.flat) .window { width: min(54vw, 24svh); min-width: 0; } .moving .s-aisle:not(.flat) .windows { padding-block: 30px 14px; } .moving .s-aisle:not(.flat) .window p { margin-top: 32px; }
   .moving .s-pocket:not(.flat) .handset { width: min(46vw, 20svh); }
   .moving .s-ways:not(.flat) .way-iphone img, .moving .s-ways:not(.flat) .way-android img { height: 19svh; } .moving .s-ways:not(.flat) .way-web img { height: 18svh; } .moving .s-ways:not(.flat) .ways h3 { margin-top: 4px; } .moving .s-ways:not(.flat) .ways { gap: 12px; }
+  .moving .s-landing:not(.flat) .landing { gap: 14px; } .moving .s-landing:not(.flat) .landing h2 { font-size: 2.1rem; } .moving .s-landing:not(.flat) .route { margin: 0; } .moving .s-landing:not(.flat) .route li { padding-bottom: 14px; }
 }
 @media (min-width: 940px) {
   .s-gate .pin::before { background: linear-gradient(90deg, #04070de6 12%, #04070d99 42%, #04070d00 72%); }

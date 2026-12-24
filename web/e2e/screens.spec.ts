@@ -70,3 +70,15 @@ for (const [size, s] of Object.entries(LAUNCH)) if (only.test(`21-launch-${size}
   for (const id of ["everything", "your-email"]) { await p.evaluate((q) => document.getElementById(q)!.scrollIntoView(), id); await p.waitForTimeout(500); await p.screenshot({ path: `screens/21-launch-${size}-3-${id}.jpg`, type: "jpeg", quality: 72 }); }
   console.log(`FLAT ${size}: ${await p.evaluate(() => [...document.querySelectorAll<HTMLElement>(".scene.flat")].map((e) => e.dataset.scene).join(",") || "none")}`);
 });
+
+// The launch page from top to bottom, frame by frame, for a short recording. Only when asked for: SHOTS=22-film.
+for (const [size, s] of Object.entries({ computer: { width: 1280, height: 720, touch: false }, phone: { width: 390, height: 844, touch: true } })) if (process.env.SHOTS?.includes("22-film")) test(`22-film-${size}`, async ({ browser }) => {
+  test.setTimeout(400_000);
+  const p = await (await browser.newContext({ baseURL: "http://localhost:8787", viewport: { width: s.width, height: s.height }, deviceScaleFactor: 1, hasTouch: s.touch, isMobile: s.touch, locale: "en-GB", timezoneId: "Asia/Kolkata", serviceWorkers: "block" })).newPage();
+  await p.goto("/early-access"); await p.waitForTimeout(2000);
+  const end = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight), frames = 480;
+  for (let i = 0; i <= frames; i++) {
+    await p.evaluate((y) => new Promise((done) => { scrollTo(0, y); requestAnimationFrame(() => requestAnimationFrame(done)); }), (end * i) / frames);
+    await p.screenshot({ path: `screens/22-film-${size}-${String(i).padStart(3, "0")}.jpg`, type: "jpeg", quality: 60 });
+  }
+});
