@@ -13,7 +13,8 @@
 @keyframes fl-spin { to { transform: rotate(1turn); } }
 
 .fl-wide { display: grid; grid-template-columns: minmax(360px, 412px) minmax(0, 1fr); height: 100dvh; }
-.fl-side { overflow-y: auto; padding: var(--s6) var(--s5) var(--s10); background: var(--sheet); border-right: 1px solid var(--hairline); }
+/* relative: text for screen readers is positioned, and without it the text below the fold would stretch the page itself. */
+.fl-side { position: relative; overflow-y: auto; padding: var(--s6) var(--s5) var(--s10); background: var(--sheet); border-right: 1px solid var(--hairline); }
 .fl-wide .fl-stage { position: relative; overflow: hidden; }
 .fl-panel { position: absolute; top: 20px; left: 20px; bottom: 20px; width: 400px; max-width: calc(100% - 40px); overflow-y: auto; overscroll-behavior: contain; padding: var(--s5); border-radius: 24px; background: var(--sheet); border: 1px solid var(--hairline); box-shadow: var(--lift); scrollbar-width: thin; }
 
