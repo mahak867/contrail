@@ -7,4 +7,3 @@ playwright-report/
 screens/
 public/data/
 *.tsbuildinfo
-pages/
