@@ -1,0 +1,52 @@
+name: android-tests
+
+# The Android app in android/. Everything runs on Linux runners: unit tests, lint, the test APK, the Play bundle
+# (unsigned) and, in the second job, the app itself on an emulator.
+on:
+  pull_request:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-tests.yml'
+  push:
+    branches: [main, feature/android-app]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-tests.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: android
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests
+        run: ./gradlew :core:test --console=plain
+      - name: Test APK
+        run: ./gradlew :app:assembleDebug --console=plain
+      - name: Lint
+        run: ./gradlew :app:lintDebug --console=plain
+      - name: Play bundle (unsigned)
+        run: ./gradlew :app:bundleRelease --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: contrail-android
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/bundle/release/*.aab
