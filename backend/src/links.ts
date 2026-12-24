@@ -9,8 +9,10 @@
 //
 // The new device makes its own random key, as every device does, and the code only adds that key to the account
 // (account_keys, kind 'linked'). No key ever travels between devices, and each one can be signed out on its own.
-// Every device of an account is equal: a linked one can post, link and sign out others, and delete the account. That
-// is why the code is shown with a warning, lives for five minutes and works once.
+// A linked device can post, link and delete the account, but only the account's first device (kind 'device') can sign
+// other devices out, so a code that leaks can't be used to lock the owner out. Any device can sign itself out; when
+// the first device does, the oldest remaining device takes its place. The code is shown with a warning, lives for five
+// minutes and works once.
 //
 // Why guessing a code is hopeless. A code is 8 characters from an alphabet of 31, so there are 31^8 = 8.5 × 10^11 of
 // them. One key and one network get 10 tries an hour, but keys are free and networks are cheap, so the bound that
@@ -258,6 +260,9 @@ async function signOutOther(env: Env, keyId: string, id: string): Promise<Respon
   if (!target) throw new HttpError(404, "device_not_found");
   // Not by its id, so a tap on the wrong row can't lock the person out: this device leaves through /links/current.
   if (target.key_id === keyId) throw new HttpError(400, "use_sign_out");
+  // Only the first device signs others out (see the top of this file).
+  const asker = (await keysOf(env, a.account_id)).find((k) => k.key_id === keyId);
+  if (asker?.kind !== "device") throw new HttpError(403, "first_device_only");
   // Only while the asking device is still signed in: of two that sign each other out at once, one stays.
   const [gone] = await env.DB.batch([
     env.DB.prepare(
@@ -276,6 +281,10 @@ async function signOutHere(env: Env, keyId: string): Promise<Response> {
     env.DB.prepare(
       "DELETE FROM account_keys WHERE key_id = ?1 AND account_id = ?2 AND EXISTS (SELECT 1 FROM account_keys WHERE account_id = ?2 AND key_id <> ?1)",
     ).bind(keyId, a.account_id),
+    // When the first device leaves, the oldest device left takes over signing others out.
+    env.DB.prepare(
+      "UPDATE account_keys SET kind = 'device' WHERE key_id = (SELECT key_id FROM account_keys WHERE account_id = ?1 ORDER BY created_at, key_id LIMIT 1) AND NOT EXISTS (SELECT 1 FROM account_keys WHERE account_id = ?1 AND kind = 'device')",
+    ).bind(a.account_id),
     ...afterSignOut(env, a.account_id, keyId),
   ]);
   if (!gone.meta.changes) throw new HttpError(409, "last_device");

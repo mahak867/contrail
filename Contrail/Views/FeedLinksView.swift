@@ -118,7 +118,8 @@ struct FeedLinksSheet: View {
     private var devicesSection: some View {
         Section {
             ForEach(model.devices) { device in
-                FeedLinkedDeviceRow(device: device, isBusy: model.isWorking || !network.isOnline) { signingOut = device }
+                FeedLinkedDeviceRow(device: device, isBusy: model.isWorking || !network.isOnline,
+                                    canSignOut: model.devices.first(where: \.current)?.kind == "device") { signingOut = device }
             }
             if let failure = model.loadFailure {
                 FeedLinkFailureLabel(failure: failure)
@@ -134,7 +135,7 @@ struct FeedLinksSheet: View {
         } header: {
             Text("Devices with this account").accessibilityAddTraits(.isHeader)
         } footer: {
-            Text("Every device here can post, sign out the others and delete the account. Sign out any you don't know.")
+            Text("Only the device that made the account can sign out the others. Sign out any you don't know from there.")
         }
         .listRowBackground(Theme.card)
     }
@@ -232,6 +233,8 @@ private struct FeedLinkCodeView: View {
 private struct FeedLinkedDeviceRow: View {
     let device: FeedLinkedDevice
     var isBusy: Bool
+    /// Only the account's first device signs others out; the server refuses it from any other.
+    var canSignOut: Bool
     var onSignOut: () -> Void
 
     var body: some View {
@@ -264,7 +267,7 @@ private struct FeedLinkedDeviceRow: View {
     }
 
     @ViewBuilder private var signOutButton: some View {
-        if !device.current {
+        if !device.current && canSignOut {
             Button("Sign out", role: .destructive, action: onSignOut)
                 .buttonStyle(.bordered)
                 .disabled(isBusy)
