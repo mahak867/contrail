@@ -658,6 +658,7 @@ struct SettingsView: View {
     // with its state; the long lists of switches and keys are a tap away (SettingsPages.swift).
     var body: some View {
         Form {
+            PremiumSettingsSection()
             if notificationsDenied {
                 Section {
                     Label("Notifications are off", systemImage: "bell.slash.fill")

@@ -149,6 +149,8 @@ struct BackendInfo: Decodable, Equatable {
         var share: Bool?
         /// The flight feed (FEED_SECRET set). Missing on servers deployed before it.
         var social: Bool?
+        /// The payment providers set up on the server ("apple", "razorpay" ...). Missing on servers without Premium.
+        var payments: [String]?
     }
     struct Email: Decodable, Equatable {
         var local: String

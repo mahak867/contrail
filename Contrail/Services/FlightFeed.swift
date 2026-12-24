@@ -17,6 +17,8 @@ struct FeedAuthor: Codable, Hashable, Identifiable {
     var displayName: String
     /// Their profile photo, sent with posts by newer servers; nil shows the coloured initial.
     var avatar: FeedAvatarPhoto?
+    /// True when they have Contrail Premium and show its mark; nil otherwise, and from older servers.
+    var premium: Bool? = nil
 }
 
 /// The flight a post is about: filled in from one of your flights, never your seat or booking code.

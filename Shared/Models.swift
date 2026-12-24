@@ -170,6 +170,8 @@ struct FlightEvent: Codable, Hashable, Identifiable {
     var message: String
     /// Compact form for combined notifications, e.g. "Gate B12 → C3".
     var short: String?
+    /// True for a delay our own forecast expects and the airline hasn't announced. Nil on events saved by older versions.
+    var isForecast: Bool? = nil
 }
 
 // MARK: - Delay forecast

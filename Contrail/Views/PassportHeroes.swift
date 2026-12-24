@@ -126,10 +126,10 @@ struct LogbookHero: View {
             }
             .padding(.vertical, 22)
 
-            NavigationLink {
+            PremiumLink(.detailedStats) {
                 AllFlightStatsView(stats: stats, year: year, miles: miles)
-            } label: {
-                HeroLinkLabel(title: String(localized: "All flight stats"), style: style)
+            } label: { locked in
+                HeroLinkLabel(title: String(localized: "All flight stats"), style: style, premium: locked)
             }
             .buttonStyle(.plain)
         }
@@ -177,10 +177,10 @@ struct DelaysHero: View {
                 .font(.subheadline).foregroundStyle(style.secondaryInk)
                 .padding(.top, 4)
                 .padding(.bottom, 20)
-            NavigationLink {
+            PremiumLink(.detailedStats) {
                 DelayStatsView(stats: stats, scopeFlights: scopeFlights)
-            } label: {
-                HeroLinkLabel(title: String(localized: "All delay stats"), style: style)
+            } label: { locked in
+                HeroLinkLabel(title: String(localized: "All delay stats"), style: style, premium: locked)
             }
             .buttonStyle(.plain)
         }
@@ -220,10 +220,10 @@ struct AircraftHero: View {
                     .frame(minWidth: 0, maxWidth: .infinity, alignment: .trailing)
                     .padding(.top, 8).padding(.bottom, 10)
             }
-            NavigationLink {
+            PremiumLink(.detailedStats) {
                 AircraftStatsView(stats: stats)
-            } label: {
-                HeroLinkLabel(title: String(localized: "All aircraft stats"), style: style)
+            } label: { locked in
+                HeroLinkLabel(title: String(localized: "All aircraft stats"), style: style, premium: locked)
             }
             .buttonStyle(.plain)
             .padding(.top, typeSize.isAccessibilitySize ? 16 : 0)

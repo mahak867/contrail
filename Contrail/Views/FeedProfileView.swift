@@ -211,6 +211,7 @@ struct FeedProfileHeader: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
                     .accessibilityAddTraits(.isHeader)
+                    .premiumMark(profile.premium).environment(\.colorScheme, .dark)   // the night hero's bright gold
                 if let home = profile.homeAirport {
                     homeChip(home)
                 }

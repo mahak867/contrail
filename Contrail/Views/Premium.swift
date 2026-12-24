@@ -169,6 +169,8 @@ struct ContrailStreak: Shape {
 struct HeroLinkLabel: View {
     var title: String
     var style: Theme.Hero
+    /// Shows the Premium mark: the page behind it is part of Premium and locked now.
+    var premium = false
 
     @Environment(\.isHeroSnapshot) private var snapshot
 
@@ -180,6 +182,7 @@ struct HeroLinkLabel: View {
         HStack {
             Text(title).font(.headline)
             Spacer()
+            if premium { PremiumMark(size: 20, relativeTo: .headline) }
             Image(systemName: "chevron.right").font(.headline)
         }
         .foregroundStyle(style.ink)

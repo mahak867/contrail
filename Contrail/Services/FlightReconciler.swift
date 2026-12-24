@@ -315,7 +315,8 @@ enum FlightReconciler {
             e.append(.init(date: now, kind: .inboundLate, message: String(localized: "Your plane is coming from \(ni.from.code) \(ni.arrivalDelayMinutes) min late"), short: String(localized: "Plane \(ni.arrivalDelayMinutes) min late")))
         }
         if let fo = n.forecast, fo.expectedMinutes >= 20, (o.forecast?.expectedMinutes ?? 0) < 20, n.departure.delayMinutes < 15 {
-            e.append(.init(date: now, kind: .delay, message: String(localized: "Likely delay of about \(fo.expectedMinutes) min before the airline says so"), short: String(localized: "Likely ~\(fo.expectedMinutes) min late")))
+            e.append(.init(date: now, kind: .delay, message: String(localized: "Likely delay of about \(fo.expectedMinutes) min before the airline says so"), short: String(localized: "Likely ~\(fo.expectedMinutes) min late"),
+                           isForecast: true))
         }
         return e
     }

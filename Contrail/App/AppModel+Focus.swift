@@ -25,7 +25,7 @@ extension AppModel {
         guard settings.alertMorningBrief else { return }
         for f in active(now: now) where !isSample(f) && !SleepBrief.deliveredToday(f, now: now)
             && SleepBrief.deliversOnWake(departure: f.departure.best, departureTZ: f.departure.airport.timeZone, now: now) {
-            if Notifier.deliverBriefNow(for: f, leaveAt: leavePlans[f.id]?.leaveAt, plan: leavePlans[f.id]) {
+            if Notifier.deliverBriefNow(for: PlanStore.shared.visible(f), leaveAt: leavePlans[f.id]?.leaveAt, plan: leavePlans[f.id]) {
                 SleepBrief.markDelivered(f, now: now)
             }
         }

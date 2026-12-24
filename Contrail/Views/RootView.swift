@@ -35,6 +35,7 @@ struct RootView: View {
             .widgetGalleryShot()
             .skyViewShot()
             .shareRecapSiriShots()
+            .premiumShot()
             .sheet(item: selectedFlight) { f in
                 NavigationStack { FlightDetailView(flightID: f.id) }
             }

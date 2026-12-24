@@ -48,8 +48,10 @@ struct FeedProfile: Codable, Hashable, Identifiable {
     var createdAt: Double
     var stats: FeedProfileStats
     var viewer: FeedViewerRelation
+    /// True when they have Contrail Premium and show its mark; nil otherwise, and from older servers.
+    var premium: Bool? = nil
 
-    var author: FeedAuthor { FeedAuthor(id: id, displayName: displayName, avatar: avatar) }
+    var author: FeedAuthor { FeedAuthor(id: id, displayName: displayName, avatar: avatar, premium: premium) }
     var joined: Date { Date(timeIntervalSince1970: createdAt / 1000) }
 }
 

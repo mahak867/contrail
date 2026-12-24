@@ -1,0 +1,78 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "5C0F2A71",
+  "nonRenewingSubscriptions" : [],
+  "products" : [],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "IND",
+    "_storeKitErrors" : []
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21A6C3D4",
+      "localizations" : [],
+      "name" : "Contrail Premium",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "999.00",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "7B1E52F0",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Delay forecasts, every replay and detailed stats",
+              "displayName" : "Contrail Premium (yearly)",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "contrail.premium.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Premium yearly",
+          "subscriptionGroupID" : "21A6C3D4",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "149.00",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "3D94A6C8",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Delay forecasts, every replay and detailed stats",
+              "displayName" : "Contrail Premium (monthly)",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "contrail.premium.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Premium monthly",
+          "subscriptionGroupID" : "21A6C3D4",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

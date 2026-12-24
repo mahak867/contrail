@@ -83,6 +83,7 @@ struct FlightRow: View {
     /// False where the section header already carries the DEMO badge for every row.
     var showsDemoBadge = true
     @Environment(\.dynamicTypeSize) private var typeSize
+    @ObservedObject private var plans = PlanStore.shared
 
     /// Leading edge of the right column, for inset separators (gutter 64 + spacing 12).
     static let separatorInset: CGFloat = 76
@@ -140,7 +141,7 @@ struct FlightRow: View {
             Text(f.statusLine(now: now)).font(.footnote).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        if let fo = f.forecast, fo.expectedMinutes >= 15, !ph.hasDeparted, f.departure.delayMinutes < 15 {
+        if let fo = plans.visible(f).forecast, fo.expectedMinutes >= 15, !ph.hasDeparted, f.departure.delayMinutes < 15 {
             Label("Forecast: about \(fo.expectedMinutes) min late", systemImage: "wand.and.stars")
                 .font(.caption.weight(.semibold)).foregroundStyle(Theme.warn)
         }

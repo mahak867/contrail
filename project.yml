@@ -180,6 +180,7 @@ schemes:
         ContrailUITests: [test]
     run:
       config: Debug
+      storeKitConfiguration: Config/ContrailPremium.storekit
     test:
       config: Debug
       targets:

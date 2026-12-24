@@ -9,6 +9,8 @@ enum AppLinks {
     static let privacyPolicy: URL = URL(string: "https://mahakf.xyz/contrail/privacy")!
     /// The support page: contact details and the feed server's address.
     static let support: URL = URL(string: "https://mahakf.xyz/contrail/support")!
+    /// Apple's standard licence agreement, the terms the Premium subscription is sold under.
+    static let standardTerms: URL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
     /// Where questions, deletion requests and feed problems go.
     static let contactEmail = "contrail@mahakf.xyz"
 

@@ -36,6 +36,8 @@ struct ContrailApp: App {
             if p == .active { Task { await model.refreshAll() } }
             // Likes, comments and posts made offline go out when the app comes back (only when some are waiting).
             if p == .active { Task { await FlightFeedStore.shared.resumeOutbox() } }
+            // The Premium plan, asked for again after an hour, and a payment the server hasn't confirmed yet.
+            if p == .active { Task { await PlanStore.shared.becameActive() } }
             if p == .background {
                 BackgroundRefresh.schedule()
                 AppModel.shared.refreshNextCheck()
@@ -62,6 +64,7 @@ struct ContrailApp: App {
             }
             .task {
                 WatchBridge.shared.activate()
+                Task { await PlanStore.shared.start() }
                 // No permission prompt at launch: alerts are asked for once you have a flight to be alerted about
                 // (the welcome's alerts page or the card on My Flights, FirstRun.offersAlerts).
                 await model.refreshAll()
@@ -127,6 +130,8 @@ enum BackgroundRefresh {
             let work = Task { @MainActor in
                 schedule()
                 await AppModel.shared.refreshAll()
+                // Once a day at most, and after the flights, which matter more in the few seconds iOS gives.
+                await PlanStore.shared.refreshInBackground()
                 task.setTaskCompleted(success: !Task.isCancelled)
             }
             task.expirationHandler = { work.cancel() }

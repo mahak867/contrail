@@ -290,6 +290,8 @@ final class FlightFeedStore: ObservableObject {
             cache.clearAll()
             deliveredComments = [:]
             if let server = connectedServer { memo.setAccount(nil, server: server) }
+            // The Premium plan belonged to that account too.
+            Task { await PlanStore.shared.refresh() }
         } catch {
             lastError = error.localizedDescription
         }

@@ -94,6 +94,12 @@
 			path = Base.xcconfig;
 			sourceTree = "<group>";
 		};
+		A2CD36A8AD14CC3B1F9655CE /* ContrailPremium.storekit */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text;
+			path = ContrailPremium.storekit;
+			sourceTree = "<group>";
+		};
 		B69A492834BABD4678E5EDA4 /* ContrailUITests.xctest */ = {
 			isa = PBXFileReference;
 			explicitFileType = wrapper.cfbundle;
@@ -230,6 +236,7 @@
 				F94FBD6F47B9AF1D252B7584,
 				EE16762285408DB9BE4D4D26,
 				4811DBBD11B17A48554356A8,
+				A2CD36A8AD14CC3B1F9655CE,
 			);
 			path = Config;
 			sourceTree = "<group>";

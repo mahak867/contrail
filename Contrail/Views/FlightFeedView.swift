@@ -107,7 +107,8 @@ struct FlightFeedView: View {
                 Button("Delete", role: .destructive) { Task { await store.deleteAccount() } }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Your posts, photos, comments and likes are deleted from the server. Your flights stay in Contrail.")
+                Text([String(localized: "Your posts, photos, comments and likes are deleted from the server. Your flights stay in Contrail."),
+                      PlanCopy.accountDeletionWarning(PlanStore.shared.answer)].compactMap { $0 }.joined(separator: " "))
             }
     }
 
@@ -502,7 +503,7 @@ struct FeedPostCard: View {
         HStack(spacing: 10) {
             FeedAvatarImage(author: post.author)
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: post.author.displayName).font(.subheadline.weight(.semibold)).lineLimit(1)
+                Text(verbatim: post.author.displayName).font(.subheadline.weight(.semibold)).lineLimit(1).premiumMark(post.author.premium)
                 Text(verbatim: FeedTime.label(post.created)).font(.caption).foregroundStyle(Theme.muted).monospacedDigit()
                     .accessibilityLabel(Text(verbatim: FeedTime.spoken(post.created)))
             }
@@ -1236,7 +1237,7 @@ struct FeedCommentsSheet: View {
             FeedAvatarImage(author: c.author, size: 30)
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
-                    Text(verbatim: c.author.displayName).font(.subheadline.weight(.semibold))
+                    Text(verbatim: c.author.displayName).font(.subheadline.weight(.semibold)).premiumMark(c.author.premium)
                     rowStatus(c)
                 }
                 Text(verbatim: c.text).font(.subheadline).fixedSize(horizontal: false, vertical: true)

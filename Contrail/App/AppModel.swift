@@ -426,7 +426,7 @@ final class AppModel: ObservableObject {
         // The demo trip never sends alerts or reminders; a Live Activity you started on one still follows it.
         if !isSample(f) {
             notify(events, for: f, previous: old)
-            Notifier.scheduleReminders(for: f, settings: settings, leaveAt: leavePlans[f.id]?.leaveAt, plan: leavePlans[f.id])
+            Notifier.scheduleReminders(for: PlanStore.shared.visible(f), settings: settings, leaveAt: leavePlans[f.id]?.leaveAt, plan: leavePlans[f.id])
         }
         await LiveActivities.update(f)
         persist()
@@ -444,7 +444,7 @@ final class AppModel: ObservableObject {
         guard let i = flights.firstIndex(where: { $0.id == id }) else { return }
         flights[i] = f
         notify(events, for: f, previous: old)
-        Notifier.scheduleReminders(for: f, settings: settings, leaveAt: leavePlans[f.id]?.leaveAt, plan: leavePlans[f.id])
+        Notifier.scheduleReminders(for: PlanStore.shared.visible(f), settings: settings, leaveAt: leavePlans[f.id]?.leaveAt, plan: leavePlans[f.id])
         Task { await LiveActivities.update(f) }
     }
 
@@ -483,7 +483,7 @@ final class AppModel: ObservableObject {
     /// After a flight's alert level changes: puts back, or takes away, its scheduled reminders.
     func rescheduleReminders(for id: UUID) {
         guard let f = flights.first(where: { $0.id == id }) else { return }
-        Notifier.scheduleReminders(for: f, settings: settings, leaveAt: leavePlans[f.id]?.leaveAt, plan: leavePlans[f.id])
+        Notifier.scheduleReminders(for: PlanStore.shared.visible(f), settings: settings, leaveAt: leavePlans[f.id]?.leaveAt, plan: leavePlans[f.id])
     }
 
     /// Screenshot runs: fixed weather, so the outlook shows the same kind of thing on every run.
@@ -500,7 +500,7 @@ final class AppModel: ObservableObject {
     func planLeave(for f: Flight) async {
         if let plan = await WhenToLeave.plan(for: f, settings: settings) {
             leavePlans[f.id] = plan
-            Notifier.scheduleReminders(for: f, settings: settings, leaveAt: plan.leaveAt, plan: plan)
+            Notifier.scheduleReminders(for: PlanStore.shared.visible(f), settings: settings, leaveAt: plan.leaveAt, plan: plan)
         }
     }
 
@@ -528,6 +528,10 @@ final class AppModel: ObservableObject {
 
     private func notify(_ events: [FlightEvent], for f: Flight, previous: Flight) {
         let s = settings
+        // Warnings from before the airline says anything are Premium; everything it has announced is sent to everyone.
+        let early = !PlanStore.shared.isLocked(.earlyWarnings)
+        let events = PlanGate.alerts(events, earlyWarnings: early)
+        let f = PlanGate.visible(f, earlyWarnings: early)
         if f.isFriend && (!s.alertFriends || !focusFilter.allowsFriendAlert()) { return }
         // Crew (global or per flight) don't need passenger-only alerts such as baggage.
         let crew = s.crewMode || f.travelReason == .crew
