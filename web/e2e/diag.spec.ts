@@ -1,0 +1,40 @@
+import { expect, test } from "@playwright/test";
+test("where the time goes", async ({ page, browserName }) => {
+  test.setTimeout(170_000);
+  await page.addInitScript(() => {
+    const w = window as any; w.__f = []; w.__p = []; let last = performance.now();
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) => raf((t) => { const a = performance.now(); cb(t); w.__p.push([Math.round(a), Math.round(performance.now() - a)]); });
+    const loop = () => { const n = performance.now(); w.__f.push(Math.round(n - last)); last = n; raf(loop); }; raf(loop);
+    let beat = performance.now(); w.__b = []; setInterval(() => { const n = performance.now(); if (n - beat > 120) w.__b.push([Math.round(n), Math.round(n - beat)]); beat = n; }, 20);
+  });
+  let t = Date.now();
+  const step = async (name: string) => {
+    const spent = Date.now() - t;
+    const s = await page.evaluate(() => { const w = window as any, f = w.__f, p = w.__p, b = w.__b; w.__f = []; w.__p = []; w.__b = []; const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+      return { frames: f.length, worstFrame: Math.max(0, ...f), paints: p.length, paintMs: sum(p.map((x: number[]) => x[1])), worstPaint: Math.max(0, ...p.map((x: number[]) => x[1])), blocked: b.length, blockedMs: sum(b.map((x: number[]) => x[1])), dpr: devicePixelRatio }; });
+    console.log(`DIAG ${browserName} ${name} ${spent}ms ${JSON.stringify(s)}`); t = Date.now();
+  };
+  await page.goto("/"); await expect(page.getByRole("heading", { name: "Coming up" })).toBeAttached(); await step("open");
+  await page.waitForTimeout(3000); await step("idle on samples 3s");
+  await page.getByRole("button", { name: "Add a flight" }).click(); await step("open add");
+  const d = page.getByRole("dialog", { name: "Add a flight" });
+  await d.getByLabel("Flight number").fill("AI 302"); await step("number");
+  await d.getByRole("combobox", { name: "From" }).fill("del"); await d.getByRole("option", { name: /Delhi/ }).first().click(); await step("from");
+  await d.getByRole("combobox", { name: "To" }).pressSequentially("bom"); await expect(d.getByRole("option", { name: /Mumbai/ }).first()).toBeVisible(); await page.keyboard.press("Enter"); await step("to");
+  await d.getByLabel("Date it leaves").fill(new Date(Date.now() + 5 * 86400_000).toISOString().slice(0, 10));
+  await d.getByLabel("Leaves", { exact: true }).fill("14:30"); await step("date");
+  await d.getByRole("button", { name: "Add flight", exact: true }).click(); await step("add");
+  await expect(page.getByRole("heading", { name: "Delhi to Mumbai" })).toBeVisible(); await step("shown");
+  await page.waitForTimeout(3000); await step("idle on flight 3s");
+  await page.reload(); await expect(page.getByRole("heading", { name: "Delhi to Mumbai" })).toBeVisible(); await step("reload");
+  await page.getByRole("button", { name: "More for this flight" }).click(); await step("menu");
+  await page.getByRole("menuitem", { name: "Remove flight" }).click(); await step("remove");
+  await page.getByRole("button", { name: "Undo" }).click(); await step("undo");
+  await expect(page.getByRole("heading", { name: "Delhi to Mumbai" })).toBeVisible(); await step("back");
+  await page.getByRole("button", { name: "Edit", exact: true }).click(); await step("edit open");
+  await page.waitForTimeout(3000); await step("idle in dialog 3s");
+  await page.getByRole("textbox", { name: "Seat" }).fill("12a"); await step("seat");
+  await page.getByRole("button", { name: "Save" }).click(); await step("save click");
+  await expect(page.getByText("12A")).toBeVisible(); await step("saved");
+});

@@ -1,0 +1,16 @@
+name: diag
+on: { push: { branches: ['diag/**'] } }
+permissions: { contents: read }
+env: { WRANGLER_SEND_METRICS: 'false' }
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cd backend && npm ci
+      - run: cd web && npm ci && npm run build
+      - run: cd web && npx playwright install --with-deps webkit chromium
+      - run: cd web && nproc && npx playwright test diag --workers=1 --retries=0 --project=webkit --project=iphone-webkit --project=chromium --repeat-each=2
