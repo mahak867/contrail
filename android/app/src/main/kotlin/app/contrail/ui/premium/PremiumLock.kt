@@ -48,9 +48,9 @@ val PremiumFeature.adds: String
     get() = when (this) {
         PremiumFeature.EarlyWarnings -> tr("Contrail's own estimate of a delay, and an alert when your plane is running late.")
         PremiumFeature.PlaneHistory -> tr("The earlier flights of the plane coming for you, and whether it's losing time.")
-        PremiumFeature.FullReplays -> tr("Every flight you followed live, from gate to gate.")
+        PremiumFeature.FullReplays -> tr("Every flight you followed live, from gate to gate, in Contrail on iPhone.")
         PremiumFeature.DetailedStats -> tr("Your delays, on-time share, aircraft and busiest months.")
-        PremiumFeature.FeedExtras -> tr("Longer captions and a small Premium mark beside your name, if you want it.")
+        PremiumFeature.FeedExtras -> tr("A Premium mark beside your name, if you want it, and up to 100 posts a day instead of 30.")
     }
 
 val PremiumFeature.icon: ImageVector
