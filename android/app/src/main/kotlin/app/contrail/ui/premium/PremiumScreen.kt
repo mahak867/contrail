@@ -92,14 +92,14 @@ fun PremiumScreen(plan: PlanModel, nav: Navigator) {
             }
             state.answer?.takeIf { state.premium }?.let { a -> item(key = "yours") { YourPlan(a, plan) } }
             if (sells) item(key = "lead") {
-                Text(tr("Know about a delay before the airline tells you"), Modifier.semantics { heading() }, style = Contrail.type.title, color = c.ink)
+                Text(tr("See a delay coming"), Modifier.semantics { heading() }, style = Contrail.type.title, color = c.ink)
             }
             item(key = "adds") { Adds() }
             item(key = "free") {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                     Text(tr("Always free"), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = c.ink)
                     Text(
-                        tr("Following your flights on the live map, with gates, belts and connections. Alerts for every delay, gate change and cancellation the airline announces. Your Passport, and reading and posting in the feed."),
+                        tr("Following your flights on the map, with gates, belts and connections. Alerts for every delay, gate change and cancellation the airline announces. Your Passport, and reading and posting in the feed."),
                         style = MaterialTheme.typography.bodyMedium, color = c.muted,
                     )
                 }

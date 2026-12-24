@@ -82,6 +82,8 @@ fun SettingsScreen(flights: FlightsModel, plan: PlanModel, nav: Navigator, feedA
         Group(tr("Flights")) {
             LinkRow(tr("Flight data"), { nav.open(Screen.FlightData) }, icon = Icons.Rounded.Key, detail = if (state.source.hasKey) state.source.name else tr("Not set up. Live times and gates need a key."))
             LinkRow(tr("Alerts"), { nav.open(Screen.Alerts) }, icon = Icons.Rounded.Notifications, value = if (settings.alertsOn && device.alertsAllowed.value) tr("On") else tr("Off"))
+        }
+        Group(null) {
             SwitchRow(tr("Sample trips"), settings.sampleTrips, { on -> flights.updateSettings { it.copy(sampleTrips = on) } }, detail = tr("Made-up flights to try things with. Always marked."))
         }
         if (feedAvailable) Group(tr("Feed")) { LinkRow(tr("Your feed account"), { nav.open(Screen.FeedAccount) }, icon = Icons.Rounded.Person) }

@@ -205,14 +205,19 @@ fun flightScene(flights: List<Flight>, lead: Flight?, now: Instant): GlobeScene 
         if (!phase.hasDeparted || phase.isFinished && f.id != lead?.id || phase == FlightPhase.Arrived) return@mapNotNull null
         val spot = FlightClock.position(f, now)
         val end = (f.divertedTo ?: f.arrival.airport).coord
-        val bearing = f.position?.trackDeg?.takeIf { spot.isLive } ?: GeoMath.bearing(spot.coord, end)
-        GlobePlane(spot.coord, bearing, spot.isLive, if (spot.isLive) null else tr("Estimated"))
+        val at = if (spot.isLive || f.divertedTo == null) spot.coord else GeoMath.interpolate(f.departure.airport.coord, end, FlightClock.airProgress(f, now))
+        val bearing = f.position?.trackDeg?.takeIf { spot.isLive } ?: GeoMath.bearing(at, end)
+        GlobePlane(at, bearing, spot.isLive, if (spot.isLive) null else tr("Estimated"))
     }
     val ends = shown.filter { it.id != lead?.id }.flatMap { listOf(it.departure.airport, it.arrival.airport) }
     val strong = lead?.let { listOfNotNull(it.departure.airport, it.arrival.airport, it.divertedTo) }.orEmpty()
     return GlobeScene(
-        routes = shown.sortedBy { it.id == lead?.id }.map { f ->
-            GlobeRoute(f.departure.airport.coord, f.arrival.airport.coord, FlightClock.airProgress(f, now), quiet = f.id != lead?.id)
+        routes = shown.sortedBy { it.id == lead?.id }.flatMap { f ->
+            val quiet = f.id != lead?.id
+            val from = f.departure.airport.coord
+            val planned = GlobeRoute(from, f.arrival.airport.coord, FlightClock.airProgress(f, now), quiet)
+            // A diverted flight is drawn to where it is going, with the way it should have gone behind it.
+            f.divertedTo?.let { listOf(planned.copy(flown = 0.0, quiet = true), planned.copy(to = it.coord)) } ?: listOf(planned)
         },
         marks = (strong + ends).filter { it.lat != 0.0 || it.lon != 0.0 }.distinctBy { it.code }.map { GlobeMark(it.coord, it.code, strong = it in strong) },
         planes = planes,

@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -88,9 +89,10 @@ fun OnboardingScreen(flights: FlightsModel, onDone: () -> Unit, onAddFlight: () 
     val next = { page = if (page == Page.Welcome && !device.alertsAllowed.value) Page.Alerts else Page.Start }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(c.sheet)) {
-        val top = maxHeight * 0.5f
+        // Large letters need more of the screen than the globe does.
+        val top = maxHeight * if (LocalDensity.current.fontScale >= 1.4f) 0.26f else 0.5f
         Backdrop(page, PaddingValues(bottom = maxHeight - top))
-        if (page != Page.Start) PillButton(tr("Skip"), { page = Page.Start }, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(Space.s), tint = Color.White)
+        PillButton(tr("Skip"), { if (page != Page.Start) page = Page.Start else { finish(false); onDone() } }, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(Space.s), tint = Color.White)
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(maxHeight - top).clip(Corner.sheet).background(c.sheet), horizontalAlignment = Alignment.CenterHorizontally) {
             AnimatedContent(
                 page, Modifier.weight(1f).widthIn(max = Space.reading).fillMaxWidth(),
@@ -98,7 +100,7 @@ fun OnboardingScreen(flights: FlightsModel, onDone: () -> Unit, onAddFlight: () 
             ) { shown ->
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = Space.xl, end = Space.xl, top = 28.dp, bottom = Space.s), verticalArrangement = Arrangement.spacedBy(Space.m)) {
                     val (title, text) = when (shown) {
-                        Page.Welcome -> tr("Know where your flight is") to tr("Add a flight and Contrail follows it for you: the gate, delays, where the plane is and when it lands.")
+                        Page.Welcome -> tr("Follow every flight") to tr("Add a flight and Contrail follows it for you: the gate, delays, where the plane is and when it lands.")
                         Page.Alerts -> tr("Hear about a change first") to tr("Gates and times change while you're on the way to the airport. Contrail can tell you at once, even when the app is closed.")
                         Page.Start -> tr("Which flight is next?") to tr("Add it by its number, or look around with a few made-up trips first.")
                     }

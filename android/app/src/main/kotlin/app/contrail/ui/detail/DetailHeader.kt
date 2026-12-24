@@ -83,19 +83,21 @@ fun FlightLead(f: Flight, now: Instant, modifier: Modifier = Modifier) {
             Text(routeName(f), style = MaterialTheme.typography.titleLarge, color = c.ink)
             Text(Fmt.day(f.departure.best, f.departure.airport.zone), style = MaterialTheme.typography.bodyMedium, color = c.muted)
         }
-        val off = FlightClock.phase(f, now) == FlightPhase.Cancelled
+        val off = f.phase == FlightPhase.Cancelled
+        // The time it would have landed says nothing once it lands somewhere else.
+        val lost = off || f.phase == FlightPhase.Diverted
         if (big) {
             End(f.departure, null, true, Alignment.Start, off)
-            End(f.arrival, arrivalOffset(f), false, Alignment.Start, off)
+            End(f.arrival, arrivalOffset(f), false, Alignment.Start, lost)
         } else Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
             End(f.departure, null, true, Alignment.Start, off)
             RouteArc(
                 FlightClock.gateProgress(f, now).toFloat(), if (off) c.muted else c.route, c.ink.takeIf { !off }, Modifier.weight(1f),
                 hollow = FlightClock.phase(f, now) == FlightPhase.EnRoute && !FlightClock.position(f, now).isLive,
             )
-            End(f.arrival, arrivalOffset(f), false, Alignment.End, off)
+            End(f.arrival, arrivalOffset(f), false, Alignment.End, lost)
         }
-        if (off || f.phase == FlightPhase.Diverted) return@Column
+        if (lost) return@Column
         val gate = gateNow(f, now)
         if (big) {
             Next(f, now)
@@ -115,7 +117,7 @@ private fun End(end: Endpoint, offset: String?, leaves: Boolean, side: Alignment
     val was = clock(end, end.scheduled)
     val where = listOfNotNull(end.terminal?.let { tr("Terminal %@", it) }, end.gate?.let { tr("Gate %@", it) }).joinToString(" · ")
     val spoken = listOfNotNull(
-        tr(if (leaves) "Departs %@" else "Arrives %@", clock(end)), if (offset != null) Fmt.day(end.best, end.airport.zone) else null,
+        if (off) tr("Not going") else tr(if (leaves) "Departs %@" else "Arrives %@", clock(end)), if (offset != null) Fmt.day(end.best, end.airport.zone) else null,
         if (moved) tr("was %@", was) else null, end.airport.name, where.ifEmpty { null },
     ).joinToString(", ")
     Column(Modifier.clearAndSetSemantics { contentDescription = spoken }, horizontalAlignment = side) {
