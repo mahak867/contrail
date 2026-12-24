@@ -28843,46 +28843,6 @@
         }
       }
     },
-    "Delays: tells you when the airline announces one. Gates: a new gate or terminal. Aircraft swaps: a different plane is assigned. Connection risk: a delay puts a tight connection in danger. Premium warns you earlier: when a delay looks likely, and when the plane that will operate your flight is running behind." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retrasos: te avisa cuando la aerolínea anuncia uno. Puertas: una nueva puerta o terminal. Cambios de aeronave: se asigna otro avión. Riesgo de conexión: un retraso pone en peligro una conexión ajustada. Premium te avisa antes: cuando un retraso parece probable y cuando el avión que operará tu vuelo va con retraso."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retards : vous prévient quand la compagnie en annonce un. Portes : nouvelle porte ou nouveau terminal. Changements d'appareil : un autre avion est affecté. Risque de correspondance : un retard met en danger une correspondance serrée. Premium vous prévient plus tôt : quand un retard est probable, et quand l'avion qui opérera votre vol a du retard."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verspätungen: sagt dir Bescheid, wenn die Airline eine meldet. Gates: ein neues Gate oder Terminal. Flugzeugwechsel: Es wird ein anderes Flugzeug zugewiesen. Anschlussrisiko: Eine Verspätung gefährdet einen knappen Anschluss. Premium warnt dich früher: wenn eine Verspätung wahrscheinlich ist und wenn das Flugzeug für deinen Flug verspätet ist."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "遅延：航空会社が遅延を発表したときにお知らせします。ゲート：ゲートやターミナルの変更。機材変更：別の機材が割り当てられた場合。乗り継ぎリスク：遅延により短い乗り継ぎが危うくなる場合。Premiumではさらに早く、遅れそうなときや、ご搭乗便の機材が遅れているときにお知らせします。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "देरी: एयरलाइन के देरी बताने पर आपको बताता है। गेट: नया गेट या टर्मिनल। विमान बदलाव: कोई दूसरा विमान असाइन किया गया। कनेक्शन जोखिम: देरी से तंग कनेक्शन खतरे में पड़ जाता है। Premium आपको पहले चेतावनी देता है: जब देरी के आसार हों, और जब आपकी उड़ान संचालित करने वाला विमान पिछड़ रहा हो।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "延误：航空公司公布延误时通知你。登机口：新的登机口或航站楼。更换飞机：分配了另一架飞机。转机风险：延误使紧张的转机面临风险。Premium 会更早提醒你：可能出现延误时，以及执飞你航班的飞机晚到时。"
-          }
-        }
-      }
-    },
     "Delete" : {
       "localizations" : {
         "es" : {
@@ -66959,46 +66919,6 @@
         }
       }
     },
-    "Schedule changes: the airline moves your flight's time, number or airports, checked up to 120 days ahead with your own data key. Holding and go-arounds are part of Premium: the flight's ADS-B track shows it circling, climbing away from a low approach or flying well below cruise speed near the arrival." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cambios de horario: la aerolínea cambia la hora, el número o los aeropuertos de tu vuelo; se revisa hasta 120 días antes con tu propia clave de datos. Las esperas y el motor y al aire forman parte de Premium: la trayectoria ADS-B muestra el vuelo dando vueltas, subiendo tras una aproximación baja o volando muy por debajo de la velocidad de crucero cerca del destino."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Changements d'horaire : la compagnie modifie l'heure, le numéro ou les aéroports de votre vol, vérifiés jusqu'à 120 jours à l'avance avec votre propre clé de données. Les attentes et remises des gaz font partie de Premium : la trace ADS-B montre le vol en train de tourner, de remonter après une approche basse ou de voler bien sous sa vitesse de croisière près de l'arrivée."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flugplanänderungen: Die Airline ändert Zeit, Nummer oder Flughäfen deines Flugs, geprüft bis 120 Tage im Voraus mit deinem eigenen Datenschlüssel. Warteschleifen und Durchstarts gehören zu Premium: Der ADS-B-Track zeigt, dass der Flug nahe dem Ziel kreist, nach einem tiefen Anflug wieder steigt oder deutlich unter Reisegeschwindigkeit fliegt."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "スケジュール変更：航空会社が便の時刻・便名・空港を変更した場合。ご自身のデータキーで最大120日先まで確認します。待機旋回と着陸復行（Premium）：ADS-Bの航跡で、到着地付近での旋回、低い進入からの上昇、巡航速度を大きく下回る飛行が見られた場合。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "समय-सारणी में बदलाव: एयरलाइन आपकी फ़्लाइट का समय, नंबर या हवाई अड्डे बदलती है; आपकी अपनी डेटा कुंजी से 120 दिन पहले तक जाँचा जाता है। होल्डिंग और गो-अराउंड Premium का हिस्सा हैं: फ़्लाइट का ADS-B ट्रैक पहुँचने की जगह के पास चक्कर लगाना, नीची अप्रोच से फिर चढ़ना या क्रूज़ गति से काफ़ी धीमा उड़ना दिखाता है।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "时刻变更：航空公司更改了你航班的时间、航班号或机场，使用你自己的数据密钥最多提前 120 天检查。盘旋等待和复飞（Premium 功能）：航班的 ADS-B 航迹显示其在到达地附近盘旋、低空进近后重新爬升，或以远低于巡航的速度飞行。"
-          }
-        }
-      }
-    },
     "Scheduled" : {
       "localizations" : {
         "es" : {
@@ -102661,46 +102581,6 @@
         }
       }
     },
-    "Contrail has no ads, no analytics, no tracking and no sign-in. Your flights stay on your device. The app talks to public flight and weather services to show live data, and to a Contrail server for sync, live pages, the flight feed and Contrail Premium." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrail no tiene anuncios, análisis, rastreo ni inicio de sesión. Tus vuelos se quedan en tu dispositivo. La app se conecta a servicios públicos de vuelos y meteorología para mostrar datos en vivo, y a un servidor de Contrail para la sincronización, las páginas en vivo, el feed de vuelos y Contrail Premium."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrail n'a ni publicité, ni statistiques d'usage, ni pistage, ni connexion. Vos vols restent sur votre appareil. L'app contacte des services publics de vols et de météo pour afficher des données en direct, et un serveur Contrail pour la synchronisation, les pages en direct, le fil des vols et Contrail Premium."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrail hat keine Werbung, keine Analyse, kein Tracking und keine Anmeldung. Deine Flüge bleiben auf deinem Gerät. Die App fragt öffentliche Flug- und Wetterdienste nach Live-Daten und nutzt einen Contrail-Server für Sync, Live-Seiten, den Flug-Feed und Contrail Premium."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrailには広告、分析、トラッキング、サインインがありません。フライト情報はデバイス内に保存されます。ライブデータの表示には公開のフライト・気象サービスに接続し、同期、ライブページ、フライトフィード、Contrail PremiumのためにContrailサーバーに接続します。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrail में कोई विज्ञापन, एनालिटिक्स, ट्रैकिंग या साइन-इन नहीं है। आपकी फ़्लाइट्स आपके डिवाइस पर रहती हैं। लाइव डेटा दिखाने के लिए ऐप सार्वजनिक फ़्लाइट और मौसम सेवाओं से जुड़ता है, और सिंक, लाइव पेज, फ़्लाइट फ़ीड और Contrail Premium के लिए Contrail सर्वर से।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrail 没有广告、分析、跟踪，也无需登录。你的航班保存在你的设备上。App 会连接公共的航班和天气服务来显示实时数据，并为同步、实时页面、航班动态和 Contrail Premium 连接 Contrail 服务器。"
-          }
-        }
-      }
-    },
     "On your device" : {
       "localizations" : {
         "es" : {
@@ -103061,46 +102941,6 @@
         }
       }
     },
-    "Sync, server flight checks, email import, live pages and the flight feed need a Contrail server. Nothing is sent to one for these until you enter its address in Settings." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La sincronización, las comprobaciones de vuelos en el servidor, la importación por correo, las páginas en vivo y el feed de vuelos necesitan un servidor de Contrail. Para todo esto no se envía nada a ninguno hasta que introduces su dirección en Ajustes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La synchronisation, les vérifications de vols par le serveur, l'import par e-mail, les pages en direct et le fil des vols nécessitent un serveur Contrail. Pour cela, rien n'y est envoyé tant que vous n'avez pas saisi son adresse dans Réglages."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sync, Flugprüfungen auf dem Server, E-Mail-Import, Live-Seiten und der Flug-Feed brauchen einen Contrail-Server. Dafür wird nichts an einen Server gesendet, bis du seine Adresse in den Einstellungen eingibst."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "同期、サーバーでのフライト確認、メール取り込み、ライブページ、フライトフィードにはContrailサーバーが必要です。設定でサーバーのアドレスを入力するまで、これらのために何かが送信されることはありません。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "सिंक, सर्वर पर फ़्लाइट जाँच, ईमेल इम्पोर्ट, लाइव पेज और फ़्लाइट फ़ीड के लिए Contrail सर्वर चाहिए। जब तक आप सेटिंग्स में उसका पता नहीं डालते, इनके लिए उसे कुछ नहीं भेजा जाता।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "同步、服务器航班检查、邮件导入、实时页面和航班动态都需要 Contrail 服务器。在你于设置中输入服务器地址之前，不会为这些功能向任何服务器发送数据。"
-          }
-        }
-      }
-    },
     "Synced flights, email import results and live pages are encrypted on your device with keys the server never has, so it can't read them. For flights you ask the server to watch, it keeps the flight number, date and airports until 6 hours after landing." : {
       "localizations" : {
         "es" : {
@@ -103217,46 +103057,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "为保障动态安全，新帖子可能会被自动检查是否含有垃圾信息和冒犯性词语，被举报的帖子由开发者审核，一个可选的辅助程序可能会在租用的云服务器上为新照片生成缩略图。为防止滥用，服务器会按 IP 地址统计请求次数，这些计数最多保留 2 天。服务器托管在 Cloudflare 上。"
-          }
-        }
-      }
-    },
-    "Contrail Premium: the app asks the Contrail server it came with, or the one you entered, whether plans are on. If they are, it asks for your plan with this device's random key, and sends the receipts Apple signed for your Premium purchases. The server keeps the subscription's ID, state, period and dates with your account, and never sees your card details. If you delete the account, that record stays without it, so the subscription can be restored." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrail Premium: la app pregunta al servidor de Contrail que trae incluido, o al que hayas introducido, si los planes están activados. Si lo están, consulta tu plan con la clave aleatoria de este dispositivo y envía los recibos firmados por Apple de tus compras de Premium. El servidor guarda con tu cuenta el identificador, el estado, el periodo y las fechas de la suscripción, y nunca ve los datos de tu tarjeta. Si eliminas la cuenta, ese registro se conserva sin ella para que la suscripción se pueda restaurar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrail Premium : l'app demande au serveur Contrail fourni avec elle, ou à celui que vous avez saisi, si les abonnements sont activés. Si oui, elle demande votre abonnement avec la clé aléatoire de cet appareil et envoie les reçus signés par Apple de vos achats Premium. Le serveur conserve avec votre compte l'identifiant, l'état, la période et les dates de l'abonnement, et ne voit jamais les données de votre carte. Si vous supprimez le compte, cet enregistrement reste sans lui, pour que l'abonnement puisse être restauré."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrail Premium: Die App fragt den mitgelieferten oder den von dir eingegebenen Contrail-Server, ob Tarife eingeschaltet sind. Falls ja, fragt sie mit dem zufälligen Schlüssel dieses Geräts nach deinem Tarif und sendet die von Apple signierten Belege deiner Premium-Käufe. Der Server speichert Kennung, Status, Zeitraum und Daten des Abos bei deinem Konto und sieht nie deine Kartendaten. Löschst du das Konto, bleibt dieser Eintrag ohne Konto erhalten, damit das Abo wiederhergestellt werden kann."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrail Premium：アプリは、最初から設定されているContrailサーバー、または入力されたサーバーに、プランが有効かどうかを確認します。有効な場合は、このデバイスのランダムなキーでプランを確認し、Premium購入についてAppleが署名したレシートを送信します。サーバーはサブスクリプションのID、状態、期間、日付をアカウントとともに保存し、カード情報を見ることはありません。アカウントを削除しても、サブスクリプションを復元できるように、この記録はアカウントから切り離されて残ります。"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrail Premium: ऐप अपने साथ आए Contrail सर्वर से, या आपके डाले हुए सर्वर से, पूछता है कि प्लान चालू हैं या नहीं। चालू हों, तो वह इस डिवाइस की रैंडम कुंजी से आपका प्लान पूछता है और आपकी Premium ख़रीदारी की Apple द्वारा हस्ताक्षरित रसीदें भेजता है। सर्वर आपके खाते के साथ सब्सक्रिप्शन की ID, स्थिति, अवधि और तारीखें रखता है, और आपके कार्ड की जानकारी कभी नहीं देखता। खाता हटाने पर यह रिकॉर्ड खाते के बिना बना रहता है, ताकि सब्सक्रिप्शन रीस्टोर हो सके।"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrail Premium：App 会向其自带的或你输入的 Contrail 服务器询问方案是否已开启。如果已开启，App 会用此设备的随机密钥查询你的方案，并发送由 Apple 签名的 Premium 购买收据。服务器会将订阅的 ID、状态、周期和日期与你的账户一起保存，绝不会看到你的银行卡信息。如果你删除账户，该记录会在不关联账户的情况下保留，以便恢复订阅。"
           }
         }
       }
@@ -115134,6 +114934,246 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "谢谢。你的举报已发送。"
+          }
+        }
+      }
+    },
+    "Show more" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar más"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher plus"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr anzeigen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もっと見る"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "और दिखाएँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示更多"
+          }
+        }
+      }
+    },
+    "Delays: tells you when the airline announces one. Gates: a new gate or terminal. Aircraft swaps: a different plane is assigned. Connection risk: a delay puts a tight connection in danger. Premium warns you earlier: when a delay looks likely, and when the plane that will operate your flight is running behind." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retrasos: te avisa cuando la aerolínea anuncia uno. Puertas: una nueva puerta o terminal. Cambios de aeronave: se asigna otro avión. Riesgo de conexión: un retraso pone en peligro una conexión ajustada. Premium te avisa antes: cuando un retraso parece probable y cuando el avión que operará tu vuelo va con retraso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retards : vous prévient quand la compagnie en annonce un. Portes : nouvelle porte ou nouveau terminal. Changements d'appareil : un autre avion est affecté. Risque de correspondance : un retard met en danger une correspondance serrée. Premium vous prévient plus tôt : quand un retard est probable, et quand l'avion qui opérera votre vol a du retard."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verspätungen: sagt dir Bescheid, wenn die Airline eine meldet. Gates: ein neues Gate oder Terminal. Flugzeugwechsel: Es wird ein anderes Flugzeug zugewiesen. Anschlussrisiko: Eine Verspätung gefährdet einen knappen Anschluss. Premium warnt dich früher: wenn eine Verspätung wahrscheinlich ist und wenn das Flugzeug für deinen Flug verspätet ist."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "遅延：航空会社が遅延を発表したときにお知らせします。ゲート：ゲートやターミナルの変更。機材変更：別の機材が割り当てられた場合。乗り継ぎリスク：遅延により短い乗り継ぎが危うくなる場合。Premiumではさらに早く、遅れそうなときや、ご搭乗便の機材が遅れているときにお知らせします。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "देरी: एयरलाइन के देरी बताने पर आपको बताता है। गेट: नया गेट या टर्मिनल। विमान बदलाव: कोई दूसरा विमान असाइन किया गया। कनेक्शन जोखिम: देरी से तंग कनेक्शन खतरे में पड़ जाता है। Premium आपको पहले चेतावनी देता है: जब देरी के आसार हों, और जब आपकी उड़ान संचालित करने वाला विमान पिछड़ रहा हो।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "延误：航空公司公布延误时通知你。登机口：新的登机口或航站楼。更换飞机：分配了另一架飞机。转机风险：延误使紧张的转机面临风险。Premium 会更早提醒你：可能出现延误时，以及执飞你航班的飞机晚到时。"
+          }
+        }
+      }
+    },
+    "Schedule changes: the airline moves your flight's time, number or airports, checked up to 120 days ahead with your own data key. Holding and go-arounds are part of Premium: the flight's ADS-B track shows it circling, climbing away from a low approach or flying well below cruise speed near the arrival." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambios de horario: la aerolínea cambia la hora, el número o los aeropuertos de tu vuelo; se revisa hasta 120 días antes con tu propia clave de datos. Las esperas y el motor y al aire forman parte de Premium: la trayectoria ADS-B muestra el vuelo dando vueltas, subiendo tras una aproximación baja o volando muy por debajo de la velocidad de crucero cerca del destino."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changements d'horaire : la compagnie modifie l'heure, le numéro ou les aéroports de votre vol, vérifiés jusqu'à 120 jours à l'avance avec votre propre clé de données. Les attentes et remises des gaz font partie de Premium : la trace ADS-B montre le vol en train de tourner, de remonter après une approche basse ou de voler bien sous sa vitesse de croisière près de l'arrivée."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flugplanänderungen: Die Airline ändert Zeit, Nummer oder Flughäfen deines Flugs, geprüft bis 120 Tage im Voraus mit deinem eigenen Datenschlüssel. Warteschleifen und Durchstarts gehören zu Premium: Der ADS-B-Track zeigt, dass der Flug nahe dem Ziel kreist, nach einem tiefen Anflug wieder steigt oder deutlich unter Reisegeschwindigkeit fliegt."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スケジュール変更：航空会社が便の時刻・便名・空港を変更した場合。ご自身のデータキーで最大120日先まで確認します。待機旋回と着陸復行（Premium）：ADS-Bの航跡で、到着地付近での旋回、低い進入からの上昇、巡航速度を大きく下回る飛行が見られた場合。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "समय-सारणी में बदलाव: एयरलाइन आपकी फ़्लाइट का समय, नंबर या हवाई अड्डे बदलती है; आपकी अपनी डेटा कुंजी से 120 दिन पहले तक जाँचा जाता है। होल्डिंग और गो-अराउंड Premium का हिस्सा हैं: फ़्लाइट का ADS-B ट्रैक पहुँचने की जगह के पास चक्कर लगाना, नीची अप्रोच से फिर चढ़ना या क्रूज़ गति से काफ़ी धीमा उड़ना दिखाता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时刻变更：航空公司更改了你航班的时间、航班号或机场，使用你自己的数据密钥最多提前 120 天检查。盘旋等待和复飞（Premium 功能）：航班的 ADS-B 航迹显示其在到达地附近盘旋、低空进近后重新爬升，或以远低于巡航的速度飞行。"
+          }
+        }
+      }
+    },
+    "Contrail has no ads, no analytics, no tracking and no sign-in. Your flights stay on your device. The app talks to public flight and weather services to show live data, and to a Contrail server for sync, live pages, the flight feed and Contrail Premium." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail no tiene anuncios, análisis, rastreo ni inicio de sesión. Tus vuelos se quedan en tu dispositivo. La app se conecta a servicios públicos de vuelos y meteorología para mostrar datos en vivo, y a un servidor de Contrail para la sincronización, las páginas en vivo, el feed de vuelos y Contrail Premium."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail n'a ni publicité, ni statistiques d'usage, ni pistage, ni connexion. Vos vols restent sur votre appareil. L'app contacte des services publics de vols et de météo pour afficher des données en direct, et un serveur Contrail pour la synchronisation, les pages en direct, le fil des vols et Contrail Premium."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail hat keine Werbung, keine Analyse, kein Tracking und keine Anmeldung. Deine Flüge bleiben auf deinem Gerät. Die App fragt öffentliche Flug- und Wetterdienste nach Live-Daten und nutzt einen Contrail-Server für Sync, Live-Seiten, den Flug-Feed und Contrail Premium."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailには広告、分析、トラッキング、サインインがありません。フライト情報はデバイス内に保存されます。ライブデータの表示には公開のフライト・気象サービスに接続し、同期、ライブページ、フライトフィード、Contrail PremiumのためにContrailサーバーに接続します。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail में कोई विज्ञापन, एनालिटिक्स, ट्रैकिंग या साइन-इन नहीं है। आपकी फ़्लाइट्स आपके डिवाइस पर रहती हैं। लाइव डेटा दिखाने के लिए ऐप सार्वजनिक फ़्लाइट और मौसम सेवाओं से जुड़ता है, और सिंक, लाइव पेज, फ़्लाइट फ़ीड और Contrail Premium के लिए Contrail सर्वर से।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail 没有广告、分析、跟踪，也无需登录。你的航班保存在你的设备上。App 会连接公共的航班和天气服务来显示实时数据，并为同步、实时页面、航班动态和 Contrail Premium 连接 Contrail 服务器。"
+          }
+        }
+      }
+    },
+    "Sync, server flight checks, email import, live pages and the flight feed need a Contrail server. Nothing is sent to one for these until you enter its address in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sincronización, las comprobaciones de vuelos en el servidor, la importación por correo, las páginas en vivo y el feed de vuelos necesitan un servidor de Contrail. Para todo esto no se envía nada a ninguno hasta que introduces su dirección en Ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La synchronisation, les vérifications de vols par le serveur, l'import par e-mail, les pages en direct et le fil des vols nécessitent un serveur Contrail. Pour cela, rien n'y est envoyé tant que vous n'avez pas saisi son adresse dans Réglages."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync, Flugprüfungen auf dem Server, E-Mail-Import, Live-Seiten und der Flug-Feed brauchen einen Contrail-Server. Dafür wird nichts an einen Server gesendet, bis du seine Adresse in den Einstellungen eingibst."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同期、サーバーでのフライト確認、メール取り込み、ライブページ、フライトフィードにはContrailサーバーが必要です。設定でサーバーのアドレスを入力するまで、これらのために何かが送信されることはありません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सिंक, सर्वर पर फ़्लाइट जाँच, ईमेल इम्पोर्ट, लाइव पेज और फ़्लाइट फ़ीड के लिए Contrail सर्वर चाहिए। जब तक आप सेटिंग्स में उसका पता नहीं डालते, इनके लिए उसे कुछ नहीं भेजा जाता।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同步、服务器航班检查、邮件导入、实时页面和航班动态都需要 Contrail 服务器。在你于设置中输入服务器地址之前，不会为这些功能向任何服务器发送数据。"
+          }
+        }
+      }
+    },
+    "Contrail Premium: the app asks the Contrail server it came with, or the one you entered, whether plans are on. If they are, it asks for your plan with this device's random key, and sends the receipts Apple signed for your Premium purchases. The server keeps the subscription's ID, state, period and dates with your account, and never sees your card details. If you delete the account, that record stays without it, so the subscription can be restored." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail Premium: la app pregunta al servidor de Contrail que trae incluido, o al que hayas introducido, si los planes están activados. Si lo están, consulta tu plan con la clave aleatoria de este dispositivo y envía los recibos firmados por Apple de tus compras de Premium. El servidor guarda con tu cuenta el identificador, el estado, el periodo y las fechas de la suscripción, y nunca ve los datos de tu tarjeta. Si eliminas la cuenta, ese registro se conserva sin ella para que la suscripción se pueda restaurar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail Premium : l'app demande au serveur Contrail fourni avec elle, ou à celui que vous avez saisi, si les abonnements sont activés. Si oui, elle demande votre abonnement avec la clé aléatoire de cet appareil et envoie les reçus signés par Apple de vos achats Premium. Le serveur conserve avec votre compte l'identifiant, l'état, la période et les dates de l'abonnement, et ne voit jamais les données de votre carte. Si vous supprimez le compte, cet enregistrement reste sans lui, pour que l'abonnement puisse être restauré."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail Premium: Die App fragt den mitgelieferten oder den von dir eingegebenen Contrail-Server, ob Tarife eingeschaltet sind. Falls ja, fragt sie mit dem zufälligen Schlüssel dieses Geräts nach deinem Tarif und sendet die von Apple signierten Belege deiner Premium-Käufe. Der Server speichert Kennung, Status, Zeitraum und Daten des Abos bei deinem Konto und sieht nie deine Kartendaten. Löschst du das Konto, bleibt dieser Eintrag ohne Konto erhalten, damit das Abo wiederhergestellt werden kann."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail Premium：アプリは、最初から設定されているContrailサーバー、または入力されたサーバーに、プランが有効かどうかを確認します。有効な場合は、このデバイスのランダムなキーでプランを確認し、Premium購入についてAppleが署名したレシートを送信します。サーバーはサブスクリプションのID、状態、期間、日付をアカウントとともに保存し、カード情報を見ることはありません。アカウントを削除しても、サブスクリプションを復元できるように、この記録はアカウントから切り離されて残ります。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail Premium: ऐप अपने साथ आए Contrail सर्वर से, या आपके डाले हुए सर्वर से, पूछता है कि प्लान चालू हैं या नहीं। चालू हों, तो वह इस डिवाइस की रैंडम कुंजी से आपका प्लान पूछता है और आपकी Premium ख़रीदारी की Apple द्वारा हस्ताक्षरित रसीदें भेजता है। सर्वर आपके खाते के साथ सब्सक्रिप्शन की ID, स्थिति, अवधि और तारीखें रखता है, और आपके कार्ड की जानकारी कभी नहीं देखता। खाता हटाने पर यह रिकॉर्ड खाते के बिना बना रहता है, ताकि सब्सक्रिप्शन रीस्टोर हो सके।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail Premium：App 会向其自带的或你输入的 Contrail 服务器询问方案是否已开启。如果已开启，App 会用此设备的随机密钥查询你的方案，并发送由 Apple 签名的 Premium 购买收据。服务器会将订阅的 ID、状态、周期和日期与你的账户一起保存，绝不会看到你的银行卡信息。如果你删除账户，该记录会在不关联账户的情况下保留，以便恢复订阅。"
           }
         }
       }

@@ -128,7 +128,9 @@ struct FlightFeedView: View {
                 }
                 ToolbarItem(placement: .primaryAction) {
                     if isAvailable {
-                        Button { composing = true } label: { Image(systemName: "plus.circle.fill").font(.title3) }
+                        Button { composing = true } label: {
+                            Image(systemName: "plus.circle.fill").font(.title3).foregroundStyle(Theme.route)
+                        }
                             .accessibilityLabel(Text("New post"))
                             .accessibilityIdentifier("feed.compose")
                     }
@@ -178,7 +180,9 @@ struct FlightFeedView: View {
 
     private var feed: some View {
         ScrollView {
-            LazyVStack(spacing: 16) {
+            // No stack spacing: each row brings its own space below it, so a row with nothing to show (the
+            // freshness line, people to follow) leaves no gap. 12 pt under the top rows, 14 pt between cards.
+            LazyVStack(spacing: 0) {
                 topRows
                 statusRows
 
@@ -211,6 +215,7 @@ struct FlightFeedView: View {
     /// The scope bar (the scroll-to-top anchor), For You's trending chips and any notice.
     @ViewBuilder private var topRows: some View {
         FeedScopeBar(scope: $store.scope)
+            .padding(.bottom, 12)
             .id(Self.topID)
 
         if store.scope == .forYou {
@@ -226,6 +231,7 @@ struct FlightFeedView: View {
             }
             .padding(12)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .padding(.bottom, 12)
             .id("feed.notice")
         }
     }
@@ -242,6 +248,7 @@ struct FlightFeedView: View {
                 .id("feed.freshness")
         } else {
             FeedOfflineBanner(updated: store.posts.isEmpty ? nil : store.lastUpdated, waiting: waitingCount)
+                .padding(.bottom, 12)
                 .id("feed.offline")
         }
 
@@ -249,6 +256,7 @@ struct FlightFeedView: View {
             FeedOutboxCard(item: item, photo: outbox.photo(for: item), isOnline: network.isOnline,
                            onCancel: { outbox.cancel(item.id) },
                            onRetry: { outbox.retry(item.id) })
+                .padding(.bottom, 14)
                 .id("outbox.\(item.id.uuidString)")
         }
 
@@ -280,13 +288,14 @@ struct FlightFeedView: View {
         )
         .overlay(alignment: .bottomTrailing) {
             if outbox.isWaiting(onPost: post.id) {
-                FeedWaitingMark().padding(.trailing, 16).padding(.bottom, 26)
+                FeedWaitingMark().padding(.trailing, 16).padding(.bottom, 16)
             }
         }
         .onAppear {
             prefetch(after: post)
             prefetchPhotos(after: post)
         }
+        .padding(.bottom, 14)
     }
 
     /// Posts waiting to go up, on top of every scope, so a post made offline is never out of sight (For You, where a
@@ -385,7 +394,7 @@ struct FlightFeedView: View {
                     .accessibilityIdentifier("feed.menu.contact")
             }
         } label: {
-            Image(systemName: "person.crop.circle").font(.title3)
+            Image(systemName: "person.crop.circle").font(.title3).foregroundStyle(Color.primary)
         }
         .accessibilityLabel(Text("Feed account"))
         .accessibilityIdentifier("feed.account")
@@ -401,8 +410,8 @@ struct FlightFeedView: View {
         }
     }
 
-    /// `-contrail.shot.feed compose|comments|profile` opens the composer, the first post's comments or its author's
-    /// profile for the screenshot.
+    /// `-contrail.shot.feed compose|comments|profile|profile-report` opens the composer, the first post's comments or its
+    /// author's profile (with the report choices open, for profile-report) for the screenshot.
     @MainActor private func openForScreenshot() async {
         guard let screen = ScreenshotScenario.feedScreen else { return }
         try? await Task.sleep(nanoseconds: 600_000_000)
@@ -410,7 +419,7 @@ struct FlightFeedView: View {
         case "compose": composing = true
         case "comments": commentsFor = store.posts.first
         case "activity": showsActivity = true
-        case "profile": profileFor = store.posts.first?.author
+        case "profile", "profile-report": profileFor = store.posts.first?.author
         default: break
         }
         try? await Task.sleep(nanoseconds: 1_200_000_000)
@@ -432,38 +441,55 @@ struct FeedPostCard: View {
     /// Opens the author's profile from their name; nil where the card is already shown from a profile.
     var onOpenProfile: (() -> Void)? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var captionExpanded = false
+    @State private var captionTruncated = false
+
+    /// The side margin for everything but the photo, which runs the card's full width.
+    private static let inset: CGFloat = 16
+    private static let corner: CGFloat = 22
+    private static let captionLines = 4
+
+    /// At accessibility text sizes the chip would cover too much of the photo, so the flight row sits below it.
+    private var chipOnPhoto: Bool { !typeSize.isAccessibilitySize }
+    private var showsFlightRow: Bool { post.photo == nil || !chipOnPhoto }
+    private var hasDetails: Bool { !post.caption.isEmpty || post.flight != nil }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
             header
+                .padding(.leading, Self.inset)
+                .padding(.trailing, 4)
+                .padding(.vertical, 8)
             if post.isHeld {
                 Label("Held for review. Only you can see this post until it's checked.", systemImage: "eye.slash")
                     .font(.footnote)
                     .foregroundStyle(Theme.warn)
+                    .padding(.horizontal, Self.inset)
+                    .padding(.bottom, 10)
             }
             if let photo = post.photo {
-                FeedPhotoView(photo: photo, postID: post.id)
-                    .aspectRatio(photo.displayAspect, contentMode: .fit)
-                    .frame(maxWidth: .infinity)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .accessibilityLabel(Text("Photo"))
+                photoBlock(photo)
             }
-            if let flight = post.flight {
-                FeedFlightStrip(tag: flight)
-            }
-            if !post.caption.isEmpty {
-                Text(verbatim: post.caption)
-                    .font(.body)
-                    .fixedSize(horizontal: false, vertical: true)
+            if hasDetails {
+                details
+                    .padding(.horizontal, Self.inset)
+                    .padding(.top, post.photo == nil ? 2 : 12)
             }
             actions
+                .padding(.horizontal, Self.inset)
+                .padding(.top, 10)
+                .padding(.bottom, 4)
         }
-        .padding(16)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.5))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: Self.corner, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Self.corner, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.5))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("feed.post.\(post.id)")
     }
+
+    // MARK: Header
 
     private var header: some View {
         HStack(spacing: 10) {
@@ -473,38 +499,55 @@ struct FeedPostCard: View {
                 FeedFollowButton(isFollowing: false, compact: true) { onFollow(true) }
                     .accessibilityIdentifier("feed.follow.\(post.id)")
             }
-            Menu {
-                if post.mine {
-                    Button(role: .destructive, action: onDelete) { Label("Delete post", systemImage: "trash") }
-                } else {
-                    Button { onFollow(!isFollowing) } label: {
-                        if isFollowing {
-                            Label("Unfollow \(post.author.displayName)", systemImage: "person.badge.minus")
-                        } else {
-                            Label("Follow \(post.author.displayName)", systemImage: "person.badge.plus")
-                        }
-                    }
-                    Button(action: onReport) { Label("Report post", systemImage: "flag") }
-                    Button(role: .destructive, action: onBlock) { Label("Block \(post.author.displayName)", systemImage: "hand.raised") }
-                }
-            } label: {
-                Image(systemName: "ellipsis")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(Theme.muted)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel(Text("More"))
-            .accessibilityIdentifier("feed.more.\(post.id)")
+            moreMenu
         }
     }
 
+    private var moreMenu: some View {
+        Menu {
+            if post.mine {
+                Button(role: .destructive, action: onDelete) { Label("Delete post", systemImage: "trash") }
+            } else {
+                Button { onFollow(!isFollowing) } label: {
+                    if isFollowing {
+                        Label("Unfollow \(post.author.displayName)", systemImage: "person.badge.minus")
+                    } else {
+                        Label("Follow \(post.author.displayName)", systemImage: "person.badge.plus")
+                    }
+                }
+                Button(action: onReport) { Label("Report post", systemImage: "flag") }
+                Button(role: .destructive, action: onBlock) { Label("Block \(post.author.displayName)", systemImage: "hand.raised") }
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Theme.muted)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(Text("More"))
+        .accessibilityIdentifier("feed.more.\(post.id)")
+    }
+
+    /// One line normally; at accessibility sizes the name and the time line may wrap to two.
+    private var headerLines: Int { typeSize.isAccessibilitySize ? 2 : 1 }
+
+    /// "2h": when. The route shows once, on the flight chip or the flight row, not again here.
+    private var headerMeta: String { FeedTime.label(post.created) }
+
     private var who: some View {
         HStack(spacing: 10) {
-            FeedAvatarImage(author: post.author)
+            FeedAvatarImage(author: post.author, size: 40)
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: post.author.displayName).font(.subheadline.weight(.semibold)).lineLimit(1).premiumMark(post.author.premium)
-                Text(verbatim: FeedTime.label(post.created)).font(.caption).foregroundStyle(Theme.muted).monospacedDigit()
+                Text(verbatim: post.author.displayName)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(headerLines)
+                    .premiumMark(post.author.premium)
+                Text(verbatim: headerMeta)
+                    .font(.caption)
+                    .foregroundStyle(Theme.muted)
+                    .monospacedDigit()
+                    .lineLimit(headerLines)
                     .accessibilityLabel(Text(verbatim: FeedTime.spoken(post.created)))
             }
         }
@@ -522,6 +565,90 @@ struct FeedPostCard: View {
             who
         }
     }
+
+    // MARK: Photo and words
+
+    /// The photo edge to edge, framed tall, square or wide by its own shape, with the flight on a chip in its corner.
+    private func photoBlock(_ photo: FeedPhoto) -> some View {
+        ZStack(alignment: .bottomLeading) {
+            FeedPhotoView(photo: photo, postID: post.id)
+                .aspectRatio(photo.cardAspect, contentMode: .fit)
+                .frame(maxWidth: .infinity)
+                .clipped()
+                .accessibilityLabel(Text("Photo"))
+            if chipOnPhoto, let flight = post.flight {
+                FeedFlightChip(tag: flight)
+                    .padding(10)
+            }
+        }
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if showsFlightRow, let flight = post.flight {
+                FeedFlightStrip(tag: flight)
+                    .padding(.bottom, 4)
+            }
+            if !post.caption.isEmpty {
+                caption
+            }
+            if !showsFlightRow, let flight = post.flight {
+                Text(verbatim: Self.flightMeta(flight))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.muted)
+                    .lineLimit(2)
+            }
+        }
+    }
+
+    /// "Airbus A350-900 · 24 Dec 2026" under the caption of a photo post (the chip has the number and route).
+    static func flightMeta(_ tag: FeedFlightTag) -> String {
+        var parts: [String] = []
+        if let aircraft = tag.aircraft, !aircraft.isEmpty { parts.append(aircraft) }
+        parts.append(tag.displayDate())
+        return parts.joined(separator: " · ")
+    }
+
+    /// The caption, four lines at most until "Show more" is tapped.
+    private var caption: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: post.caption)
+                .font(.body)
+                .lineLimit(captionExpanded ? nil : Self.captionLines)
+                .fixedSize(horizontal: false, vertical: true)
+                .background { truncationProbe }
+            if captionTruncated || captionExpanded {
+                Button {
+                    withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) {
+                        captionExpanded.toggle()
+                    }
+                } label: {
+                    Text(captionExpanded ? String(localized: "Show less") : String(localized: "Show more"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.muted)
+                        .frame(minHeight: 32, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("feed.caption.more.\(post.id)")
+            }
+        }
+    }
+
+    /// Measures whether the whole caption fits in the shortened one: the hidden full text is picked when it fits.
+    private var truncationProbe: some View {
+        ViewThatFits(in: .vertical) {
+            Text(verbatim: post.caption)
+                .font(.body)
+                .hidden()
+                .onAppear { captionTruncated = false }
+            Color.clear
+                .onAppear { captionTruncated = true }
+        }
+        .accessibilityHidden(true)
+    }
+
+    // MARK: Actions
 
     private var actions: some View {
         HStack(spacing: 22) {
@@ -556,6 +683,7 @@ struct FeedPostCard: View {
             Spacer()
         }
         .font(.subheadline.weight(.semibold))
+        .frame(minHeight: 44)
     }
 }
 
@@ -578,35 +706,116 @@ struct FeedAvatar: View {
     }
 }
 
-/// The flight under a photo: number, route in the app's airport-code type, aircraft and day.
+/// The flight on a post without a photo (and under the photo at the largest text sizes): number in the sky cyan,
+/// route in the app's airport-code type, aircraft and day. Also the preview in the composer.
 struct FeedFlightStrip: View {
     var tag: FeedFlightTag
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 10) {
-            Text(verbatim: tag.number)
-                .font(.caption.weight(.bold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 8).padding(.vertical, 4)
-                .background(Theme.routeFill, in: Capsule())
-            HStack(spacing: 4) {
-                Text(verbatim: tag.from)
-                Image(systemName: "airplane").font(.caption2).foregroundStyle(Theme.route).accessibilityHidden(true)
-                Text(verbatim: tag.to)
+        Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 10) {
+                        number
+                        route
+                    }
+                    extra
+                }
+            } else {
+                // One line when the aircraft and day fit; otherwise they move under the route instead of being cut.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        number
+                        route
+                        extra
+                        Spacer(minLength: 0)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 10) {
+                            number
+                            route
+                        }
+                        extra
+                    }
+                }
             }
-            .font(.system(.subheadline, design: .rounded).weight(.heavy))
-            VStack(alignment: .leading, spacing: 0) {
-                if let aircraft = tag.aircraft { Text(verbatim: aircraft).lineLimit(1) }
-                Text(verbatim: tag.displayDate()).monospacedDigit()
-            }
-            .font(.caption)
-            .foregroundStyle(Theme.muted)
-            Spacer(minLength: 0)
         }
-        .padding(10)
-        .background(Theme.route.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(Theme.sky.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Flight \(tag.number), \(tag.from) to \(tag.to), \(tag.displayDate())"))
+    }
+
+    private var number: some View {
+        Text(verbatim: tag.number)
+            .font(.system(.subheadline, design: .rounded).weight(.bold))
+            .foregroundStyle(Theme.sky)
+            .lineLimit(1)
+    }
+
+    private var route: some View {
+        HStack(spacing: 4) {
+            Text(verbatim: tag.from)
+            Image(systemName: "airplane").font(.caption2).foregroundStyle(Theme.muted).accessibilityHidden(true)
+            Text(verbatim: tag.to)
+        }
+        .font(.system(.subheadline, design: .rounded).weight(.heavy))
+        .lineLimit(1)
+    }
+
+    private var extra: some View {
+        Text(verbatim: FeedPostCard.flightMeta(tag))
+            .font(.caption)
+            .foregroundStyle(Theme.muted)
+            .monospacedDigit()
+            .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+    }
+}
+
+/// The flight on a photo: number and route on a frosted chip in the photo's corner, always light on dark so it reads
+/// on any photo. Solid with Reduce Transparency.
+struct FeedFlightChip: View {
+    var tag: FeedFlightTag
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(verbatim: tag.number)
+                .font(.system(.caption, design: .rounded).weight(.bold))
+                .foregroundStyle(Theme.sky)
+            HStack(spacing: 4) {
+                Text(verbatim: tag.from)
+                Image(systemName: "airplane")
+                    .font(.caption2)
+                    .foregroundStyle(Color.white.opacity(0.7))
+                    .accessibilityHidden(true)
+                Text(verbatim: tag.to)
+            }
+            .font(.system(.caption, design: .rounded).weight(.heavy))
+            .foregroundStyle(Color.white)
+        }
+        .lineLimit(1)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background { chipBackground }
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 0.5))
+        .environment(\.colorScheme, .dark)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Flight \(tag.number), \(tag.from) to \(tag.to), \(tag.displayDate())"))
+    }
+
+    @ViewBuilder private var chipBackground: some View {
+        if reduceTransparency {
+            Capsule().fill(Color(hex: 0x0B1220))
+        } else {
+            ZStack {
+                Capsule().fill(.ultraThinMaterial)
+                Capsule().fill(Color.black.opacity(0.28))
+            }
+        }
     }
 }
 
@@ -672,76 +881,6 @@ struct FeedPhotoView: View {
 
     private var placeholder: some View {
         FeedPhotoPlaceholder(tint: photo.tint, showsSymbol: true)
-    }
-}
-
-/// Drawn stand-ins for photos in screenshots: a sky seen past a wing, in five lights. Original artwork.
-struct SampleFlightArt: View {
-    var index: Int
-
-    private struct Palette {
-        var top: Color, middle: Color, bottom: Color, sun: Color, wing: Color, sunY: CGFloat
-    }
-
-    private var palette: Palette {
-        switch index % 5 {
-        case 0: return Palette(top: Color(red: 0.16, green: 0.22, blue: 0.48), middle: Color(red: 0.93, green: 0.48, blue: 0.42),
-                               bottom: Color(red: 0.99, green: 0.78, blue: 0.48), sun: Color(red: 1, green: 0.9, blue: 0.62),
-                               wing: Color(red: 0.13, green: 0.14, blue: 0.2), sunY: 0.62)
-        case 1: return Palette(top: Color(red: 0.03, green: 0.05, blue: 0.14), middle: Color(red: 0.1, green: 0.12, blue: 0.3),
-                               bottom: Color(red: 0.3, green: 0.2, blue: 0.38), sun: Color(red: 0.98, green: 0.82, blue: 0.5),
-                               wing: Color(red: 0.05, green: 0.05, blue: 0.08), sunY: 0.9)
-        case 2: return Palette(top: Color(red: 0.2, green: 0.55, blue: 0.9), middle: Color(red: 0.55, green: 0.8, blue: 0.97),
-                               bottom: Color(red: 0.93, green: 0.97, blue: 1), sun: Color(red: 1, green: 1, blue: 0.92),
-                               wing: Color(red: 0.72, green: 0.76, blue: 0.82), sunY: 0.22)
-        case 3: return Palette(top: Color(red: 0.32, green: 0.15, blue: 0.4), middle: Color(red: 0.85, green: 0.3, blue: 0.35),
-                               bottom: Color(red: 1, green: 0.62, blue: 0.3), sun: Color(red: 1, green: 0.85, blue: 0.5),
-                               wing: Color(red: 0.16, green: 0.1, blue: 0.16), sunY: 0.7)
-        default: return Palette(top: Color(red: 0.12, green: 0.4, blue: 0.75), middle: Color(red: 0.38, green: 0.68, blue: 0.92),
-                                bottom: Color(red: 0.8, green: 0.9, blue: 0.98), sun: Color.white,
-                                wing: Color(red: 0.6, green: 0.65, blue: 0.72), sunY: 0.3)
-        }
-    }
-
-    var body: some View {
-        GeometryReader { geo in
-            let w = geo.size.width, h = geo.size.height, p = palette
-            ZStack {
-                LinearGradient(colors: [p.top, p.middle, p.bottom], startPoint: .top, endPoint: .bottom)
-                // The sun (or moon) with a soft glow.
-                Circle().fill(p.sun.opacity(0.45)).frame(width: w * 0.42, height: w * 0.42).blur(radius: w * 0.08)
-                    .position(x: w * 0.68, y: h * p.sunY)
-                Circle().fill(p.sun).frame(width: w * 0.12, height: w * 0.12)
-                    .position(x: w * 0.68, y: h * p.sunY)
-                // Bands of cloud below the horizon.
-                ForEach(0..<3, id: \.self) { i in
-                    Capsule().fill(Color.white.opacity(0.18 + 0.08 * Double(i)))
-                        .frame(width: w * (0.7 + 0.15 * CGFloat(i)), height: h * 0.05)
-                        .blur(radius: 6)
-                        .position(x: w * (0.35 + 0.12 * CGFloat(i)), y: h * (0.74 + 0.07 * CGFloat(i)))
-                }
-                if index % 5 == 1 {
-                    // City lights for the night arrival.
-                    ForEach(0..<40, id: \.self) { i in
-                        Circle().fill(Color(red: 1, green: 0.8, blue: 0.45).opacity(0.85))
-                            .frame(width: 2.5, height: 2.5)
-                            .position(x: w * CGFloat((i * 37) % 100) / 100, y: h * (0.8 + CGFloat((i * 13) % 17) / 100))
-                    }
-                }
-                // The wing, from the lower left.
-                Path { path in
-                    path.move(to: CGPoint(x: 0, y: h * 0.62))
-                    path.addLine(to: CGPoint(x: w * 0.78, y: h * 0.9))
-                    path.addLine(to: CGPoint(x: w * 0.83, y: h * 0.86))
-                    path.addLine(to: CGPoint(x: w * 0.86, y: h * 0.94))
-                    path.addLine(to: CGPoint(x: w * 0.7, y: h))
-                    path.addLine(to: CGPoint(x: 0, y: h))
-                    path.closeSubpath()
-                }
-                .fill(LinearGradient(colors: [p.wing.opacity(0.95), p.wing], startPoint: .top, endPoint: .bottom))
-            }
-        }
-        .accessibilityHidden(true)
     }
 }
 

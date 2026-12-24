@@ -144,6 +144,8 @@ shot premium-02-paywall-light light -contrail.shot.tab flights -contrail.shot.pl
 shot premium-03-plan dark -contrail.shot.tab flights -contrail.shot.plans premium -contrail.shot.premium plan
 shot premium-04-locked-forecast dark -contrail.shot.tab flights -contrail.shot.plans free -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card forecast
 shot premium-05-settings light -contrail.shot.tab flights -contrail.shot.plans free -contrail.shot.premium settings
+# Someone else's profile with "Report this person?" open: the same reasons as posts, for their photo, name or bio.
+shot social-profile-02-report light -contrail.shot.tab friends -contrail.shot.feed profile-report
 # First run: the welcome, What's new and an empty My Flights (the demo flights come back on the next launch).
 shot 18-onboard-welcome dark -contrail.shot.launch welcome
 shot 19-onboard-whats-new light -contrail.shot.launch whatsNew
