@@ -40,7 +40,8 @@ struct FeedActivityButton: View {
                 .frame(minWidth: 18, minHeight: 18)
                 .background(Theme.routeFill, in: Capsule())
                 .overlay(Capsule().stroke(Theme.sheet, lineWidth: 1.5))
-                .transition(.scale.combined(with: .opacity))
+                // Scale only: a fade left the badge half see-through in the toolbar.
+                .transition(.scale)
                 .accessibilityHidden(true)
                 .accessibilityIdentifier("feed.activity.badge")
         }
