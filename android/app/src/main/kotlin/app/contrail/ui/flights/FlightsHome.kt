@@ -4,6 +4,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,6 +55,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -98,6 +102,8 @@ import app.contrail.ui.theme.Space
 import java.time.Instant
 
 private const val PAST_SHOWN = 5
+/** How much of the screen the resting sheet takes. */
+private const val HOME_SHARE = 0.56f
 private val TWO_PANES = 840.dp
 
 @Composable
@@ -138,11 +144,14 @@ fun FlightsHome(flights: FlightsModel, plan: PlanModel, nav: Navigator, bottomIn
             val sheet = rememberMapSheetState()
             val list = rememberLazyListState()
             MapSheet(
-                sheet,
+                sheet, share = HOME_SHARE,
                 map = { covered -> HomeGlobe(home.upcoming, home.featured, now, state.loaded, covered) },
                 header = { HomeHeader(state, now, flights, nav) },
             ) { FlightList(state, home, now, flights, nav, actions, list, bottomInset, selected = null) }
-            Floating(list, flights, nav, bottomInset, show = state.loaded && state.flights.isNotEmpty())
+            // Over the map while it shows, so it never hides the gate of your next flight.
+            val show = state.loaded && state.flights.isNotEmpty()
+            AddButton(show && !sheet.isFull, true, { nav.open(Screen.AddFlight) }, Modifier.align(Alignment.BottomEnd).padding(end = Space.l, bottom = this@BoxWithConstraints.maxHeight * HOME_SHARE + Space.l))
+            Floating(list, flights, nav, bottomInset, show && sheet.isFull)
         }
     }
 }
@@ -268,7 +277,7 @@ private fun ProblemNotice(problem: FlightProblem, flights: FlightsModel, nav: Na
 fun SampleNotice(flights: FlightsModel, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().heightIn(min = Space.touch), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         SampleBadge()
-        Text(tr("Made-up trips, to look around with."), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Contrail.colors.muted)
+        Text(tr("Made-up trips to try out."), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Contrail.colors.muted)
         PillButton(tr("Turn off"), { flights.updateSettings { it.copy(sampleTrips = false) } }, quiet = true, description = tr("Turn off sample trips"))
     }
 }
@@ -291,6 +300,17 @@ private fun LoadingList() {
     }
 }
 
+@Composable
+private fun AddButton(show: Boolean, wide: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val reduce = LocalReduceMotion.current
+    AnimatedVisibility(show, modifier, enter = fadeIn(Motion.snappy(reduce)) + scaleIn(Motion.snappy(reduce), 0.8f), exit = fadeOut(Motion.snappy(reduce)) + scaleOut(Motion.snappy(reduce), 0.8f)) {
+        ExtendedFloatingActionButton(
+            text = { Text(tr("Add flight")) }, icon = { Icon(Icons.Rounded.Add, if (wide) null else tr("Add flight")) }, onClick = onClick,
+            expanded = wide, containerColor = Contrail.colors.routeFill, contentColor = Color.White,
+        )
+    }
+}
+
 /** The add button, and the offer to undo a delete just above it. */
 @Composable
 private fun Floating(list: LazyListState, flights: FlightsModel, nav: Navigator, bottomInset: Dp, show: Boolean) {
@@ -305,10 +325,7 @@ private fun Floating(list: LazyListState, flights: FlightsModel, nav: Navigator,
     }
     val atTop by remember(list) { derivedStateOf { list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset < 40 } }
     Column(Modifier.fillMaxSize().padding(bottom = bottomInset), Arrangement.Bottom, Alignment.End) {
-        if (show) ExtendedFloatingActionButton(
-            text = { Text(tr("Add flight")) }, icon = { Icon(Icons.Rounded.Add, if (atTop) null else tr("Add flight")) }, onClick = { nav.open(Screen.AddFlight) },
-            modifier = Modifier.padding(Space.l), expanded = atTop, containerColor = c.routeFill, contentColor = androidx.compose.ui.graphics.Color.White,
-        )
+        AddButton(show, atTop, { nav.open(Screen.AddFlight) }, Modifier.padding(Space.l))
         SnackbarHost(messages) { Snackbar(it, containerColor = c.ink, contentColor = c.ground, actionColor = if (c.isDark) c.routeFill else ContrailColors.Dark.sky, shape = Corner.inner) }
     }
 }

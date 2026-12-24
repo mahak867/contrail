@@ -13,10 +13,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
@@ -51,6 +54,8 @@ data class Moment(
     val detail: String? = null,
     val late: Boolean = false,
     val done: Boolean = false,
+    /** The plane is drawn between this one and the next. */
+    val inTheAir: Boolean = false,
 )
 
 /** The flight from check-in to the bags. What isn't known is left out rather than shown empty. */
@@ -64,6 +69,7 @@ fun moments(f: Flight, now: Instant): List<Moment> {
     fun sure(e: Endpoint) = if (e.actual != null) actual else if (e.revised != null && e.revised != e.scheduled) estimated else scheduled
     fun was(e: Endpoint) = if (e.delayMinutes in -4 until LATE_MINUTES) null else tr("was %@", Fmt.time(e.scheduled, e.airport.zone))
     fun place(e: Endpoint) = listOfNotNull(e.terminal?.let { tr("Terminal %@", it) }, e.gate?.let { tr("Gate %@", it) })
+    fun otherDay(at: Instant, e: Endpoint) = if (Fmt.dayOffset(out.best, out.airport.zone, at, e.airport.zone) == null) null else Fmt.day(at, e.airport.zone)
     fun join(parts: List<String?>) = parts.filterNotNull().joinToString(" · ").ifEmpty { null }
 
     val boarding = FlightClock.boardingStart(f)
@@ -74,11 +80,11 @@ fun moments(f: Flight, now: Instant): List<Moment> {
     val down = phase == FlightPhase.Landed || phase == FlightPhase.Arrived
     return listOfNotNull(
         // Airlines open it a day ahead as a rule; nobody reports the moment itself.
-        Moment(tr("Check-in opens"), FlightClock.checkInOpens(f), out.airport, tr("Usual time"), out.checkInDesk?.let { tr("Desk %@", it) }, done = now >= FlightClock.checkInOpens(f)),
+        Moment(tr("Check-in opens"), FlightClock.checkInOpens(f), out.airport, tr("Usual time"), join(listOf(otherDay(FlightClock.checkInOpens(f), out), out.checkInDesk?.let { tr("Desk %@", it) })), done = now >= FlightClock.checkInOpens(f)),
         Moment(tr("Boarding"), boarding, out.airport, estimated, done = left || now >= boarding),
         Moment(tr("Leaves the gate"), out.best, out.airport, sure(out), join(listOf(was(out)) + place(out)), out.delayMinutes >= LATE_MINUTES, done = left),
-        Moment(tr("Takeoff"), takeoff, out.airport, if (out.runway != null && up) actual else estimated, done = up),
-        Moment(tr("Landing"), landing, into.airport, if (into.runway != null && down) actual else estimated, done = down),
+        Moment(tr("Takeoff"), takeoff, out.airport, if (out.runway != null && up) actual else estimated, done = up, inTheAir = up && !down),
+        Moment(tr("Landing"), landing, into.airport, if (into.runway != null && down) actual else estimated, otherDay(landing, into), done = down),
         Moment(tr("At the gate"), into.best, into.airport, sure(into), join(listOf(was(into)) + place(into)), into.delayMinutes >= LATE_MINUTES, done = phase == FlightPhase.Arrived),
         into.baggageBelt?.let { Moment(tr("Bags"), null, into.airport, null, tr("Belt %@", it), done = phase == FlightPhase.Arrived) },
     )
@@ -143,7 +149,7 @@ private fun Step(m: Moment, first: Boolean, last: Boolean, here: Boolean, part: 
             val r = 5.dp.toPx()
             drawCircle(c.card, r + 2.dp.toPx(), Offset(x, y))
             if (m.done) drawCircle(c.route, r, Offset(x, y)) else drawCircle(c.muted, r - 1.dp.toPx(), Offset(x, y), style = Stroke(2.dp.toPx()))
-            if (here && part > 0f && part < 1f) translate(x, y + (size.height - y) * part.coerceAtLeast(0.42f)) {
+            if (m.inTheAir) translate(x, y + (size.height - y) * part.coerceIn(0.48f, 0.9f)) {
                 rotate(180f, Offset.Zero) {
                     val plane = planeShape(0.75.dp.toPx())
                     drawPath(plane, c.card, style = Stroke(5.dp.toPx()))
@@ -151,12 +157,12 @@ private fun Step(m: Moment, first: Boolean, last: Boolean, here: Boolean, part: 
                 }
             }
         }
-        Row(Modifier.weight(1f).padding(bottom = if (last) 0.dp else 18.dp), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
+        Row(Modifier.weight(1f).padding(bottom = if (last) 0.dp else if (m.inTheAir) 30.dp else 18.dp), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
             Column(Modifier.weight(1f)) {
                 Text(m.label, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (here) FontWeight.SemiBold else FontWeight.Normal), color = if (m.done && !here) c.muted else c.ink)
                 if (m.detail != null) Text(m.detail, style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
-            Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+            Column(horizontalAlignment = Alignment.End) {
                 if (time != null) Text(time, style = Contrail.type.small, color = if (m.late) c.warn else if (m.done && !here) c.muted else c.ink, maxLines = 1)
                 if (m.sure != null) Text(m.sure, style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
@@ -165,7 +171,7 @@ private fun Step(m: Moment, first: Boolean, last: Boolean, here: Boolean, part: 
 }
 
 /** The line between two steps: solid where the flight has been, dashed ahead. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.rail(color: androidx.compose.ui.graphics.Color, done: Float, from: Float, to: Float) {
+private fun DrawScope.rail(color: Color, done: Float, from: Float, to: Float) {
     val x = 6.dp.toPx()
     val w = 2.dp.toPx()
     val split = from + (to - from) * done

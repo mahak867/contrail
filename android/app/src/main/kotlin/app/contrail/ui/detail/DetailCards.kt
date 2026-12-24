@@ -54,6 +54,7 @@ import app.contrail.core.i18n.tr
 import app.contrail.core.model.AlertLevel
 import app.contrail.core.model.Confidence
 import app.contrail.core.model.DelayForecast
+import app.contrail.core.model.EventKind
 import app.contrail.core.model.Flight
 import app.contrail.core.model.FlightPhase
 import app.contrail.core.model.PlaneLeg
@@ -149,7 +150,7 @@ fun RightNowCard(f: Flight, now: Instant, miles: Boolean, modifier: Modifier = M
 fun ChangesCard(f: Flight, now: Instant, modifier: Modifier = Modifier) {
     val c = Contrail.colors
     var all by rememberSaveable(f.id) { mutableStateOf(false) }
-    val events = f.events.sortedByDescending { it.at }
+    val events = f.events.filter { it.kind != EventKind.Added }.sortedByDescending { it.at }
     ContrailCard(modifier.animateContentSize(Motion.smooth(LocalReduceMotion.current))) {
         SectionTitle(tr("What changed"))
         for (e in if (all) events else events.take(3)) Column(Modifier.semantics(mergeDescendants = true) {}) {

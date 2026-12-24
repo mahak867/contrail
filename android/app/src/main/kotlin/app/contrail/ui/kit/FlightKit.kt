@@ -110,6 +110,11 @@ fun nextLine(f: Flight, now: Instant): String {
     return when {
         FlightClock.phase(f, now) == FlightPhase.Cancelled -> tr("Contact the airline")
         FlightClock.phase(f, now) == FlightPhase.Diverted -> f.divertedTo?.let { tr("Diverted to %@", it.place) } ?: tr("Diverted")
+        next == null && Duration.between(f.arrival.best, now) >= Duration.ofHours(24) -> {
+            val zone = f.arrival.airport.zone
+            val thisYear = f.arrival.best.atZone(zone).year == now.atZone(zone).year
+            if (thisYear) Fmt.day(f.arrival.best, zone) else Fmt.dayYear(f.arrival.best, zone)
+        }
         next == null -> tr("Arrived %@", Fmt.relative(f.arrival.best, now))
         Duration.between(now, next.at) >= Duration.ofHours(24) -> tr("Departs %@", Fmt.day(f.departure.best, f.departure.airport.zone))
         else -> "${next.label} ${Fmt.duration(Duration.between(now, next.at))}"
@@ -161,9 +166,9 @@ fun RollingText(text: String, style: TextStyle, color: Color, modifier: Modifier
     else AnimatedContent(text, modifier.animateContentSize()) { Text(it, style = style, color = color, maxLines = 1, softWrap = false) }
 }
 
-/** The way from one airport to the other as a low arc, flown up to [progress]. */
+/** The way from one airport to the other as a low arc, flown up to [progress]. No [plane] for a flight that won't go. */
 @Composable
-fun RouteArc(progress: Float, color: Color, plane: Color, modifier: Modifier = Modifier, hollow: Boolean = false) {
+fun RouteArc(progress: Float, color: Color, plane: Color?, modifier: Modifier = Modifier, hollow: Boolean = false) {
     val shown by animateFloatAsState(progress.coerceIn(0f, 1f), Motion.smooth(LocalReduceMotion.current))
     Canvas(modifier.fillMaxWidth().height(30.dp)) {
         val dot = 3.dp.toPx()
@@ -178,8 +183,10 @@ fun RouteArc(progress: Float, color: Color, plane: Color, modifier: Modifier = M
         val line = 2.dp.toPx()
         drawPath(trace(shown, 1f), color.copy(alpha = 0.45f), style = Stroke(line, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(1f, line * 3))))
         if (shown > 0f) drawPath(trace(0f, shown), color, style = Stroke(line, cap = StrokeCap.Round))
-        drawCircle(color, dot, at(0f))
-        drawCircle(color.copy(alpha = if (shown >= 1f) 1f else 0.6f), dot, at(1f))
+        // The plane takes the place of the dot it stands on.
+        if (shown > 0.06f || plane == null) drawCircle(color, dot, at(0f))
+        if (shown < 0.94f || plane == null) drawCircle(color.copy(alpha = 0.6f), dot, at(1f))
+        if (plane == null) return@Canvas
         val spot = at(shown.coerceIn(0.06f, 0.94f))
         val slope = 4 * lift * (1 - 2 * shown) / width
         translate(spot.x, spot.y) {

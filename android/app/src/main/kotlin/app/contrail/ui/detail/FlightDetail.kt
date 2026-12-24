@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddAPhoto
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -32,10 +32,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.contrail.core.flight.FlightClock
+import app.contrail.core.flight.FlightProblem
 import app.contrail.core.flight.FlightsModel
 import app.contrail.core.flight.FlightsState
 import app.contrail.core.geo.GlobeCamera
 import app.contrail.core.i18n.tr
+import app.contrail.core.model.EventKind
 import app.contrail.core.model.Flight
 import app.contrail.core.model.FlightPhase
 import app.contrail.core.model.FlightSource
@@ -62,7 +64,6 @@ import app.contrail.ui.nav.Screen
 import app.contrail.ui.kit.Glyph
 import app.contrail.ui.theme.Contrail
 import app.contrail.ui.theme.LocalReduceMotion
-import app.contrail.ui.theme.Motion
 import app.contrail.ui.theme.Space
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -89,7 +90,7 @@ private enum class Card { Trouble, RightNow, Changes, Forecast, Plane, Timeline,
 /** The cards a flight has now, the ones you need first on top. */
 private fun cards(f: Flight, now: Instant): List<Card> {
     val phase = FlightClock.phase(f, now)
-    val changes = Card.Changes.takeIf { f.events.isNotEmpty() }
+    val changes = Card.Changes.takeIf { f.events.any { it.kind != EventKind.Added } }
     // Nobody knows anything about the plane of a flight typed by hand.
     val plane = Card.Plane.takeIf { f.source != FlightSource.Manual }
     val forecast = Card.Forecast.takeIf { f.source != FlightSource.Manual && !phase.hasDeparted }
@@ -128,7 +129,7 @@ fun FlightPane(
         bar = {
             Row(Modifier.fillMaxWidth().padding(Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.xs), verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) IconTap(Glyph.Back, tr("Back"), onBack, onMap = true)
-                Box(Modifier.weight(1f)) { PositionBadge(f, now) }
+                Box(Modifier.weight(1f).padding(start = if (onBack == null) Space.m else 0.dp)) { PositionBadge(f, now) }
                 Recenter(globe, view)
                 if (feedAvailable) IconTap(Icons.Rounded.AddAPhoto, tr("Post to feed"), { nav.open(Screen.NewPost(f.id)) }, onMap = true)
                 IconTap(Icons.Rounded.Share, tr("Share flight"), { device.shareText(shareText(f, now)) }, onMap = true)
@@ -136,7 +137,7 @@ fun FlightPane(
         },
         header = { FlightName(f, now) },
     ) {
-        val list = remember(f.id) { androidx.compose.foundation.lazy.LazyListState() }
+        val list = remember(f.id) { LazyListState() }
         LazyColumn(
             Modifier.fillMaxSize().imePadding(), list,
             contentPadding = PaddingValues(start = Space.edge, end = Space.edge, bottom = bottomInset + Space.xl), verticalArrangement = Arrangement.spacedBy(Space.m),
@@ -144,7 +145,7 @@ fun FlightPane(
             item(key = "lead") { FlightLead(f, now, Modifier.padding(bottom = Space.xs)) }
             // Only what went wrong with this flight; the list of flights shows the rest.
             state.problem?.takeIf { !f.isSample && f.source == FlightSource.Live }?.let { p ->
-                item(key = "problem") { Notice(p.message, offline = p.kind == app.contrail.core.flight.FlightProblem.Kind.Offline) }
+                item(key = "problem") { Notice(p.message, offline = p.kind == FlightProblem.Kind.Offline) }
             }
             for (card in cards(f, now)) item(key = card) {
                 when (card) {

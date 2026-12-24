@@ -90,7 +90,7 @@ fun FlightLead(f: Flight, now: Instant, modifier: Modifier = Modifier) {
         } else Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
             End(f.departure, null, true, Alignment.Start, off)
             RouteArc(
-                FlightClock.gateProgress(f, now).toFloat(), if (off) c.muted else c.route, c.ink, Modifier.weight(1f),
+                FlightClock.gateProgress(f, now).toFloat(), if (off) c.muted else c.route, c.ink.takeIf { !off }, Modifier.weight(1f),
                 hollow = FlightClock.phase(f, now) == FlightPhase.EnRoute && !FlightClock.position(f, now).isLive,
             )
             End(f.arrival, arrivalOffset(f), false, Alignment.End, off)
