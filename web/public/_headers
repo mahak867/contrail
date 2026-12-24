@@ -11,3 +11,31 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /sw.js
   Cache-Control: no-cache
+# Pages only: no-transform stops Cloudflare adding its analytics script, so the page's "no trackers" stays true in the
+# source too (the policy above already refuses to run it). One rule per page: two rules on one path join their values.
+/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/early-access
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/early-access-list
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/flights/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/feed
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/feed/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/people/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/activity
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/sky
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/passport
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/settings
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/premium
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/link
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
