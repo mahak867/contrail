@@ -64,7 +64,7 @@ struct AboutCredits: View {
         Group {
             Text(String(localized: "Flight schedules, status, gates and aircraft: AeroDataBox via RapidAPI, with your own key. Aircraft photos belong to their photographers and are credited under each photo."))
                 .font(.footnote)
-            Text(String(localized: "Live positions: adsb.fi open data first, then adsb.lol when you switch it on, then the OpenSky Network. adsb.fi and adsb.lol are volunteer networks of ADS-B receivers. Routes and aircraft for planes near you: adsbdb and hexdb.io."))
+            Text(String(localized: "Live positions: adsb.fi open data first, then adsb.lol when you switch it on, then the OpenSky Network. adsb.fi and adsb.lol are volunteer networks of ADS-B receivers. Aircraft for planes near you: adsbdb."))
                 .font(.footnote)
             Text(String(localized: "Air traffic programs: FAA National Airspace System Status. NOTAMs: FAA NOTAM API, with your own free keys. Aviation weather: NOAA Aviation Weather Center."))
                 .font(.footnote)

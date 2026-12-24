@@ -23,7 +23,7 @@ enum PrivacyPolicy {
                 String(localized: "Maps, directions and phrase translation come from Apple, under Apple's privacy policy."),
             ]),
             Part(id: "services", title: String(localized: "Public services the app contacts"), paragraphs: [
-                String(localized: "To show live data, Contrail calls these services directly from your device: AeroDataBox, with your own key, for schedules and gates; adsb.fi, adsb.lol and the OpenSky Network for live plane positions; adsbdb and hexdb.io for the routes of planes near you; NOAA and the FAA for weather, delays and notices; Open-Meteo for the weather when you land; OpenStreetMap servers for gates and airport places; and Nager.Date for public holidays."),
+                String(localized: "To show live data, Contrail calls these services directly from your device: AeroDataBox, with your own key, for schedules and gates; adsb.fi, adsb.lol and the OpenSky Network for live plane positions; adsbdb for the aircraft of planes near you; NOAA and the FAA for weather, delays and notices; Open-Meteo for the weather when you land; OpenStreetMap servers for gates and airport places; and Nager.Date for public holidays."),
                 String(localized: "Each one sees only what the request needs (flight numbers, airport codes, a map area or, for planes overhead, your coordinates) and your IP address, as with any website. Contrail sends them no name, account, device ID or advertising ID. Each service has its own privacy policy."),
             ]),
             Part(id: "server", title: String(localized: "The Contrail server"), paragraphs: [

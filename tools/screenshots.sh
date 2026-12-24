@@ -109,10 +109,6 @@ shot share-02-live-page-sheet-light light -contrail.shot.tab flights -contrail.s
 shot recap-01-year-in-review dark -contrail.shot.tab passport -contrail.shot.story recap
 shot siri-01-answers dark -contrail.shot.tab flights -contrail.shot.siri YES
 shot siri-02-answers-light light -contrail.shot.tab flights -contrail.shot.siri YES
-shot sky-detail-map-02-looked-up-route dark -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail DAL481
-shot sky-detail-map-03-looked-up-route-history light -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail DAL481 -contrail.shot.skydetailpart history
-# A plane no route database lists: the path seen while you watched and a heading arrow.
-shot sky-detail-map-04-unknown-route dark -contrail.shot.tab flights -contrail.shot.sky YES -contrail.shot.skydetail SWA2210
 # Widgets: the trip widgets' faces (Today's trip, trip countdown, latest print) on a preview page, since simctl can't
 # capture a real Home Screen widget.
 shot widgets-01-today-trip dark -contrail.shot.tab flights -contrail.shot.widgets trip

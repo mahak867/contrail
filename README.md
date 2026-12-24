@@ -142,7 +142,7 @@ Every external service the app, widgets, watch app and server call, with its ter
 - [adsb.fi](https://adsb.fi) open data, asked first for live positions (community receivers; personal, non-commercial use only, credited with a link as its terms ask). API: https://github.com/adsbfi/opendata
 - [adsb.lol](https://adsb.lol), asked second (same format; off by default because it states no terms for this use).
 - [OpenSky Network](https://opensky-network.org), the last fallback for positions and the traffic layer (non-profit research and education terms).
-- [adsbdb](https://www.adsbdb.com) and [hexdb.io](https://hexdb.io): routes by callsign and aircraft by transponder address for planes in What's that plane? (switch off under Settings > Plane details).
+- [adsbdb](https://www.adsbdb.com): the aircraft (maker, model, owner) of planes in What's that plane?, by transponder address (switch off under Settings > Plane details). Routes by callsign aren't looked up: the route data behind adsbdb may not be used in Contrail.
 - [Open-Meteo](https://open-meteo.com) forecasts at the arrival airport (CC BY 4.0), credited "Weather data by Open-Meteo.com" with a link beside each forecast.
 - [Nager.Date](https://github.com/nager/Nager.Date) public holidays.
 - NOAA [Aviation Weather Center](https://aviationweather.gov) (METAR, TAF, hazards), [FAA NAS Status](https://nasstatus.faa.gov) and the FAA NOTAM API (your own free keys): US government.

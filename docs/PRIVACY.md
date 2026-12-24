@@ -32,7 +32,7 @@ To show live data, Contrail calls these services directly from your device. Each
 | --- | --- | --- |
 | AeroDataBox (RapidAPI), with your own key | Flight numbers, dates, airport codes, aircraft registration | Schedules, gates, delays |
 | adsb.fi (on by default), adsb.lol (off by default), OpenSky Network | Aircraft transponder codes, a map area, or, for "What's that plane?" and the overhead heads-up, your coordinates and a search radius | Live plane positions |
-| adsbdb.com, hexdb.io (switch off in Settings › Plane details) | A plane's callsign and transponder code | Route and aircraft type for planes overhead |
+| adsbdb.com (switch off in Settings › Plane details) | A plane's transponder code | Aircraft type and owner for planes overhead |
 | aviationweather.gov, FAA NAS Status, FAA NOTAM API (your own key) | Airport codes | Weather, airport delays, notices |
 | Open-Meteo | The arrival airport's position | Weather when you land |
 | OpenStreetMap Overpass server (overpass.private.coffee) | The area around an airport | Gates, terminals and places in the airport guide |
