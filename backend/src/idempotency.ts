@@ -30,9 +30,16 @@ export function idempotencyKey(req: Request): string | null {
 
 /** A claimed key. */
 export interface Claim {
-  /** Marks the key done with what a repeat needs to answer. Put it in the same batch as the write it guards. */
-  done(result: unknown): D1PreparedStatement;
+  /**
+   * Marks the key done with what a repeat needs to answer: put these in the same batch as the write they guard. The
+   * second statement fails the whole batch when the claim is no longer this request's (a repeat took it over after
+   * IDEMPOTENCY_STALE), so a slow first request can't make a second post after its repeat made one.
+   */
+  done(result: unknown): D1PreparedStatement[];
 }
+
+/** Raised by the guard in Claim.done when the claim was taken over: json() refuses this text. */
+const TAKEN_OVER = "claim_taken_over";
 
 type Claimed = { kind: "mine" } | { kind: "replay"; result: string };
 
@@ -82,18 +89,28 @@ export async function once<R>(
       .bind(accountId, key, now)
       .run();
   }
+  // The claim's created_at is its token: a takeover always sets a later one (it needs IDEMPOTENCY_STALE seconds).
+  const claimedAt = now;
   const c: Claim = {
-    done: (result) =>
-      env.DB.prepare("UPDATE idempotency SET state = 'done', result = ?3 WHERE account_id = ?1 AND idem_key = ?2").bind(accountId, key, JSON.stringify(result)),
+    done: (result) => [
+      env.DB.prepare("UPDATE idempotency SET state = 'done', result = ?3 WHERE account_id = ?1 AND idem_key = ?2 AND created_at = ?4 AND state = 'pending'").bind(
+        accountId, key, JSON.stringify(result), claimedAt),
+      // No row changed: the claim is someone else's now. json() of text that isn't JSON fails, and the batch with it.
+      env.DB.prepare("SELECT json(CASE WHEN changes() = 1 THEN '1' ELSE ?1 END) AS ok").bind(TAKEN_OVER),
+    ],
   };
   try {
     return await work(c);
   } catch (e) {
-    // A claim still pending means the write never committed (a done claim is written in the write's own batch).
-    await env.DB.prepare("DELETE FROM idempotency WHERE account_id = ?1 AND idem_key = ?2 AND state = 'pending'")
-      .bind(accountId, key)
-      .run()
-      .catch(() => undefined);
+    // A claim still pending means the write never committed (a done claim is written in the write's own batch). Only
+    // this request's own claim is dropped: one a repeat took over belongs to that repeat.
+    const after = await env.DB.batch([
+      env.DB.prepare("DELETE FROM idempotency WHERE account_id = ?1 AND idem_key = ?2 AND state = 'pending' AND created_at = ?3").bind(accountId, key, claimedAt),
+      env.DB.prepare("SELECT created_at FROM idempotency WHERE account_id = ?1 AND idem_key = ?2").bind(accountId, key),
+    ]).catch(() => null);
+    const row = (after?.[1].results as Array<{ created_at: number }> | undefined)?.[0];
+    // Taken over: the repeat answers (or has answered) for this key, so this request says so instead of failing.
+    if (row && row.created_at !== claimedAt && !(e instanceof HttpError)) throw new HttpError(409, "request_in_progress");
     throw e;
   }
 }
