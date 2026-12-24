@@ -15,7 +15,8 @@
 .hero { position: relative; margin-top: -84px; padding: 124px 0 72px; overflow: clip; }
 /* The edge of the earth at night, as in the app's globe. */
 .horizon { position: absolute; left: 50%; top: 610px; width: max(1700px, 150vw); aspect-ratio: 1; translate: -38% 0; border-radius: 50%; background: radial-gradient(circle at 50% 0, #14365c 0, #0c1c33 22%, #070b12 48%); box-shadow: 0 -2px 0 #6db7ff80, 0 -14px 60px #3d8fe066, 0 -40px 160px #2f7fd040; }
-.hero-grid { position: relative; display: grid; gap: 56px; }
+.hero::after { content: ""; position: absolute; inset: auto 0 0; height: 140px; background: linear-gradient(transparent, var(--ground)); }
+.hero-grid { position: relative; z-index: 1; display: grid; gap: 56px; }
 .pitch { display: grid; gap: 20px; align-content: center; }
 #join { margin-top: 12px; }
 #join-form, .remove { display: grid; gap: 10px; align-content: start; }
@@ -93,8 +94,8 @@
 }
 @media (min-width: 940px) {
   .hero { padding-bottom: 96px; }
-  /* Fades out before it reaches the words. */
-  .horizon { top: 300px; mask-image: linear-gradient(90deg, transparent 30%, #000 50%); }
+  /* Rises behind the phones, clear of the words. */
+  .horizon { left: calc(50% + 64px); top: 150px; width: 1360px; translate: none; background: radial-gradient(circle at 38% 12%, #1a4675 0, #0d2140 34%, #070b12 66%); }
   .hero-grid { grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center; }
   .phones { width: 100%; max-width: 470px; justify-self: end; }
   .tries { grid-template-columns: repeat(3, 1fr); gap: 40px; }
