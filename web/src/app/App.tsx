@@ -73,7 +73,7 @@ export function App() {
           <Link to="/settings" className="rail-link" aria-current={here === "/settings" ? "page" : undefined}><Icon name="settings" />Settings</Link>
         </div>
       </nav>
-      {PREVIEW && <Link to="/settings" className="preview-strip"><b>Preview</b><span>Live flights aren't on yet</span><Icon name="next" size={14} /></Link>}
+      {PREVIEW && <aside className="preview-strip" aria-label="About this site"><Link to="/settings"><b>Preview</b><span>Live flights aren't on yet</span><Icon name="next" size={14} /></Link></aside>}
       <main id="main" tabIndex={-1} style={{ outline: "none", minWidth: 0 }}><Guard key={path}><Suspense fallback={<Loading />}>{screen(path)}</Suspense></Guard></main>
       <div className="tabbar">
         <nav className="tabs" aria-label="Main">
