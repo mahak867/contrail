@@ -132,7 +132,7 @@ export const razorpay: WebProvider = {
       case "cancelled":
         // Stopped at the end of its time (ended_at is then that end), or cut short from the dashboard.
         state = "expired";
-        expiresAt = Number(s.ended_at ?? 0) || Math.min(end, now);
+        expiresAt = !paid ? 0 : Number(s.ended_at ?? 0) || Math.min(end, now);
         mayCharge = false;
         break;
       default: // expired
@@ -143,7 +143,7 @@ export const razorpay: WebProvider = {
     if (state === "pending" || state === "paused") expiresAt = 0;
     return {
       provider: "razorpay", externalId: id, billingId, period, state, expiresAt, renews: state === "active" || state === "grace" || s.status === "authenticated",
-      mayCharge, test: planMode(env) === "test", handle: typeof s.short_url === "string" ? s.short_url : null, asOf,
+      mayCharge, startsAt: s.status === "authenticated" ? Number(s.start_at) || undefined : undefined, test: planMode(env) === "test", handle: typeof s.short_url === "string" ? s.short_url : null, asOf,
     };
   },
 

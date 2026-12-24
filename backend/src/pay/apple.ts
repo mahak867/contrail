@@ -138,6 +138,8 @@ export interface AppleTransaction {
   renewalKnown: boolean;
   /** When this transaction was made, unix ms: the newest one speaks for the subscription. */
   purchasedAt: number;
+  /** Someone bought it, as opposed to it renewing by itself. (A renewal goes on naming the account that first bought.) */
+  bought: boolean;
 }
 
 /**
@@ -174,7 +176,7 @@ export function subscriptionFrom(env: Env, tx: Record<string, unknown>, renewal:
     else locked(renewal.isInBillingRetryPeriod === true ? "on_hold" : "expired", { mayCharge: renewal.isInBillingRetryPeriod === true });
     // A transaction alone doesn't say whether it renews; one that ended over a day ago clearly didn't.
   } else if (expires + DAY <= now) locked("expired");
-  return { sub, renewalKnown: Boolean(revoked || renewal), purchasedAt };
+  return { sub, renewalKnown: Boolean(revoked || renewal), purchasedAt, bought: tx.transactionReason === "PURCHASE" };
 }
 
 /** POST /v1/plan/apple: the transaction the app sent. */

@@ -15,7 +15,7 @@
 // Off until PLAN_MODE is "test" or "live": then nothing is locked and nothing can be bought.
 //
 // The plan belongs to the feed account, so linked devices share it. Subscriptions are filed per provider in one table
-// (migrations/0010_plans.sql); accounts.premium_until is worked out from them in the same batch as every change.
+// (migrations/0012_plans.sql); accounts.premium_until is worked out from them in the same batch as every change.
 
 import type { Env } from "./env";
 import { HttpError, json, readBody, readJSON } from "./http";
@@ -37,7 +37,7 @@ export const RENEWAL_LEEWAY = DAY;
 /** How long an app may rely on its last answer without a connection. */
 export const OFFLINE_SECONDS = 7 * DAY;
 /** Subscriptions one cron run reads again. Each is one or two calls to a provider. */
-export const CHECKS_PER_RUN = 10;
+export const CHECKS_PER_RUN = 3;
 /** Seconds an unpaid payment page is handed out again before a new one is made (Stripe's close after 31 minutes). */
 const PAGE_REUSE = 1500;
 /** Times a purchase may change accounts in 30 days. */
@@ -148,6 +148,13 @@ const UNLOCKED: readonly SubState[] = ["active", "grace", "cancelled"];
 const isWeb = (provider: string): boolean => Object.hasOwn(WEB, provider);
 /** An unpaid payment page. (Pending with may_charge is a plan that was agreed to and waits for its first payment.) */
 const isOpenPage = (r: Row): boolean => isWeb(r.provider) && r.state === "pending" && r.may_charge === 0;
+/** Anything but a payment page that is open, or closed without being paid. */
+const wasBought = (r: Row): boolean => r.state !== "pending" && !(isWeb(r.provider) && r.state === "expired" && r.expires_at === 0);
+/** It will charge again: it runs and renews, or was agreed to and starts when the running one ends. */
+const goesOn = (r: Row, now: number): boolean => r.renews === 1 && (r.access_until > now || r.state === "pending");
+/** A phone store may still collect a payment for it. Apple stops trying after 60 days, even if its last notice got lost. */
+const heldByStore = (r: Row, now: number): boolean =>
+  !isWeb(r.provider) && r.may_charge === 1 && (r.state === "paused" || (r.state === "on_hold" && r.expires_at > now - 60 * DAY));
 
 export function accessUntil(s: Pick<Subscription, "state" | "expiresAt" | "renews">): number {
   if (!UNLOCKED.includes(s.state)) return 0;
@@ -158,7 +165,11 @@ export function accessUntil(s: Pick<Subscription, "state" | "expiresAt" | "renew
 function nextCheck(s: Subscription, createdAt: number, now: number): number | null {
   if (s.provider === "apple") return null;
   switch (s.state) {
-    case "pending": return s.mayCharge ? now + DAY : now - createdAt < DAY ? now + 2400 : null;
+    case "pending":
+      if (!s.mayCharge) return now - createdAt < DAY ? now + 2400 : null;
+      if (!s.startsAt || s.startsAt < now - 2 * DAY) return now + DAY;
+      // Watched closely around its first payment: the older plan has just ended.
+      return s.startsAt + 300 > now ? Math.min(s.startsAt + 300, now + DAY) : now + 1800;
     case "active":
     case "cancelled": return Math.max(s.expiresAt + 600, now + 3600);
     // A failed or held payment can still recover; a paused plan can resume.
@@ -212,8 +223,8 @@ async function save(env: Env, s: Subscription, now: number, prior: Row | null, p
      ON CONFLICT (provider, external_id) DO UPDATE SET period = excluded.period, state = excluded.state, expires_at = excluded.expires_at,
        access_until = excluded.access_until, renews = excluded.renews, may_charge = excluded.may_charge, test = excluded.test,
        handle = COALESCE(excluded.handle, subscriptions.handle), as_of = excluded.as_of, next_check = excluded.next_check,
-       purchased_at = MAX(subscriptions.purchased_at, excluded.purchased_at)
-     WHERE excluded.as_of >= subscriptions.as_of`,
+       purchased_at = excluded.purchased_at
+     WHERE excluded.purchased_at > subscriptions.purchased_at OR (excluded.purchased_at = subscriptions.purchased_at AND excluded.as_of >= subscriptions.as_of)`,
   )
     .bind(sub.provider, sub.externalId, sub.billingId, sub.period, sub.state, sub.expiresAt, accessUntil(sub), sub.renews ? 1 : 0, sub.mayCharge ? 1 : 0,
       sub.test ? 1 : 0, sub.handle, sub.asOf, nextCheck(sub, createdAt, now), createdAt, purchasedAt)
@@ -265,7 +276,18 @@ async function saveApple(env: Env, t: AppleTransaction, now: number): Promise<Ro
     // A new payment counts even if a notice about the old one was signed after it.
     t.sub.asOf = Math.max(t.sub.asOf, prior.as_of);
   }
-  return save(env, t.sub, now, prior, t.purchasedAt);
+  const row = await save(env, t.sub, now, prior, t.purchasedAt);
+  // Someone who signs up again from another account buys under the same Apple subscription: Apple's signed text names
+  // the account that made the new purchase, so it gets it, whether the app or Apple's notice says so first. A renewal
+  // moves nothing: it still names the first buyer, also after a restore to another account.
+  if (prior && t.bought && t.purchasedAt > prior.purchased_at && t.sub.billingId) {
+    const buyer = await env.DB.prepare("SELECT account_id FROM accounts WHERE billing_id = ?1").bind(t.sub.billingId).first<{ account_id: string }>();
+    if (buyer && buyer.account_id !== row.account_id) {
+      await claim(env, "apple", t.sub.externalId, buyer.account_id, { restore: false, own: true }, now);
+      return (await getRow(env, "apple", t.sub.externalId))!;
+    }
+  }
+  return row;
 }
 
 /** Files a Play purchase, retires the one it replaced and tells Google it was recorded. */
@@ -347,18 +369,21 @@ async function closePages(env: Env, rows: Row[], now: number): Promise<void> {
  */
 async function settle(env: Env, accountId: string, now: number): Promise<void> {
   let rows = await rowsOf(env, accountId);
-  if (!rows.some((r) => r.access_until > now || (r.state === "pending" && r.may_charge))) return;
+  // A payment still going through (Stripe's "incomplete", while the bank asks for a code) isn't a purchase yet: closing
+  // its page now would break it off.
+  if (!rows.some((r) => r.access_until > now || goesOn(r, now))) return;
   if (rows.some(isOpenPage)) {
     await closePages(env, rows, now);
     rows = await rowsOf(env, accountId);
   }
-  const renewing = rows.filter((r) => r.renews === 1 && (r.access_until > now || r.state === "pending"));
+  const renewing = rows.filter((r) => goesOn(r, now));
   if (renewing.length < 2) return;
   const web = renewing.filter((r) => isWeb(r.provider)).sort((a, b) => a.created_at - b.created_at);
   // A store plan can only be stopped by its owner, so it is the one that stays; otherwise the first one bought.
   for (const row of web.length === renewing.length ? web.slice(1) : web) {
     try {
-      await env.DB.prepare("UPDATE subscriptions SET duplicate = 1 WHERE provider = ?1 AND external_id = ?2").bind(row.provider, row.external_id).run();
+      // One that hasn't been charged yet has nothing to refund.
+      if (row.state !== "pending") await env.DB.prepare("UPDATE subscriptions SET duplicate = 1 WHERE provider = ?1 AND external_id = ?2").bind(row.provider, row.external_id).run();
       await stopWeb(env, row, now);
     } catch {
       await setCheck(env, row, now + 600);
@@ -372,10 +397,10 @@ async function planJSON(env: Env, a: PlanAccount | null, now: number) {
   const enabled = planMode(env) !== "off";
   const rows = enabled && a ? await rowsOf(env, a.account_id) : [];
   // The one that lasts longest speaks for the account, else the latest that was ever paid.
-  const row = rows.find((r) => r.state !== "pending") ?? null;
+  const row = rows.find(wasBought) ?? null;
   const premium = row !== null && row.access_until > now;
   // Also when the running one ends and another, already agreed to, takes over.
-  const renews = premium && rows.some((r) => r.renews === 1 && (r.access_until > now || r.state === "pending"));
+  const renews = premium && rows.some((r) => goesOn(r, now));
   const lapsed = (r: Row): SubState => (UNLOCKED.includes(r.state) ? "expired" : r.state);
   return {
     enabled,
@@ -422,13 +447,9 @@ export async function handlePlan(req: Request, env: Env, url: URL, keyId: string
       const t = await readTransaction(env, body.transaction, now);
       if (t === "upgraded") return json(await planJSON(env, await planAccountFor(env, keyId), now));
       const a = await ensureBuyer(env, keyId, ip, now);
-      const prior = await getRow(env, "apple", t.sub.externalId);
-      // Someone who signs up again from another account buys under the same Apple subscription: Apple's signed text
-      // says this account made the new purchase, so it gets it.
-      const own = t.sub.billingId === a.billing_id && (!prior || t.purchasedAt > prior.purchased_at);
       if (!t.sub.billingId) t.sub.billingId = a.billing_id;
       await saveApple(env, t, now);
-      await claim(env, "apple", t.sub.externalId, a.account_id, { restore: body.restore === true, own }, now);
+      await claim(env, "apple", t.sub.externalId, a.account_id, { restore: body.restore === true, own: false }, now);
       await settle(env, a.account_id, now);
       return json(await planJSON(env, await planAccountFor(env, keyId), now));
     }
@@ -453,7 +474,7 @@ export async function handlePlan(req: Request, env: Env, url: URL, keyId: string
     case "POST /checkout": return checkout(env, await readJSON(req, SMALL_BODY), keyId, ip, now);
     case "POST /manage": {
       const a = await planAccountFor(env, keyId);
-      const rows = a ? (await rowsOf(env, a.account_id)).filter((x) => !isOpenPage(x)) : [];
+      const rows = a ? (await rowsOf(env, a.account_id)).filter((x) => wasBought(x) || x.may_charge === 1) : [];
       // The one that will charge again is the one to manage.
       const row = rows.find((x) => x.renews === 1) ?? rows.find((x) => x.may_charge === 1) ?? rows[0];
       if (!row) throw new HttpError(409, "no_plan");
@@ -497,19 +518,18 @@ async function checkout(env: Env, body: Record<string, unknown>, keyId: string, 
   if (!selling(env)) throw new HttpError(501, "provider_off");
   const a = await ensureBuyer(env, keyId, ip, now);
   let rows = await rowsOf(env, a.account_id);
-  if (rows.some((r) => r.renews === 1 && (r.access_until > now || r.state === "pending"))) throw new HttpError(409, "already_premium");
+  if (rows.some((r) => goesOn(r, now))) throw new HttpError(409, "already_premium");
   // An older plan whose payment failed can still be collected weeks later. In a phone store only its owner can end it;
   // a web one is ended here, before a new one is sold.
-  const waiting = rows.filter((r) => r.may_charge === 1);
-  if (waiting.some((r) => !isWeb(r.provider) && (r.state === "on_hold" || r.state === "paused"))) throw new HttpError(409, "payment_waiting");
+  if (rows.some((r) => heldByStore(r, now))) throw new HttpError(409, "payment_waiting");
   await check(env.DB, `checkout:${a.account_id}`, 10, 3600, now);
   await check(env.DB, `checkout:ip:${ip}`, 40, 3600, now);
-  const unpaid = waiting.filter((r) => isWeb(r.provider));
+  const unpaid = rows.filter((r) => r.may_charge === 1 && isWeb(r.provider));
   if (unpaid.length) {
     for (const row of unpaid) {
       const fresh = await readWeb(env, webProvider(env, row.provider), row.external_id, now);
       // The payment came through after all.
-      if (fresh?.renews === 1 && fresh.access_until > now) throw new HttpError(409, "already_premium");
+      if (fresh && goesOn(fresh, now)) throw new HttpError(409, "already_premium");
       if (fresh) await stopWeb(env, fresh, now);
     }
     rows = await rowsOf(env, a.account_id);
@@ -521,11 +541,11 @@ async function checkout(env: Env, body: Record<string, unknown>, keyId: string, 
   if (open.length) {
     await closePages(env, open, now);
     rows = await rowsOf(env, a.account_id);
-    if (rows.some((r) => r.renews === 1 && r.access_until > now)) throw new HttpError(409, "already_premium");
+    if (rows.some((r) => goesOn(r, now))) throw new HttpError(409, "already_premium");
   }
   // Time already paid for isn't sold twice: the new plan's first payment waits until it ends.
   const paidUntil = Math.max(0, ...rows.filter((r) => r.access_until > now && r.state === "cancelled").map((r) => r.expires_at));
-  const pages = rows.filter((r) => r.provider === p.name && r.state === "expired").length;
+  const pages = rows.filter((r) => r.provider === p.name).length;
   const { url, pending } = await p.checkout(env, a.billing_id, per, now, paidUntil || null, pages);
   await save(env, pending, now, await getRow(env, p.name, pending.externalId));
   return json({ provider: p.name, url });
@@ -547,7 +567,7 @@ async function cancel(env: Env, keyId: string, now: number): Promise<Response> {
   if (!a) throw new HttpError(409, "no_plan");
   const rows = (await rowsOf(env, a.account_id)).filter((r) => r.may_charge === 1);
   const web = rows.filter((r) => isWeb(r.provider));
-  if (!web.length) throw new HttpError(409, rows.some((r) => r.access_until > now || r.state === "on_hold" || r.state === "paused") ? "managed_by_store" : "no_plan");
+  if (!web.length) throw new HttpError(409, rows.some((r) => r.access_until > now || heldByStore(r, now)) ? "managed_by_store" : "no_plan");
   for (const row of web) await stopWeb(env, row, now);
   return json(await planJSON(env, await planAccountFor(env, keyId), now));
 }
@@ -601,6 +621,18 @@ export function planDeletes(env: Env, accountId: string): D1PreparedStatement[] 
   ];
 }
 
+/** Stops a web plan, or closes a page, whose account is gone. If the provider won't stop it, it ends before it renews. */
+async function dropWeb(env: Env, p: WebProvider, row: Row, now: number): Promise<void> {
+  if (isOpenPage(row)) return closePages(env, [row], now);
+  try {
+    await stopWeb(env, row, now);
+  } catch (e) {
+    if (row.expires_at > now + 2 * DAY) throw e;
+    await p.end(env, row.external_id);
+    await readWeb(env, p, row.external_id, now);
+  }
+}
+
 /**
  * Reads again the subscriptions whose time has come: a renewal whose webhook never arrived, an unpaid page, a Google
  * purchase still to acknowledge, a web plan whose account was deleted and which must not charge again. Never throws:
@@ -627,14 +659,16 @@ export async function reconcilePlans(env: Env, now: number): Promise<number> {
         const p = WEB[row.provider];
         if (!p?.ready(env)) continue;
         fresh = await readWeb(env, p, row.external_id, now);
-        if (fresh && !fresh.account_id) await (isOpenPage(fresh) ? closePages(env, [fresh], now) : stopWeb(env, fresh, now));
+        if (fresh && !fresh.account_id) await dropWeb(env, p, fresh, now);
       }
       if (!fresh) {
         // The provider no longer knows it: nothing more to read or collect. What was paid for runs to its end.
         await env.DB.prepare("UPDATE subscriptions SET next_check = NULL, may_charge = 0, renews = 0 WHERE provider = ?1 AND external_id = ?2").bind(row.provider, row.external_id).run();
       } else if (fresh.account_id) await settle(env, fresh.account_id, now);
     } catch {
-      // Tried again in an hour.
+      // Said again, because filing what was read may have asked for another look at once: one that keeps failing must
+      // not hold up the rest.
+      await setCheck(env, row, now + 3600).catch(() => {});
     }
   }
   return due.length;

@@ -116,7 +116,7 @@ export const stripe: WebProvider = {
       success_url: page("done"),
       cancel_url: page("cancelled"),
       expires_at: String(slot + 600 + 1860),
-    }, { "idempotency-key": `contrail-${billingId}-${period}-${slot}-${attempt}` });
+    }, { "idempotency-key": `contrail-${billingId}-${period}-${slot}-${startAt ?? 0}-${attempt}` });
     if (typeof s?.id !== "string" || !SESSION.test(s.id)) throw new HttpError(502, "provider_unavailable");
     const url = httpsURL(s.url);
     return { url, pending: openPage(s.id, billingId, period, url, s.livemode !== true, asOf) };
@@ -159,6 +159,11 @@ export const stripe: WebProvider = {
     let mayCharge = !ending;
     switch (s.status) {
       case "trialing":
+        // Bought while an older plan's paid time was still running: nothing is paid until that ends, so nothing is
+        // unlocked by this one. (If the older plan is refunded, Premium ends with it.)
+        state = ending ? "expired" : "pending";
+        expiresAt = 0;
+        break;
       case "active":
         state = ending ? "cancelled" : "active";
         if (typeof s.cancel_at === "number") expiresAt = Math.min(end || s.cancel_at, s.cancel_at);
@@ -186,14 +191,20 @@ export const stripe: WebProvider = {
         state = "paused";
         expiresAt = 0;
         break;
-      default: // canceled, incomplete_expired
+      case "incomplete_expired": // never paid
+        state = "expired";
+        expiresAt = 0;
+        mayCharge = false;
+        break;
+      default: // canceled
         state = "expired";
         expiresAt = Number(s.ended_at ?? 0) || Math.min(end, now);
         mayCharge = false;
     }
     const customer = typeof s.customer === "string" ? s.customer : s.customer?.id;
     return {
-      provider: "stripe", externalId: id, billingId, period, state, expiresAt, renews: state === "active" || (state === "grace" && !ending), mayCharge,
+      provider: "stripe", externalId: id, billingId, period, state, expiresAt, renews: state === "active" || (state === "grace" && !ending) || (s.status === "trialing" && !ending), mayCharge,
+      startsAt: s.status === "trialing" ? Number(s.trial_end) || undefined : undefined,
       test: s.livemode !== true, handle: typeof customer === "string" ? customer : null, asOf,
     };
   },

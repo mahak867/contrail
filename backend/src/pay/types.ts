@@ -31,6 +31,8 @@ export interface Subscription {
   mayCharge: boolean;
   test: boolean;
   handle: string | null;
+  /** For one agreed to that hasn't begun: when its first payment is due, unix seconds. */
+  startsAt?: number;
   /** Unix milliseconds this was true at the provider. */
   asOf: number;
 }
