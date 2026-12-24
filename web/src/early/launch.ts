@@ -21,12 +21,14 @@ const moving = () => !off && !quiet.matches;
 
 // --- What each scene does with its progress ---------------------------------------------------------------------------
 const pane = document.querySelector<HTMLElement>(".pane")!, wall = document.querySelector<HTMLElement>(".wall")!, view = document.querySelector<HTMLElement>(".outside img")!;
-let box = { x: 0, y: 0, w: 1, h: 1, fit: 1 };
+let box = { x: 0, y: 0, fit: 1, cover: 1 };
 function throughTheWindow(p: number): void {
-  // The wall rushes past while the view, far away, grows more slowly to fill the screen.
-  const z = clamp((p - 0.06) / 0.62), e = z * z * (3 - 2 * z), s = mix(Math.log(box.fit), 0, e);
-  wall.style.transform = `scale(${Math.exp(e * 2.5).toFixed(4)})`; wall.style.opacity = String(clamp((0.98 - z) / 0.16)); wall.style.visibility = z >= 0.98 ? "hidden" : "visible";
-  view.style.transform = `translate(-50%, -50%) translate(${(box.x * (1 - e)).toFixed(1)}px, ${(box.y * (1 - e)).toFixed(1)}px) scale(${Math.exp(s).toFixed(4)})`;
+  // The wall rushes past. The view, far away, grows more slowly, but never less than the opening shows; then, with the
+  // wall gone, it settles in the middle of the screen.
+  const z = clamp((p - 0.06) / 0.58), e = z * z * (3 - 2 * z), near = Math.exp(e * 2.5), r = clamp((p - 0.62) / 0.2), rest = r * r * (3 - 2 * r);
+  const grown = Math.min(box.cover, Math.max(Math.exp(mix(Math.log(box.fit), Math.log(box.cover), e)), box.fit * near * 0.95)), s = mix(grown, 1, rest);
+  wall.style.transform = `scale(${near.toFixed(4)})`; wall.style.opacity = String(clamp((0.98 - z) / 0.16)); wall.style.visibility = z >= 0.98 ? "hidden" : "visible";
+  view.style.transform = `translate(-50%, -50%) translate(${(box.x * (1 - rest)).toFixed(1)}px, ${(box.y * (1 - rest)).toFixed(1)}px) scale(${s.toFixed(4)})`;
 }
 
 const steps = [...$("steps").children] as HTMLElement[], arc = $<SVGPathElement>("arc"), arcPlane = $<SVGGElement>("arc-plane"), arcLength = arc.getTotalLength();
@@ -139,8 +141,9 @@ function measure(): void {
   const live = on && !scene("window").flat, r = pane.offsetParent ? { w: pane.offsetWidth, h: pane.offsetHeight, x: pane.offsetLeft, y: pane.offsetTop } : null;
   if (live && r) {
     const W = wall.offsetWidth, H = wall.offsetHeight, x = r.x, z = r.y; // offsets ignore the -50% that centres it
-    box = { x: x - W / 2, y: z - H / 2, w: r.w, h: r.h, fit: (r.h * 1.12) / view.offsetHeight };
-    box.fit = Math.max(box.fit, (r.w * 1.12) / view.offsetWidth);
+    const dx = x - W / 2, dy = z - H / 2;
+    // `fit` fills the window; `cover` fills the whole screen from where the window is.
+    box = { x: dx, y: dy, fit: 1.12 * Math.max(r.h / view.offsetHeight, r.w / view.offsetWidth), cover: 1.01 * Math.max((W + 2 * Math.abs(dx)) / view.offsetWidth, (H + 2 * Math.abs(dy)) / view.offsetHeight) };
     wall.style.transformOrigin = `${x}px ${z}px`;
   } else { wall.removeAttribute("style"); view.style.transform = ""; }
   const slide = on && !scene("aisle").flat;
@@ -185,11 +188,15 @@ feats.forEach((f, i) => f.addEventListener("click", () => { const s = scene("poc
 
 // The one sign-up form moves into a dialog when a button asks for it, and back when it closes.
 const dialog = $<HTMLDialogElement>("join-dialog"), join = $("join"), home = $("join-home");
-for (const b of document.querySelectorAll<HTMLElement>("[data-join]")) b.addEventListener("click", (e) => {
-  if (!dialog.showModal) return;
-  e.preventDefault(); home.style.minHeight = `${home.offsetHeight}px`; dialog.append(join); dialog.showModal();
+function openJoin(): boolean {
+  if (!dialog.showModal) return false;
+  if (!dialog.open) { home.style.minHeight = `${home.offsetHeight}px`; dialog.append(join); dialog.showModal(); }
   ($("joined").hidden ? $("email") : $("joined-title")).focus();
-});
+  return true;
+}
+for (const b of document.querySelectorAll<HTMLElement>("[data-join]")) b.addEventListener("click", (e) => { if (openJoin()) e.preventDefault(); });
+// Someone who joined on the first screen gets the next question here too: that screen has no room for it.
+document.addEventListener("contrail:joined", openJoin);
 dialog.addEventListener("close", () => { home.append(join); home.style.minHeight = ""; });
 dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
 $("join-close").addEventListener("click", () => dialog.close());

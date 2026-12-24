@@ -39,6 +39,7 @@ joinForm.addEventListener("submit", (e) => {
     await post("/v1/early", { email, nickname: (joinForm.elements.namedItem("nickname") as HTMLInputElement).value });
     joinedAs = email;
     joinForm.hidden = true; $("joined").hidden = false; $("joined-title").focus();
+    document.dispatchEvent(new Event("contrail:joined"));
   });
 });
 

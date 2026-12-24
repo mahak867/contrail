@@ -18,6 +18,7 @@ test("someone joins, says what they'd pay, shows up in the owner's list and remo
   await page.getByRole("button", { name: "Rupees" }).click();
   await page.getByRole("button", { name: "Send my answer" }).click();
   await expect(page.getByText("Thank you, that helps.")).toBeVisible();
+  await page.keyboard.press("Escape");
 
   const owner = await (await browser.newContext({ baseURL: "http://localhost:8787" })).newPage();
   await owner.goto("/early-access-list");

@@ -71,7 +71,7 @@ html:not(.moving) .flown { display: none; }
 .gate.flip { animation: flip 460ms cubic-bezier(0.2, 0.9, 0.3, 1); }
 @keyframes flip { from { transform: perspective(500px) rotateX(-88deg); } to { transform: none; } }
 .steps { display: grid; gap: 14px; }
-.steps li { display: grid; gap: 2px; padding-left: 26px; position: relative; }
+.steps li { display: grid; gap: 2px; align-content: start; padding-left: 26px; position: relative; }
 .steps li::before { content: ""; position: absolute; left: 0; top: 5px; width: 12px; height: 12px; border-radius: 50%; border: 2.5px solid #8b98ab; }
 .steps b { font-size: 1.0625rem; }
 .steps span { color: #c6d0de; }
@@ -95,8 +95,8 @@ html:not(.moving) .flown { display: none; }
 
 /* 5. Down the aisle */
 .s-aisle { background: linear-gradient(#151e2c, #0c131f 45%, #070b12); }
-.windows { display: flex; gap: clamp(36px, 7vw, 110px); overflow-x: auto; padding: 40px max(20px, calc(50vw - 560px)); }
-.window { flex: none; width: min(62vw, 38svh); min-width: 170px; }
+.windows { display: flex; gap: clamp(36px, 7vw, 110px); overflow-x: auto; padding: 36px max(20px, calc(50vw - 560px)) 28px; }
+.window { flex: none; width: min(62vw, 34svh); min-width: 160px; }
 .glass { aspect-ratio: 0.7; border-radius: 46% / 33%; overflow: hidden; border: 5px solid #26344a; box-shadow: 0 0 0 2px #3b4d69, 0 0 0 20px #1a2536, 0 0 0 22px #33435c, 0 18px 50px 16px #0007; }
 .glass img { width: 100%; height: 100%; object-fit: cover; }
 .window p { margin-top: 40px; text-align: center; color: #c6d0de; } .window p b { color: #fff; }
@@ -141,6 +141,7 @@ html:not(.moving) .flown { display: none; }
 #join-dialog::backdrop { background: #02050bd9; }
 #join-close { float: right; width: 44px; height: 44px; margin: -8px -8px 0 0; }
 .dialog-title { min-height: 40px; font: 800 1.35rem/1.3 var(--round); }
+.moving #join-home #price-form { display: none; }
 #join-dialog .joined { padding: 0; border: 0; background: none; }
 
 .peek { display: none; } .peek a { color: #c6d0de; }
@@ -166,7 +167,8 @@ html:not(.moving) .flown { display: none; }
 .moving .s-window:not(.flat) { height: 230svh; } .moving .s-gate:not(.flat) { height: 480svh; } .moving .s-logbook:not(.flat) { height: 520svh; }
 .moving .s-sky:not(.flat) { height: 300svh; } .moving .s-aisle:not(.flat) { height: 420svh; } .moving .s-pocket:not(.flat) { height: 620svh; }
 .moving .s-ways:not(.flat) { height: 260svh; } .moving .s-landing:not(.flat) { height: 280svh; }
-.moving .scene:not(.flat) .pin > .wrap:only-child { height: 100%; align-content: center; }
+.moving .pin > .wrap:only-child { height: 100%; align-content: center; }
+.moving .flat .pin > .wrap { height: auto; }
 /* In at the start, out at the end: --in and --out are 0 to 1. */
 .moving .pin { --in: clamp(0, var(--p) * 12, 1); --out: clamp(0, (var(--p) - 0.92) * 12.5, 1); }
 
@@ -217,6 +219,15 @@ html:not(.moving) .flown { display: none; }
   .moving .s-ways:not(.flat) .way-iphone img, .moving .s-ways:not(.flat) .way-android img { width: auto; height: 23svh; border-radius: 18px; } .moving .s-ways:not(.flat) .way-web img { width: auto; height: 22svh; }
   .moving .s-ways:not(.flat) .way-iphone { transform: translateX(calc((1 - var(--fan)) * 26vw)); } .moving .s-ways:not(.flat) .way-android { transform: translateX(calc((1 - var(--fan)) * -26vw)); }
   .moving .s-landing:not(.flat) .route { width: auto; }
+}
+/* A phone browser with its bars showing leaves little height: the same scenes, packed closer. */
+@media (max-width: 939px) and (max-height: 760px) {
+  .s-window { --pw: min(22svh, 42vw); } .moving .s-window:not(.flat) .pitch { padding-top: calc(var(--pw) / 0.7 + 112px); gap: 10px; } .moving .s-window:not(.flat) .pitch .lead, .moving .s-window:not(.flat) .peek { display: none; }
+  .moving .s-window:not(.flat) .join-row { grid-template-columns: 1fr auto; gap: 8px; } .moving .s-window:not(.flat) .join-row .btn { padding: 0 14px; } .moving .s-window:not(.flat) .joined { padding: 14px; gap: 6px; }
+  .moving .s-gate:not(.flat) .gate-grid { gap: 16px; } .moving .s-gate:not(.flat) .flight { padding: 16px; gap: 10px; border-radius: 22px; }
+  .moving .s-aisle:not(.flat) .window { width: min(54vw, 24svh); min-width: 0; } .moving .s-aisle:not(.flat) .windows { padding-block: 30px 14px; } .moving .s-aisle:not(.flat) .window p { margin-top: 32px; }
+  .moving .s-pocket:not(.flat) .handset { width: min(46vw, 20svh); }
+  .moving .s-ways:not(.flat) .way-iphone img, .moving .s-ways:not(.flat) .way-android img { height: 19svh; } .moving .s-ways:not(.flat) .way-web img { height: 18svh; } .moving .s-ways:not(.flat) .ways h3 { margin-top: 4px; } .moving .s-ways:not(.flat) .ways { gap: 12px; }
 }
 @media (min-width: 940px) {
   .s-gate .pin::before { background: linear-gradient(90deg, #04070de6 12%, #04070d99 42%, #04070d00 72%); }

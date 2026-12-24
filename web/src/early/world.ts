@@ -41,7 +41,7 @@ const STARS = Array.from({ length: 150 }, () => ({ x: dice(), y: dice(), s: 0.7 
 
 export class World {
   private g: CanvasRenderingContext2D | null;
-  private w = 0; private h = 0; private scale = 1; private limit = 1.75;
+  private w = 0; private h = 0; private scale = 1; private limit = 1.5;
   private land: GeoPermissibleObjects | null = null;
   private plane = new Path2D(PLANE_PATH);
   /** Milliseconds the last picture took, for the page's own check and the tests. */
@@ -79,7 +79,7 @@ export class World {
     sea.addColorStop(0, "#15396a"); sea.addColorStop(0.7, "#0b1d38"); sea.addColorStop(1, "#081428");
     g.fillStyle = sea; disc(k); g.fill();
     if (this.land) {
-      const path = geoPath(geoOrthographic().rotate([-v.lon, -v.lat]).scale(k).translate([cx, cy]).clipAngle(90).clipExtent([[-20, -20], [w + 20, h + 20]]).precision(k > 900 ? 1.6 : 0.8), g);
+      const path = geoPath(geoOrthographic().rotate([-v.lon, -v.lat]).scale(k).translate([cx, cy]).clipAngle(90).clipExtent([[-20, -20], [w + 20, h + 20]]).precision(0), g);
       g.beginPath(); path(this.land); g.fillStyle = "#23426b"; g.fill(); g.strokeStyle = "#5b8bc4"; g.lineWidth = 0.9; g.stroke();
     }
     // Night comes in from the lower right.
