@@ -160,13 +160,14 @@ private fun open(group: ActivityGroup, actions: FeedActions) {
 @Composable
 private fun ActivityRow(group: ActivityGroup, now: Instant, actions: FeedActions) {
     val c = Contrail.colors
+    val follower = group.actors.singleOrNull()?.takeIf { group.kind == ActivityKind.Follow && group.count == 1 }
     Row(
         Modifier.fillMaxWidth().background(if (group.unread) c.route.copy(alpha = if (c.isDark) 0.07f else 0.05f) else Color.Transparent).padding(end = Space.edge),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             Modifier.weight(1f).clickable(role = Role.Button) { open(group, actions) }.semantics(mergeDescendants = true) { contentDescription = FeedText.spoken(group, now) }
-                .padding(start = Space.edge, end = Space.m, top = 10.dp, bottom = 10.dp),
+                .padding(start = Space.edge, end = if (follower != null) Space.m else 0.dp, top = 10.dp, bottom = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(Space.m), verticalAlignment = Alignment.CenterVertically,
         ) {
             if (!largeText) Actors(group)
@@ -178,7 +179,6 @@ private fun ActivityRow(group: ActivityGroup, now: Instant, actions: FeedActions
             val picture = group.post?.thumbURL
             if (picture != null) Box(Modifier.size(48.dp).clip(Corner.tile).background(c.raised)) { LocalPhotos.current.Photo(picture, null, ContentScale.Crop, Modifier.fillMaxSize()) }
         }
-        val follower = group.actors.singleOrNull()?.takeIf { group.kind == ActivityKind.Follow && group.count == 1 }
         if (follower != null) FollowPill(follower.id, follower.displayName, follower.following, actions, follow = tr("Follow back"))
     }
 }

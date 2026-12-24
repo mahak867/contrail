@@ -1,6 +1,7 @@
 package app.contrail.ui.profile
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -177,12 +179,15 @@ private fun EditForm(start: FeedProfile, feed: FeedModel, flights: FlightsModel,
     }
 }
 
+/** Nearly round, so the camera in its corner isn't cut off. */
+private val FACE = RoundedCornerShape(topStart = 54.dp, topEnd = 54.dp, bottomStart = 54.dp, bottomEnd = 20.dp)
+
 @Composable
 private fun Face(was: FeedProfile, name: String, photo: PreparedPhoto?, noPhoto: Boolean, onPick: () -> Unit, onRemove: () -> Unit) {
     val c = Contrail.colors
     val has = photo != null || (was.avatar != null && !noPhoto)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-        Box(Modifier.size(108.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onPick).semantics { contentDescription = if (has) tr("Choose another photo") else tr("Choose a photo") }) {
+        Box(Modifier.size(108.dp).clip(FACE).clickable(role = Role.Button, onClick = onPick).semantics { contentDescription = if (has) tr("Choose another photo") else tr("Choose a photo") }) {
             Avatar(was.id, name, was.avatar.takeIf { photo == null && !noPhoto }, 104.dp, Modifier.align(Alignment.Center))
             if (photo != null) LocalPickedPhotos.current.Photo(photo, null, ContentScale.Crop, Modifier.align(Alignment.Center).size(104.dp).clip(CircleShape))
             Box(Modifier.align(Alignment.BottomEnd).size(38.dp).background(c.ground, CircleShape), contentAlignment = Alignment.Center) {
@@ -208,7 +213,7 @@ private fun HomeAirport(code: String, flights: FlightsModel, onPick: (String) ->
         if (code.isNotEmpty()) {
             val airport = remember(code) { flights.airport(code) }
             Row(
-                Modifier.fillMaxWidth().clip(Corner.inner).background(c.raised).heightIn(min = 52.dp).padding(start = Space.l, end = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.m),
+                Modifier.fillMaxWidth().clip(Corner.inner).background(if (c.isDark) c.raised else c.card).border(1.dp, c.line, Corner.inner).heightIn(min = 52.dp).padding(start = Space.l, end = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.m),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Rounded.Home, null, Modifier.size(20.dp), tint = c.sky)

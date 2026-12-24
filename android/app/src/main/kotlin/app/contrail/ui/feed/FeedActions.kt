@@ -117,10 +117,10 @@ internal sealed interface Question {
 
 /**
  * The frame every feed screen sits in: the ground, the questions it can ask, short messages, and the join step on top.
- * [bottom] keeps messages clear of a tab bar or a button.
+ * [bottom] keeps messages clear of a tab bar or a button, and [covered] is how much of the screen a tab bar lies over.
  */
 @Composable
-fun FeedFrame(feed: FeedModel, nav: Navigator, modifier: Modifier = Modifier, bottom: Dp = 0.dp, content: @Composable BoxScope.(FeedActions) -> Unit) {
+fun FeedFrame(feed: FeedModel, nav: Navigator, modifier: Modifier = Modifier, bottom: Dp = 0.dp, covered: Dp = 0.dp, content: @Composable BoxScope.(FeedActions) -> Unit) {
     val join = rememberJoinGate(feed)
     val scope = rememberCoroutineScope()
     val host = remember { SnackbarHostState() }
@@ -132,7 +132,7 @@ fun FeedFrame(feed: FeedModel, nav: Navigator, modifier: Modifier = Modifier, bo
     Box(modifier.fillMaxSize().background(Contrail.colors.ground)) {
         Box(Modifier.fillMaxSize().statusBarsPadding()) { content(actions) }
         Messages(host, Modifier.align(Alignment.BottomCenter).padding(bottom = bottom))
-        JoinOverlay(join, feed)
+        JoinOverlay(join, feed, covered)
         actions.asking?.let { Ask(it, actions) }
     }
 }

@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.contrail.core.feed.FeedLimits
 import app.contrail.core.feed.FeedModel
@@ -122,7 +123,7 @@ fun rememberJoinGate(feed: FeedModel): JoinGate = remember(feed) { JoinGate(feed
 
 /** The join step over the screen that needed it, so what was typed there is still there after. */
 @Composable
-fun JoinOverlay(gate: JoinGate, feed: FeedModel) {
+fun JoinOverlay(gate: JoinGate, feed: FeedModel, covered: Dp = 0.dp) {
     val reduce = LocalReduceMotion.current
     val why = gate.reason
     GuardBack(why != null) { gate.close() }
@@ -138,7 +139,7 @@ fun JoinOverlay(gate: JoinGate, feed: FeedModel) {
                 // Taps stop here instead of reaching the screen below.
                 .clickable(remember { MutableInteractionSource() }, indication = null, onClick = {}).statusBarsPadding(),
         ) {
-            FeedJoin(feed, shown.promise, onClose = gate::close, onJoined = gate::joined)
+            FeedJoin(feed, shown.promise, onClose = gate::close, onJoined = gate::joined, covered = covered)
         }
     }
 }
@@ -150,7 +151,7 @@ private enum class JoinStep { Rules, Name, Link }
  * for a screen that has its own.
  */
 @Composable
-fun FeedJoin(feed: FeedModel, promise: String?, onClose: (() -> Unit)?, onJoined: () -> Unit, modifier: Modifier = Modifier) {
+fun FeedJoin(feed: FeedModel, promise: String?, onClose: (() -> Unit)?, onJoined: () -> Unit, modifier: Modifier = Modifier, covered: Dp = 0.dp) {
     val state by feed.state.collectAsState()
     val reduce = LocalReduceMotion.current
     val device = LocalDevice.current
@@ -168,7 +169,7 @@ fun FeedJoin(feed: FeedModel, promise: String?, onClose: (() -> Unit)?, onJoined
         else -> JoinStep.Name
     }
     GuardBack(step == JoinStep.Link) { linking = false }
-    Column(modifier.fillMaxSize().imePadding().navigationBarsPadding()) {
+    Column(modifier.fillMaxSize().imePadding().then(if (covered > 0.dp) Modifier.padding(bottom = covered) else Modifier.navigationBarsPadding())) {
         if (onClose != null) {
             if (step == JoinStep.Link) ScreenBar("", { linking = false })
             else ScreenBar("", onClose, backIcon = Icons.Rounded.Close, backLabel = tr("Close"))

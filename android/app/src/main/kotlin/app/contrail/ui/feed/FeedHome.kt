@@ -125,7 +125,7 @@ fun FeedHome(feed: FeedModel, flights: FlightsModel, nav: Navigator, bottomInset
     val sample = state.availability == FeedAvailability.Sample
     LaunchedEffect(mine.flights, sample) { feed.setMyRoutes(FeedRules.routes(mine.flights, sampleFeed = sample)) }
 
-    FeedFrame(feed, nav, modifier, bottom = bottomInset + 76.dp) { actions ->
+    FeedFrame(feed, nav, modifier, bottom = bottomInset + 76.dp, covered = bottomInset) { actions ->
         when (state.availability) {
             FeedAvailability.NotConfigured -> Unavailable(
                 Icons.Rounded.Dns, tr("No feed yet"), tr("The feed needs a Contrail server. Add its address in Settings."),
