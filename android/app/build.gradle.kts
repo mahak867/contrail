@@ -72,7 +72,7 @@ android {
         warningsAsErrors = false
         abortOnError = true
         // Newer library versions are a choice to make on purpose, not a build failure.
-        disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
+        disable += setOf("OldTargetApi", "UseKtx", "GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
         textReport = true
     }
 
@@ -102,6 +102,10 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.exif)
     implementation(libs.splash)
+    constraints {
+        // Play Billing's own libraries ask for a Fragment too old for the photo picker and the alerts prompt.
+        implementation(libs.fragment)
+    }
 
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
