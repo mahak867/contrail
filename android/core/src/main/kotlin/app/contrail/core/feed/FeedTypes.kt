@@ -85,7 +85,6 @@ data class FeedComment(
 @Serializable
 data class FeedTrending(val airports: List<FeedTrend> = emptyList(), val aircraft: List<FeedTrend> = emptyList(), val hours: Int = 24)
 
-/** Check the field names against backend/src/ranking.ts. */
 @Serializable data class FeedTrend(val key: String, val posts: Int = 0)
 
 @Serializable
