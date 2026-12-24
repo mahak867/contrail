@@ -159,17 +159,25 @@ enum SyncMerge {
         var changed = false
         var entries: [SyncEntry] = []
         let present = Set(flights.map { $0.id.uuidString })
+        // A change is stamped later than anything this device stamped for the same flight before, even within the same
+        // clock tick: a delete wins a tie, so a flight restored right after its delete would otherwise be lost.
+        func after(_ last: Date?) -> Date { last.map { max(now, $0.addingTimeInterval(0.001)) } ?? now }
         for f in flights {
             let key = f.id.uuidString
             let h = hash(f)
             let mark: SyncLedger.Mark
-            if let m = old.flights[key], m.hash == h { mark = m } else { mark = .init(hash: h, at: now); changed = true }
+            if let m = old.flights[key], m.hash == h {
+                mark = m
+            } else {
+                mark = .init(hash: h, at: after(old.flights[key]?.at ?? old.tombstones[key]))
+                changed = true
+            }
             ledger.flights[key] = mark
             entries.append(SyncEntry(id: f.id, updatedAt: mark.at, deleted: false, flight: f))
         }
         var tombstones = old.tombstones.filter { now.timeIntervalSince($0.value) < tombstoneLifetime && !present.contains($0.key) }
         for key in old.flights.keys where !present.contains(key) && tombstones[key] == nil {
-            tombstones[key] = now
+            tombstones[key] = after(old.flights[key]?.at)
             changed = true
         }
         for (key, at) in tombstones.sorted(by: { $0.key < $1.key }) {

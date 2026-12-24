@@ -219,6 +219,31 @@ final class SyncMergeTests: XCTestCase {
         XCTAssertEqual(next.doc.entries.first { $0.id == b.id }, SyncEntry(id: b.id, updatedAt: t1, deleted: true, flight: nil))
     }
 
+    func testAFlightRestoredInTheSameTickAsItsDeleteSurvives() {
+        let a = flight("UA 841")
+        let s = AppSettings()
+        let added = SyncMerge.localDocument(flights: [a], settings: s, ledger: SyncLedger(), now: t0)
+        // Deleted and restored (Undo) before the clock moves on: each step is still stamped later than the one before.
+        let deleted = SyncMerge.localDocument(flights: [], settings: s, ledger: added.ledger, now: t0)
+        let tombstone = deleted.doc.entries.first { $0.id == a.id }
+        XCTAssertEqual(tombstone?.deleted, true)
+        XCTAssertGreaterThan(tombstone?.updatedAt ?? .distantPast, t0)
+        let restored = SyncMerge.localDocument(flights: [a], settings: s, ledger: deleted.ledger, now: t0)
+        let back = restored.doc.entries.first { $0.id == a.id }
+        XCTAssertEqual(back?.deleted, false)
+        XCTAssertGreaterThan(back?.updatedAt ?? .distantPast, tombstone?.updatedAt ?? .distantFuture)
+        // The server still holds the delete from the sync in between: the restore wins, and the flight stays.
+        let merged = SyncMerge.merge(local: restored.doc, remote: deleted.doc)
+        XCTAssertEqual(merged.entries.first { $0.id == a.id }?.deleted, false)
+        let applied = SyncMerge.apply(merged, localFlights: [a], localSettings: s)
+        XCTAssertEqual(applied.flights.map(\.id), [a.id])
+        // An edit made in the same tick as the last one also beats it.
+        var edited = a
+        edited.seat = "3C"
+        let edit = SyncMerge.localDocument(flights: [edited], settings: s, ledger: restored.ledger, now: t0)
+        XCTAssertGreaterThan(edit.doc.entries.first { $0.id == a.id }?.updatedAt ?? .distantPast, back?.updatedAt ?? .distantFuture)
+    }
+
     func testNewerEntryWinsAndDeletesSpread() {
         let a = flight("UA 841")
         var newer = a
