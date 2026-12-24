@@ -116,6 +116,13 @@ test("sky and passport work without location or an account", async ({ page }) =>
   await expect(page.getByText(/sample/i).first()).toBeVisible();
 });
 
+test("on a computer the list scrolls and the page stays put", async ({ page }) => {
+  test.skip(phone(page), "on a phone the page itself scrolls");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Coming up" })).toBeAttached();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
+});
+
 test("nothing is wider than the screen", async ({ page }) => {
   for (const path of ["/", "/feed", "/sky", "/passport", "/settings", "/link", "/activity", "/premium"]) {
     await page.goto(path);
