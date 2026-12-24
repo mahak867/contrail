@@ -65,7 +65,7 @@ export default function PremiumPage() {
 }
 
 function Buy({ onOpened }: { onOpened: () => void }) {
-  const [offers, setOffers] = useState<Offer[] | null>(null), [problem, setProblem] = useState<string | null>(null), [period, setPeriod] = useState<Offer["period"]>("yearly"), [busy, setBusy] = useState<string | null>(null);
+  const [offers, setOffers] = useState<Offer[] | null>(null), [problem, setProblem] = useState<string | null>(null), [period, setPeriod] = useState<Offer["period"]>("yearly"), [busy, setBusy] = useState<string | null>(null), [blocked, setBlocked] = useState(false);
   const load = useCallback(() => { setProblem(null); api<{ offers: Offer[] }>("GET", "/v1/plan/offers").then((r) => { setOffers(r.offers); if (r.offers.length && !r.offers.some((o) => o.period === "yearly")) setPeriod("monthly"); }).catch((e) => setProblem(explain(e))); }, []);
   useEffect(load, [load]);
   if (problem) return <Notice icon="warn" tone="warn" action={<Button kind="plain" small onClick={load}>Try again</Button>}>Prices couldn't be loaded. {problem}</Notice>;
@@ -82,12 +82,15 @@ function Buy({ onOpened }: { onOpened: () => void }) {
       if (tab) { tab.opener = null; tab.location.href = url; onOpened(); } else location.assign(url);
     } catch (e) {
       tab?.close();
-      if (e instanceof ApiError && e.code === "already_premium") { await loadPlan(true); toast("This account already has Premium"); } else toast(e instanceof ApiError && e.status === 502 ? "The payment company didn't answer. Nothing was charged." : explain(e));
+      if (e instanceof ApiError && e.code === "already_premium") { await loadPlan(true); toast("This account already has Premium"); }
+      else if (e instanceof ApiError && e.code === "payment_waiting") setBlocked(true);
+      else toast(e instanceof ApiError && e.status === 502 ? "The payment company didn't answer. Nothing was charged." : explain(e));
     } finally { setBusy(null); }
   };
   const now = offers.filter((o) => o.period === period), both = new Set(offers.map((o) => o.period)).size > 1;
   return (
     <Card title="Choose a plan">
+      {blocked && <div role="alert"><Notice icon="warn" tone="warn"><b>Cancel your older plan first.</b> A payment for it on your phone didn't go through and may still be taken. Cancel it in the App Store or Google Play, then come back. Nothing was charged here.</Notice></div>}
       {both && <Segmented label="How often you pay" value={period} onChange={setPeriod} options={[{ id: "yearly", label: "Yearly" }, { id: "monthly", label: "Monthly" }]} />}
       {now.map((o) => <div key={o.provider} className="pr-offer"><div><b className="pr-price">{price(o)}</b> <span className="muted">a {period === "yearly" ? "year" : "month"}</span></div><Button busy={busy === o.provider} disabled={busy !== null} onClick={() => void buy(o)}>Continue with {PAYS[o.provider]}</Button></div>)}
       <p className="foot muted">Renews every {period === "yearly" ? "year" : "month"} until you cancel, which you can do here. You pay on the payment company's own page, and Contrail never sees your card.</p>
@@ -96,20 +99,38 @@ function Buy({ onOpened }: { onOpened: () => void }) {
 }
 
 const STORE: Record<string, string> = { apple: "the App Store", google: "Google Play", stripe: "Stripe", razorpay: "Razorpay" };
+/** What the plan's state means, in words. A state this version doesn't know is told by the plan alone. */
+export function planWords(plan: Plan): string {
+  const ends = plan.expiresAt ? fmt.dayYear(plan.expiresAt / 1000) : null;
+  switch (plan.state) {
+    case "grace": return "The last payment didn't go through. Premium stays on for now; fix the payment to keep it.";
+    case "on_hold": return "Premium is off because the last payment didn't go through. It may still be taken, so fix the payment or cancel the plan.";
+    case "cancelled": return `Cancelled. Premium stays on until ${ends ?? "the end of what you paid for"}.`;
+    case "paused": return "Your plan is paused.";
+    case "expired": return "Your plan has ended.";
+    case "refunded": return "This plan was refunded.";
+    default: return plan.plan !== "premium" ? "Premium isn't active on this account." : plan.renews ? `Renews on ${ends ?? "its next date"}.` : ends ? `Ends on ${ends}.` : "Active.";
+  }
+}
 function Current({ plan }: { plan: Plan }) {
-  const [asking, setAsking] = useState(false), [busy, setBusy] = useState(false), ends = plan.expiresAt ? fmt.dayYear(plan.expiresAt / 1000) : null;
-  const words = plan.state === "grace" ? "The last payment didn't go through. Premium stays on for now; fix the payment to keep it." : plan.state === "cancelled" ? `Cancelled. Premium stays on until ${ends ?? "the end of what you paid for"}.` : plan.state === "paused" ? "Your plan is paused." : plan.state === "expired" ? "Your plan has ended." : plan.state === "refunded" ? "This plan was refunded." : plan.renews ? `Renews on ${ends ?? "its next date"}.` : ends ? `Ends on ${ends}.` : "Active.";
+  const [asking, setAsking] = useState(false), [stuck, setStuck] = useState(false), unpaid = plan.state === "grace" || plan.state === "on_hold", [busy, setBusy] = useState(false), ends = plan.expiresAt ? fmt.dayYear(plan.expiresAt / 1000) : null;
   const manage = async () => {
     setBusy(true);
     try { const r = await api<{ url: string | null; canCancel: boolean }>("POST", "/v1/plan/manage"); if (r.url && /^https:\/\//.test(r.url)) location.assign(r.url); else if (r.canCancel) setAsking(true); } catch (e) { toast(explain(e)); } finally { setBusy(false); }
   };
-  const cancel = async () => { try { await api("POST", "/v1/plan/cancel"); await loadPlan(true); toast("Your plan won't renew"); } catch (e) { toast(explain(e)); } };
+  const cancel = async () => {
+    setBusy(true); setStuck(false);
+    try { await api("POST", "/v1/plan/cancel"); await loadPlan(true); toast(unpaid ? "Your plan is cancelled" : "Your plan won't renew"); } catch (e) {
+      if (e instanceof ApiError && e.status === 502) setStuck(true); else toast(e instanceof ApiError && e.code === "managed_by_store" ? `Cancel this plan in ${STORE[plan.source ?? ""] ?? "the store you bought it in"}.` : explain(e));
+    } finally { setBusy(false); }
+  };
   const badge = async (show: boolean) => { try { await api("PUT", "/v1/plan/badge", { show }); await loadPlan(true); } catch (e) { toast(explain(e)); } };
   return (
-    <Card title="Your plan"><p>{words}</p><p className="foot muted">{plan.period === "yearly" ? "Yearly" : plan.period === "monthly" ? "Monthly" : "Premium"}, through {STORE[plan.source ?? ""] ?? "Contrail"}.</p>
-      <div className="row" style={{ flexWrap: "wrap" }}>{(plan.renews || plan.state === "grace") && <Button kind="quiet" small busy={busy} onClick={() => void manage()}>Manage or cancel</Button>}
+    <Card title="Your plan"><p>{planWords(plan)}</p><p className="foot muted">{plan.period === "yearly" ? "Yearly" : plan.period === "monthly" ? "Monthly" : "Premium"}, through {STORE[plan.source ?? ""] ?? "Contrail"}.</p>
+      {stuck && <div role="alert"><Notice icon="warn" tone="warn" action={<Button kind="plain" small busy={busy} onClick={() => void cancel()}>Try again</Button>}><b>Your plan isn't cancelled yet.</b> The payment company didn't confirm it.</Notice></div>}
+      <div className="row" style={{ flexWrap: "wrap" }}>{(plan.renews || unpaid) && <Button kind="quiet" small busy={busy} onClick={() => void manage()}>Manage or cancel</Button>}
         {plan.plan === "premium" && <Button kind="quiet" small onClick={() => void badge(!plan.badge)}>{plan.badge ? "Hide the mark in the feed" : "Show the mark in the feed"}</Button>}</div>
-      {asking && <Confirm title="Stop renewing?" body={`Premium stays on until ${ends ?? "the end of what you paid for"}. You won't be charged again.`} yes="Stop renewing" onYes={() => void cancel()} onClose={() => setAsking(false)} />}
+      {asking && <Confirm title={unpaid ? "Cancel your plan?" : "Stop renewing?"} body={unpaid ? "It ends right away, because the last payment didn't go through." : `Premium stays on until ${ends ?? "the end of what you paid for"}. You won't be charged again.`} yes={unpaid ? "Cancel the plan" : "Stop renewing"} onYes={() => void cancel()} onClose={() => setAsking(false)} />}
     </Card>
   );
 }

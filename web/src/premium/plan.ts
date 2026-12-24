@@ -10,7 +10,7 @@ export interface Plan {
   enabled: boolean;
   plan: "free" | "premium";
   features: string[];
-  state: "none" | "active" | "grace" | "cancelled" | "paused" | "expired" | "refunded";
+  state: "none" | "active" | "grace" | "cancelled" | "on_hold" | "paused" | "expired" | "refunded";
   source: "apple" | "google" | "stripe" | "razorpay" | null;
   period: "monthly" | "yearly" | null;
   expiresAt: number | null;
