@@ -116,7 +116,7 @@ private fun AirportField(label: String, picked: Airport?, flights: FlightsModel,
     val c = Contrail.colors
     var query by rememberSaveable { mutableStateOf("") }
     val found by produceState(emptyList<Airport>(), query) {
-        value = if (query.isBlank()) emptyList() else withContext(Dispatchers.Default) { flights.searchAirports(query, 5) }
+        value = if (query.isBlank()) emptyList() else withContext(Dispatchers.Default) { flights.searchAirports(query, 6) }
     }
     Column {
         Field(

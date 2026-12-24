@@ -24,17 +24,24 @@ class AirportDatabase(val all: List<Airport>) {
         return if (c.length == 4) byIcao[c] ?: byIata[c] else byIata[c] ?: byIcao[c]
     }
 
-    /** An exact code first and then cities that start with it; otherwise any city or name that contains the words. */
+    /** An exact code first, then cities that start with the words, then any city or name with a word that does, then the rest. */
     fun search(query: String, limit: Int = 30): List<Airport> {
         val q = fold(query.trim())
         if (q.isEmpty()) return emptyList()
         val exact = if (q.length <= 4) airport(q) else null
-        val matches = if (exact != null) {
-            sequenceOf(exact) + keys.asSequence().filter { it.airport !== exact && it.city.startsWith(q) }.map { it.airport }
-        } else {
-            keys.asSequence().filter { q in it.city || q in it.name }.map { it.airport }
+        fun rank(k: SearchKey): Int? = when {
+            k.airport === exact -> 0
+            k.city.startsWith(q) -> 1
+            // A code people typed on purpose isn't also a piece of other names.
+            exact != null -> null
+            " $q" in k.city || " $q" in " ${k.name}" -> 2
+            q in k.city || q in k.name -> 3
+            else -> null
         }
-        return matches.take(limit).toList()
+        return keys.mapNotNull { k -> rank(k)?.let { it to k } }
+            // "lon" is London before Londrina.
+            .sortedWith(compareBy({ it.first }, { if (it.first == 1) it.second.city.length else 0 }))
+            .take(limit).map { it.second.airport }
     }
 
     /** The airport an API answer means: our own record when we have one, otherwise what the answer says. */

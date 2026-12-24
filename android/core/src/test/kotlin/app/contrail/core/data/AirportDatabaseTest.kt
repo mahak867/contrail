@@ -34,6 +34,8 @@ class AirportDatabaseTest {
         mapOf("bengaluru" to "BLR", "chennai" to "MAA", "doha" to "DOH", "urumqi" to "URC", "malaga" to "AGP", "Düsseldorf" to "DUS", "tromso" to "TOS", "goa" to "GOX", "heathrow" to "LHR")
             .forEach { (typed, code) -> assertTrue("$typed: ${found(typed)}", code in found(typed)) }
         assertEquals("a code comes first", "LHR", found("lhr").first())
+        assertEquals("a few letters find the city that starts with them", setOf("London"), db.search("lond", 4).map { it.city }.toSet())
+        assertTrue("lon: ${db.search("lon", 6).map { it.city }}", "LHR" in db.search("lon", 6).map { it.iata })
         assertEquals(8, db.search("international", 8).size)
         assertTrue(db.search("  ").isEmpty() && db.search("zzzzzz").isEmpty())
         assertEquals("nothing twice", found("goa").distinct(), found("goa"))
