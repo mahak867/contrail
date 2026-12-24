@@ -18,6 +18,7 @@ struct FeedActivityButton: View {
             ZStack(alignment: .topTrailing) {
                 Image(systemName: activity.badgeText == nil ? "heart" : "heart.fill")
                     .font(.title3)
+                    .foregroundStyle(Color.primary)
                     .frame(width: 36, height: 32)
                 badge
             }

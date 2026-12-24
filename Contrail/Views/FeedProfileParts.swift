@@ -69,7 +69,8 @@ struct FeedAvatarRemote: View {
 
 // MARK: - Follow button
 
-/// Follow or Following. Filled magenta to follow; quiet with a tick once you do.
+/// Follow or Following. On a profile, filled magenta to follow; the small one on posts and lists is a tinted capsule
+/// (magenta words on a faint magenta fill) so the photo, not the button, leads. Quiet with a tick once you follow.
 struct FeedFollowButton: View {
     var isFollowing: Bool
     /// Small capsule for a post's header or a list row; large for the profile header.
@@ -113,12 +114,12 @@ struct FeedFollowButton: View {
     }
 
     private var foreground: Color {
-        if !isFollowing { return .white }
+        if !isFollowing { return compact ? Theme.route : .white }
         return onHero ? .white : .primary
     }
 
     private var background: Color {
-        if !isFollowing { return Theme.routeFill }
+        if !isFollowing { return compact ? Theme.route.opacity(0.14) : Theme.routeFill }
         return onHero ? Color.white.opacity(0.14) : Theme.card
     }
 
@@ -261,6 +262,7 @@ struct FeedSuggestedPeople: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, people.isEmpty ? 0 : 14)
         .accessibilityIdentifier("feed.suggested")
         .task {
             guard !loaded else { return }
