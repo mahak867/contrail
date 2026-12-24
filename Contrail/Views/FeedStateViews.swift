@@ -165,9 +165,9 @@ struct FeedSkeletonList: View {
     var count: Int = 2
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 14) {
             ForEach(0..<max(1, count), id: \.self) { i in
-                FeedSkeletonCard(photoAspect: i % 2 == 0 ? 4.0 / 3.0 : 1.5)
+                FeedSkeletonCard(photoAspect: i % 2 == 0 ? 0.8 : 1.6)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -196,8 +196,8 @@ struct FeedSkeletonCard: View {
                 }
             }
             .opacity(loops ? 1 : 0.7)
-            .padding(16)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .background(Theme.card)
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.5))
             .onAppear {
                 guard loops else { return }
@@ -206,23 +206,38 @@ struct FeedSkeletonCard: View {
             .onDisappear { sweep = false }
     }
 
+    /// The same frame as a post card: header, the photo edge to edge, two lines of caption and the action row.
     private func shapes(_ fill: Color) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                Circle().fill(fill).frame(width: 36, height: 36)
+                Circle().fill(fill).frame(width: 40, height: 40)
                 VStack(alignment: .leading, spacing: 6) {
                     Capsule().fill(fill).frame(width: 120, height: 11)
-                    Capsule().fill(fill).frame(width: 64, height: 8)
+                    Capsule().fill(fill).frame(width: 84, height: 8)
                 }
                 Spacer(minLength: 0)
             }
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .frame(minHeight: 44)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            Rectangle()
                 .fill(fill)
                 .aspectRatio(photoAspect, contentMode: .fit)
                 .frame(maxWidth: .infinity)
-            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(fill.opacity(0.6)).frame(height: 40)
-            Capsule().fill(fill).frame(width: 220, height: 10)
-            Capsule().fill(fill).frame(width: 150, height: 10)
+            VStack(alignment: .leading, spacing: 8) {
+                Capsule().fill(fill).frame(width: 220, height: 10)
+                Capsule().fill(fill).frame(width: 150, height: 10)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 14)
+            HStack(spacing: 22) {
+                Capsule().fill(fill.opacity(0.6)).frame(width: 44, height: 12)
+                Capsule().fill(fill.opacity(0.6)).frame(width: 44, height: 12)
+            }
+            .frame(minHeight: 44)
+            .padding(.horizontal, 16)
+            .padding(.top, 6)
+            .padding(.bottom, 4)
         }
     }
 }
@@ -273,6 +288,7 @@ struct FeedFreshnessLine: View {
             }
         }
         .padding(.horizontal, 4)
+        .padding(.bottom, 8)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("feed.freshness")
     }
@@ -559,7 +575,7 @@ struct FeedOutboxCard: View {
                 if let tag = item.flight {
                     Text(verbatim: "\(tag.number) · \(tag.from) → \(tag.to)")
                         .font(.system(.caption, design: .rounded).weight(.heavy))
-                        .foregroundStyle(Theme.route)
+                        .foregroundStyle(Theme.sky)
                 }
                 buttons
             }
