@@ -60,8 +60,8 @@ fun TextBox(
             keyboardOptions = keyboard, keyboardActions = actions, interactionSource = touches, cursorBrush = SolidColor(c.route),
         ) { inner ->
             Box(
-                Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(Corner.inner).background(c.raised)
-                    .border(1.5.dp, if (problem != null) c.bad else if (focused) c.muted else c.raised, Corner.inner).padding(horizontal = Space.l, vertical = 14.dp),
+                Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(Corner.inner).background(if (c.isDark) c.raised else c.card)
+                    .border(if (focused || problem != null) 1.5.dp else 1.dp, if (problem != null) c.bad else if (focused) c.muted else c.line, Corner.inner).padding(horizontal = Space.l, vertical = 14.dp),
                 contentAlignment = if (lines.last == 1) Alignment.CenterStart else Alignment.TopStart,
             ) {
                 if (value.isEmpty()) Text(hint, Modifier.clearAndSetSemantics { }, style = style, color = c.muted)
