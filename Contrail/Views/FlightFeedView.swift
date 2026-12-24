@@ -43,6 +43,7 @@ struct FlightFeedView: View {
     @State private var showsActivity = false
     @State private var showsRules = false
     @State private var showsPrivacy = false
+    @State private var showsLinks = false
     @State private var notice: String?
     /// The profile pushed from a post's author or the account menu (FeedProfileView.swift).
     @State private var profileFor: FeedAuthor?
@@ -76,6 +77,7 @@ struct FlightFeedView: View {
             .sheet(isPresented: $showsBlocked) {
                 FeedBlockedSheet()
             }
+            .sheet(isPresented: $showsLinks) { FeedLinksSheet(routes: routes) }
             .navigationDestination(item: $profileFor) { author in FeedProfileView(author: author) }
             .feedInfoSheets(rules: $showsRules, privacy: $showsPrivacy, model: model)
             .confirmationDialog(Text("Report this post?"), isPresented: present($reporting), titleVisibility: .visible, presenting: reporting) { post in
@@ -375,6 +377,8 @@ struct FlightFeedView: View {
             } else {
                 Button { naming = true } label: { Label("Pick a display name", systemImage: "person.crop.circle.badge.plus") }
             }
+            Button { showsLinks = true } label: { Label("Linked devices", systemImage: "laptopcomputer.and.iphone") }
+                .accessibilityIdentifier("feed.menu.links")
             Section {
                 Button { showsRules = true } label: { Label(String(localized: "Feed rules"), systemImage: "list.bullet.rectangle") }
                     .accessibilityIdentifier("feed.menu.rules")
