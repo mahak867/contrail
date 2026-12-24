@@ -1,6 +1,8 @@
 package app.contrail.core.feed
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 
 /** Why something from the feed didn't work, in the terms a screen needs. [message] is ready to show. */
 data class FeedProblem(val kind: Kind, val message: String, val retryAfterSeconds: Int? = null) {
@@ -101,6 +103,12 @@ typealias Outcome = FeedProblem?
  */
 interface FeedModel {
     val state: StateFlow<FeedState>
+
+    /**
+     * Something that was put back on screen because it didn't go through (a like, say), for a short message.
+     * [FeedProblem.Kind.SignedOut] means the person has to pick a name or agree to the rules first.
+     */
+    val notices: Flow<FeedProblem> get() = emptyFlow()
 
     fun setScope(scope: FeedScope)
     fun setTopic(topic: FeedTopic?)
