@@ -127,6 +127,8 @@ struct FeedProfileView: View {
             } label: {
                 Image(systemName: "ellipsis.circle").font(.title3)
             }
+            // Quiet like the feed's toolbar: the Follow button is the screen's one magenta action.
+            .tint(Color.primary)
             .accessibilityLabel(Text("More"))
             .accessibilityIdentifier("profile.more")
         }

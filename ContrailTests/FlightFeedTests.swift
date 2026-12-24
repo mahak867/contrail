@@ -90,8 +90,8 @@ final class FlightFeedTests: XCTestCase {
     }
 
     func testCardFramesPhotosAsTallSquareOrWide() {
-        XCTAssertEqual(FeedPhoto(url: "", width: 1200, height: 1500).cardAspect, 0.8)
-        XCTAssertEqual(FeedPhoto(url: "", width: 400, height: 4000).cardAspect, 0.8, "a very tall photo is capped at 4:5")
+        XCTAssertEqual(FeedPhoto(url: "", width: 1200, height: 1500).cardAspect, 1, "a tall photo is shown square")
+        XCTAssertEqual(FeedPhoto(url: "", width: 400, height: 4000).cardAspect, 1, "a very tall photo is shown square too")
         XCTAssertEqual(FeedPhoto(url: "", width: 1080, height: 1080).cardAspect, 1)
         XCTAssertEqual(FeedPhoto(url: "", width: 1200, height: 1000).cardAspect, 1)
         XCTAssertEqual(FeedPhoto(url: "", width: 1600, height: 1200).cardAspect, 1.6)

@@ -531,12 +531,8 @@ struct FeedPostCard: View {
     /// One line normally; at accessibility sizes the name and the time line may wrap to two.
     private var headerLines: Int { typeSize.isAccessibilitySize ? 2 : 1 }
 
-    /// "2h · LHR → DEL": when, and the route when the post has a flight.
-    private var headerMeta: String {
-        let time = FeedTime.label(post.created)
-        guard let flight = post.flight else { return time }
-        return "\(time) · \(flight.from) → \(flight.to)"
-    }
+    /// "2h": when. The route shows once, on the flight chip or the flight row, not again here.
+    private var headerMeta: String { FeedTime.label(post.created) }
 
     private var who: some View {
         HStack(spacing: 10) {

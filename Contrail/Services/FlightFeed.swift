@@ -89,14 +89,11 @@ struct FeedPhoto: Codable, Hashable {
         return min(2, max(0.8, CGFloat(width) / CGFloat(height)))
     }
 
-    /// The frame a post card gives the photo: tall 4:5, square or wide 16:10, whichever is nearest the photo's own
-    /// shape, so the feed keeps a steady rhythm and a tall photo never takes more than a 4:5 slot.
+    /// The frame a post card gives the photo: square or wide 16:10, whichever is nearest the photo's own shape, so the
+    /// feed keeps a steady rhythm. A tall photo is shown square, so the caption and like row stay on screen.
     var cardAspect: CGFloat {
         guard width > 0, height > 0 else { return 1 }
-        let ratio = CGFloat(width) / CGFloat(height)
-        if ratio < 0.9 { return 0.8 }
-        if ratio < 1.25 { return 1 }
-        return 1.6
+        return CGFloat(width) / CGFloat(height) < 1.25 ? 1 : 1.6
     }
 
     /// The URL to show in the feed: the thumbnail when there is one.
