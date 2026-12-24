@@ -130,6 +130,26 @@ struct PremiumLink<Destination: View, RowLabel: View>: View {
     }
 }
 
+/// A settings row for something locked: its name and the mark in place of its switch. A tap opens the paywall.
+struct PremiumLockedRow: View {
+    var title: String
+    var onSeePremium: () -> Void
+
+    var body: some View {
+        Button(action: onSeePremium) {
+            HStack(spacing: 8) {
+                Text(title).foregroundStyle(Color.primary)
+                Spacer(minLength: 8)
+                PremiumMark(size: 20, relativeTo: .body)
+            }
+            .contentShape(Rectangle())
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(Text("Opens Contrail Premium"))
+    }
+}
+
 // MARK: - Settings
 
 /// The Premium row at the top of Settings. Nothing at all while plans are off.

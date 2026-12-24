@@ -5,13 +5,14 @@ import SwiftUI
 
 // MARK: - Hero
 
-/// The night sky the paywall and the plan page open on: a route arc drawn in gold, with the plane at its tip.
+/// The night sky the paywall and the plan page open on: a route arc drawn in gold, with the plane at its tip. The arc is
+/// the only line in this sky (`HeroBackground(streak: false)`), so nothing runs through the words below it.
 private struct PremiumHero: View {
     var title: String
     var subtitle: String
     /// How far along its arc the plane is.
     var progress: Double
-    /// Full width at the top of a sheet, clear of the close button; otherwise a card.
+    /// Full width at the top of a sheet, clear of the close button and low, to leave room for the offer; otherwise a card.
     var bleeds = false
     @State private var drawn = false
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -21,31 +22,31 @@ private struct PremiumHero: View {
         let style = Theme.Hero.routes
         // The plane flies its arc once as the screen appears; under Reduce Motion it is simply there.
         let shown = drawn || reduceMotion ? progress : 0
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: bleeds ? 2 : 6) {
             if !typeSize.isAccessibilitySize {
                 PremiumArc(progress: shown)
-                    .frame(height: 76)
+                    .frame(height: bleeds ? 54 : 76)
                     .contrailAnimation(Theme.Motion.smooth, value: shown)
                     .padding(.trailing, bleeds ? 56 : 0)
-                    .padding(.bottom, 10)
+                    .padding(.bottom, bleeds ? 2 : 10)
             }
             Text(title)
-                .scaledRoundedFont(32, weight: .bold)
+                .scaledRoundedFont(bleeds ? 28 : 32, weight: .bold)
                 .lineLimit(2)
                 .minimumScaleFactor(0.7)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.trailing, bleeds && typeSize.isAccessibilitySize ? 56 : 0)
                 .accessibilityAddTraits(.isHeader)
             Text(subtitle)
-                .font(.body.weight(.medium))
+                .font((bleeds ? Font.subheadline : Font.body).weight(.medium))
                 .foregroundStyle(style.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(style.ink)
         .padding(.horizontal, 20)
-        .padding(.top, bleeds ? 28 : 20)
-        .padding(.bottom, 22)
+        .padding(.top, 20)
+        .padding(.bottom, bleeds ? 16 : 22)
         // The night sky keeps its own colours in either appearance, so the gold on it is the bright one.
         .environment(\.colorScheme, .dark)
         .onAppear { drawn = true }
@@ -102,16 +103,21 @@ private struct PremiumArc: View, Animatable {
 
 /// The five features, one row each.
 private struct PremiumFeatureList: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// The discs grow with the text up to a point, and the symbols in them with the discs.
+    @ScaledMetric(relativeTo: .subheadline) private var scaledDisc: CGFloat = 34
+
     var body: some View {
+        let disc = min(scaledDisc, 56)
         VStack(spacing: 0) {
             ForEach(PlanFeature.allCases) { feature in
                 if feature != PlanFeature.allCases.first {
-                    Divider().overlay(Theme.hairline).padding(.leading, 66)
+                    Divider().overlay(Theme.hairline).padding(.leading, typeSize.isAccessibilitySize ? 16 : disc + 28)
                 }
-                PremiumFeatureRow(feature: feature)
+                PremiumFeatureRow(feature: feature, disc: disc)
             }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 4)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 1))
     }
@@ -119,20 +125,21 @@ private struct PremiumFeatureList: View {
 
 private struct PremiumFeatureRow: View {
     var feature: PlanFeature
+    var disc: CGFloat
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
         layout {
             Image(systemName: feature.symbol)
-                .font(.body.weight(.semibold))
+                .font(.system(size: disc * 0.46, weight: .semibold))
                 .foregroundStyle(Theme.gold)
-                .frame(width: 36, height: 36)
+                .frame(width: disc, height: disc)
                 .background(Theme.gold.opacity(0.10), in: Circle())
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text(feature.title).font(.subheadline.weight(.semibold))
                 Text(feature.detail).font(.footnote).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -140,7 +147,7 @@ private struct PremiumFeatureRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
         .accessibilityElement(children: .combine)
     }
 }
@@ -168,7 +175,7 @@ private struct PlanNotice {
         case .paidButNotSent:
             symbol = "arrow.triangle.2.circlepath"
             tint = Theme.warn
-            text = String(localized: "Your payment went through. Contrail can't reach its server yet, and will turn Premium on as soon as it can.")
+            text = String(localized: "Your payment went through, but Contrail's server hasn't confirmed it yet. Premium turns on as soon as it does.")
             action = .sendAgain
         case .onAnotherAccount:
             symbol = "person.2"
@@ -205,11 +212,13 @@ private struct PlanNoticeView: View {
 
 // MARK: - Paywall
 
-/// What Premium adds, what it costs and how it renews. The monthly plan starts selected: it commits to the least.
+/// What Premium adds, what it costs and how it renews. Both prices and the button stay pinned under the features, so
+/// nobody has to scroll to learn there is a choice. The monthly plan starts selected: it commits to the least.
 struct PaywallSheet: View {
     @ObservedObject private var plans = PlanStore.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var period: PlanPeriod = .monthly
     @State private var showsPrivacy = false
 
@@ -218,21 +227,26 @@ struct PaywallSheet: View {
         return products.first { $0.period == period } ?? products.first
     }
 
+    /// At accessibility text sizes, and on a phone on its side, a pinned bar would cover most of the screen, so the
+    /// prices and the button scroll with the rest.
+    private var scrollsActions: Bool { typeSize.isAccessibilitySize || verticalSizeClass == .compact }
+
     var body: some View {
         let done = plans.isPremium
         ScrollView {
             VStack(spacing: 0) {
                 hero(done: done)
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 12) {
                     if done {
                         PremiumFeatureList()
-                        if typeSize.isAccessibilitySize { actions(done: true) }
+                        if scrollsActions { actions(done: true) }
                     } else {
                         offer
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.vertical, 20)
+                .padding(.top, 14)
+                .padding(.bottom, 16)
                 .readableWidth()
                 .background(Theme.sheet)
             }
@@ -246,9 +260,14 @@ struct PaywallSheet: View {
             .ignoresSafeArea()
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            // At accessibility sizes the bar would cover most of the screen, so its content scrolls instead.
-            if !typeSize.isAccessibilitySize && (done || chosen != nil || PlanNotice(plans.phase) != nil) {
-                actions(done: done).background(.bar)
+            if !scrollsActions {
+                actions(done: done)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 12)
+                    .padding(.bottom, 8)
+                    // The sheet's own surface and a hairline. A blurred bar took on the colours scrolling under it.
+                    .background(Theme.sheet)
+                    .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 1) }
             }
         }
         .overlay(alignment: .topTrailing) { closeButton }
@@ -266,13 +285,14 @@ struct PaywallSheet: View {
                     subtitle: done ? String(localized: "Thank you. This is all yours now.") : String(localized: "Know sooner, and look back further."),
                     progress: done ? 1 : 0.68, bleeds: true)
             .readableWidth()
-            .background { HeroBackground(style: .routes).clipped().ignoresSafeArea(edges: .horizontal) }
+            .background { HeroBackground(style: .routes, streak: false).clipped().ignoresSafeArea(edges: .horizontal) }
     }
 
     private var closeButton: some View {
         Button { dismiss() } label: {
             Image(systemName: "xmark")
-                .font(.footnote.weight(.bold))
+                // One size at every text size, so the glyph keeps clear of its circle; a long press shows it large.
+                .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(Color.primary)
                 .frame(width: 32, height: 32)
                 .background(Theme.card, in: Circle())
@@ -306,11 +326,12 @@ struct PaywallSheet: View {
         }
         .font(.footnote)
         .padding(.horizontal, 4)
-        prices
-        if typeSize.isAccessibilitySize { actions(done: false) }
+        if scrollsActions { actions(done: false) }
+        if let chosen { terms(chosen) }
         links
     }
 
+    /// Both plans with their prices, or what stands in for them until the App Store has answered.
     @ViewBuilder private var prices: some View {
         switch plans.offers {
         case .notLoaded, .loading:
@@ -318,7 +339,7 @@ struct PaywallSheet: View {
                 ProgressView()
                 Text("Getting prices from the App Store…").font(.subheadline).foregroundStyle(Theme.muted)
             }
-            .frame(maxWidth: .infinity, minHeight: 88)
+            .frame(maxWidth: .infinity, minHeight: 72)
             .accessibilityElement(children: .combine)
         case .unavailable(let reason):
             VStack(spacing: 10) {
@@ -331,17 +352,16 @@ struct PaywallSheet: View {
                     .tint(Theme.route)
                     .frame(minHeight: 44)
             }
-            .frame(maxWidth: .infinity, minHeight: 88)
+            .frame(maxWidth: .infinity, minHeight: 72)
         case .ready(let products):
             choices(products)
-            if let chosen { terms(chosen) }
         }
     }
 
     private func choices(_ products: [PlanProduct]) -> some View {
         let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: 12))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+            ? AnyLayout(VStackLayout(spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
         return layout {
             ForEach(products) { product in
                 PlanChoice(product: product, saving: product.period == .yearly ? PlanProduct.saving(in: products) : nil,
@@ -387,7 +407,8 @@ struct PaywallSheet: View {
 
     // MARK: Buttons
 
-    /// The one thing to do next, with anything to know about it: pinned under the offer, or at its end in large text.
+    /// The choice and the one thing to do next, with anything to know about it: pinned under the features, or below them
+    /// where `scrollsActions`.
     private func actions(done: Bool) -> some View {
         VStack(spacing: 10) {
             if done {
@@ -397,23 +418,23 @@ struct PaywallSheet: View {
                 if let notice { PlanNoticeView(notice: notice) }
                 switch notice?.action {
                 case .restore?:
-                    primary(String(localized: "Restore purchases")) { Task { await plans.restore() } }
+                    // The notice above says what this does to the other account.
+                    primary(String(localized: "Move Premium here")) { Task { await plans.restore() } }
                 case .sendAgain?:
                     primary(String(localized: "Try again")) { Task { await plans.sendAgain() } }
                 case nil:
+                    prices
                     if let chosen {
-                        primary(subscribeTitle(chosen)) { Task { await plans.buy(chosen.period) } }
                         Text("Renews until you cancel. Cancel any time in Settings.")
                             .font(.caption)
                             .foregroundStyle(Theme.muted)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
+                        primary(subscribeTitle(chosen)) { Task { await plans.buy(chosen.period) } }
                     }
                 }
             }
         }
-        .padding(.horizontal, typeSize.isAccessibilitySize ? 0 : 16)
-        .padding(.vertical, 10)
         .readableWidth()
     }
 
@@ -431,7 +452,7 @@ struct PaywallSheet: View {
                     .font(.headline)
                     .multilineTextAlignment(.center)
             }
-            .frame(maxWidth: .infinity, minHeight: 44)
+            .frame(maxWidth: .infinity, minHeight: 36)
         }
         .buttonStyle(.borderedProminent)
         .tint(Theme.routeFill)
@@ -440,7 +461,7 @@ struct PaywallSheet: View {
     }
 }
 
-/// One of the two plans, with its App Store price.
+/// One of the two plans in three short lines. What is charged is the largest; the price per month is only a help.
 private struct PlanChoice: View {
     var product: PlanProduct
     var saving: Int?
@@ -448,35 +469,45 @@ private struct PlanChoice: View {
     var onSelect: () -> Void
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         Button(action: onSelect) {
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 1) {
                 HStack {
-                    Text(product.period.title).font(.subheadline.weight(.semibold))
+                    Text(product.period.title).font(.footnote.weight(.semibold))
                     Spacer(minLength: 8)
                     Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                        .font(.title3)
+                        .font(.body)
                         .foregroundStyle(selected ? Theme.route : Theme.muted)
                         .accessibilityHidden(true)
                 }
-                Text(verbatim: product.displayPrice)
-                    .monospacedDigit()
-                    .scaledRoundedFont(26, weight: .bold, relativeTo: .title)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                Text(product.period == .monthly ? String(localized: "a month") : String(localized: "a year"))
-                    .font(.footnote)
-                    .foregroundStyle(Theme.muted)
-                if let perMonth = product.perMonth {
-                    Text("\(perMonth) a month").font(.footnote.weight(.semibold)).padding(.top, 4)
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Text(verbatim: product.displayPrice)
+                        .monospacedDigit()
+                        .scaledRoundedFont(22, weight: .bold, relativeTo: .title2)
+                        .layoutPriority(1)
+                    Text(product.period == .monthly ? String(localized: "a month") : String(localized: "a year"))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.muted)
                 }
-                if let saving {
-                    Text("\(saving)% less than paying monthly").font(.footnote).foregroundStyle(Theme.muted)
-                        .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                if let perMonth = product.perMonth {
+                    Group {
+                        if let saving {
+                            Text("\(perMonth) a month, \(saving)% less")
+                        } else {
+                            Text("\(perMonth) a month")
+                        }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(Theme.muted)
+                    .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .multilineTextAlignment(.leading)
-            .padding(14)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(selected ? Theme.route.opacity(0.10) : Color.clear, in: shape)
             .background(Theme.card, in: shape)
@@ -497,17 +528,20 @@ private struct PlanChoice: View {
 struct PremiumPlanView: View {
     @ObservedObject private var plans = PlanStore.shared
     @State private var paywall = false
+    @State private var confirmsDelete = false
 
     var body: some View {
         Form {
             if let answer = plans.answer {
                 heroSection(answer)
                 if let notice = PlanNotice(plans.phase) { noticeSection(notice) }
-                if answer.isPremium { detailsSection(answer) }
+                // A plan on hold is managed here too: its payment has to be fixed where it was bought.
+                if answer.isPremium || answer.state == .onHold { detailsSection(answer) }
                 if answer.isPremium { badgeSection(answer) }
                 restoreSection
+                deleteSection
             } else {
-                // Plans were switched off, or the server's address removed, while this page was open.
+                // Plans were switched off while this page was open.
                 Text("Premium isn't available on this server.").foregroundStyle(Theme.muted)
             }
         }
@@ -515,6 +549,17 @@ struct PremiumPlanView: View {
         .navigationTitle(Text("Your plan"))
         .navigationBarTitleDisplayMode(.inline)
         .premiumPaywall($paywall)
+        .alert(Text("Delete your Contrail account?"), isPresented: $confirmsDelete) {
+            Button("Delete", role: .destructive) {
+                Task {
+                    if let server = await plans.deleteAccount() { FlightFeedStore.shared.accountDeleted(on: server) }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text([String(localized: "Your Premium plan, and any posts, photos, comments and likes, are deleted from the server, for linked devices too. Your flights stay in Contrail."),
+                  PlanCopy.accountDeletionWarning(plans.answer)].compactMap { $0 }.joined(separator: " "))
+        }
         .task { await plans.refresh() }
         .accessibilityIdentifier("premium.planPage")
     }
@@ -523,7 +568,7 @@ struct PremiumPlanView: View {
         Section {
             PremiumHero(title: answer.isPremium ? String(localized: "Contrail Premium") : String(localized: "Free plan"),
                         subtitle: PlanCopy.status(answer), progress: answer.isPremium ? 0.68 : 0.12)
-                .background { HeroBackground(style: .routes) }
+                .background { HeroBackground(style: .routes, streak: false) }
                 .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
@@ -547,8 +592,13 @@ struct PremiumPlanView: View {
     private func noticeSection(_ notice: PlanNotice) -> some View {
         Section {
             PlanNoticeView(notice: notice)
-            if notice.action == .sendAgain {
+            switch notice.action {
+            case .sendAgain?:
                 Button("Try again") { Task { await plans.sendAgain() } }.disabled(plans.phase.isBusy)
+            case .restore?:
+                Button("Move Premium here") { Task { await plans.restore() } }.disabled(plans.phase.isBusy)
+            case nil:
+                EmptyView()
             }
         }
     }
@@ -556,7 +606,7 @@ struct PremiumPlanView: View {
     private func detailsSection(_ answer: PlanAnswer) -> some View {
         Section {
             if let period = answer.period { LabeledContent("Plan", value: period.title) }
-            if let end = answer.expires {
+            if answer.isPremium, let end = answer.expires {
                 LabeledContent(answer.renews ? String(localized: "Next renewal") : String(localized: "Premium until"), value: PlanCopy.date(end))
             }
             if let source = answer.source, let shop = PlanCopy.boughtIn(source) { LabeledContent("Bought in", value: shop) }
@@ -567,7 +617,10 @@ struct PremiumPlanView: View {
                     .accessibilityIdentifier("premium.manage")
             }
         } footer: {
-            if let source = answer.source, let note = PlanCopy.managedElsewhere(source) { Text(note) }
+            VStack(alignment: .leading, spacing: 6) {
+                if let source = answer.source, let note = PlanCopy.managedElsewhere(source) { Text(note) }
+                if answer.isPremium { Text("Devices linked to this Contrail account share Premium.") }
+            }
         }
     }
 
@@ -602,7 +655,27 @@ struct PremiumPlanView: View {
             .disabled(plans.phase.isBusy)
             .accessibilityIdentifier("premium.restore")
         } footer: {
-            Text("Bought Premium in the App Store before, or on another Contrail account? This brings it to this one.")
+            Text("Bought Premium in the App Store before? This brings it to this Contrail account. If another account has it now, you're asked first, because it stops working there.")
+        }
+    }
+
+    /// Buying Premium makes an account even for someone who never opens the feed, so it can be deleted here as well.
+    private var deleteSection: some View {
+        Section {
+            Button(role: .destructive) { confirmsDelete = true } label: {
+                HStack {
+                    Text("Delete my Contrail account")
+                    Spacer()
+                    if plans.isDeletingAccount { ProgressView() }
+                }
+            }
+            .disabled(plans.isDeletingAccount || plans.phase.isBusy)
+            .accessibilityIdentifier("premium.deleteAccount")
+            if let failure = plans.deletionFailure {
+                Text(failure).font(.footnote).foregroundStyle(Theme.bad)
+            }
+        } footer: {
+            Text("The account the flight feed and Premium use. It has no email or password.")
         }
     }
 }

@@ -11,7 +11,8 @@ enum PlanSamples {
         }
         let answer = plan == "premium" ? premium() : PlanAnswer(enabled: true)
         let address = "sample"
-        return PlanStore(server: { PlanStore.Server(address: address, service: { SampleService(answer: answer) }) },
+        return PlanStore(server: { PlanStore.Server(address: address, info: { PlanServerInfo(plansOn: true, takesApple: true) },
+                                                     service: { SampleService(answer: answer) }) },
                          storefront: SampleStorefront(),
                          load: { PlanEntitlement(server: address, answer: answer, receivedAt: Date()) },
                          save: { _ in })
@@ -33,10 +34,10 @@ enum PlanSamples {
 private struct SampleService: PlanServing {
     var answer: PlanAnswer
     func plan() async throws -> PlanAnswer { answer }
-    func takesApplePurchases() async throws -> Bool { true }
     func accountToken() async throws -> UUID { UUID() }
     func send(transaction jws: String, restore: Bool) async throws -> PlanAnswer { answer }
     func setBadge(_ show: Bool) async throws {}
+    func deleteAccount() async throws {}
 }
 
 @MainActor

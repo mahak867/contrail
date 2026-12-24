@@ -14,7 +14,7 @@ enum PrivacyPolicy {
     static var parts: [Part] {
         [
             Part(id: "short", title: String(localized: "In short"), paragraphs: [
-                String(localized: "Contrail has no ads, no analytics, no tracking and no sign-in. Your flights stay on your device. The app talks to public flight and weather services to show live data, and to a Contrail server only if you use sync, live pages or the flight feed."),
+                String(localized: "Contrail has no ads, no analytics, no tracking and no sign-in. Your flights stay on your device. The app talks to public flight and weather services to show live data, and to a Contrail server for sync, live pages, the flight feed and Contrail Premium."),
             ]),
             Part(id: "device", title: String(localized: "On your device"), paragraphs: [
                 String(localized: "Your flights, trips, notes, seat numbers, booking codes, Passport stats, badges, prints and recorded flight tracks stay on your device, with your settings and alert history. Keys you enter are kept in the iOS Keychain."),
@@ -27,10 +27,11 @@ enum PrivacyPolicy {
                 String(localized: "Each one sees only what the request needs (flight numbers, airport codes, a map area or, for planes overhead, your coordinates) and your IP address, as with any website. Contrail sends them no name, account, device ID or advertising ID. Each service has its own privacy policy."),
             ]),
             Part(id: "server", title: String(localized: "The Contrail server"), paragraphs: [
-                String(localized: "Sync, server flight checks, email import, live pages and the flight feed need a Contrail server. Nothing is sent to one until you enter its address in Settings."),
+                String(localized: "Sync, server flight checks, email import, live pages and the flight feed need a Contrail server. Nothing is sent to one for these until you enter its address in Settings."),
                 String(localized: "Synced flights, email import results and live pages are encrypted on your device with keys the server never has, so it can't read them. For flights you ask the server to watch, it keeps the flight number, date and airports until 6 hours after landing."),
                 String(localized: "The flight feed is public to everyone on the same server. The server keeps your display name and a random account ID (no email, phone number or password), your posts with their photo, caption and flight, and your comments, likes, follows, blocks and reports. Photos are re-encoded on your device first, which removes their location and camera details. Your seat, booking code and notes are never sent."),
                 String(localized: "To keep the feed safe, new posts may be checked automatically for spam and offensive words, reported posts are reviewed by the developer, and an optional helper may make thumbnails of new photos on a rented cloud server. To stop abuse, the server counts requests per IP address and keeps those counts for at most 2 days. The server is hosted on Cloudflare."),
+                String(localized: "Contrail Premium: the app asks the Contrail server it came with, or the one you entered, whether plans are on. If they are, it asks for your plan with this device's random key, and sends the receipts Apple signed for your Premium purchases. The server keeps the subscription's ID, state, period and dates with your account, and never sees your card details. If you delete the account, that record stays without it, so the subscription can be restored."),
             ]),
             Part(id: "keeping", title: String(localized: "Keeping and deleting data"), paragraphs: [
                 String(localized: "Anything on your device stays until you delete it or the app. Synced data is removed after 400 days without an update, or at once with Delete my data from the server in Settings. Live pages end 6 hours after landing, or when you stop sharing."),

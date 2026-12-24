@@ -277,21 +277,31 @@ final class FlightFeedStore: ObservableObject {
         }
     }
 
+    /// The account was deleted from the Contrail Premium page: the feed forgets it too, if it uses that server.
+    func accountDeleted(on server: String) {
+        guard server == connectedServer || server == BackendSync.shared.baseURL?.absoluteString else { return }
+        forgetAccount(on: server)
+    }
+
+    /// Nothing of a deleted account stays on the device: no waiting items, no cached pages, no saved name.
+    private func forgetAccount(on server: String?) {
+        account = nil
+        posts.removeAll { $0.mine }
+        justPosted = []
+        followingIDs = []
+        FeedOutboxCenter.shared.clearAll()
+        cache.clearAll()
+        deliveredComments = [:]
+        if let server { memo.setAccount(nil, server: server) }
+    }
+
     func deleteAccount() async {
         guard let service else { return }
         do {
             try await service.deleteAccount()
-            account = nil
-            posts.removeAll { $0.mine }
-            justPosted = []
-            followingIDs = []
-            // Nothing of the account stays on the device: no waiting items, no cached pages, no saved name.
-            FeedOutboxCenter.shared.clearAll()
-            cache.clearAll()
-            deliveredComments = [:]
-            if let server = connectedServer { memo.setAccount(nil, server: server) }
+            forgetAccount(on: connectedServer)
             // The Premium plan belonged to that account too.
-            Task { await PlanStore.shared.refresh() }
+            PlanStore.shared.accountDeleted(on: connectedServer)
         } catch {
             lastError = error.localizedDescription
         }

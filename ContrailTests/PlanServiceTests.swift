@@ -14,6 +14,7 @@ final class PlanServiceTests: XCTestCase {
             (client.appleRequest(transaction: "a.b.c"), "POST", "/api/v1/plan/apple"),
             (client.badgeRequest(show: false), "PUT", "/api/v1/plan/badge"),
             (client.manageRequest(), "POST", "/api/v1/plan/manage"),
+            (client.deleteAccountRequest(), "DELETE", "/api/v1/social/me"),
         ]
         for (r, method, path) in all {
             XCTAssertEqual(r.httpMethod, method, path)
@@ -71,5 +72,16 @@ final class PlanServiceTests: XCTestCase {
         }
         XCTAssertEqual(try info(#","plans":"live","payments":["apple","razorpay"]"#).features.payments, ["apple", "razorpay"])
         XCTAssertNil(try info("").features.payments)
+        XCTAssertEqual(PlanServerInfo(try info(#","plans":"live","payments":["apple"]"#).features), PlanServerInfo(plansOn: true, takesApple: true))
+        XCTAssertEqual(PlanServerInfo(try info(#","plans":"test","payments":["stripe"]"#).features), PlanServerInfo(plansOn: true, takesApple: false))
+        XCTAssertEqual(PlanServerInfo(try info(#","plans":"off","payments":[]"#).features), PlanServerInfo(plansOn: false, takesApple: false))
+        // A server from before Premium.
+        XCTAssertEqual(PlanServerInfo(try info("").features), PlanServerInfo(plansOn: false, takesApple: false))
+    }
+
+    func testReadsTheServersClockFromTheDateHeader() {
+        XCTAssertEqual(PlanClient.serverTime("Fri, 15 Jan 2027 08:00:00 GMT"), Date(timeIntervalSince1970: 1_800_000_000))
+        XCTAssertNil(PlanClient.serverTime("yesterday"))
+        XCTAssertNil(PlanClient.serverTime(nil))
     }
 }

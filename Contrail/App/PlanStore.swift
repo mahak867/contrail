@@ -25,9 +25,9 @@ final class PlanStore: ObservableObject {
         case restoring
         /// Ask to Buy, or the bank is still checking.
         case pending
-        /// The payment went through and the server hasn't been reached yet.
+        /// A purchase was paid for and the server hasn't confirmed it yet.
         case paidButNotSent
-        /// The subscription is on another Contrail account; Restore moves it here.
+        /// The subscription is on another Contrail account. The notice says what moving it does there; Restore then moves it.
         case onAnotherAccount
         case nothingToRestore
         case failed(String)
@@ -42,54 +42,85 @@ final class PlanStore: ObservableObject {
     /// What went wrong switching the feed mark, shown under the switch.
     @Published private(set) var badgeFailure: String?
 
+    /// Why the account couldn't be deleted, shown under its button.
+    @Published private(set) var deletionFailure: String?
+    @Published private(set) var isDeletingAccount = false
+
     /// What became of one transaction handed to the server.
     private enum Delivery: Equatable {
         case taken(premium: Bool)
         case refused(PlanError)
-        /// Not decided: no connection, or a server in trouble. The transaction stays unfinished.
-        case later
+        /// Not decided, with the reason: no connection, or a server that is busy or in trouble. The transaction stays
+        /// unfinished.
+        case later(PlanError)
     }
 
-    /// The server in use now. `service` is only called to ask it something: it reads this device's feed key.
+    /// The server in use now.
     struct Server {
         var address: String
+        /// Whether it sells Premium. Takes no token.
+        var info: @MainActor () async throws -> PlanServerInfo
+        /// Only called once the server has said that plans are on: it reads this device's feed key, and makes one when
+        /// there is none.
         var service: @MainActor () -> PlanServing
+    }
+
+    /// A yes or no that outlives the app, for tests to stand in for.
+    struct Flag {
+        var get: () -> Bool
+        var set: (Bool) -> Void
+    }
+
+    /// One question to the server that is still out.
+    private struct Refresh {
+        var id: Int
+        var address: String
+        var task: Task<PlanError?, Never>
     }
 
     private let server: @MainActor () -> Server?
     private let storefront: PlanStorefront
     private let save: (PlanEntitlement?) -> Void
     private let now: () -> Date
+    /// Set when the account was deleted here: nothing goes to the server by itself after that, because sending what the
+    /// App Store holds would make a new account. Buying or restoring clears it.
+    private let sendsNothing: Flag
 
-    /// Counts answers taken, so a slow `GET /v1/plan` can't undo a purchase that finished while it was out.
+    /// Counts answers taken and changes made, so a slow `GET /v1/plan` can't undo what finished while it was out.
     private var answersTaken = 0
-    private var refreshing: Task<Void, Never>?
+    private var refreshing: Refresh?
+    private var refreshCount = 0
     /// Don't ask before this (a 429's Retry-After).
     private var quietUntil: Date?
+    /// The last question without an answer, so a server that is down isn't asked on every return to the app.
+    private var lastFailure: (address: String, at: Date)?
     private var delivering: [UInt64: Task<Delivery, Never>] = [:]
     private var listening: Task<Void, Never>?
     private var serverChanges: AnyCancellable?
 
     init(server: @escaping @MainActor () -> Server?, storefront: PlanStorefront, load: @escaping () -> PlanEntitlement?,
-         save: @escaping (PlanEntitlement?) -> Void, now: @escaping () -> Date = { Date() }) {
+         save: @escaping (PlanEntitlement?) -> Void, sendsNothing: Flag = Flag(get: { false }, set: { _ in }),
+         now: @escaping () -> Date = { Date() }) {
         self.server = server
         self.storefront = storefront
         self.save = save
+        self.sendsNothing = sendsNothing
         self.now = now
         kept = load()
     }
 
-    /// The app's own store: the server from Settings, the App Store and the Keychain. Screenshot runs and UI tests get
-    /// made-up ones, with plans off unless a launch argument asks for them.
+    /// The app's own store: the server this build came with or the one from Settings, the App Store and the Keychain.
+    /// Screenshot runs and UI tests get made-up ones, with plans off unless a launch argument asks for them.
     private static func standard() -> PlanStore {
         #if DEBUG
         if ScreenshotScenario.isActive || ScreenshotScenario.isUITest { return PlanSamples.store() }
         #endif
-        let keychainKey = "plan.answer"
+        let keychainKey = "plan.answer", quietKey = "plan.sendsNothing"
+        let builtIn = PlanServerAddress.builtIn(Bundle.main.object(forInfoDictionaryKey: PlanServerAddress.infoKey))
         return PlanStore(
             server: {
-                guard let base = BackendSync.shared.baseURL else { return nil }
-                return Server(address: base.absoluteString, service: {
+                guard let base = PlanServerAddress.inUse(builtIn: builtIn, typed: BackendSync.shared.baseURL) else { return nil }
+                return Server(address: base.absoluteString, info: { try await PlanServerInfo.ask(base) }, service: {
                     RemotePlanService(client: PlanClient(baseURL: base, identity: FlightFeedStore.identity()))
                 })
             },
@@ -101,32 +132,33 @@ final class PlanStore: ObservableObject {
             save: { kept in
                 let data = kept.flatMap { try? JSONEncoder().encode($0) }
                 Keychain.set(data.map { String(decoding: $0, as: UTF8.self) }, for: keychainKey)
-            })
+            },
+            sendsNothing: Flag(get: { Keychain.get(quietKey) != nil }, set: { Keychain.set($0 ? "1" : nil, for: quietKey) }))
     }
 
     // MARK: What this device may use
 
-    /// The kept answer, if it came from the server in use now and says plans are on. Without a server, plans are off.
-    private var entitlement: PlanEntitlement? {
-        guard let kept, kept.answer.enabled, server()?.address == kept.server else { return nil }
-        return kept
-    }
+    // The last answer counts whichever server is set now. Removing the address, or typing another one, changes nothing
+    // until a server has answered.
+
+    /// Whether anything about Premium shows at all.
+    var plansOn: Bool { kept.plansOn }
+
+    /// The answer that counts now; nil while plans are off.
+    var answer: PlanAnswer? { plansOn ? kept.current(at: now()) : nil }
+
+    var isPremium: Bool { answer?.isPremium ?? false }
+
+    func isLocked(_ feature: PlanFeature) -> Bool { kept.access(feature, at: now()).isLocked }
+
+    /// The flight as this plan may show it: without the forecast while early warnings are locked.
+    func visible(_ flight: Flight) -> Flight { PlanGate.visible(flight, earlyWarnings: !isLocked(.earlyWarnings)) }
 
     /// When the server in use now last answered.
     private var lastAnswer: Date? { kept.flatMap { $0.server == server()?.address ? $0.receivedAt : nil } }
 
-    /// Whether anything about Premium shows at all.
-    var plansOn: Bool { entitlement.plansOn }
-
-    /// The answer that counts now; nil while plans are off.
-    var answer: PlanAnswer? { plansOn ? entitlement.current(at: now()) : nil }
-
-    var isPremium: Bool { answer?.isPremium ?? false }
-
-    func isLocked(_ feature: PlanFeature) -> Bool { entitlement.access(feature, at: now()).isLocked }
-
-    /// The flight as this plan may show it: without the forecast while early warnings are locked.
-    func visible(_ flight: Flight) -> Flight { PlanGate.visible(flight, earlyWarnings: !isLocked(.earlyWarnings)) }
+    /// Whether this server itself has said that plans are on. Nothing is sent to one that hasn't.
+    private func sellsPremium(_ s: Server) -> Bool { kept.plansOn && kept?.server == s.address }
 
     // MARK: Asking the server
 
@@ -137,7 +169,7 @@ final class PlanStore: ObservableObject {
         listening = Task { [weak self] in
             for await t in updates { await self?.received(t) }
         }
-        // A server added, changed or removed in Settings changes what is open here at once.
+        // A server added or changed in Settings is asked at once.
         serverChanges = BackendSync.shared.$serverURL.dropFirst().removeDuplicates().sink { [weak self] _ in
             Task { @MainActor [weak self] in await self?.serverChanged() }
         }
@@ -145,12 +177,17 @@ final class PlanStore: ObservableObject {
         await sendHeldTransactions(includingCurrent: true)
     }
 
-    /// The app came to the foreground: asks again when the last answer is over an hour old, and sends a purchase the
-    /// server hasn't confirmed yet.
+    /// The app came to the foreground: asks again when the last answer is over an hour old (and the server didn't just
+    /// fail to answer), and sends a purchase it hasn't confirmed yet.
     func becameActive() async {
         guard listening != nil else { return }
-        if PlanRefresh.isDue(last: lastAnswer, now: now()) { await refresh() }
+        if PlanRefresh.isDue(last: lastAnswer, now: now()), !failedLately { await refresh() }
         await sendHeldTransactions(includingCurrent: false)
+    }
+
+    private var failedLately: Bool {
+        guard let lastFailure, lastFailure.address == server()?.address else { return false }
+        return !PlanRefresh.isDue(last: lastFailure.at, now: now(), after: PlanRefresh.failureAge)
     }
 
     /// Background refresh: keeps the answer of someone with plans on from running out while the app stays closed, so
@@ -161,47 +198,79 @@ final class PlanStore: ObservableObject {
     }
 
     /// Asks for the plan. Any error keeps the last answer; it never locks anything.
-    func refresh() async {
-        if let refreshing {
-            await refreshing.value
-            return
+    func refresh() async { _ = await ask(fresh: false) }
+
+    /// Asks the server in use now and returns why there was no answer, or nil when there was one.
+    ///
+    /// Joins a question already out to the same server. One out to another server is waited for, then this one is
+    /// asked. `fresh` takes only an answer asked for from now on, whatever is already running, and asks even in a
+    /// quiet period: before a purchase, "I didn't ask" is not good enough.
+    private func ask(fresh: Bool) async -> PlanError? {
+        let before = refreshCount
+        while let running = refreshing {
+            let failure = await running.task.value
+            if running.address == server()?.address, !fresh || running.id > before { return failure }
         }
-        let task = Task { await self.ask() }
-        refreshing = task
-        await task.value
-        refreshing = nil
+        guard let s = server() else { return .noServer }
+        refreshCount += 1
+        let id = refreshCount
+        let task = Task { () -> PlanError? in
+            let failure = await self.question(s, evenIfQuiet: fresh)
+            // Cleared here and not by whoever waits, so nobody can find a finished question and wait for it again.
+            if self.refreshing?.id == id { self.refreshing = nil }
+            return failure
+        }
+        refreshing = Refresh(id: id, address: s.address, task: task)
+        return await task.value
     }
 
-    private func ask() async {
-        guard let s = server() else { return }
-        if let quietUntil, now() < quietUntil { return }
+    private func question(_ s: Server, evenIfQuiet: Bool) async -> PlanError? {
+        if !evenIfQuiet, let quietUntil, now() < quietUntil {
+            return .rateLimited(retryAfter: quietUntil.timeIntervalSince(now()))
+        }
         let before = answersTaken
         do {
-            let fresh = try await s.service().plan()
-            // A purchase or another server got in first.
-            guard answersTaken == before, server()?.address == s.address else { return }
-            take(fresh, from: s)
-        } catch PlanError.rateLimited(let wait) {
-            quietUntil = now().addingTimeInterval(wait ?? 60)
+            // While plans are off, only the question that takes no token is asked, and no feed key is made for it.
+            var on = sellsPremium(s)
+            if !on { on = try await s.info().plansOn }
+            var fresh = PlanAnswer(enabled: false)
+            if on { fresh = try await s.service().plan() }
+            guard server()?.address == s.address else { return .unexpected }
+            // A purchase got in first: what it brought is newer.
+            if answersTaken == before { take(fresh, from: s) }
+            return nil
         } catch {
-            return
+            let e = error as? PlanError ?? .unexpected
+            if server()?.address == s.address {
+                if case .rateLimited(let wait) = e {
+                    quietUntil = now().addingTimeInterval(wait ?? 60)
+                } else {
+                    lastFailure = (s.address, now())
+                }
+            }
+            return e
         }
     }
 
     private func take(_ answer: PlanAnswer, from s: Server) {
         answersTaken += 1
+        lastFailure = nil
         let fresh = PlanEntitlement(server: s.address, answer: answer, receivedAt: now())
         kept = fresh
         save(fresh)
         // Whatever the last try ended with, Premium is on now.
-        if answer.isPremium, phase == .paidButNotSent || phase == .onAnotherAccount { phase = .done }
+        guard answer.isPremium else { return }
+        switch phase {
+        case .pending, .paidButNotSent, .onAnotherAccount: phase = .done
+        case .failed, .nothingToRestore: phase = .idle
+        case .idle, .purchasing, .restoring, .done: break
+        }
     }
 
     private func serverChanged() async {
-        // The screens read `plansOn`, which depends on the address as well as on what is published here.
-        objectWillChange.send()
         offers = .notLoaded
         quietUntil = nil
+        lastFailure = nil
         await refresh()
         await sendHeldTransactions(includingCurrent: true)
     }
@@ -220,53 +289,73 @@ final class PlanStore: ObservableObject {
     }
 
     private func send(_ t: PlanTransaction, restore: Bool) async -> Delivery {
-        guard let s = server() else { return .later }
+        guard let s = server() else { return .later(.noServer) }
+        if !sellsPremium(s) {
+            // Another server was set and hasn't been asked yet.
+            if let failure = await ask(fresh: false) { return .later(failure) }
+            guard sellsPremium(s) else { return .later(.plansOff) }
+        }
         do {
             let answer = try await s.service().send(transaction: t.jws, restore: restore)
             take(answer, from: s)
             await storefront.finish(t.id)
             return .taken(premium: answer.isPremium)
-        } catch let e as PlanError where e.refusesTransaction {
-            return .refused(e)
         } catch {
-            return .later
+            let e = error as? PlanError ?? .unexpected
+            return e.refusesTransaction ? .refused(e) : .later(e)
         }
+    }
+
+    /// Leaves out what an upgrade replaced, and finishes it: it is over, and the server has nothing to learn from it.
+    private func live(_ list: [PlanTransaction]) async -> [PlanTransaction] {
+        for t in list where t.isUpgraded { await storefront.finish(t.id) }
+        return list.filter { !$0.isUpgraded }
+    }
+
+    /// Whether transactions may go to the server without anyone asking for it.
+    private var sendsByItself: Bool {
+        guard !sendsNothing.get(), let s = server() else { return false }
+        return sellsPremium(s)
     }
 
     /// A transaction that arrived by itself: a renewal, a refund, an approved Ask to Buy, a purchase on another device.
     private func received(_ t: PlanTransaction) async {
-        guard plansOn else { return }
-        settle(await deliver(t, restore: false), quietly: true)
+        guard sendsByItself else { return }
+        for t in await live([t]) { settleQuietly(await deliver(t, restore: false), t, held: true) }
     }
 
     /// Sends purchases the server hasn't confirmed, and at launch also what this Apple Account has now.
     private func sendHeldTransactions(includingCurrent: Bool) async {
-        guard plansOn else { return }
-        var list = await storefront.unfinished()
-        if includingCurrent { list += await storefront.currentEntitlements() }
+        guard sendsByItself else { return }
+        let held = await live(storefront.unfinished())
+        var list = held
+        if includingCurrent { list += await live(storefront.currentEntitlements()) }
         var seen = Set<UInt64>()
         for t in list where seen.insert(t.id).inserted {
-            settle(await deliver(t, restore: false), quietly: true)
+            // The account may be deleted while this runs.
+            guard sendsByItself else { return }
+            settleQuietly(await deliver(t, restore: false), t, held: held.contains(t))
         }
+        // The payment that was waiting has been dealt with some other way.
+        if phase == .paidButNotSent, !held.contains(where: \.isPurchase) { phase = .idle }
     }
 
-    /// Shows what became of a transaction. `quietly`: nobody is waiting for it, so only news worth telling shows.
-    private func settle(_ delivery: Delivery, quietly: Bool) {
-        if quietly && phase.isBusy { return }
+    /// Shows what became of a transaction nobody is waiting for: only news worth telling. (Premium turning on is
+    /// told by `take`.) `held`: the App Store still counts it as unfinished.
+    private func settleQuietly(_ delivery: Delivery, _ t: PlanTransaction, held: Bool) {
+        guard !phase.isBusy, !isPremium else { return }
         switch delivery {
-        case .taken(let premium):
-            if premium {
-                // An unasked renewal says nothing; a purchase the person was waiting for does.
-                if !quietly || phase == .pending || phase == .paidButNotSent { phase = .done }
-            } else if !quietly || phase == .paidButNotSent {
-                phase = .failed(PlanError.noPlan.localizedDescription)
-            }
+        case .taken:
+            if phase == .paidButNotSent { phase = .failed(PlanError.noPlan.localizedDescription) }
         case .refused(.onAnotherAccount):
-            if !isPremium { phase = .onAnotherAccount }
+            // After a restore that failed, its own words stay: they say more than this.
+            if case .failed = phase { return }
+            phase = .onAnotherAccount
         case .refused(let e):
-            if !quietly || phase == .paidButNotSent { phase = .failed(e.localizedDescription) }
+            if phase == .paidButNotSent { phase = .failed(e.localizedDescription) }
         case .later:
-            if !isPremium { phase = .paidButNotSent }
+            // Only a purchase was paid for just now; a renewal or an old subscription wasn't.
+            if held && t.isPurchase { phase = .paidButNotSent }
         }
     }
 
@@ -291,7 +380,9 @@ final class PlanStore: ObservableObject {
         }
         do {
             // Nothing is offered that the server couldn't confirm afterwards.
-            guard try await s.service().takesApplePurchases() else { throw PlanError.providerOff }
+            let info = try await s.info()
+            guard info.plansOn else { throw PlanError.plansOff }
+            guard info.takesApple else { throw PlanError.providerOff }
             let found = try await storefront.products()
             offers = found.isEmpty ? .unavailable(PlanError.providerOff.localizedDescription) : .ready(found)
         } catch let e as PlanError {
@@ -303,19 +394,23 @@ final class PlanStore: ObservableObject {
 
     func buy(_ period: PlanPeriod) async {
         guard !phase.isBusy, phase != .paidButNotSent else { return }
-        guard let s = server() else {
-            phase = .failed(PlanError.noServer.localizedDescription)
+        phase = .purchasing
+        // Bought a moment ago on the web or another device: nobody pays twice. So without an answer from right now,
+        // nothing is bought.
+        if let failure = await ask(fresh: true) {
+            phase = .failed(failure.localizedDescription)
             return
         }
-        phase = .purchasing
+        if isPremium {
+            phase = .done
+            return
+        }
+        guard let s = server(), sellsPremium(s) else {
+            phase = .failed(PlanError.plansOff.localizedDescription)
+            return
+        }
         let token: UUID
         do {
-            // Bought a moment ago on the web or another device: nobody pays twice.
-            await refresh()
-            if isPremium {
-                phase = .done
-                return
-            }
             token = try await s.service().accountToken()
         } catch {
             // Nothing has been paid yet, so any reason will do.
@@ -324,8 +419,17 @@ final class PlanStore: ObservableObject {
         }
         do {
             switch try await storefront.purchase(period, accountToken: token) {
-            case .bought(let t): settle(await deliver(t, restore: false), quietly: false)
-            case .pending: phase = .pending
+            case .bought(let t):
+                sendsNothing.set(false)
+                switch await deliver(t, restore: false) {
+                case .taken(let premium): phase = premium ? .done : .failed(PlanError.noPlan.localizedDescription)
+                case .refused(.onAnotherAccount): phase = .onAnotherAccount
+                case .refused(let e): phase = .failed(e.localizedDescription)
+                case .later: phase = .paidButNotSent
+                }
+            case .pending:
+                sendsNothing.set(false)
+                phase = .pending
             case .cancelled: phase = .idle
             case .unverified:
                 phase = .failed(String(localized: "This device couldn't verify the App Store's receipt, so Premium wasn't turned on. If you were charged, Restore purchases tries again."))
@@ -337,34 +441,55 @@ final class PlanStore: ObservableObject {
         }
     }
 
-    /// Restore purchases: the only thing that moves a subscription here from another Contrail account.
+    /// Restore purchases. A subscription on another Contrail account moves here only once the person has been told that
+    /// it stops working there: the first try stops at `onAnotherAccount`, which says so, and the next one moves it.
     func restore() async {
         guard !phase.isBusy else { return }
-        guard let s = server() else {
+        guard server() != nil else {
             phase = .failed(PlanError.noServer.localizedDescription)
             return
         }
+        let before = phase
         phase = .restoring
-        do {
-            try await storefront.sync()
-        } catch {
-            // Closing the App Store's sign-in is a change of mind, not a failure. What the device already knows of can
-            // still be restored without it.
+        phase = await restored(after: before)
+    }
+
+    /// Does the restoring and returns where it ended, which is never `restoring`.
+    private func restored(after before: Phase) async -> Phase {
+        let moves = before == .onAnotherAccount
+        var syncFailed = false
+        // What moves is already known, so the App Store isn't asked (and the password with it) a second time.
+        if !moves {
+            do {
+                try await storefront.sync()
+            } catch is CancellationError {
+                return .idle
+            } catch {
+                // What the device already knows of can still be restored.
+                syncFailed = true
+            }
         }
-        let mine = await storefront.currentEntitlements()
+        let mine = await live(storefront.currentEntitlements())
         guard !mine.isEmpty else {
             await refresh()
-            phase = isPremium ? .done : .nothingToRestore
-            return
+            if isPremium { return .done }
+            guard syncFailed else { return .nothingToRestore }
+            return .failed(String(localized: "The App Store couldn't be reached to look for your purchases. Check your connection and try again."))
         }
-        // The account the subscription moves to; made without a name when there is none.
-        _ = try? await s.service().accountToken()
-        var last = Delivery.later
+        sendsNothing.set(false)
+        var result = Delivery.taken(premium: false)
         for t in mine {
-            last = await deliver(t, restore: true)
-            if last == .taken(premium: true) { break }
+            let delivery = await deliver(t, restore: moves)
+            if delivery == .taken(premium: true) { return .done }
+            // What went wrong first says more than "no plan".
+            if result == .taken(premium: false) { result = delivery }
         }
-        settle(last, quietly: false)
+        switch result {
+        case .taken: return isPremium ? .done : .nothingToRestore
+        case .refused(.onAnotherAccount): return .onAnotherAccount
+        case .refused(let e): return .failed(e.localizedDescription)
+        case .later(let e): return before == .paidButNotSent ? before : .failed(PlanCopy.restoreFailure(e, now: now()))
+        }
     }
 
     /// Try again after a payment the server hasn't heard of.
@@ -389,12 +514,51 @@ final class PlanStore: ObservableObject {
         badgeFailure = nil
         changed.answer.badge = show
         kept = changed
+        // An answer asked for before the server has the change would flip the switch back.
+        answersTaken += 1
+        let mark = answersTaken
         do {
             try await s.service().setBadge(show)
-            if let kept { save(kept) }
+            answersTaken += 1
+            if kept?.server == s.address {
+                kept?.answer.badge = show
+                save(kept)
+            }
         } catch {
-            kept?.answer.badge = !show
+            if answersTaken == mark { kept?.answer.badge = !show }
             badgeFailure = (error as? PlanError ?? .unexpected).localizedDescription
         }
+    }
+
+    // MARK: The account
+
+    /// Deletes this device's Contrail account, which a purchase makes even for someone who never used the feed. Returns
+    /// the server it was deleted from, or nil when it wasn't.
+    func deleteAccount() async -> String? {
+        guard !isDeletingAccount else { return nil }
+        deletionFailure = nil
+        guard let s = server(), sellsPremium(s) else {
+            deletionFailure = PlanError.noServer.localizedDescription
+            return nil
+        }
+        isDeletingAccount = true
+        defer { isDeletingAccount = false }
+        do {
+            try await s.service().deleteAccount()
+        } catch {
+            deletionFailure = (error as? PlanError ?? .unexpected).localizedDescription
+            return nil
+        }
+        accountDeleted(on: s.address)
+        return s.address
+    }
+
+    /// The account was deleted, here or from the feed's menu, and its plan went with it. What the App Store still holds
+    /// stays there until the person buys or restores.
+    func accountDeleted(on address: String?) {
+        guard let s = server(), s.address == address else { return }
+        sendsNothing.set(true)
+        if sellsPremium(s) { take(PlanAnswer(enabled: true), from: s) }
+        if !phase.isBusy { phase = .idle }
     }
 }

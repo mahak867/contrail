@@ -41,18 +41,14 @@ enum PlanFeature: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// One short line, so the whole list fits above the prices.
     var detail: String {
         switch self {
-        case .earlyWarnings:
-            return String(localized: "The delay forecast with its reasons, and alerts before the airline announces a problem.")
-        case .planeHistory:
-            return String(localized: "Where your plane has been that day, and how often your flight runs on time.")
-        case .fullReplays:
-            return String(localized: "Play back every flight Contrail recorded, not only the latest.")
-        case .detailedStats:
-            return String(localized: "The full flight, delay and aircraft pages, with monthly charts.")
-        case .feedExtras:
-            return String(localized: "A Premium mark by your name, and up to 30 posts an hour and 100 a day.")
+        case .earlyWarnings: return String(localized: "See a delay coming before it's announced")
+        case .planeHistory: return String(localized: "Your plane's day and on-time records")
+        case .fullReplays: return String(localized: "Play back every flight Contrail recorded")
+        case .detailedStats: return String(localized: "Flights, delays and aircraft, month by month")
+        case .feedExtras: return String(localized: "A mark by your name and 100 posts a day")
         }
     }
 }
@@ -90,7 +86,10 @@ enum PlanPeriod: String, Codable, CaseIterable, Identifiable, Sendable {
 
 /// Where a plan stands. A state from a newer server that this app doesn't know reads as `unknown`.
 enum PlanState: String, Codable, Sendable {
-    case none, active, grace, cancelled, paused, expired, refunded, unknown
+    case none, active, grace
+    /// Locked: a store or the bank is still trying to collect a renewal.
+    case onHold = "on_hold"
+    case cancelled, paused, expired, refunded, unknown
 
     init(from decoder: Decoder) throws {
         let raw = try decoder.singleValueContainer().decode(String.self)
@@ -162,25 +161,43 @@ struct PlanAnswer: Codable, Equatable, Sendable {
 
     var isPremium: Bool { plan == "premium" }
     var expires: Date? { expiresAt.map { Date(timeIntervalSince1970: $0 / 1000) } }
+
+    /// The same answer with `offlineUntil` in this device's time. A device whose clock is days off would otherwise
+    /// read a fresh answer as one that has run out. `serverTime` is the response's Date header.
+    func onDeviceClock(serverTime: Date?, now: Date) -> PlanAnswer {
+        guard let serverTime, let until = offlineUntil else { return self }
+        var a = self
+        a.offlineUntil = until + now.timeIntervalSince(serverTime) * 1000
+        return a
+    }
 }
 
 // MARK: - Entitlement
 
 /// What this device may use: the last answer kept from the server, and when it stops counting.
 struct PlanEntitlement: Codable, Equatable, Sendable {
-    /// The server the answer came from. An answer from another server says nothing about this one.
+    /// The server the answer came from. It stays in force when that address is removed or changed, until the new server
+    /// has answered: changing a setting never unlocks anything.
     var server: String
     var answer: PlanAnswer
     var receivedAt: Date
 
     /// The longest any answer is used without asking again, whatever the server or the device's clock says.
     static let longestOffline: TimeInterval = 7 * 86400
+    /// How far ahead of now an answer may have been received; clocks are corrected by a little now and then.
+    static let clockSlack: TimeInterval = 5 * 60
 
     /// When the answer stops counting without a new one.
     var usableUntil: Date {
         let cap = receivedAt.addingTimeInterval(Self.longestOffline)
         guard let ms = answer.offlineUntil else { return cap }
         return min(cap, Date(timeIntervalSince1970: ms / 1000))
+    }
+
+    /// Whether the answer may still be used at `now`. One "received in the future" means the clock was set back since,
+    /// so its age is unknown and it counts as run out.
+    func isUsable(at now: Date) -> Bool {
+        now < usableUntil && receivedAt.timeIntervalSince(now) <= Self.clockSlack
     }
 }
 
@@ -203,7 +220,7 @@ extension Optional where Wrapped == PlanEntitlement {
     /// The answer that counts at `now`: the server's, or the free plan once the kept one has run out.
     func current(at now: Date) -> PlanAnswer? {
         guard let kept = self else { return nil }
-        guard kept.answer.enabled, now >= kept.usableUntil else { return kept.answer }
+        guard kept.answer.enabled, !kept.isUsable(at: now) else { return kept.answer }
         var free = kept.answer
         free.plan = "free"
         free.features = []
@@ -224,12 +241,29 @@ enum PlanRefresh {
     static let foregroundAge: TimeInterval = 3600
     /// A background refresh keeps a paid plan's answer fresh for someone who hasn't opened the app for days.
     static let backgroundAge: TimeInterval = 86400
+    /// Coming to the foreground leaves a server that just failed to answer alone for this long.
+    static let failureAge: TimeInterval = 900
 
     static func isDue(last: Date?, now: Date, after age: TimeInterval = foregroundAge) -> Bool {
         guard let last else { return true }
         // A clock set back must not postpone the next question.
         return now.timeIntervalSince(last) >= age || last > now
     }
+}
+
+/// Which server Premium is asked about.
+enum PlanServerAddress {
+    /// Info.plist key, filled in from CONTRAIL_PLAN_SERVER in Config/Base.xcconfig. Empty unless the build sells Premium.
+    static let infoKey = "ContrailPlanServer"
+
+    /// The address this build came with, if it has a usable one.
+    static func builtIn(_ value: Any?) -> URL? {
+        guard let raw = value as? String, !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return BackendClient.normalizedBaseURL(raw)
+    }
+
+    /// The built-in address always wins, whatever address was typed for sync.
+    static func inUse(builtIn: URL?, typed: URL?) -> URL? { builtIn ?? typed }
 }
 
 // MARK: - Gates
@@ -323,6 +357,8 @@ enum PlanCopy {
             return a.renews ? String(localized: "Renews on \(end).") : String(localized: "Ends on \(end).")
         case .grace:
             return String(localized: "The last renewal payment didn't go through. Update your payment method where you bought Premium to keep it.")
+        case .onHold:
+            return String(localized: "The renewal payment didn't go through, so Premium is off. Update your payment method where you bought it to turn it back on.")
         case .cancelled:
             guard let end else { return String(localized: "Premium won't renew.") }
             return String(localized: "Premium won't renew. You have it until \(end).")
@@ -338,13 +374,12 @@ enum PlanCopy {
         }
     }
 
-    /// Where the plan was bought, for the plan page.
+    /// Where the plan was bought, for the plan page. Nil for a shop this app doesn't name.
     static func boughtIn(_ s: PlanSource) -> String? {
         switch s {
         case .apple: return String(localized: "App Store")
-        case .google: return String(localized: "Google Play")
         case .stripe, .razorpay: return String(localized: "Contrail on the web")
-        case .unknown: return nil
+        case .google, .unknown: return nil
         }
     }
 
@@ -353,23 +388,35 @@ enum PlanCopy {
     static func managedElsewhere(_ s: PlanSource) -> String? {
         switch s {
         case .apple: return nil
-        case .google: return String(localized: "You bought this plan in Google Play. Change or cancel it there, on your Android device.")
-        case .stripe, .razorpay: return String(localized: "You bought this plan on the web. Change or cancel it there, signed in to the same Contrail account.")
-        case .unknown: return String(localized: "Change or cancel this plan where you bought it.")
+        case .stripe, .razorpay: return String(localized: "You bought this plan on the web. Change or cancel it there.")
+        case .google, .unknown: return String(localized: "Change or cancel this plan where you bought it.")
         }
     }
 
     /// The Settings row's value: "Yearly", "Free", or that something needs a look.
     static func settingsValue(_ a: PlanAnswer) -> String {
+        if a.state == .onHold || (a.isPremium && a.state == .grace) { return String(localized: "Payment problem") }
         guard a.isPremium else { return String(localized: "Free") }
-        if a.state == .grace { return String(localized: "Payment problem") }
         return a.period?.title ?? String(localized: "On")
     }
 
-    /// What deleting the feed account does to a plan bought in a phone's store, said before deleting. Nil when there
-    /// is nothing to warn about.
+    /// Why Restore purchases didn't get through, when the server hasn't said no to the subscription itself.
+    static func restoreFailure(_ e: PlanError, now: Date = .now) -> String {
+        switch e {
+        case .providerOff:
+            return String(localized: "Contrail's server can't check App Store purchases right now. Your subscription isn't affected. Try again later.")
+        case .rateLimited(let wait?) where wait > 86400:
+            // A subscription moves between accounts only a few times a month.
+            return String(localized: "This subscription has moved between Contrail accounts too often lately. Try again after \(date(now.addingTimeInterval(wait))).")
+        default: return e.localizedDescription
+        }
+    }
+
+    /// What deleting the account does to a plan bought in a phone's store, said before deleting. Nil when there is
+    /// nothing to warn about. Goes by the state, so a plan that is on hold or whose answer has run out counts too.
     static func accountDeletionWarning(_ a: PlanAnswer?) -> String? {
-        guard let a, a.isPremium, a.source == .apple || a.source == .google else { return nil }
+        let keepsCharging: [PlanState] = [.active, .grace, .onHold, .paused]
+        guard let a, a.source == .apple || a.source == .google, keepsCharging.contains(a.state) || (a.isPremium && a.renews) else { return nil }
         return String(localized: "Your Premium subscription keeps renewing until you cancel it in the store you bought it in. Restore purchases adds it to a new account.")
     }
 }

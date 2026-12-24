@@ -28843,6 +28843,46 @@
         }
       }
     },
+    "Delays: tells you when the airline announces one. Gates: a new gate or terminal. Aircraft swaps: a different plane is assigned. Connection risk: a delay puts a tight connection in danger. Premium warns you earlier: when a delay looks likely, and when the plane that will operate your flight is running behind." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retrasos: te avisa cuando la aerolínea anuncia uno. Puertas: una nueva puerta o terminal. Cambios de aeronave: se asigna otro avión. Riesgo de conexión: un retraso pone en peligro una conexión ajustada. Premium te avisa antes: cuando un retraso parece probable y cuando el avión que operará tu vuelo va con retraso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retards : vous prévient quand la compagnie en annonce un. Portes : nouvelle porte ou nouveau terminal. Changements d'appareil : un autre avion est affecté. Risque de correspondance : un retard met en danger une correspondance serrée. Premium vous prévient plus tôt : quand un retard est probable, et quand l'avion qui opérera votre vol a du retard."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verspätungen: sagt dir Bescheid, wenn die Airline eine meldet. Gates: ein neues Gate oder Terminal. Flugzeugwechsel: Es wird ein anderes Flugzeug zugewiesen. Anschlussrisiko: Eine Verspätung gefährdet einen knappen Anschluss. Premium warnt dich früher: wenn eine Verspätung wahrscheinlich ist und wenn das Flugzeug für deinen Flug verspätet ist."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "遅延：航空会社が遅延を発表したときにお知らせします。ゲート：ゲートやターミナルの変更。機材変更：別の機材が割り当てられた場合。乗り継ぎリスク：遅延により短い乗り継ぎが危うくなる場合。Premiumではさらに早く、遅れそうなときや、ご搭乗便の機材が遅れているときにお知らせします。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "देरी: एयरलाइन के देरी बताने पर आपको बताता है। गेट: नया गेट या टर्मिनल। विमान बदलाव: कोई दूसरा विमान असाइन किया गया। कनेक्शन जोखिम: देरी से तंग कनेक्शन खतरे में पड़ जाता है। Premium आपको पहले चेतावनी देता है: जब देरी के आसार हों, और जब आपकी उड़ान संचालित करने वाला विमान पिछड़ रहा हो।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "延误：航空公司公布延误时通知你。登机口：新的登机口或航站楼。更换飞机：分配了另一架飞机。转机风险：延误使紧张的转机面临风险。Premium 会更早提醒你：可能出现延误时，以及执飞你航班的飞机晚到时。"
+          }
+        }
+      }
+    },
     "Delete" : {
       "localizations" : {
         "es" : {
@@ -66919,6 +66959,46 @@
         }
       }
     },
+    "Schedule changes: the airline moves your flight's time, number or airports, checked up to 120 days ahead with your own data key. Holding and go-arounds are part of Premium: the flight's ADS-B track shows it circling, climbing away from a low approach or flying well below cruise speed near the arrival." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambios de horario: la aerolínea cambia la hora, el número o los aeropuertos de tu vuelo; se revisa hasta 120 días antes con tu propia clave de datos. Las esperas y el motor y al aire forman parte de Premium: la trayectoria ADS-B muestra el vuelo dando vueltas, subiendo tras una aproximación baja o volando muy por debajo de la velocidad de crucero cerca del destino."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changements d'horaire : la compagnie modifie l'heure, le numéro ou les aéroports de votre vol, vérifiés jusqu'à 120 jours à l'avance avec votre propre clé de données. Les attentes et remises des gaz font partie de Premium : la trace ADS-B montre le vol en train de tourner, de remonter après une approche basse ou de voler bien sous sa vitesse de croisière près de l'arrivée."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flugplanänderungen: Die Airline ändert Zeit, Nummer oder Flughäfen deines Flugs, geprüft bis 120 Tage im Voraus mit deinem eigenen Datenschlüssel. Warteschleifen und Durchstarts gehören zu Premium: Der ADS-B-Track zeigt, dass der Flug nahe dem Ziel kreist, nach einem tiefen Anflug wieder steigt oder deutlich unter Reisegeschwindigkeit fliegt."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スケジュール変更：航空会社が便の時刻・便名・空港を変更した場合。ご自身のデータキーで最大120日先まで確認します。待機旋回と着陸復行（Premium）：ADS-Bの航跡で、到着地付近での旋回、低い進入からの上昇、巡航速度を大きく下回る飛行が見られた場合。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "समय-सारणी में बदलाव: एयरलाइन आपकी फ़्लाइट का समय, नंबर या हवाई अड्डे बदलती है; आपकी अपनी डेटा कुंजी से 120 दिन पहले तक जाँचा जाता है। होल्डिंग और गो-अराउंड Premium का हिस्सा हैं: फ़्लाइट का ADS-B ट्रैक पहुँचने की जगह के पास चक्कर लगाना, नीची अप्रोच से फिर चढ़ना या क्रूज़ गति से काफ़ी धीमा उड़ना दिखाता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时刻变更：航空公司更改了你航班的时间、航班号或机场，使用你自己的数据密钥最多提前 120 天检查。盘旋等待和复飞（Premium 功能）：航班的 ADS-B 航迹显示其在到达地附近盘旋、低空进近后重新爬升，或以远低于巡航的速度飞行。"
+          }
+        }
+      }
+    },
     "Scheduled" : {
       "localizations" : {
         "es" : {
@@ -102581,42 +102661,42 @@
         }
       }
     },
-    "Contrail has no ads, no analytics, no tracking and no sign-in. Your flights stay on your device. The app talks to public flight and weather services to show live data, and to a Contrail server only if you use sync, live pages or the flight feed." : {
+    "Contrail has no ads, no analytics, no tracking and no sign-in. Your flights stay on your device. The app talks to public flight and weather services to show live data, and to a Contrail server for sync, live pages, the flight feed and Contrail Premium." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrail no tiene anuncios, análisis, rastreo ni inicio de sesión. Tus vuelos se quedan en tu dispositivo. La app se conecta a servicios públicos de vuelos y meteorología para mostrar datos en vivo, y a un servidor de Contrail solo si usas la sincronización, las páginas en vivo o el feed de vuelos."
+            "value" : "Contrail no tiene anuncios, análisis, rastreo ni inicio de sesión. Tus vuelos se quedan en tu dispositivo. La app se conecta a servicios públicos de vuelos y meteorología para mostrar datos en vivo, y a un servidor de Contrail para la sincronización, las páginas en vivo, el feed de vuelos y Contrail Premium."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrail n'a ni publicité, ni statistiques d'usage, ni pistage, ni connexion. Vos vols restent sur votre appareil. L'app contacte des services publics de vols et de météo pour afficher des données en direct, et un serveur Contrail seulement si vous utilisez la synchronisation, les pages en direct ou le fil des vols."
+            "value" : "Contrail n'a ni publicité, ni statistiques d'usage, ni pistage, ni connexion. Vos vols restent sur votre appareil. L'app contacte des services publics de vols et de météo pour afficher des données en direct, et un serveur Contrail pour la synchronisation, les pages en direct, le fil des vols et Contrail Premium."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrail hat keine Werbung, keine Analyse, kein Tracking und keine Anmeldung. Deine Flüge bleiben auf deinem Gerät. Die App fragt öffentliche Flug- und Wetterdienste nach Live-Daten und einen Contrail-Server nur, wenn du Sync, Live-Seiten oder den Flug-Feed nutzt."
+            "value" : "Contrail hat keine Werbung, keine Analyse, kein Tracking und keine Anmeldung. Deine Flüge bleiben auf deinem Gerät. Die App fragt öffentliche Flug- und Wetterdienste nach Live-Daten und nutzt einen Contrail-Server für Sync, Live-Seiten, den Flug-Feed und Contrail Premium."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrailには広告、分析、トラッキング、サインインがありません。フライト情報はデバイス内に保存されます。ライブデータの表示には公開のフライト・気象サービスに接続し、Contrailサーバーには同期、ライブページ、フライトフィードを使う場合にのみ接続します。"
+            "value" : "Contrailには広告、分析、トラッキング、サインインがありません。フライト情報はデバイス内に保存されます。ライブデータの表示には公開のフライト・気象サービスに接続し、同期、ライブページ、フライトフィード、Contrail PremiumのためにContrailサーバーに接続します。"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrail में कोई विज्ञापन, एनालिटिक्स, ट्रैकिंग या साइन-इन नहीं है। आपकी फ़्लाइट्स आपके डिवाइस पर रहती हैं। लाइव डेटा दिखाने के लिए ऐप सार्वजनिक फ़्लाइट और मौसम सेवाओं से जुड़ता है, और Contrail सर्वर से सिर्फ़ तब, जब आप सिंक, लाइव पेज या फ़्लाइट फ़ीड इस्तेमाल करते हैं।"
+            "value" : "Contrail में कोई विज्ञापन, एनालिटिक्स, ट्रैकिंग या साइन-इन नहीं है। आपकी फ़्लाइट्स आपके डिवाइस पर रहती हैं। लाइव डेटा दिखाने के लिए ऐप सार्वजनिक फ़्लाइट और मौसम सेवाओं से जुड़ता है, और सिंक, लाइव पेज, फ़्लाइट फ़ीड और Contrail Premium के लिए Contrail सर्वर से।"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrail 没有广告、分析、跟踪，也无需登录。你的航班保存在你的设备上。App 会连接公共的航班和天气服务来显示实时数据，只有在你使用同步、实时页面或航班动态时才会连接 Contrail 服务器。"
+            "value" : "Contrail 没有广告、分析、跟踪，也无需登录。你的航班保存在你的设备上。App 会连接公共的航班和天气服务来显示实时数据，并为同步、实时页面、航班动态和 Contrail Premium 连接 Contrail 服务器。"
           }
         }
       }
@@ -102981,42 +103061,42 @@
         }
       }
     },
-    "Sync, server flight checks, email import, live pages and the flight feed need a Contrail server. Nothing is sent to one until you enter its address in Settings." : {
+    "Sync, server flight checks, email import, live pages and the flight feed need a Contrail server. Nothing is sent to one for these until you enter its address in Settings." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La sincronización, las comprobaciones de vuelos en el servidor, la importación por correo, las páginas en vivo y el feed de vuelos necesitan un servidor de Contrail. No se envía nada a ninguno hasta que introduces su dirección en Ajustes."
+            "value" : "La sincronización, las comprobaciones de vuelos en el servidor, la importación por correo, las páginas en vivo y el feed de vuelos necesitan un servidor de Contrail. Para todo esto no se envía nada a ninguno hasta que introduces su dirección en Ajustes."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La synchronisation, les vérifications de vols par le serveur, l'import par e-mail, les pages en direct et le fil des vols nécessitent un serveur Contrail. Rien n'y est envoyé tant que vous n'avez pas saisi son adresse dans Réglages."
+            "value" : "La synchronisation, les vérifications de vols par le serveur, l'import par e-mail, les pages en direct et le fil des vols nécessitent un serveur Contrail. Pour cela, rien n'y est envoyé tant que vous n'avez pas saisi son adresse dans Réglages."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sync, Flugprüfungen auf dem Server, E-Mail-Import, Live-Seiten und der Flug-Feed brauchen einen Contrail-Server. Es wird nichts an einen Server gesendet, bis du seine Adresse in den Einstellungen eingibst."
+            "value" : "Sync, Flugprüfungen auf dem Server, E-Mail-Import, Live-Seiten und der Flug-Feed brauchen einen Contrail-Server. Dafür wird nichts an einen Server gesendet, bis du seine Adresse in den Einstellungen eingibst."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "同期、サーバーでのフライト確認、メール取り込み、ライブページ、フライトフィードにはContrailサーバーが必要です。設定でサーバーのアドレスを入力するまで、何も送信されません。"
+            "value" : "同期、サーバーでのフライト確認、メール取り込み、ライブページ、フライトフィードにはContrailサーバーが必要です。設定でサーバーのアドレスを入力するまで、これらのために何かが送信されることはありません。"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "सिंक, सर्वर पर फ़्लाइट जाँच, ईमेल इम्पोर्ट, लाइव पेज और फ़्लाइट फ़ीड के लिए Contrail सर्वर चाहिए। जब तक आप सेटिंग्स में उसका पता नहीं डालते, उसे कुछ नहीं भेजा जाता।"
+            "value" : "सिंक, सर्वर पर फ़्लाइट जाँच, ईमेल इम्पोर्ट, लाइव पेज और फ़्लाइट फ़ीड के लिए Contrail सर्वर चाहिए। जब तक आप सेटिंग्स में उसका पता नहीं डालते, इनके लिए उसे कुछ नहीं भेजा जाता।"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "同步、服务器航班检查、邮件导入、实时页面和航班动态都需要 Contrail 服务器。在你于设置中输入服务器地址之前，不会向任何服务器发送数据。"
+            "value" : "同步、服务器航班检查、邮件导入、实时页面和航班动态都需要 Contrail 服务器。在你于设置中输入服务器地址之前，不会为这些功能向任何服务器发送数据。"
           }
         }
       }
@@ -103137,6 +103217,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "为保障动态安全，新帖子可能会被自动检查是否含有垃圾信息和冒犯性词语，被举报的帖子由开发者审核，一个可选的辅助程序可能会在租用的云服务器上为新照片生成缩略图。为防止滥用，服务器会按 IP 地址统计请求次数，这些计数最多保留 2 天。服务器托管在 Cloudflare 上。"
+          }
+        }
+      }
+    },
+    "Contrail Premium: the app asks the Contrail server it came with, or the one you entered, whether plans are on. If they are, it asks for your plan with this device's random key, and sends the receipts Apple signed for your Premium purchases. The server keeps the subscription's ID, state, period and dates with your account, and never sees your card details. If you delete the account, that record stays without it, so the subscription can be restored." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail Premium: la app pregunta al servidor de Contrail que trae incluido, o al que hayas introducido, si los planes están activados. Si lo están, consulta tu plan con la clave aleatoria de este dispositivo y envía los recibos firmados por Apple de tus compras de Premium. El servidor guarda con tu cuenta el identificador, el estado, el periodo y las fechas de la suscripción, y nunca ve los datos de tu tarjeta. Si eliminas la cuenta, ese registro se conserva sin ella para que la suscripción se pueda restaurar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail Premium : l'app demande au serveur Contrail fourni avec elle, ou à celui que vous avez saisi, si les abonnements sont activés. Si oui, elle demande votre abonnement avec la clé aléatoire de cet appareil et envoie les reçus signés par Apple de vos achats Premium. Le serveur conserve avec votre compte l'identifiant, l'état, la période et les dates de l'abonnement, et ne voit jamais les données de votre carte. Si vous supprimez le compte, cet enregistrement reste sans lui, pour que l'abonnement puisse être restauré."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail Premium: Die App fragt den mitgelieferten oder den von dir eingegebenen Contrail-Server, ob Tarife eingeschaltet sind. Falls ja, fragt sie mit dem zufälligen Schlüssel dieses Geräts nach deinem Tarif und sendet die von Apple signierten Belege deiner Premium-Käufe. Der Server speichert Kennung, Status, Zeitraum und Daten des Abos bei deinem Konto und sieht nie deine Kartendaten. Löschst du das Konto, bleibt dieser Eintrag ohne Konto erhalten, damit das Abo wiederhergestellt werden kann."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail Premium：アプリは、最初から設定されているContrailサーバー、または入力されたサーバーに、プランが有効かどうかを確認します。有効な場合は、このデバイスのランダムなキーでプランを確認し、Premium購入についてAppleが署名したレシートを送信します。サーバーはサブスクリプションのID、状態、期間、日付をアカウントとともに保存し、カード情報を見ることはありません。アカウントを削除しても、サブスクリプションを復元できるように、この記録はアカウントから切り離されて残ります。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail Premium: ऐप अपने साथ आए Contrail सर्वर से, या आपके डाले हुए सर्वर से, पूछता है कि प्लान चालू हैं या नहीं। चालू हों, तो वह इस डिवाइस की रैंडम कुंजी से आपका प्लान पूछता है और आपकी Premium ख़रीदारी की Apple द्वारा हस्ताक्षरित रसीदें भेजता है। सर्वर आपके खाते के साथ सब्सक्रिप्शन की ID, स्थिति, अवधि और तारीखें रखता है, और आपके कार्ड की जानकारी कभी नहीं देखता। खाता हटाने पर यह रिकॉर्ड खाते के बिना बना रहता है, ताकि सब्सक्रिप्शन रीस्टोर हो सके।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrail Premium：App 会向其自带的或你输入的 Contrail 服务器询问方案是否已开启。如果已开启，App 会用此设备的随机密钥查询你的方案，并发送由 Apple 签名的 Premium 购买收据。服务器会将订阅的 ID、状态、周期和日期与你的账户一起保存，绝不会看到你的银行卡信息。如果你删除账户，该记录会在不关联账户的情况下保留，以便恢复订阅。"
           }
         }
       }
@@ -115218,202 +115338,202 @@
         }
       }
     },
-    "The delay forecast with its reasons, and alerts before the airline announces a problem." : {
+    "See a delay coming before it's announced" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La previsión de retraso con sus motivos y avisos antes de que la aerolínea anuncie un problema."
+            "value" : "Ve venir un retraso antes de que lo anuncien"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La prévision de retard et ses raisons, et des alertes avant que la compagnie n'annonce un problème."
+            "value" : "Voyez venir un retard avant l'annonce"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Verspätungsprognose mit Gründen und Hinweise, bevor die Airline ein Problem meldet."
+            "value" : "Verspätungen vor der Ansage kommen sehen"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "理由付きの遅延予測と、航空会社が発表する前の通知。"
+            "value" : "発表前に遅延を察知"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "कारणों के साथ देरी का पूर्वानुमान, और एयरलाइन के बताने से पहले अलर्ट।"
+            "value" : "घोषणा से पहले देरी का पता"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "附带原因的延误预测，以及在航空公司公布问题之前发出的提醒。"
+            "value" : "在公布之前预知延误"
           }
         }
       }
     },
-    "Where your plane has been that day, and how often your flight runs on time." : {
+    "Your plane's day and on-time records" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dónde ha estado tu avión ese día y con qué frecuencia tu vuelo es puntual."
+            "value" : "El día de tu avión y su puntualidad"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Où votre avion est passé ce jour-là, et à quelle fréquence votre vol est à l'heure."
+            "value" : "La journée de votre avion et la ponctualité"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wo dein Flugzeug an dem Tag schon war und wie oft dein Flug pünktlich ist."
+            "value" : "Der Tag deines Flugzeugs und Pünktlichkeit"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "機体がその日どこを飛んだか、フライトがどれくらい定時運航しているか。"
+            "value" : "機材の1日の動きと定時運航の実績"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "उस दिन आपका विमान कहाँ-कहाँ गया, और आपकी उड़ान कितनी बार समय पर रहती है।"
+            "value" : "आपके विमान का दिन और समय की पाबंदी"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的飞机当天飞过哪里，以及你的航班多久准点一次。"
+            "value" : "飞机当天行程和准点记录"
           }
         }
       }
     },
-    "Play back every flight Contrail recorded, not only the latest." : {
+    "Play back every flight Contrail recorded" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reproduce todos los vuelos que Contrail ha grabado, no solo el último."
+            "value" : "Reproduce todos los vuelos que Contrail grabó"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rejouez tous les vols enregistrés par Contrail, pas seulement le dernier."
+            "value" : "Revoyez chaque vol enregistré par Contrail"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spiele jeden Flug ab, den Contrail aufgezeichnet hat, nicht nur den letzten."
+            "value" : "Jeden aufgezeichneten Flug noch einmal ansehen"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最新のものだけでなく、Contrailが記録したすべてのフライトを再生できます。"
+            "value" : "記録したすべてのフライトを再生"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "सिर्फ़ सबसे हाल की नहीं, Contrail की रिकॉर्ड की हर उड़ान चलाकर देखें।"
+            "value" : "Contrail में दर्ज हर उड़ान दोबारा देखें"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "回放 Contrail 记录的每个航班，而不只是最近一个。"
+            "value" : "回放 Contrail 记录的每个航班"
           }
         }
       }
     },
-    "The full flight, delay and aircraft pages, with monthly charts." : {
+    "Flights, delays and aircraft, month by month" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las páginas completas de vuelos, retrasos y aviones, con gráficos mensuales."
+            "value" : "Vuelos, retrasos y aviones, mes a mes"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les pages complètes sur les vols, les retards et les avions, avec des graphiques mensuels."
+            "value" : "Vols, retards et avions, mois par mois"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die vollständigen Seiten zu Flügen, Verspätungen und Flugzeugen, mit Monatsdiagrammen."
+            "value" : "Flüge, Verspätungen, Flugzeuge nach Monat"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "フライト、遅延、機材の詳しいページと月別グラフ。"
+            "value" : "フライト、遅延、機材を月ごとに"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "उड़ानों, देरी और विमानों के पूरे पेज, मासिक चार्ट के साथ।"
+            "value" : "उड़ानें, देरी और विमान, महीने दर महीने"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "完整的航班、延误和机型页面，附带月度图表。"
+            "value" : "按月查看航班、延误和机型"
           }
         }
       }
     },
-    "A Premium mark by your name, and up to 30 posts an hour and 100 a day." : {
+    "A mark by your name and 100 posts a day" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una marca Premium junto a tu nombre y hasta 30 publicaciones por hora y 100 al día."
+            "value" : "Una marca junto a tu nombre y 100 posts al día"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une marque Premium à côté de votre nom, et jusqu'à 30 publications par heure et 100 par jour."
+            "value" : "Une marque près du nom, 100 posts par jour"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Premium-Zeichen neben deinem Namen und bis zu 30 Beiträge pro Stunde und 100 pro Tag."
+            "value" : "Zeichen am Namen und 100 Beiträge am Tag"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "名前の横にPremiumマークが付き、1時間に30件、1日に100件まで投稿できます。"
+            "value" : "名前の横のマークと1日100件の投稿"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "आपके नाम के साथ Premium निशान, और हर घंटे 30 व हर दिन 100 तक पोस्ट।"
+            "value" : "नाम के साथ निशान और रोज़ 100 पोस्ट"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "名字旁显示 Premium 标记，每小时最多发布 30 条，每天最多 100 条。"
+            "value" : "名字旁的标记，每天可发 100 条"
           }
         }
       }
@@ -116018,42 +116138,42 @@
         }
       }
     },
-    "Google Play" : {
+    "The renewal payment didn't go through, so Premium is off. Update your payment method where you bought it to turn it back on." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google Play"
+            "value" : "El pago de la renovación no se completó, así que Premium está desactivado. Actualiza tu forma de pago donde lo compraste para volver a activarlo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google Play"
+            "value" : "Le paiement du renouvellement n'a pas abouti, Premium est donc désactivé. Mettez à jour votre moyen de paiement là où vous l'avez acheté pour le réactiver."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google Play"
+            "value" : "Die Verlängerungszahlung hat nicht geklappt, deshalb ist Premium aus. Aktualisiere deine Zahlungsart dort, wo du es gekauft hast, um es wieder einzuschalten."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google Play"
+            "value" : "更新の支払いが完了しなかったため、Premiumはオフになっています。再びオンにするには、購入した場所で支払い方法を更新してください。"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google Play"
+            "value" : "रिन्यूअल भुगतान नहीं हो पाया, इसलिए Premium बंद है। इसे फिर चालू करने के लिए, जहाँ से ख़रीदा था वहाँ भुगतान का तरीका अपडेट करें।"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google Play"
+            "value" : "续订付款未成功，因此 Premium 已关闭。请在购买它的地方更新付款方式以重新开启。"
           }
         }
       }
@@ -116098,82 +116218,82 @@
         }
       }
     },
-    "You bought this plan in Google Play. Change or cancel it there, on your Android device." : {
+    "Contrail's server can't check App Store purchases right now. Your subscription isn't affected. Try again later." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compraste este plan en Google Play. Cámbialo o cancélalo allí, en tu dispositivo Android."
+            "value" : "El servidor de Contrail no puede comprobar las compras del App Store ahora mismo. Tu suscripción no se ve afectada. Inténtalo más tarde."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous avez acheté cet abonnement sur Google Play. Modifiez-le ou annulez-le là-bas, sur votre appareil Android."
+            "value" : "Le serveur de Contrail ne peut pas vérifier les achats de l'App Store pour le moment. Votre abonnement n'est pas affecté. Réessayez plus tard."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du hast diesen Tarif bei Google Play gekauft. Ändere oder kündige ihn dort, auf deinem Android-Gerät."
+            "value" : "Der Contrail-Server kann App-Store-Käufe gerade nicht prüfen. Dein Abo ist davon nicht betroffen. Versuch es später noch einmal."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このプランはGoogle Playで購入されています。変更や解約はAndroidデバイスのGoogle Playで行ってください。"
+            "value" : "現在、ContrailのサーバーでApp Storeでの購入を確認できません。サブスクリプションに影響はありません。後でもう一度お試しください。"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "आपने यह प्लान Google Play से ख़रीदा था। इसे वहीं, अपने Android डिवाइस पर बदलें या रद्द करें।"
+            "value" : "Contrail का सर्वर अभी App Store की ख़रीदारी जाँच नहीं पा रहा। आपके सब्सक्रिप्शन पर कोई असर नहीं है। बाद में फिर कोशिश करें।"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你是在 Google Play 购买此方案的。请在 Android 设备上的 Google Play 中更改或取消。"
+            "value" : "Contrail 服务器目前无法核实 App Store 购买。你的订阅不受影响。请稍后重试。"
           }
         }
       }
     },
-    "You bought this plan on the web. Change or cancel it there, signed in to the same Contrail account." : {
+    "You bought this plan on the web. Change or cancel it there." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compraste este plan en la web. Cámbialo o cancélalo allí, con la misma cuenta de Contrail."
+            "value" : "Compraste este plan en la web. Cámbialo o cancélalo allí."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous avez acheté cet abonnement sur le Web. Modifiez-le ou annulez-le là-bas, avec le même compte Contrail."
+            "value" : "Vous avez acheté cet abonnement sur le Web. Modifiez-le ou annulez-le là-bas."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du hast diesen Tarif im Web gekauft. Ändere oder kündige ihn dort, mit demselben Contrail-Konto."
+            "value" : "Du hast diesen Tarif im Web gekauft. Ändere oder kündige ihn dort."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このプランはWebで購入されています。同じContrailアカウントでWebから変更または解約してください。"
+            "value" : "このプランはWebで購入されています。変更または解約もWebで行ってください。"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "आपने यह प्लान वेब पर ख़रीदा था। उसी Contrail खाते से वहीं इसे बदलें या रद्द करें।"
+            "value" : "आपने यह प्लान वेब पर ख़रीदा था। वहीं इसे बदलें या रद्द करें।"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你是在网页上购买此方案的。请用同一个 Contrail 账户在网页上更改或取消。"
+            "value" : "你是在网页上购买此方案的。请在网页上更改或取消。"
           }
         }
       }
@@ -116578,42 +116698,122 @@
         }
       }
     },
-    "This subscription belongs to another Contrail account. Restore purchases moves it to this one." : {
+    "This subscription belongs to another Contrail account. You can move it to this one; Premium then stops working there." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta suscripción pertenece a otra cuenta de Contrail. Restaurar compras la pasa a esta."
+            "value" : "Esta suscripción pertenece a otra cuenta de Contrail. Puedes pasarla a esta; entonces Premium dejará de funcionar allí."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cet abonnement appartient à un autre compte Contrail. Restaurer les achats le transfère vers celui-ci."
+            "value" : "Cet abonnement appartient à un autre compte Contrail. Vous pouvez le transférer vers celui-ci ; Premium cessera alors de fonctionner là-bas."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieses Abo gehört zu einem anderen Contrail-Konto. „Käufe wiederherstellen“ überträgt es auf dieses."
+            "value" : "Dieses Abo gehört zu einem anderen Contrail-Konto. Du kannst es auf dieses übertragen; dort funktioniert Premium dann nicht mehr."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このサブスクリプションは別のContrailアカウントのものです。「購入を復元」でこのアカウントに移せます。"
+            "value" : "このサブスクリプションは別のContrailアカウントのものです。このアカウントに移せますが、移すと元のアカウントではPremiumが使えなくなります。"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "यह सब्सक्रिप्शन किसी दूसरे Contrail खाते का है। “ख़रीदारी रीस्टोर करें” इसे इस खाते में ले आता है।"
+            "value" : "यह सब्सक्रिप्शन किसी दूसरे Contrail खाते का है। आप इसे इस खाते में ला सकते हैं; फिर वहाँ Premium काम करना बंद कर देगा।"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此订阅属于另一个 Contrail 账户。“恢复购买”会将其移到当前账户。"
+            "value" : "此订阅属于另一个 Contrail 账户。你可以将其移到当前账户，之后 Premium 在那个账户上将无法使用。"
+          }
+        }
+      }
+    },
+    "Move Premium here" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasar Premium aquí"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transférer Premium ici"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premium hierher übertragen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premiumをここに移す"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premium यहाँ लाएँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将 Premium 移到这里"
+          }
+        }
+      }
+    },
+    "This subscription has moved between Contrail accounts too often lately. Try again after %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta suscripción ha cambiado de cuenta de Contrail demasiadas veces últimamente. Inténtalo de nuevo después del %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet abonnement a changé trop souvent de compte Contrail ces derniers temps. Réessayez après le %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Abo hat in letzter Zeit zu oft das Contrail-Konto gewechselt. Versuch es nach dem %@ noch einmal."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサブスクリプションは最近Contrailアカウント間で何度も移されています。%@より後にもう一度お試しください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह सब्सक्रिप्शन हाल में बहुत बार Contrail खातों के बीच बदला गया है। %@ के बाद फिर कोशिश करें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此订阅最近在 Contrail 账户之间转移过于频繁。请在 %@ 之后重试。"
           }
         }
       }
@@ -116814,6 +117014,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法加载 App Store 价格。请检查网络后重试。"
+          }
+        }
+      }
+    },
+    "The App Store couldn't be reached to look for your purchases. Check your connection and try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido contactar con el App Store para buscar tus compras. Comprueba tu conexión e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de joindre l'App Store pour rechercher vos achats. Vérifiez votre connexion et réessayez."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der App Store war nicht erreichbar, um nach deinen Käufen zu suchen. Prüfe deine Verbindung und versuch es noch einmal."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Storeに接続できず、購入を確認できませんでした。接続を確認して、もう一度お試しください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी ख़रीदारी देखने के लिए App Store से संपर्क नहीं हो सका। अपना कनेक्शन जाँचें और फिर कोशिश करें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接 App Store 来查找你的购买记录。请检查网络后重试。"
           }
         }
       }
@@ -117178,42 +117418,42 @@
         }
       }
     },
-    "Your payment went through. Contrail can't reach its server yet, and will turn Premium on as soon as it can." : {
+    "Your payment went through, but Contrail's server hasn't confirmed it yet. Premium turns on as soon as it does." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu pago se ha realizado. Contrail aún no puede contactar con su servidor y activará Premium en cuanto pueda."
+            "value" : "Tu pago se ha realizado, pero el servidor de Contrail aún no lo ha confirmado. Premium se activará en cuanto lo haga."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Votre paiement est passé. Contrail n'arrive pas encore à joindre son serveur et activera Premium dès que possible."
+            "value" : "Votre paiement est passé, mais le serveur de Contrail ne l'a pas encore confirmé. Premium s'activera dès que ce sera fait."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deine Zahlung hat geklappt. Contrail erreicht seinen Server noch nicht und schaltet Premium ein, sobald es geht."
+            "value" : "Deine Zahlung hat geklappt, aber der Contrail-Server hat sie noch nicht bestätigt. Sobald das geschieht, wird Premium eingeschaltet."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "お支払いは完了しました。まだContrailのサーバーに接続できないため、接続でき次第Premiumを有効にします。"
+            "value" : "お支払いは完了しましたが、Contrailのサーバーがまだ確認していません。確認が済み次第、Premiumがオンになります。"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "आपका भुगतान हो गया है। Contrail अभी अपने सर्वर तक नहीं पहुँच पा रहा, और पहुँचते ही Premium चालू कर देगा।"
+            "value" : "आपका भुगतान हो गया है, लेकिन Contrail के सर्वर ने अभी इसकी पुष्टि नहीं की है। पुष्टि होते ही Premium चालू हो जाएगा।"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "付款已成功。Contrail 暂时无法连接服务器，连上后会立即开启 Premium。"
+            "value" : "付款已成功，但 Contrail 服务器尚未确认。确认后会立即开启 Premium。"
           }
         }
       }
@@ -117898,42 +118138,42 @@
         }
       }
     },
-    "%lld%% less than paying monthly" : {
+    "%@ a month, %lld%% less" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un %lld%% menos que pagando cada mes"
+            "value" : "%1$@ al mes, un %2$lld%% menos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld%% de moins qu'en payant chaque mois"
+            "value" : "%1$@ par mois, %2$lld%% de moins"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld%% weniger als bei monatlicher Zahlung"
+            "value" : "%1$@ pro Monat, %2$lld%% weniger"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "月額払いより%lld%%お得"
+            "value" : "月あたり%1$@、%2$lld%%お得"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "हर महीने भुगतान करने से %lld%% कम"
+            "value" : "%1$@ प्रति माह, %2$lld%% कम"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "比按月付费少 %lld%%"
+            "value" : "每月 %1$@，省 %2$lld%%"
           }
         }
       }
@@ -118418,42 +118658,242 @@
         }
       }
     },
-    "Bought Premium in the App Store before, or on another Contrail account? This brings it to this one." : {
+    "Bought Premium in the App Store before? This brings it to this Contrail account. If another account has it now, you're asked first, because it stops working there." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Compraste Premium antes en el App Store o en otra cuenta de Contrail? Esto lo trae a esta."
+            "value" : "¿Compraste Premium antes en el App Store? Esto lo trae a esta cuenta de Contrail. Si ahora lo tiene otra cuenta, se te pregunta primero, porque allí dejará de funcionar."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous avez déjà acheté Premium sur l'App Store, ou sur un autre compte Contrail ? Ceci le ramène sur celui-ci."
+            "value" : "Vous avez déjà acheté Premium sur l'App Store ? Ceci le ramène sur ce compte Contrail. Si un autre compte l'a actuellement, on vous demande d'abord, car il cessera de fonctionner là-bas."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hast du Premium schon einmal im App Store oder mit einem anderen Contrail-Konto gekauft? Hiermit kommt es zu diesem."
+            "value" : "Hast du Premium schon einmal im App Store gekauft? Hiermit kommt es zu diesem Contrail-Konto. Hat es gerade ein anderes Konto, wirst du vorher gefragt, denn dort funktioniert es dann nicht mehr."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "以前にApp Storeで、または別のContrailアカウントでPremiumを購入した場合、このアカウントに移せます。"
+            "value" : "以前にApp StoreでPremiumを購入した場合、このContrailアカウントに移せます。現在別のアカウントで使われている場合は、そちらで使えなくなるため、先に確認します。"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "पहले App Store से या किसी दूसरे Contrail खाते पर Premium ख़रीदा था? यह उसे इस खाते में ले आता है।"
+            "value" : "पहले App Store से Premium ख़रीदा था? यह उसे इस Contrail खाते में ले आता है। अगर अभी वह किसी दूसरे खाते में है, तो पहले आपसे पूछा जाएगा, क्योंकि वहाँ वह काम करना बंद कर देगा।"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "以前在 App Store 或其他 Contrail 账户上购买过 Premium？此操作会将其带到当前账户。"
+            "value" : "以前在 App Store 购买过 Premium？此操作会将其带到当前 Contrail 账户。如果它现在属于另一个账户，会先询问你，因为它在那里将无法使用。"
+          }
+        }
+      }
+    },
+    "Devices linked to this Contrail account share Premium." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los dispositivos vinculados a esta cuenta de Contrail comparten Premium."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les appareils associés à ce compte Contrail partagent Premium."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräte, die mit diesem Contrail-Konto verknüpft sind, teilen sich Premium."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このContrailアカウントにリンクされたデバイスでPremiumを共有できます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस Contrail खाते से जुड़े डिवाइस Premium साझा करते हैं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关联到此 Contrail 账户的设备共享 Premium。"
+          }
+        }
+      }
+    },
+    "Delete my Contrail account" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar mi cuenta de Contrail"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer mon compte Contrail"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mein Contrail-Konto löschen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailアカウントを削除"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मेरा Contrail खाता हटाएँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除我的 Contrail 账户"
+          }
+        }
+      }
+    },
+    "Delete your Contrail account?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar tu cuenta de Contrail?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer votre compte Contrail ?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Contrail-Konto löschen?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrailアカウントを削除しますか？"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपना Contrail खाता हटाएँ?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除你的 Contrail 账户？"
+          }
+        }
+      }
+    },
+    "Your Premium plan, and any posts, photos, comments and likes, are deleted from the server, for linked devices too. Your flights stay in Contrail." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu plan Premium y las publicaciones, fotos, comentarios y me gusta que tengas se eliminan del servidor, también para los dispositivos vinculados. Tus vuelos siguen en Contrail."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre abonnement Premium et vos éventuels publications, photos, commentaires et mentions J'aime sont supprimés du serveur, aussi pour les appareils associés. Vos vols restent dans Contrail."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Premium-Tarif und alle Beiträge, Fotos, Kommentare und Likes werden vom Server gelöscht, auch für verknüpfte Geräte. Deine Flüge bleiben in Contrail."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premiumプランと、投稿、写真、コメント、いいねがサーバーから削除されます。リンクされたデバイスも対象です。フライトはContrailに残ります。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपका Premium प्लान और सभी पोस्ट, फ़ोटो, टिप्पणियाँ और लाइक सर्वर से हट जाएँगे, जुड़े हुए डिवाइसों के लिए भी। आपकी उड़ानें Contrail में रहेंगी।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 Premium 方案以及所有帖子、照片、评论和点赞都会从服务器删除，关联的设备也一样。你的航班仍保留在 Contrail 中。"
+          }
+        }
+      }
+    },
+    "The account the flight feed and Premium use. It has no email or password." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cuenta que usan el feed de vuelos y Premium. No tiene correo ni contraseña."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le compte utilisé par le fil des vols et Premium. Il n'a ni e-mail ni mot de passe."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Konto für den Flug-Feed und Premium. Es hat weder E-Mail noch Passwort."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フライトフィードとPremiumで使うアカウントです。メールアドレスやパスワードはありません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वह खाता जिसे फ़्लाइट फ़ीड और Premium इस्तेमाल करते हैं। इसमें कोई ईमेल या पासवर्ड नहीं है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "航班动态和 Premium 使用的账户，没有邮箱或密码。"
           }
         }
       }

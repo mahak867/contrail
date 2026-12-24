@@ -133,8 +133,16 @@ struct FlightDetailView: View {
                 // Replay: once the flight has left and Contrail recorded enough of its track.
                 if FlightClock.phase(f).hasDeparted, FlightReplay.isReplayable(trackStore.track(f.id)) {
                     let locked = replayLocked(f)
-                    Button { if locked { paywall = true } else { replayOpen = true } } label: {
-                        Label("Replay flight", systemImage: locked ? "lock" : "play.circle")
+                    if locked {
+                        // The second line is the menu item's subtitle, seen and read by VoiceOver, so a tap that opens
+                        // the paywall instead of the replay is no surprise. (A menu may drop an accessibility hint.)
+                        Button { paywall = true } label: {
+                            Text("Replay flight")
+                            Text("Opens Contrail Premium")
+                            Image(systemName: "lock")
+                        }
+                    } else {
+                        Button { replayOpen = true } label: { Label("Replay flight", systemImage: "play.circle") }
                     }
                 }
                 // Live web page: only with a Contrail server set (or a page still running from before).

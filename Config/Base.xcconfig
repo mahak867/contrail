@@ -4,3 +4,9 @@
 BUNDLE_PREFIX = com.example
 CONTRAIL_APP_GROUP = group.$(BUNDLE_PREFIX).contrail
 DEVELOPMENT_TEAM =
+
+// The server that sells Contrail Premium, for a build that goes to the App Store. Empty: Premium follows the address
+// typed in Settings, as sync does. With an address here, Premium always uses this one.
+// Write it without "https://" (contrail.example.workers.dev): in an xcconfig file everything after two slashes is a
+// comment, so a full address would arrive as "https:". The app adds https:// itself.
+CONTRAIL_PLAN_SERVER =

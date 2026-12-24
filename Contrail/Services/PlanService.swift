@@ -19,7 +19,7 @@ enum PlanError: LocalizedError, Equatable {
         case .providerOff: return String(localized: "Premium can't be bought in the App Store yet.")
         case .badTransaction: return String(localized: "The server couldn't confirm this App Store purchase. Try Restore purchases, or write to the developer from Settings.")
         case .testPurchase: return String(localized: "This was a test purchase, which can't turn on Premium here. You weren't charged.")
-        case .onAnotherAccount: return String(localized: "This subscription belongs to another Contrail account. Restore purchases moves it to this one.")
+        case .onAnotherAccount: return String(localized: "This subscription belongs to another Contrail account. You can move it to this one; Premium then stops working there.")
         case .alreadyPremium: return String(localized: "You already have Premium.")
         case .managedByStore: return String(localized: "Change or cancel this plan where you bought it.")
         case .noPlan: return String(localized: "There's no Premium plan on this account.")
@@ -84,11 +84,17 @@ struct PlanClient {
 
     func manageRequest() -> URLRequest { feed.request("POST", "/v1/plan/manage") }
 
+    /// Deletes the account a purchase made, with or without a feed name: it is the feed's own route.
+    func deleteAccountRequest() -> URLRequest { feed.deleteMeRequest() }
+
     // MARK: Sending
 
     private struct ErrorBody: Decodable { var error: String }
 
-    func send(_ r: URLRequest) async throws -> Data {
+    func send(_ r: URLRequest) async throws -> Data { try await fetch(r).data }
+
+    /// The answer's body, and the server's clock from its Date header.
+    private func fetch(_ r: URLRequest) async throws -> (data: Data, serverTime: Date?) {
         let data: Data, response: URLResponse
         do { (data, response) = try await HTTP.session.data(for: r) } catch { throw PlanError.unreachable }
         let http = response as? HTTPURLResponse
@@ -97,12 +103,31 @@ struct PlanClient {
             throw PlanError.from(status: status, code: (try? JSONDecoder().decode(ErrorBody.self, from: data))?.error,
                                  retryAfter: HostBackoff.retryAfter(http?.value(forHTTPHeaderField: "Retry-After"), now: .now))
         }
-        return data
+        return (data, Self.serverTime(http?.value(forHTTPHeaderField: "Date")))
     }
 
     func send<T: Decodable>(_ r: URLRequest, as type: T.Type) async throws -> T {
-        let data = try await send(r)
+        try Self.decode(T.self, from: try await send(r))
+    }
+
+    /// Sends a request that answers with the plan, with its times in this device's clock.
+    func sendForPlan(_ r: URLRequest) async throws -> PlanAnswer {
+        let (data, serverTime) = try await fetch(r)
+        return try Self.decode(PlanAnswer.self, from: data).onDeviceClock(serverTime: serverTime, now: Date())
+    }
+
+    private static func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
         do { return try JSONDecoder().decode(T.self, from: data) } catch { throw PlanError.unexpected }
+    }
+
+    /// Reads an HTTP Date header, such as "Thu, 24 Dec 2026 06:41:00 GMT".
+    static func serverTime(_ header: String?) -> Date? {
+        guard let header else { return nil }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "GMT")
+        f.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+        return f.date(from: header)
     }
 }
 
@@ -120,15 +145,44 @@ struct PlanManageAnswer: Decodable, Equatable {
     var canCancel: Bool?
 }
 
+/// What `GET /v1/info` says about Premium. It takes no token, so asking needs no feed key.
+struct PlanServerInfo: Equatable, Sendable {
+    /// Plans are on, live or as a test. A server from before Premium doesn't mention them: off.
+    var plansOn: Bool
+    /// The server can check App Store purchases, asked before anything is offered for sale.
+    var takesApple: Bool
+
+    init(plansOn: Bool, takesApple: Bool) {
+        self.plansOn = plansOn
+        self.takesApple = takesApple
+    }
+
+    init(_ features: BackendInfo.Features) {
+        plansOn = (features.plans ?? "off") != "off"
+        takesApple = features.payments?.contains(PlanSource.apple.rawValue) ?? false
+    }
+
+    static func ask(_ base: URL) async throws -> PlanServerInfo {
+        let client = BackendClient(baseURL: base, identity: nil)
+        do {
+            return PlanServerInfo(try await client.send(client.infoRequest(), as: BackendInfo.self).features)
+        } catch BackendError.http(429, _) {
+            throw PlanError.rateLimited(retryAfter: nil)
+        } catch {
+            throw PlanError.unreachable
+        }
+    }
+}
+
 /// What the plan store needs from the server, so tests can stand in for it.
 @MainActor
 protocol PlanServing {
     func plan() async throws -> PlanAnswer
-    /// Whether the server can check App Store purchases, asked before anything is offered for sale.
-    func takesApplePurchases() async throws -> Bool
     func accountToken() async throws -> UUID
     func send(transaction jws: String, restore: Bool) async throws -> PlanAnswer
     func setBadge(_ show: Bool) async throws
+    /// Deletes this device's Contrail account and everything it posted.
+    func deleteAccount() async throws
 }
 
 /// The real server.
@@ -137,18 +191,11 @@ struct RemotePlanService: PlanServing {
 
     func plan() async throws -> PlanAnswer {
         do {
-            return try await client.send(client.planRequest(), as: PlanAnswer.self)
+            return try await client.sendForPlan(client.planRequest())
         } catch PlanError.plansOff {
             // The same thing said as an error.
             return PlanAnswer(enabled: false)
         }
-    }
-
-    func takesApplePurchases() async throws -> Bool {
-        let info = BackendClient(baseURL: client.feed.baseURL, identity: nil)
-        let answer: BackendInfo
-        do { answer = try await info.send(info.infoRequest(), as: BackendInfo.self) } catch { throw PlanError.unreachable }
-        return answer.features.payments?.contains(PlanSource.apple.rawValue) ?? false
     }
 
     func accountToken() async throws -> UUID {
@@ -156,10 +203,14 @@ struct RemotePlanService: PlanServing {
     }
 
     func send(transaction jws: String, restore: Bool) async throws -> PlanAnswer {
-        try await client.send(client.appleRequest(transaction: jws, restore: restore), as: PlanAnswer.self)
+        try await client.sendForPlan(client.appleRequest(transaction: jws, restore: restore))
     }
 
     func setBadge(_ show: Bool) async throws {
         _ = try await client.send(client.badgeRequest(show: show))
+    }
+
+    func deleteAccount() async throws {
+        _ = try await client.send(client.deleteAccountRequest())
     }
 }

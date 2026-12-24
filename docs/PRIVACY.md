@@ -4,7 +4,7 @@ _Last updated: [DATE]_
 
 Contrail is a flight tracker for iPhone, iPad, Apple Watch and Mac, made by [DEVELOPER NAME] ("we"). This page explains what the app keeps on your device, what it sends to other services and why, how long anything is kept, and how to delete it.
 
-The short version: Contrail has no ads, no analytics, no tracking and no sign-in. Your flights stay on your device. The app talks to public flight and weather services to show live data, and to a Contrail server only if you use sync, live pages or the flight feed.
+The short version: Contrail has no ads, no analytics, no tracking and no sign-in. Your flights stay on your device. The app talks to public flight and weather services to show live data, and to a Contrail server for sync, live pages, the flight feed and Contrail Premium.
 
 Questions or deletion requests: [CONTACT EMAIL].
 
@@ -42,7 +42,7 @@ Each service has its own privacy policy. Links you tap (for example a ride app o
 
 ## 3. The Contrail server (optional)
 
-Sync, server flight checks, email import, live pages and the flight feed need a Contrail server. Nothing is sent to one until you enter its address in Settings › Sync and email import. The server we run is at [SERVER ADDRESS], hosted on Cloudflare Workers. If you run your own server, you control that data and this section describes what the software does.
+Sync, server flight checks, email import, live pages and the flight feed need a Contrail server. Nothing is sent to one for these until you enter its address in Settings › Sync and email import. The server we run is at [SERVER ADDRESS], hosted on Cloudflare Workers. If you run your own server, you control that data and this section describes what the software does.
 
 **Sync.** Your flights and settings are encrypted on the device before upload. The server stores only the encrypted copy and cannot read it. It is filed under a one-way hash of a token made from your sync key.
 
@@ -59,6 +59,8 @@ Sync, server flight checks, email import, live pages and the flight feed need a 
 - your comments, likes, follows and blocks, and reports you make (the reason and an optional note).
 
 To keep the feed safe, new posts may be checked automatically for spam and offensive words, and reported posts are reviewed by us. If we run the optional background helper, new feed photos are also processed on a server we rent from Oracle Cloud to make small thumbnails and check the post.
+
+**Contrail Premium.** The app asks the Contrail server it came with, or the one you entered, whether plans are on. If they are, it asks for your plan with this device's random key, the same one the feed uses, and sends the receipts Apple signed for your Premium purchases. The server keeps the subscription's ID, state, period and dates with your account. It never sees your card details; Apple takes the payment. You can delete the account in Settings › Contrail Premium. That record then stays without an account, so the subscription can be restored; the subscription itself is cancelled with Apple.
 
 **Technical data.** To stop abuse, the server counts requests per IP address. These counters are kept for at most 2 days. The server's code does not log request contents. Cloudflare, our hosting provider, processes requests under [its own privacy policy](https://www.cloudflare.com/privacypolicy/).
 

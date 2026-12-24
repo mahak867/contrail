@@ -117,6 +117,45 @@ final class PlanEntitlementTests: XCTestCase {
         }
     }
 
+    func testAnAnswerFromTheFutureHasRunOut() {
+        let e = kept(premium(offlineFor: nil))
+        // A clock corrected by a little is fine; one set back by days hides how old the answer is.
+        XCTAssertEqual(e.access(.planeHistory, at: t0.addingTimeInterval(-4 * 60)), .unlocked)
+        XCTAssertEqual(e.access(.planeHistory, at: t0.addingTimeInterval(-6 * 60)), .locked)
+        XCTAssertEqual(e.current(at: t0.addingTimeInterval(-3 * day))?.isPremium, false)
+    }
+
+    func testAFreshAnswerCountsOnADeviceWhoseClockIsDaysFast() {
+        // The server's now is t0, the device says ten days later.
+        let device = t0.addingTimeInterval(10 * day)
+        let answer = premium(offlineFor: 7 * day)
+        let unaware: PlanEntitlement? = PlanEntitlement(server: "s", answer: answer, receivedAt: device)
+        XCTAssertEqual(unaware.access(.planeHistory, at: device), .locked)
+        let aware: PlanEntitlement? = PlanEntitlement(server: "s", answer: answer.onDeviceClock(serverTime: t0, now: device), receivedAt: device)
+        XCTAssertEqual(aware.access(.planeHistory, at: device), .unlocked)
+        XCTAssertEqual(aware.access(.planeHistory, at: device.addingTimeInterval(7 * day - 1)), .unlocked)
+        XCTAssertEqual(aware.access(.planeHistory, at: device.addingTimeInterval(7 * day)), .locked)
+        // Days slow gives no extra time either, and the date shown stays the server's.
+        let slow = answer.onDeviceClock(serverTime: t0, now: t0.addingTimeInterval(-10 * day))
+        XCTAssertEqual(slow.offlineUntil, ms(t0.addingTimeInterval(-3 * day)))
+        XCTAssertEqual(slow.expiresAt, answer.expiresAt)
+        XCTAssertEqual(answer.onDeviceClock(serverTime: nil, now: device), answer)
+    }
+
+    // MARK: The server's address
+
+    func testTheBuiltInAddressWinsOverTheOneTypedForSync() {
+        let typed = URL(string: "https://mine.example")!
+        let unusable: [Any?] = [nil, "", "  ", "$(CONTRAIL_PLAN_SERVER)", "https:", 7]
+        for value in unusable { XCTAssertNil(PlanServerAddress.builtIn(value)) }
+        // As Config/Base.xcconfig says to write it.
+        let builtIn = PlanServerAddress.builtIn("contrail.example.workers.dev")
+        XCTAssertEqual(builtIn?.absoluteString, "https://contrail.example.workers.dev")
+        XCTAssertEqual(PlanServerAddress.inUse(builtIn: builtIn, typed: typed), builtIn)
+        XCTAssertEqual(PlanServerAddress.inUse(builtIn: nil, typed: typed), typed)
+        XCTAssertNil(PlanServerAddress.inUse(builtIn: nil, typed: nil))
+    }
+
     func testAsksAgainAfterAnHourOrWithoutAnAnswer() {
         XCTAssertTrue(PlanRefresh.isDue(last: nil, now: t0))
         XCTAssertFalse(PlanRefresh.isDue(last: t0, now: t0.addingTimeInterval(3599)))
@@ -233,6 +272,21 @@ final class PlanEntitlementTests: XCTestCase {
         XCTAssertTrue(status { $0.plan = "free" }.hasPrefix("Contrail couldn't check your plan lately."))
     }
 
+    func testAPlanOnHoldIsLockedAndSaysWhatToDo() throws {
+        let a = try JSONDecoder().decode(PlanAnswer.self, from: Data(#"{"enabled":true,"plan":"free","features":[],"state":"on_hold","source":"google"}"#.utf8))
+        XCTAssertEqual(a.state, .onHold)
+        XCTAssertTrue(kept(a).access(.earlyWarnings, at: t0).isLocked)
+        XCTAssertTrue(PlanCopy.status(a).hasPrefix("The renewal payment didn't go through"))
+        XCTAssertEqual(PlanCopy.settingsValue(a), "Payment problem")
+        // The store may still collect it, so deleting the account warns.
+        XCTAssertNotNil(PlanCopy.accountDeletionWarning(a))
+    }
+
+    func testOtherPhoneStoresAreNotNamed() {
+        XCTAssertNil(PlanCopy.boughtIn(.google))
+        XCTAssertEqual(PlanCopy.managedElsewhere(.google), PlanCopy.managedElsewhere(.unknown))
+    }
+
     func testAPlanBoughtElsewhereIsManagedInWordsOnly() throws {
         XCTAssertNil(PlanCopy.managedElsewhere(.apple))
         for source in [PlanSource.google, .stripe, .razorpay, .unknown] {
@@ -248,6 +302,13 @@ final class PlanEntitlementTests: XCTestCase {
         var web = premium()
         web.source = .stripe
         XCTAssertNil(PlanCopy.accountDeletionWarning(web))
+        // One that has ended, or was cancelled, doesn't renew.
+        for state in [PlanState.cancelled, .expired, .refunded] {
+            var over = premium()
+            over.state = state
+            over.renews = false
+            XCTAssertNil(PlanCopy.accountDeletionWarning(over), state.rawValue)
+        }
     }
 
     // MARK: The feed's mark

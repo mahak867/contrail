@@ -36,6 +36,10 @@ struct PlanTransaction: Equatable, Sendable {
     var id: UInt64
     /// The signed transaction (JWS), sent to the server as it is.
     var jws: String
+    /// Someone paid for it on purpose; false for a renewal the App Store made by itself.
+    var isPurchase = true
+    /// Replaced by an upgrade: over, and the transaction that replaced it is the one that counts.
+    var isUpgraded = false
 }
 
 enum PlanPurchaseOutcome: Equatable {
@@ -59,7 +63,8 @@ protocol PlanStorefront: AnyObject {
     /// Purchases never finished, because the server hadn't confirmed them yet.
     func unfinished() async -> [PlanTransaction]
     func finish(_ id: UInt64) async
-    /// Asks the App Store for this Apple Account's purchases again; may ask for the password.
+    /// Asks the App Store for this Apple Account's purchases again; may ask for the password. Throws
+    /// `CancellationError` when the person closes that.
     func sync() async throws
     /// Shows the App Store's own page for changing or cancelling; returns once it is closed.
     func showManageSubscriptions() async throws
@@ -130,7 +135,9 @@ final class AppStorePlanStorefront: PlanStorefront {
         await t.finish()
     }
 
-    func sync() async throws { try await AppStore.sync() }
+    func sync() async throws {
+        do { try await AppStore.sync() } catch StoreKitError.userCancelled { throw CancellationError() }
+    }
 
     func showManageSubscriptions() async throws {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
@@ -142,6 +149,6 @@ final class AppStorePlanStorefront: PlanStorefront {
     private func keep(_ result: VerificationResult<StoreKit.Transaction>) -> PlanTransaction? {
         guard case .verified(let t) = result, PlanPeriod(appleProductID: t.productID) != nil else { return nil }
         handedOut[t.id] = t
-        return PlanTransaction(id: t.id, jws: result.jwsRepresentation)
+        return PlanTransaction(id: t.id, jws: result.jwsRepresentation, isPurchase: t.reason == .purchase, isUpgraded: t.isUpgraded)
     }
 }
