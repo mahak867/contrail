@@ -43,6 +43,10 @@ struct FeedProfileView: View {
         }
         .task {
             if model.profile == nil { await model.load() }
+            if ScreenshotScenario.feedScreen == "profile-report" {
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                reportsAccount = true
+            }
         }
         .refreshable { await model.load() }
         .feedToast($store.toast)
