@@ -62,7 +62,7 @@ fun TextBox(
             Box(
                 Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(Corner.inner).background(c.raised)
                     .border(1.5.dp, if (problem != null) c.bad else if (focused) c.muted else c.raised, Corner.inner).padding(horizontal = Space.l, vertical = 14.dp),
-                contentAlignment = Alignment.CenterStart,
+                contentAlignment = if (lines.last == 1) Alignment.CenterStart else Alignment.TopStart,
             ) {
                 if (value.isEmpty()) Text(hint, Modifier.clearAndSetSemantics { }, style = style, color = c.muted)
                 inner()

@@ -24,7 +24,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonRemove
-import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.HourglassEmpty
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -164,7 +164,7 @@ private fun Caption(text: String, lead: Boolean, whole: Boolean, onOpen: (() -> 
 
 @Composable
 private fun Held(modifier: Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-    StatusPill(tr("Held for review"), Contrail.colors.warn, Icons.Rounded.Visibility)
+    StatusPill(tr("Held for review"), Contrail.colors.warn, Icons.Rounded.HourglassEmpty)
     Text(tr("Only you can see this post until it's checked."), style = MaterialTheme.typography.bodySmall, color = Contrail.colors.muted)
 }
 

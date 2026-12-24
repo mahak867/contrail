@@ -96,7 +96,8 @@ fun Avatar(id: String, name: String, image: FeedImage?, size: Dp, modifier: Modi
         contentAlignment = Alignment.Center,
     ) {
         val letter = name.trim().takeIf { it.isNotEmpty() }?.let { String(Character.toChars(it.codePointAt(0))).uppercase() } ?: "?"
-        Text(letter, style = Contrail.type.small.copy(fontSize = (size.value * 0.44f).sp / LocalDensity.current.fontScale), color = Color.White, maxLines = 1)
+        val letterSize = (size.value * 0.44f).sp / LocalDensity.current.fontScale
+        Text(letter, style = Contrail.type.small.copy(fontSize = letterSize, lineHeight = letterSize * 1.2f), color = Color.White, maxLines = 1)
         if (image != null) LocalPhotos.current.Photo(image.small, null, ContentScale.Crop, Modifier.fillMaxSize())
     }
 }
@@ -144,6 +145,11 @@ fun FlightLine(tag: FeedFlightTag, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,
     ) { FlightWords(tag, c.sky, c.ink) }
 }
+
+/** The same words without a chip around them, for a list of flights. */
+@Composable
+fun FlightTitle(tag: FeedFlightTag, modifier: Modifier = Modifier) =
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) { FlightWords(tag, Contrail.colors.sky, Contrail.colors.ink) }
 
 /** "Airbus A350-900 · Dec 24, 2026": what the chip leaves out. */
 fun flightMeta(tag: FeedFlightTag): String? =

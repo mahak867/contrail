@@ -48,6 +48,7 @@ import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.Route
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -79,8 +80,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.contrail.core.feed.FeedAvailability
 import app.contrail.core.feed.FeedModel
 import app.contrail.core.feed.FeedPerson
@@ -189,7 +193,7 @@ private fun Posts(state: FeedState, actions: FeedActions, bottomInset: Dp) = Box
     NewPostButton({ actions.nav.open(Screen.NewPost()) }, Modifier.align(Alignment.BottomCenter).widthIn(max = Space.reading).fillMaxWidth().padding(end = Space.edge, bottom = bottomInset + Space.l))
 }
 
-private fun Modifier.offsetY(y: () -> Float) = offset { androidx.compose.ui.unit.IntOffset(0, y().roundToInt()) }
+private fun Modifier.offsetY(y: () -> Float) = offset { IntOffset(0, y().roundToInt()) }
 
 @Composable
 private fun FeedTitle(state: FeedState, nav: Navigator) = TabTitle(tr("Feed"), Modifier.padding(top = Space.xs)) {
@@ -201,7 +205,8 @@ private fun FeedTitle(state: FeedState, nav: Navigator) = TabTitle(tr("Feed"), M
             badge,
             Modifier.align(Alignment.TopEnd).offset(x = (-3).dp, y = 5.dp).border(2.dp, Contrail.colors.ground, Corner.pill).padding(2.dp).background(Contrail.colors.routeFill, Corner.pill)
                 .widthIn(min = 17.dp).padding(horizontal = 5.dp).clearAndSetSemantics { },
-            style = Contrail.type.tiny.copy(fontSize = Contrail.type.tiny.fontSize * 0.92f, textAlign = androidx.compose.ui.text.style.TextAlign.Center), color = Color.White, maxLines = 1,
+            // As large as the bell it sits on, whatever the text size: the number is also spoken, and first on the next screen.
+            style = Contrail.type.tiny.copy(fontSize = 11.sp / LocalDensity.current.fontScale, lineHeight = 15.sp / LocalDensity.current.fontScale, textAlign = TextAlign.Center), color = Color.White, maxLines = 1,
         )
     }
     val me = state.account
@@ -355,7 +360,7 @@ private fun Suggestions(people: List<FeedPerson>, actions: FeedActions) = Column
 @Composable
 fun ListEnd(loading: Boolean, problem: FeedProblem?, hasMore: Boolean, failed: String, onRetry: () -> Unit, showEnd: Boolean = true) = CentredLine {
     when {
-        loading -> androidx.compose.material3.CircularProgressIndicator(Modifier.size(22.dp).semantics { contentDescription = tr("Loading") }, color = Contrail.colors.muted, strokeWidth = 2.dp)
+        loading -> CircularProgressIndicator(Modifier.size(22.dp).semantics { contentDescription = tr("Loading") }, color = Contrail.colors.muted, strokeWidth = 2.dp)
         problem != null -> Row(horizontalArrangement = Arrangement.spacedBy(Space.m), verticalAlignment = Alignment.CenterVertically) {
             Text(failed, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyMedium, color = Contrail.colors.muted)
             PillButton(tr("Try again"), onRetry, tint = Contrail.colors.ink)
