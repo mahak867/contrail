@@ -20,6 +20,20 @@ struct FeedActivityButton: View {
                     .font(.title3)
                     .foregroundStyle(Color.primary)
                     .frame(width: 36, height: 32)
+                    // The toolbar draws its items slightly see-through, so the heart is cut away under the badge
+                    // instead of showing through it.
+                    .mask {
+                        Rectangle()
+                            .overlay(alignment: .topTrailing) {
+                                if let text = activity.badgeText {
+                                    Capsule()
+                                        .frame(width: text.count > 1 ? 32 : 23, height: 23)
+                                        .offset(x: 2.5, y: -2.5)
+                                        .blendMode(.destinationOut)
+                                }
+                            }
+                            .compositingGroup()
+                    }
                 badge
             }
             .contrailAnimation(Theme.Motion.snappy, value: activity.badgeText)
