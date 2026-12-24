@@ -225,6 +225,7 @@ html:not(.moving) .flown { display: none; }
 /* A phone browser with its bars showing leaves little height: the same scenes, packed closer. */
 @media (max-width: 939px) and (max-height: 760px) {
   .s-window { --pw: min(22svh, 42vw); } .moving .s-window:not(.flat) .pitch { padding-top: calc(var(--pw) / 0.7 + 112px); gap: 10px; } .moving .s-window:not(.flat) .pitch .lead { display: none; }
+  .moving .s-window:not(.flat) #join-error:not(:empty) ~ .hint { display: none; } /* the message takes its place, so nothing below it is pushed off the screen */
   .moving .s-window:not(.flat) .join-row { grid-template-columns: 1fr auto; gap: 8px; } .moving .s-window:not(.flat) .join-row .btn { padding: 0 14px; } .moving .s-window:not(.flat) .joined { padding: 14px; gap: 6px; }
   .moving .s-gate:not(.flat) .gate-grid { gap: 16px; } .moving .s-gate:not(.flat) .flight { padding: 16px; gap: 10px; border-radius: 22px; }
   .moving .s-aisle:not(.flat) .window { width: min(54vw, 24svh); min-width: 0; } .moving .s-aisle:not(.flat) .windows { padding-block: 30px 14px; } .moving .s-aisle:not(.flat) .window p { margin-top: 32px; }

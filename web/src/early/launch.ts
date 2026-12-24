@@ -192,7 +192,9 @@ const goTo = (s: Scene, p: number) => scrollTo({ top: s.top + s.span * p });
 document.addEventListener("focusin", (e) => {
   if (!moving()) return;
   const t = e.target as HTMLElement, s = scenes.find((x) => !x.flat && x.el.contains(t)); if (!s) return;
-  if (s.name === "window" && clamp((scrollY - s.top) / s.span) > 0.05) goTo(s, 0);
+  // Only for the keyboard: moving the page under a finger would lose its tap.
+  if (!t.matches(":focus-visible")) return;
+  if (s.name === "window" && clamp((scrollY - s.top) / s.span) > 0.12) goTo(s, 0);
   if (s.name === "ways" && clamp((scrollY - s.top) / s.span) < 0.5) goTo(s, 0.9);
   const i = feats.findIndex((f) => f.contains(t)); if (i >= 0 && t.matches(":focus-visible")) goTo(s, 0.03 + (0.94 * (i + 0.5)) / feats.length);
 });
