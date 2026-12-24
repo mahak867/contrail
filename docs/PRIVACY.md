@@ -54,7 +54,7 @@ Sync, server flight checks, email import, live pages and the flight feed need a 
 
 **Flight feed.** The feed is public to everyone who uses the same server. When you use it, the server stores:
 
-- the display name you pick and a random account ID. There is no email, phone number or password. Your device makes a random feed key and the server keeps only a hash of it. It is separate from your sync key, so posts can't be linked to your synced flights.
+- the display name you pick and a random account ID. There is no email, phone number or password. Your device makes a random feed key and the server keeps only a hash of it. It is separate from your sync key, so posts can't be linked to your synced flights. If you link another device to the account, the server also keeps a hash of that device's key and the name it gave itself (such as "iPhone"), which only your own devices can see.
 - your posts: the photo, caption and flight tag (flight number, airline, route, aircraft, registration, date). Photos are re-encoded on your device before upload, which removes their location and camera details. Your seat, booking code and notes are never sent.
 - your comments, likes, follows and blocks, and reports you make (the reason and an optional note).
 
@@ -77,7 +77,7 @@ To keep the feed safe, new posts may be checked automatically for spam and offen
 | Content removed by a moderator | Photo deleted at once; the rest within 30 days | — |
 | Photos uploaded but never posted | Deleted within a day | — |
 
-A feed account belongs to the device that made it. If you delete the app first, the app can no longer prove the account is yours, so please delete your feed account in the app before removing it. If you no longer have access, email [CONTACT EMAIL] with your display name and the posts in question and we will remove them.
+A feed account belongs to the device that made it and the devices you link to it. If you delete the app on all of them first, nothing can prove the account is yours any more, so please delete your feed account in the app before removing it. If you no longer have access, email [CONTACT EMAIL] with your display name and the posts in question and we will remove them.
 
 ## 5. Sharing and selling
 

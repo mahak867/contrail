@@ -62,7 +62,7 @@ Every route takes the device's feed token, `Authorization: Bearer <64 hex>`, the
 
 ### When to ask, and what to do offline
 
-- Ask at launch, on coming to the foreground if the last answer is over an hour old, and right after a purchase, a restore or a return from checkout.
+- Ask at launch, on coming to the foreground if the last answer is over an hour old, and right after a purchase, a restore, a return from checkout, or joining or switching the feed account.
 - Keep the last answer in protected storage (Keychain, EncryptedSharedPreferences or the platform's equivalent). With no connection, use it until `offlineUntil` (at most 7 days ahead), then treat the plan as free until the server answers.
 - An app that has never had an answer with `enabled: true` treats plans as off.
 - An error (5xx, a timeout, 429) never locks anything: keep the last answer until its `offlineUntil`.
@@ -77,7 +77,7 @@ Every route takes the device's feed token, `Authorization: Bearer <64 hex>`, the
 
 Both ids are the same billing id in the form each store wants. Treat them as opaque: they are not the account id the feed shows, so nobody can work out from a profile who bought what.
 
-An account made this way has no name (`accounts.status` is `unnamed`). On the server, `planAccountFor` in `backend/src/plans.ts` finds it. The feed treats it as "no account yet" (`404 no_account` from `GET /v1/social/me`) until `PUT /v1/social/me` names it.
+An account made this way has no name (`accounts.status` is `unnamed`). On the server, `planAccountFor` in `backend/src/plans.ts` finds it. When such a device joins another account with a link code, what it bought comes along and the account without a name goes. To link others to it, it has to be named first. The feed treats it as "no account yet" (`404 no_account` from `GET /v1/social/me`) until `PUT /v1/social/me` names it.
 
 ### iPhone
 
@@ -173,5 +173,4 @@ If a webhook never arrives, the cron reads the subscription again shortly after 
 - Two payment pages paid in the same moment, or a web plan bought beside a store one, both charge once. The server stops the extra web plan from renewing and marks its row `duplicate = 1` in `subscriptions`; the owner refunds it in the provider's dashboard. (`SELECT provider, external_id FROM subscriptions WHERE duplicate = 1`.) Two store plans can only be stopped by their owner.
 - Stripe takes a postponed first payment only two days or more ahead, Razorpay about an hour. Someone who buys again closer to the end than that pays straight away.
 - Refunding in the Stripe or Razorpay dashboard doesn't end the plan. Cancel the subscription there as well.
-- Linking devices (its own change) moves a phone from one account to another. The server should find accounts with `planAccountFor` so that an account made by a purchase counts, and the app should call `PlanStore.shared.refresh()` after a link or a fresh start.
 - None of this has met the real App Store, Google Play, Stripe or Razorpay: the tests use signed fakes. Try each provider's own test mode before going live. Three things to look at there: a Stripe card that asks for a bank code (3-D Secure) goes through; an unpaid Razorpay page can be closed (`cancel` on a `created` subscription), otherwise it stays payable for an hour; and what Razorpay answers when a plan is cancelled twice.

@@ -621,6 +621,36 @@ export function planDeletes(env: Env, accountId: string): D1PreparedStatement[] 
   ];
 }
 
+// MARK: Joining another account (src/links.ts)
+
+/**
+ * A device that opened the Premium page or bought there has an account without a name. When it joins another one with a
+ * link code, that account gets what it bought. First its payment pages close, so none is paid for an account that has
+ * gone.
+ */
+export async function closePagesOf(env: Env, accountId: string, now: number): Promise<void> {
+  if (planMode(env) !== "off") await closePages(env, await rowsOf(env, accountId), now);
+}
+
+/** For the transaction that has just moved the unnamed account's only key: its plans follow the key, and it goes. */
+export function planFollows(env: Env, from: string, keyId: string): D1PreparedStatement[] {
+  const moved = "NOT EXISTS (SELECT 1 FROM account_keys WHERE account_id = ?1)";
+  const target = "(SELECT account_id FROM account_keys WHERE key_id = ?2)";
+  return [
+    env.DB.prepare(`UPDATE subscriptions SET account_id = ${target} WHERE account_id = ?1 AND ${moved}`).bind(from, keyId),
+    env.DB.prepare(
+      `UPDATE accounts SET premium_until = COALESCE((SELECT MAX(access_until) FROM subscriptions WHERE account_id = ${target} AND ${counted(env)}), 0)
+       WHERE account_id = ${target} AND ${moved}`,
+    ).bind(from, keyId),
+    env.DB.prepare(`DELETE FROM accounts WHERE account_id = ?1 AND status = 'unnamed' AND ${moved}`).bind(from),
+  ];
+}
+
+/** Two plans may renew on the joined account now: see settle. */
+export async function planJoined(env: Env, accountId: string, now: number): Promise<void> {
+  if (planMode(env) !== "off") await settle(env, accountId, now);
+}
+
 /** Stops a web plan, or closes a page, whose account is gone. If the provider won't stop it, it ends before it renews. */
 async function dropWeb(env: Env, p: WebProvider, row: Row, now: number): Promise<void> {
   if (isOpenPage(row)) return closePages(env, [row], now);

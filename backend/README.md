@@ -53,14 +53,29 @@ Sign in with Apple needs the paid Apple Developer Program, so it isn't used yet.
 - Each device makes its own random 256-bit **feed key** and keeps it in the Keychain. The app sends it as `Authorization: Bearer <64 hex>`, like sync and live pages; the server stores only `SHA-256` of it.
 - The person picks a **display name** (2 to 30 characters). That is all anyone else sees.
 - The feed key is **not** the sync key, so a public post can't be linked to anyone's synced flights.
-- What this means: an account belongs to one device. Deleting the app (or the Keychain item) loses access to it, and a second device makes a second account. **Delete my feed account** in the app removes the account with every post, photo, comment and like.
+- What this means: an account belongs to the devices that hold a key to it. A new device starts without an account; to use the one you have, link it with a code ([Linked devices](#linked-devices)). Deleting the app (or the Keychain item) loses that device's key, and with the last key goes the way back in, so a second linked device is also a spare. **Delete my feed account** in the app removes the account with every post, photo, comment and like, on every linked device.
 - Ready for later: accounts live in `accounts`, and the keys that open them in `account_keys` with a `kind` column. Adding Sign in with Apple is a new route that verifies Apple's identity token and adds a row with `kind = 'apple'` to the same account; posts, likes and follows don't change.
+
+### Linked devices
+
+A browser, an Android phone or another iPhone can join the feed account you already have (`src/links.ts`, `migrations/0011_links.sql`; apply the migration before deploying the version with this, because deleting an account reads its table).
+
+1. On a device that is signed in: feed menu → **Linked devices** → **Link a browser or phone**. The server answers with a code like `K7QM-3XVD`.
+2. On the new device, type the code. The device makes its own random key as every device does, and the server adds that key to the account. No key ever travels between devices, and a signed-out device's key opens nothing.
+
+- **The code** is 8 characters from 31 (no 0, O, 1, I or L), works once and for 5 minutes, and there is one per account: a new one replaces the last. Case, spaces and dashes don't matter when typing it. The server stores only a SHA-256 of it that `FEED_SECRET` goes into, so reading the database doesn't give it away.
+- **Guessing is hopeless.** 10 tries an hour per key and per network (an IPv6 /64 counts as one), and 1,000 failed tries an hour from everyone together, against 8.5 × 10¹¹ codes; the sum is at the top of `src/links.ts`. Someone with many networks could use that ceiling up and keep others from linking until the hour ends, and nothing else. A wrong, used, expired or malformed code gets the same answer.
+- **Every device is equal.** A linked device can post, link and sign out others (the first one too, for a lost phone) and delete the account. So a code is as good as the account for its five minutes: never give one to anyone. At most 10 devices per account.
+- **Signing out** another device (`DELETE /v1/social/links/<id>`) works at once and also drops a code it may have made. A device leaves by itself with `DELETE /v1/social/links/current`; its own `<id>` gets 400 `use_sign_out`, so a tap on the wrong row can't lock anyone out, and the last device gets 409 `last_device`, because nobody could reach the account's posts any more. For that there is `DELETE /v1/social/me`.
+- **Names** are what each device called itself, up to 40 characters, seen only by the account's own devices. A device without one shows as "First device" or "Linked device".
+- **Limits** can be changed like the others: `RATE_LINK_CODES_PER_HOUR` (10 per account), `RATE_LINK_CODES_PER_HOUR_PER_IP` (30), `RATE_LINK_TRIES_PER_HOUR` (10), `RATE_LINK_TRIES_PER_HOUR_PER_IP` (10), `RATE_LINK_FAILURES_PER_HOUR` (1,000, for the whole server).
 
 ### What is stored, and where
 
 | Data | Where |
 | --- | --- |
 | Accounts, posts, comments, likes, follows, blocks, reports | D1 (`migrations/0003_social.sql`, indexes in `0004_feed_scale.sql`, each photo's placeholder colour in `0008_media.sql`) |
+| Linked devices' names, and codes waiting to be typed in (hashed, gone once used or within 10 minutes of expiring) | D1 (`migrations/0011_links.sql`) |
 | Photos | R2 bucket `PHOTOS` if you bind one, otherwise D1 (see [Photo storage: D1 or R2](#photo-storage-d1-or-r2)). The app sends a JPEG at most 2,048 pixels on the long side, upright, with no location or camera details, usually 300-900 KB (1.5 MB cap, under D1's 2 MB per row). R2's free tier is 10 GB, but Cloudflare may ask for a payment method before it turns R2 on, so D1 is the default. A free D1 database is capped in size (500 MB when this was written; check developers.cloudflare.com), which is roughly 600 feed photos with their feed-sized copies next to everything else. |
 | Thumbnails | Sent by the app with the photo (a feed-sized copy, 1,080 pixels on the long side, usually 80-180 KB, 250 KB cap), stored next to the photo as its `thumb`. For photos from older apps, the optional background helper (`../oracle/`) makes one; without either the app shows the full photo. |
 
@@ -130,6 +145,10 @@ All need the device's `Authorization: Bearer <64 hex>` except `/ph/`.
 | Route | What it does |
 | --- | --- |
 | `PUT /v1/social/me`, `GET`, `DELETE` | Make or rename this device's account (`displayName`), read it, delete it and everything it posted. |
+| `POST /v1/social/links` | `{code, expiresAt}`: a code for another device to join this account with, `expiresAt` in milliseconds. 409 `too_many_devices` at 10. |
+| `POST /v1/social/links/claim` | `{code, name}` with the new device's own key → `{account}`, as `GET /v1/social/me` gives it. 404 `link_code_invalid` (wrong, used or expired), 409 `already_has_account` (this key has one), 409 `too_many_devices`. |
+| `GET /v1/social/links` | `{devices: [{id, name, kind: device\|linked, createdAt, current}]}`, oldest first. |
+| `DELETE /v1/social/links/<id>`, `/v1/social/links/current` | Sign another device out, or this one → `{signedOut: true}`. 404 `device_not_found`, 400 `use_sign_out`, 409 `last_device`. |
 | `POST /v1/social/uploads` | `{type, bytes, width, height, tint?}` → `uploadURL` and `thumbUploadURL`, both signed. Takes `Idempotency-Key`: a repeat gets the same photo with fresh URLs until its bytes are in. Sides 16 to 4,096 pixels, at most 4,096 × 3,072 pixels in all. `tint` is the photo's main colour as `#rrggbb`, shown while it loads. |
 | `PUT /v1/social/uploads/<id>?exp&sig` | The photo's bytes (`image/jpeg` or `image/webp`, at most 1.5 MB; a larger `Content-Length` is refused with 413 before anything is read). |
 | `PUT /v1/social/uploads/<id>/thumb?exp&sig` | The app's feed-sized thumbnail (`image/jpeg`, at most 250 KB and 1,080 pixels on the long side, the same shape as the photo). One per photo: a second gets 409, and so does one sent after the photo is on a post or avatar (`photo_attached`). Closes the helper's thumbnail job for that photo. Code in `src/media.ts`. |
@@ -446,5 +465,6 @@ Only if you want a button in GitHub instead of running step 8 yourself. You crea
 - `src/email.ts`, `src/importParser.ts`: email decoding (postal-mime) and a TypeScript port of the app's `ImportParser.swift`.
 - `src/airports.ts`: IATA codes from OpenFlights (ODbL), generated by `npm run airports`.
 - `src/social.ts`, `src/photos.ts`, `src/moderation.ts`, `src/modqueue.ts`, `src/jobs.ts`, `src/idempotency.ts`: the flight feed, its photos, word filter, moderation queue, background jobs and idempotency keys.
+- `src/links.ts`: linked devices and their codes.
 - `src/profiles.ts`, `src/airportCountries.ts`: profiles, followers and following, the post grid and suggested accounts; airport countries generated by `scripts/gen-airport-countries.mjs`.
 - `migrations/`: the D1 schema. Once a migration is applied on a live server it is never edited; changes go in a new, additive file.

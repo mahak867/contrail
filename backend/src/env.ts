@@ -72,6 +72,7 @@ export interface Env {
   /** Photo reads per minute per IP (edge-cache misses only). */
   PHOTO_LIMITER?: RateLimit;
 
-  // Every limit in src/ratelimit.ts (LIMITS) and src/social.ts (SOCIAL_LIMITS) can be overridden with a variable
-  // named RATE_<NAME>, e.g. RATE_POSTS_PER_HOUR = "20". They are read by name, so they aren't listed here.
+  // Every limit in src/ratelimit.ts (LIMITS), src/social.ts (SOCIAL_LIMITS) and src/links.ts (LINK_LIMITS) can be
+  // overridden with a variable named RATE_<NAME>, e.g. RATE_POSTS_PER_HOUR = "20". They are read by name, so they
+  // aren't listed here.
 }

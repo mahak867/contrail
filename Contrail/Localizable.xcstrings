@@ -100461,6 +100461,1526 @@
         }
       }
     },
+    "Linked devices" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivos vinculados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appareils associés"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verknüpfte Geräte"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リンク済みデバイス"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लिंक किए गए डिवाइस"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已关联的设备"
+          }
+        }
+      }
+    },
+    "First device" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primer dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premier appareil"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstes Gerät"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最初のデバイス"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पहला डिवाइस"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第一台设备"
+          }
+        }
+      }
+    },
+    "Linked device" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivo vinculado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appareil associé"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verknüpftes Gerät"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リンクしたデバイス"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लिंक किया गया डिवाइस"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关联的设备"
+          }
+        }
+      }
+    },
+    "This device" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet appareil"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイス"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह डिवाइस"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台设备"
+          }
+        }
+      }
+    },
+    "Since %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depuis : %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seit: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加日時：%@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जोड़ा गया: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关联时间：%@"
+          }
+        }
+      }
+    },
+    "Sign out" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar sesión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déconnecter"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abmelden"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サインアウト"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "साइन आउट करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出登录"
+          }
+        }
+      }
+    },
+    "Sign out %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar sesión en %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déconnecter %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ abmelden"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@をサインアウト"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ को साइन आउट करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让 %@ 退出登录"
+          }
+        }
+      }
+    },
+    "Sign out this device?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cerrar sesión en este dispositivo?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déconnecter cet appareil ?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät abmelden?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスをサインアウトしますか？"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस डिवाइस को साइन आउट करें?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让这台设备退出登录？"
+          }
+        }
+      }
+    },
+    "%@ can't use this feed account any more, unless you link it again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ya no podrá usar esta cuenta del feed, a menos que lo vincules de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne pourra plus utiliser ce compte du fil, sauf si vous l'associez à nouveau."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kann dieses Feed-Konto dann nicht mehr verwenden, außer du verknüpfst es erneut."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再度リンクしないかぎり、%@ではこのフィードアカウントを使えなくなります。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दोबारा लिंक किए बिना %@ इस फ़ीड खाते का इस्तेमाल नहीं कर पाएगा।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "除非你重新关联，否则 %@ 将无法再使用此动态账号。"
+          }
+        }
+      }
+    },
+    "Link a browser or phone" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vincular un navegador o teléfono"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Associer un navigateur ou un téléphone"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Browser oder Telefon verknüpfen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブラウザまたはスマートフォンをリンク"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ब्राउज़र या फ़ोन लिंक करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关联浏览器或手机"
+          }
+        }
+      }
+    },
+    "Get a new code" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtener otro código"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir un nouveau code"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuen Code holen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいコードを取得"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नया कोड लें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获取新代码"
+          }
+        }
+      }
+    },
+    "A code lets another browser or phone post, like and comment from your feed account." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con un código, otro navegador o teléfono puede publicar, dar me gusta y comentar desde tu cuenta del feed."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un code permet à un autre navigateur ou téléphone de publier, d'aimer et de commenter depuis votre compte du fil."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit einem Code kann ein anderer Browser oder ein anderes Telefon über dein Feed-Konto posten, liken und kommentieren."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コードを使うと、別のブラウザやスマートフォンからあなたのフィードアカウントで投稿、いいね、コメントができます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोड से कोई दूसरा ब्राउज़र या फ़ोन आपके फ़ीड खाते से पोस्ट, लाइक और टिप्पणी कर सकता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有了代码，另一个浏览器或手机就能用你的动态账号发帖、点赞和评论。"
+          }
+        }
+      }
+    },
+    "On the other device, open the flight feed in Contrail, choose Linked devices, then “Use an account from another device”, and type this code." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el otro dispositivo, abre el feed de vuelos en Contrail, elige Dispositivos vinculados, luego «Usar una cuenta de otro dispositivo» y escribe este código."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur l'autre appareil, ouvrez le fil des vols dans Contrail, choisissez Appareils associés, puis « Utiliser un compte d'un autre appareil », et saisissez ce code."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne auf dem anderen Gerät den Flug-Feed in Contrail, wähle „Verknüpfte Geräte“, dann „Konto von einem anderen Gerät verwenden“, und gib diesen Code ein."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一方のデバイスでContrailのフライトフィードを開き、「リンク済みデバイス」、「別のデバイスのアカウントを使う」の順に選んで、このコードを入力してください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दूसरे डिवाइस पर Contrail में फ़्लाइट फ़ीड खोलें, “लिंक किए गए डिवाइस”, फिर “दूसरे डिवाइस का खाता इस्तेमाल करें” चुनें और यह कोड लिखें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在另一台设备上打开 Contrail 的航班动态，选择“已关联的设备”，再选择“使用另一台设备上的账号”，然后输入此代码。"
+          }
+        }
+      }
+    },
+    "Works for another %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Válido durante %@ más"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valable encore %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch %@ gültig"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "残り%@有効"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ और काम करेगा"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还可使用 %@"
+          }
+        }
+      }
+    },
+    "This code has expired. Get a new one." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este código ha caducado. Obtén otro."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce code a expiré. Obtenez-en un nouveau."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Code ist abgelaufen. Hol dir einen neuen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このコードは期限切れです。新しいコードを取得してください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस कोड की समय-सीमा ख़त्म हो गई। नया कोड लें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此代码已过期，请获取新代码。"
+          }
+        }
+      }
+    },
+    "Never share this code with anyone. Whoever types it can use your feed account." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nunca compartas este código con nadie. Quien lo escriba podrá usar tu cuenta del feed."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne communiquez jamais ce code à personne. Quiconque le saisit peut utiliser votre compte du fil."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib diesen Code niemals weiter. Wer ihn eingibt, kann dein Feed-Konto verwenden."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このコードは誰にも教えないでください。入力した人は誰でもあなたのフィードアカウントを使えます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह कोड कभी किसी को न दें। जो भी इसे लिखेगा, वह आपके फ़ीड खाते का इस्तेमाल कर सकेगा।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切勿将此代码告诉任何人。任何输入它的人都能使用你的动态账号。"
+          }
+        }
+      }
+    },
+    "Devices with this account" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivos con esta cuenta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appareils avec ce compte"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräte mit diesem Konto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアカウントを使うデバイス"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस खाते वाले डिवाइस"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用此账号的设备"
+          }
+        }
+      }
+    },
+    "Every device here can post, sign out the others and delete the account. Sign out any you don't know." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cualquier dispositivo de esta lista puede publicar, cerrar la sesión de los demás y eliminar la cuenta. Cierra la sesión de los que no reconozcas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque appareil de cette liste peut publier, déconnecter les autres et supprimer le compte. Déconnectez ceux que vous ne connaissez pas."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Gerät hier kann posten, die anderen abmelden und das Konto löschen. Melde alle ab, die du nicht kennst."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここにあるどのデバイスからも、投稿、ほかのデバイスのサインアウト、アカウントの削除ができます。心当たりのないデバイスはサインアウトしてください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यहाँ का हर डिवाइस पोस्ट कर सकता है, बाकी डिवाइसों को साइन आउट कर सकता है और खाता हटा सकता है। जिसे आप नहीं पहचानते, उसे साइन आउट कर दें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这里的每台设备都可以发帖、让其他设备退出登录以及删除账号。请让你不认识的设备退出登录。"
+          }
+        }
+      }
+    },
+    "Use an account from another device" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar una cuenta de otro dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser un compte d'un autre appareil"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto von einem anderen Gerät verwenden"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別のデバイスのアカウントを使う"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दूसरे डिवाइस का खाता इस्तेमाल करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用另一台设备上的账号"
+          }
+        }
+      }
+    },
+    "Code from the other device" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código del otro dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code de l'autre appareil"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code vom anderen Gerät"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一方のデバイスのコード"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दूसरे डिवाइस का कोड"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另一台设备上的代码"
+          }
+        }
+      }
+    },
+    "Use that account" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar esa cuenta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser ce compte"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Konto verwenden"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "そのアカウントを使う"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वह खाता इस्तेमाल करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用该账号"
+          }
+        }
+      }
+    },
+    "On the other device, choose “Link a browser or phone” and type its code here. The account %@ stays separate, and you can switch back to it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el otro dispositivo, elige «Vincular un navegador o teléfono» y escribe aquí su código. La cuenta %@ sigue aparte y puedes volver a ella."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur l'autre appareil, choisissez « Associer un navigateur ou un téléphone » et saisissez son code ici. Le compte %@ reste séparé et vous pourrez y revenir."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle auf dem anderen Gerät „Browser oder Telefon verknüpfen“ und gib dessen Code hier ein. Das Konto %@ bleibt getrennt, und du kannst dorthin zurückwechseln."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一方のデバイスで「ブラウザまたはスマートフォンをリンク」を選び、表示されたコードをここに入力してください。アカウント「%@」は別のまま残り、いつでも戻せます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दूसरे डिवाइस पर “ब्राउज़र या फ़ोन लिंक करें” चुनें और उसका कोड यहाँ लिखें। %@ खाता अलग रहता है और आप उस पर वापस जा सकते हैं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在另一台设备上选择“关联浏览器或手机”，然后在此输入代码。账号 %@ 会单独保留，你可以随时切换回来。"
+          }
+        }
+      }
+    },
+    "This device has no feed account yet. If you have one on another device, choose “Link a browser or phone” there and type its code here." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo aún no tiene cuenta del feed. Si tienes una en otro dispositivo, elige allí «Vincular un navegador o teléfono» y escribe aquí su código."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet appareil n'a pas encore de compte du fil. Si vous en avez un sur un autre appareil, choisissez-y « Associer un navigateur ou un téléphone » et saisissez son code ici."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät hat noch kein Feed-Konto. Wenn du eins auf einem anderen Gerät hast, wähle dort „Browser oder Telefon verknüpfen“ und gib dessen Code hier ein."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスにはまだフィードアカウントがありません。別のデバイスにある場合は、そちらで「ブラウザまたはスマートフォンをリンク」を選び、表示されたコードをここに入力してください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस डिवाइस पर अभी कोई फ़ीड खाता नहीं है। अगर दूसरे डिवाइस पर है, तो वहाँ “ब्राउज़र या फ़ोन लिंक करें” चुनें और उसका कोड यहाँ लिखें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台设备还没有动态账号。如果你在另一台设备上有账号，请在那里选择“关联浏览器或手机”，然后在此输入代码。"
+          }
+        }
+      }
+    },
+    "Use the other account on this device?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Usar la otra cuenta en este dispositivo?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser l'autre compte sur cet appareil ?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das andere Konto auf diesem Gerät verwenden?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスで別のアカウントを使いますか？"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस डिवाइस पर दूसरा खाता इस्तेमाल करें?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这台设备上使用另一个账号？"
+          }
+        }
+      }
+    },
+    "Use the other account" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar la otra cuenta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser l'autre compte"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anderes Konto verwenden"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別のアカウントを使う"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दूसरा खाता इस्तेमाल करें"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用另一个账号"
+          }
+        }
+      }
+    },
+    "The feed account %@ stays separate: its posts stay up and nothing is merged. You can switch back to it here." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cuenta del feed %@ sigue aparte: sus publicaciones se mantienen y no se combina nada. Puedes volver a ella desde aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le compte du fil %@ reste séparé : ses publications restent en ligne et rien n'est fusionné. Vous pourrez y revenir ici."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Feed-Konto %@ bleibt getrennt: Seine Beiträge bleiben online, und nichts wird zusammengeführt. Du kannst hier dorthin zurückwechseln."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フィードアカウント「%@」は別のまま残ります。投稿はそのまま表示され、統合されることはありません。ここからいつでも戻せます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़ीड खाता %@ अलग रहता है: उसकी पोस्ट बनी रहती हैं और कुछ भी मिलाया नहीं जाता। आप यहीं से उस पर वापस जा सकते हैं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "动态账号 %@ 会单独保留：它的帖子仍然可见，不会合并任何内容。你可以在这里切换回来。"
+          }
+        }
+      }
+    },
+    "Switch to the other account" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar a la otra cuenta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passer à l'autre compte"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum anderen Konto wechseln"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一方のアカウントに切り替える"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दूसरे खाते पर जाएँ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到另一个账号"
+          }
+        }
+      }
+    },
+    "This device can open two feed accounts, one at a time. Their posts stay separate." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo puede abrir dos cuentas del feed, de una en una. Sus publicaciones siguen aparte."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet appareil peut ouvrir deux comptes du fil, un à la fois. Leurs publications restent séparées."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät kann zwei Feed-Konten öffnen, jeweils eins. Ihre Beiträge bleiben getrennt."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスでは2つのフィードアカウントを1つずつ切り替えて使えます。投稿は別々のままです。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह डिवाइस दो फ़ीड खाते खोल सकता है, एक समय में एक। उनकी पोस्ट अलग रहती हैं।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台设备可以打开两个动态账号，每次使用一个。它们的帖子相互独立。"
+          }
+        }
+      }
+    },
+    "This device now uses the feed account %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo usa ahora la cuenta del feed %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet appareil utilise maintenant le compte du fil %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät verwendet jetzt das Feed-Konto %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスはフィードアカウント「%@」を使うようになりました。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह डिवाइस अब फ़ीड खाता %@ इस्तेमाल करता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台设备现在使用动态账号 %@。"
+          }
+        }
+      }
+    },
+    "%@ is linked to your feed account." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está vinculado a tu cuenta del feed."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est associé à votre compte du fil."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist mit deinem Feed-Konto verknüpft."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@があなたのフィードアカウントにリンクされました。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ आपके फ़ीड खाते से लिंक हो गया है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已关联到你的动态账号。"
+          }
+        }
+      }
+    },
+    "This device was signed out of its feed account." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se cerró la sesión de la cuenta del feed en este dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet appareil a été déconnecté de son compte du fil."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät wurde von seinem Feed-Konto abgemeldet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスはフィードアカウントからサインアウトされました。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस डिवाइस को इसके फ़ीड खाते से साइन आउट कर दिया गया है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台设备已从其动态账号退出登录。"
+          }
+        }
+      }
+    },
+    "You're offline. Linking devices needs a connection." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tienes conexión. Para vincular dispositivos hace falta conexión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous êtes hors ligne. Une connexion est nécessaire pour associer des appareils."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist offline. Zum Verknüpfen von Geräten brauchst du eine Verbindung."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフラインです。デバイスのリンクには接続が必要です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आप ऑफ़लाइन हैं। डिवाइस लिंक करने के लिए कनेक्शन चाहिए।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你已离线。关联设备需要网络连接。"
+          }
+        }
+      }
+    },
+    "That code doesn't work. Check it, or get a new one on the other device: each code works once and only for 5 minutes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese código no funciona. Compruébalo u obtén otro en el otro dispositivo: cada código sirve una sola vez y solo durante 5 minutos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce code ne fonctionne pas. Vérifiez-le ou obtenez-en un nouveau sur l'autre appareil : chaque code ne sert qu'une fois et pendant 5 minutes seulement."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Code funktioniert nicht. Prüfe ihn oder hol dir auf dem anderen Gerät einen neuen: Jeder Code gilt nur einmal und nur 5 Minuten lang."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "そのコードは使えません。もう一度確認するか、もう一方のデバイスで新しいコードを取得してください。コードは1回限り、5分間だけ有効です。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह कोड काम नहीं करता। इसे जाँचें या दूसरे डिवाइस पर नया कोड लें: हर कोड सिर्फ़ एक बार और सिर्फ़ 5 मिनट तक काम करता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该代码无效。请检查代码，或在另一台设备上获取新代码：每个代码只能使用一次，且仅在 5 分钟内有效。"
+          }
+        }
+      }
+    },
+    "This device already has a feed account." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo ya tiene una cuenta del feed."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet appareil a déjà un compte du fil."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät hat bereits ein Feed-Konto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスにはすでにフィードアカウントがあります。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस डिवाइस पर पहले से एक फ़ीड खाता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台设备已有动态账号。"
+          }
+        }
+      }
+    },
+    "This account is on 10 devices already. Sign one out first." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta cuenta ya está en 10 dispositivos. Cierra antes la sesión en uno."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce compte est déjà sur 10 appareils. Déconnectez-en d'abord un."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Konto ist bereits auf 10 Geräten. Melde zuerst eins ab."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアカウントはすでに10台のデバイスで使われています。先に1台をサインアウトしてください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह खाता पहले से 10 डिवाइसों पर है। पहले किसी एक को साइन आउट करें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此账号已在 10 台设备上使用。请先让其中一台退出登录。"
+          }
+        }
+      }
+    },
+    "That device was signed out already." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya se había cerrado la sesión en ese dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet appareil était déjà déconnecté."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät war bereits abgemeldet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "そのデバイスはすでにサインアウトされています。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वह डिवाइस पहले ही साइन आउट हो चुका है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该设备已退出登录。"
+          }
+        }
+      }
+    },
+    "Your Contrail server can't link devices yet. Update it to the latest version." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu servidor de Contrail aún no puede vincular dispositivos. Actualízalo a la última versión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre serveur Contrail ne peut pas encore associer d'appareils. Mettez-le à jour vers la dernière version."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Contrail-Server kann noch keine Geräte verknüpfen. Aktualisiere ihn auf die neueste Version."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お使いのContrailサーバはまだデバイスのリンクに対応していません。最新バージョンに更新してください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपका Contrail सर्वर अभी डिवाइस लिंक नहीं कर सकता। उसे नवीनतम संस्करण पर अपडेट करें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 Contrail 服务器尚不支持关联设备。请将其更新到最新版本。"
+          }
+        }
+      }
+    },
+    "Some posts, comments or likes are still waiting to be sent from this account. Send or delete them first." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún hay publicaciones, comentarios o me gusta de esta cuenta pendientes de enviar. Envíalos o elimínalos antes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des publications, commentaires ou mentions J'aime de ce compte attendent encore d'être envoyés. Envoyez-les ou supprimez-les d'abord."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige Beiträge, Kommentare oder Likes dieses Kontos warten noch auf den Versand. Sende oder lösche sie zuerst."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアカウントには、まだ送信待ちの投稿、コメント、いいねがあります。先に送信するか削除してください。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस खाते की कुछ पोस्ट, टिप्पणियाँ या लाइक अभी भेजे जाने बाकी हैं। पहले उन्हें भेजें या हटाएँ।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此账号仍有帖子、评论或点赞等待发送。请先发送或删除它们。"
+          }
+        }
+      }
+    },
     "Delete my feed account" : {
       "localizations" : {
         "es" : {
@@ -103181,42 +104701,42 @@
         }
       }
     },
-    "A feed account belongs to the device that made it, so delete it in the app before you delete the app. If you can't, write to the address below with your display name and the posts, and they will be removed." : {
+    "A feed account belongs to the device that made it and any devices you link to it; for those, the server also keeps the name each one gives itself, which only your own devices see. Delete the account in the app before you delete the app from all of them. If you can't, write to the address below with your display name and the posts, and they will be removed." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una cuenta del feed pertenece al dispositivo que la creó, así que elimínala en la app antes de borrar la app. Si no puedes, escribe a la dirección de abajo con tu nombre visible y las publicaciones, y se eliminarán."
+            "value" : "Una cuenta del feed pertenece al dispositivo que la creó y a los que vincules a ella; de estos, el servidor guarda también el nombre que cada uno se da, que solo ven tus propios dispositivos. Elimina la cuenta en la app antes de borrar la app de todos ellos. Si no puedes, escribe a la dirección de abajo con tu nombre visible y las publicaciones, y se eliminarán."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un compte du fil appartient à l'appareil qui l'a créé : supprimez-le dans l'app avant de supprimer l'app. Si vous ne le pouvez pas, écrivez à l'adresse ci-dessous en indiquant votre nom d'affichage et les publications, et elles seront supprimées."
+            "value" : "Un compte du fil appartient à l'appareil qui l'a créé et à ceux que vous y associez ; pour ces derniers, le serveur conserve aussi le nom que chacun se donne, visible uniquement sur vos propres appareils. Supprimez le compte dans l'app avant de supprimer l'app de tous ces appareils. Si vous ne le pouvez pas, écrivez à l'adresse ci-dessous en indiquant votre nom d'affichage et les publications, et elles seront supprimées."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Feed-Konto gehört zu dem Gerät, das es angelegt hat. Lösche es also in der App, bevor du die App löschst. Wenn das nicht mehr geht, schreib mit deinem Anzeigenamen und den Beiträgen an die Adresse unten, dann werden sie entfernt."
+            "value" : "Ein Feed-Konto gehört zu dem Gerät, das es angelegt hat, und zu allen Geräten, die du damit verknüpfst. Von diesen speichert der Server auch den Namen, den sich jedes selbst gibt; ihn sehen nur deine eigenen Geräte. Lösche das Konto in der App, bevor du die App von allen Geräten löschst. Wenn das nicht mehr geht, schreib mit deinem Anzeigenamen und den Beiträgen an die Adresse unten, dann werden sie entfernt."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "フィードアカウントは作成したデバイスに属します。アプリを削除する前に、アプリ内でアカウントを削除してください。それができない場合は、表示名と該当する投稿を添えて下記のアドレスにご連絡ください。投稿を削除します。"
+            "value" : "フィードアカウントは、作成したデバイスと、あなたがリンクしたデバイスに属します。リンクしたデバイスについては、各デバイスが名乗る名前もサーバに保存され、あなたのデバイスだけに表示されます。すべてのデバイスからアプリを削除する前に、アプリ内でアカウントを削除してください。それができない場合は、表示名と該当する投稿を添えて下記のアドレスにご連絡ください。投稿を削除します。"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "फ़ीड खाता उसी डिवाइस का होता है जिसने उसे बनाया, इसलिए ऐप हटाने से पहले ऐप में ही खाता हटा दें। अगर ऐसा न कर सकें, तो अपने डिस्प्ले नाम और पोस्ट के साथ नीचे दिए पते पर लिखें, और उन्हें हटा दिया जाएगा।"
+            "value" : "फ़ीड खाता उस डिवाइस का होता है जिसने उसे बनाया, और उन डिवाइसों का भी जिन्हें आप उससे लिंक करते हैं; उनके लिए सर्वर हर डिवाइस का अपना बताया नाम भी रखता है, जो सिर्फ़ आपके अपने डिवाइसों पर दिखता है। सभी डिवाइसों से ऐप हटाने से पहले ऐप में ही खाता हटा दें। अगर ऐसा न कर सकें, तो अपने डिस्प्ले नाम और पोस्ट के साथ नीचे दिए पते पर लिखें, और उन्हें हटा दिया जाएगा।"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "动态账号属于创建它的设备，因此请在删除 App 之前先在 App 中删除账号。如果无法做到，请将你的显示名称和相关帖子发送到下方地址，这些帖子将被删除。"
+            "value" : "动态账号属于创建它的设备以及你关联到该账号的设备；对于关联的设备，服务器还会保存每台设备自报的名称，只有你自己的设备能看到。请在从所有这些设备上删除 App 之前，先在 App 中删除账号。如果无法做到，请将你的显示名称和相关帖子发送到下方地址，这些帖子将被删除。"
           }
         }
       }

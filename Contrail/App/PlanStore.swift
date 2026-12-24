@@ -200,6 +200,13 @@ final class PlanStore: ObservableObject {
     /// Asks for the plan. Any error keeps the last answer; it never locks anything.
     func refresh() async { _ = await ask(fresh: false) }
 
+    /// This device uses another feed account now (it joined one, or switched): the plan belongs to the account, so an
+    /// answer asked for before doesn't count.
+    func accountChanged() async {
+        guard plansOn else { return }
+        _ = await ask(fresh: true)
+    }
+
     /// Asks the server in use now and returns why there was no answer, or nil when there was one.
     ///
     /// Joins a question already out to the same server. One out to another server is waited for, then this one is

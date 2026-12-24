@@ -66,6 +66,10 @@ final class FlightFeedStore: ObservableObject {
     private var accountNeedsCheck = false
     /// Posts made on this device since the app opened, kept on top of For You for a while (FeedPaging.keepingOwn).
     private var justPosted: [FeedPost] = []
+    /// The new key a join to another account is using, kept while its answer may still be on the way.
+    private var joiningKey: FeedIdentity?
+    /// This device's own key was sent with a link code and no answer came back: it may have joined all the same.
+    private var joinUnanswered = false
 
     private init() {
         scope = FeedScope.initial
@@ -140,7 +144,7 @@ final class FlightFeedStore: ObservableObject {
     }
 
     /// Asks the server for this device's feed account and follows. Offline, the account from last time stays.
-    private func checkAccount() async {
+    func checkAccount() async {
         guard let service, let server = connectedServer else { return }
         do {
             account = try await service.account()
@@ -305,6 +309,89 @@ final class FlightFeedStore: ObservableObject {
         } catch {
             lastError = error.localizedDescription
         }
+    }
+
+    // MARK: Linked devices
+
+    /// True when this device keeps the key of another feed account, from before it joined the one it uses now.
+    var hasOtherAccount: Bool {
+        mode == .remote && Keychain.get(FeedIdentity.otherKeychainKey).flatMap(FeedIdentity.init(stored:)) != nil
+    }
+
+    /// Joins the account another device made `code` for. Without an account here, this device's own key joins. With
+    /// one, a new key joins and the old key is kept beside it, so the account it opens is never lost and
+    /// `switchAccount` goes back to it.
+    func joinAccount(code: String, deviceName: String) async throws {
+        guard let service = service as? FeedLinkService else { throw FeedLinkError.notOnServer }
+        guard mode == .remote, let client else {
+            account = try await service.claimLinkCode(code, name: deviceName)
+            return
+        }
+        if account == nil {
+            let joined = try await joinWithOwnKey(service, code: code, deviceName: deviceName)
+            await startOver(as: joined)
+            return
+        }
+        // Waiting posts and comments would go up under the other account's name.
+        guard FeedOutboxCenter.shared.items.isEmpty else { throw FeedLinkError.itemsWaiting }
+        guard !hasOtherAccount else { throw FeedLinkError.alreadyHasAccount }
+        let key = joiningKey ?? FeedIdentity.generate()
+        joiningKey = key
+        let other = RemoteFlightFeedService(client: FlightFeedClient(baseURL: client.baseURL, identity: key))
+        let joined: FeedAccount
+        do {
+            joined = try await other.claimLinkCode(code, name: deviceName)
+        } catch FeedLinkError.alreadyHasAccount {
+            // Only a code can have given this new key an account: an earlier try went through and its answer was lost.
+            guard let found = try await other.account() else { throw FeedLinkError.codeInvalid }
+            joined = found
+        }
+        Keychain.set(Self.identity().stored, for: FeedIdentity.otherKeychainKey)
+        Keychain.set(key.stored, for: FeedIdentity.keychainKey)
+        joiningKey = nil
+        await startOver(as: joined)
+    }
+
+    private func joinWithOwnKey(_ service: FeedLinkService, code: String, deviceName: String) async throws -> FeedAccount {
+        do {
+            let joined = try await service.claimLinkCode(code, name: deviceName)
+            joinUnanswered = false
+            return joined
+        } catch FeedLinkError.alreadyHasAccount {
+            // The feed didn't know of an account here (it opened offline, or an answer was lost): now it does.
+            await checkAccount()
+            guard joinUnanswered, let account else { throw FeedLinkError.alreadyHasAccount }
+            joinUnanswered = false
+            return account
+        } catch {
+            let failure = FeedLinkError.failure(error)
+            if failure == .offline || failure == .timedOut { joinUnanswered = true }
+            throw error
+        }
+    }
+
+    /// Goes back to the feed account this device used before joining another one. Both keys stay, so it works both ways.
+    func switchAccount() async throws {
+        guard mode == .remote, let other = Keychain.get(FeedIdentity.otherKeychainKey), FeedIdentity(stored: other) != nil else { return }
+        guard FeedOutboxCenter.shared.items.isEmpty else { throw FeedLinkError.itemsWaiting }
+        Keychain.set(Self.identity().stored, for: FeedIdentity.otherKeychainKey)
+        Keychain.set(other, for: FeedIdentity.keychainKey)
+        await startOver(as: nil)
+    }
+
+    /// Connects again under the key now in the Keychain, with nothing of the last account left on screen or in the
+    /// cache. `known` is the account when it's known already. The caller loads the posts.
+    private func startOver(as known: FeedAccount?) async {
+        // A refresh still running belongs to the last account.
+        if let r = running { await r.task.value }
+        if let server = connectedServer { memo.setAccount(known, server: server) }
+        cache.clearAll()
+        followingIDs = []
+        deliveredComments = [:]
+        newOnTop = 0
+        reset(mode)
+        await connect()
+        await PlanStore.shared.accountChanged()
     }
 
     // MARK: Actions

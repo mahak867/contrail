@@ -987,6 +987,37 @@ describe("one plan at a time", () => {
     expect(sent.length).toBe(3);
     expect(queries).toBeLessThan(45);
   });
+  it("brings what a phone without a feed name bought into the account it joins", async () => {
+    const owner = token(), phone = await buyer();
+    await ok(call("PUT", "/v1/social/me", { token: owner, body: { displayName: "Gate Watcher" } }));
+    const code = async () => (await ok(call("POST", "/v1/social/links", { token: owner }))).code;
+    const from = await accountOf(phone.id);
+    stripeSub("sub_J1", phone.id);
+    await ok(stripeHook("customer.subscription.created", { id: "sub_J1" }));
+    // A wrong code changes nothing.
+    await refused(call("POST", "/v1/social/links/claim", { token: phone.t, body: { code: "2222-2222" } }), 404, "link_code_invalid");
+    expect((await plan(phone.t)).plan).toBe("premium");
+    const joined = await ok(call("POST", "/v1/social/links/claim", { token: phone.t, body: { code: await code(), name: "Phone" } }));
+    expect(joined.account.displayName).toBe("Gate Watcher");
+    expect((await plan(owner)).plan).toBe("premium");
+    expect((await plan(phone.t)).plan).toBe("premium");
+    expect(await E.DB.prepare("SELECT 1 FROM accounts WHERE account_id = ?1").bind(from).first()).toBeNull();
+    // News about it still finds its way: the row keeps its account although the old billing id is gone.
+    Object.assign(stripeSubs.sub_J1, { status: "canceled", ended_at: now() });
+    await ok(stripeHook("customer.subscription.deleted", { id: "sub_J1" }));
+    expect((await plan(owner)).plan).toBe("free");
+    // One that only looked at the Premium page joins like a new device, and its open page closes.
+    const looked = await buyer();
+    await ok(buy(looked.t));
+    const page = last();
+    await ok(call("POST", "/v1/social/links/claim", { token: looked.t, body: { code: await code() } }));
+    expect(sent.at(-1)).toBe(`expire ${page}`);
+    expect((await ok(call("GET", "/v1/social/links", { token: owner }))).devices.length).toBe(3);
+  });
+  it("doesn't link others to an account that has no name yet", async () => {
+    const { t } = await buyer();
+    await refused(call("POST", "/v1/social/links", { token: t }), 403, "no_account");
+  });
   it("limits how many pages one address can open", async () => {
     let last = 200;
     for (let i = 0; i < 41 && last === 200; i++) {

@@ -36,7 +36,7 @@ enum PrivacyPolicy {
             Part(id: "keeping", title: String(localized: "Keeping and deleting data"), paragraphs: [
                 String(localized: "Anything on your device stays until you delete it or the app. Synced data is removed after 400 days without an update, or at once with Delete my data from the server in Settings. Live pages end 6 hours after landing, or when you stop sharing."),
                 String(localized: "Feed posts and comments stay until you delete them. Delete my feed account, in the flight feed's account menu, removes your account and everything it posted at once. Content removed by a moderator is deleted within 30 days, and photos uploaded but never posted within a day."),
-                String(localized: "A feed account belongs to the device that made it, so delete it in the app before you delete the app. If you can't, write to the address below with your display name and the posts, and they will be removed."),
+                String(localized: "A feed account belongs to the device that made it and any devices you link to it; for those, the server also keeps the name each one gives itself, which only your own devices see. Delete the account in the app before you delete the app from all of them. If you can't, write to the address below with your display name and the posts, and they will be removed."),
             ]),
             Part(id: "sharing", title: String(localized: "Sharing and selling"), paragraphs: [
                 String(localized: "Your data is never sold, shared for advertising, or used to track you across apps or websites. It is shared only with the hosting providers named above, which process it for the app, and when the law requires it."),
