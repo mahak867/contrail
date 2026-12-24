@@ -24,6 +24,8 @@ struct FlightDetailView: View {
     /// Recorded ADS-B tracks, for the replay.
     @ObservedObject private var trackStore = TrackStore.shared
     @State private var replayOpen = false
+    @ObservedObject private var plans = PlanStore.shared
+    @State private var paywall = false
     /// Where the panel's Cards, Flight day and Alerts rotors find their stops.
     @Namespace private var rotorSpace
 
@@ -57,6 +59,7 @@ struct FlightDetailView: View {
             }
             .sheet(isPresented: $editing) { EditFlightSheet(flight: f) }
             .sheet(isPresented: $livePageOpen) { LivePageSheet(flightID: f.id) }
+            .premiumPaywall($paywall)
             .sheet(isPresented: $replayOpen) {
                 if let t = trackStore.track(f.id), FlightReplay.isReplayable(t) {
                     FlightReplayView(flight: f, track: t, startFraction: ScreenshotScenario.opensReplay ? 0.42 : 0)
@@ -129,7 +132,18 @@ struct FlightDetailView: View {
                 } label: { Label("Add to Calendar", systemImage: "calendar.badge.plus") }
                 // Replay: once the flight has left and Contrail recorded enough of its track.
                 if FlightClock.phase(f).hasDeparted, FlightReplay.isReplayable(trackStore.track(f.id)) {
-                    Button { replayOpen = true } label: { Label("Replay flight", systemImage: "play.circle") }
+                    let locked = replayLocked(f)
+                    if locked {
+                        // The second line is the menu item's subtitle, seen and read by VoiceOver, so a tap that opens
+                        // the paywall instead of the replay is no surprise. (A menu may drop an accessibility hint.)
+                        Button { paywall = true } label: {
+                            Text("Replay flight")
+                            Text("Opens Contrail Premium")
+                            Image(systemName: "lock")
+                        }
+                    } else {
+                        Button { replayOpen = true } label: { Label("Replay flight", systemImage: "play.circle") }
+                    }
                 }
                 // Live web page: only with a Contrail server set (or a page still running from before).
                 if liveShares.isAvailable || liveShares.record(for: f.id) != nil {
@@ -157,6 +171,13 @@ struct FlightDetailView: View {
             }.modifier(FloatingControl(shape: Circle())).accessibilityIdentifier("detail.done")
              .accessibilityShowsLargeContentViewer { Label("Done", systemImage: "xmark") } }
         }
+    }
+
+    /// The most recent recorded flight can always be replayed; the others are part of Premium.
+    private func replayLocked(_ f: Flight) -> Bool {
+        guard plans.isLocked(.fullReplays) else { return false }
+        let recorded = FlightReplay.replayableFlights(model.flights, tracks: trackStore.tracks, now: .now)
+        return !PlanGate.canReplay(f.id, newestFirst: recorded, fullReplays: false)
     }
 
     // MARK: Map-first layout
@@ -267,7 +288,7 @@ struct FlightDetailView: View {
     }
 
     private func alertEntries(_ f: Flight, shown: Bool) -> [AccessibilityRotors.Entry] {
-        shown ? AccessibilityRotors.alerts(f.events) : []
+        shown ? AccessibilityRotors.alerts(plans.visible(f).events) : []
     }
 
     private func milestoneEntries(_ f: Flight, now: Date, shown: Bool) -> [AccessibilityRotors.Entry] {
@@ -283,8 +304,13 @@ struct FlightDetailView: View {
         case .alternates: AlternatesCard(flight: f, cancelled: ph == .cancelled)
         case .telemetry: TelemetryCard(flight: f, now: now, miles: model.settings.usesMiles)
         case .incomingConnection: if let c = before { ConnectionCard(plan: c, now: now, incoming: true) }
-        case .forecast: if let fo = f.forecast { ForecastCard(flight: f, forecast: fo) }
-        case .arrivalForecast: ArrivalForecastCard(flight: f)
+        case .forecast:
+            if plans.isLocked(.earlyWarnings) {
+                LockedForecastCard { paywall = true }
+            } else if let fo = f.forecast {
+                ForecastCard(flight: f, forecast: fo)
+            }
+        case .arrivalForecast: ArrivalForecastCard(flight: plans.visible(f), usesDelayForecast: !plans.isLocked(.earlyWarnings))
         case .inbound: InboundCard(flight: f, now: now)
         case .outgoingConnection: if let c = after { ConnectionCard(plan: c, now: now, incoming: false) }
         case .milestones: MilestonesCard(flight: f, now: now, pulse: !(ph == .enRoute || ph == .taxiOut || ph == .boarding || ph == .gateClosed),
@@ -302,7 +328,7 @@ struct FlightDetailView: View {
         case .history: HistoryCard(flight: f)
         case .arrival: ArrivalCard(flight: f).phrasebookSlot(f)
         case .footprint: FootprintCard(flight: f, miles: model.settings.usesMiles)
-        case .events: EventsCard(flight: f, rotorSpace: rotorSpace)
+        case .events: EventsCard(flight: plans.visible(f), rotorSpace: rotorSpace)
         case .personal: PersonalCard(flight: f) { editing = true }
         }
     }

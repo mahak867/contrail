@@ -71,14 +71,16 @@ sync = {n: add("sync:" + n, "PBXFileSystemSynchronizedRootGroup",
 
 config_files = ["Base.xcconfig", "Contrail-Info.plist", "Contrail.entitlements",
                 "ContrailWidgets-Info.plist", "ContrailWidgets.entitlements",
-                "ContrailWatch-Info.plist", "ContrailWatch.entitlements"]
+                "ContrailWatch-Info.plist", "ContrailWatch.entitlements",
+                # Local prices for trying Contrail Premium in the simulator; the Contrail scheme runs with it.
+                "ContrailPremium.storekit"]
 if WITH_WATCH:
     config_files += ["ContrailWatchWidgets-Info.plist", "ContrailWatchWidgets.entitlements"]
 if WITH_MAC:
     config_files += ["ContrailMac-Info.plist", "ContrailMac.entitlements",
                      "ContrailMacWidgets-Info.plist", "ContrailMacWidgets.entitlements"]
 ftype = {".xcconfig": "text.xcconfig", ".plist": "text.plist.xml",
-         ".entitlements": "text.plist.entitlements"}
+         ".entitlements": "text.plist.entitlements", ".storekit": "text"}
 cfg_ref = {f: add("cfg:" + f, "PBXFileReference",
                   {"lastKnownFileType": ftype[os.path.splitext(f)[1]], "path": f, "sourceTree": "<group>"}, f)
            for f in config_files}
@@ -504,8 +506,9 @@ open(os.path.join(xp, "project.xcworkspace", "contents.xcworkspacedata"), "w").w
     '<?xml version="1.0" encoding="UTF-8"?>\n<Workspace\n   version = "1.0">\n   <FileRef\n      location = "self:">\n   </FileRef>\n</Workspace>\n')
 
 
-def scheme(name, target, product_file, tests=()):
-    """`tests`: (blueprint id, bundle name, parallelizable) for each test bundle the scheme's Test action runs."""
+def scheme(name, target, product_file, tests=(), storekit=None):
+    """`tests`: (blueprint id, bundle name, parallelizable) for each test bundle the scheme's Test action runs.
+    `storekit`: a StoreKit configuration file (path from the project folder) for the Run action."""
     def bref(ident, bname, blueprint):
         return (f'<BuildableReference\n               BuildableIdentifier = "primary"\n'
                 f'               BlueprintIdentifier = "{ident}"\n'
@@ -533,6 +536,11 @@ def scheme(name, target, product_file, tests=()):
       <Testables>{rows}
       </Testables>
    '''
+    # Xcode reads this path from inside the project bundle, two folders down.
+    storekit_ref = f'''
+      <StoreKitConfigurationFileReference
+         identifier = "../../{storekit}">
+      </StoreKitConfigurationFileReference>''' if storekit else ""
     return f'''<?xml version="1.0" encoding="UTF-8"?>
 <Scheme
    LastUpgradeVersion = "1600"
@@ -571,7 +579,7 @@ def scheme(name, target, product_file, tests=()):
       <BuildableProductRunnable
          runnableDebuggingMode = "0">
          {br}
-      </BuildableProductRunnable>
+      </BuildableProductRunnable>{storekit_ref}
    </LaunchAction>
    <ProfileAction
       buildConfiguration = "Release"
@@ -599,7 +607,8 @@ sd = os.path.join(xp, "xcshareddata", "xcschemes")
 # UI tests launch the app over and over, so they don't run in parallel simulator clones.
 open(os.path.join(sd, "Contrail.xcscheme"), "w").write(scheme("Contrail", app_t, "Contrail.app",
                                                              tests=[(tests_t, "ContrailTests", True),
-                                                                    (uitests_t, "ContrailUITests", False)]))
+                                                                    (uitests_t, "ContrailUITests", False)],
+                                                             storekit="Config/ContrailPremium.storekit"))
 open(os.path.join(sd, "ContrailWatch.xcscheme"), "w").write(scheme("ContrailWatch", watch_t, "ContrailWatch.app"))
 if WITH_MAC:
     open(os.path.join(sd, "ContrailMac.xcscheme"), "w").write(

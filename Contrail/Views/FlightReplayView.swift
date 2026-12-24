@@ -741,7 +741,9 @@ struct ReplaysEntryCard: View {
 struct FlightReplaysPage: View {
     @EnvironmentObject var model: AppModel
     @ObservedObject private var tracks = TrackStore.shared
+    @ObservedObject private var plans = PlanStore.shared
     @State private var chosen: Flight?
+    @State private var paywall = false
 
     var body: some View {
         let list = FlightReplay.replayableFlights(model.flights, tracks: tracks.tracks, now: .now)
@@ -750,18 +752,20 @@ struct FlightReplaysPage: View {
                 Text("Flights Contrail tracked live keep the path they actually flew. Play one back with its altitude and speed.")
                     .font(.footnote).foregroundStyle(Theme.muted)
                 ForEach(list) { f in
-                    Button { chosen = f } label: {
+                    let locked = !PlanGate.canReplay(f.id, newestFirst: list, fullReplays: !plans.isLocked(.fullReplays))
+                    Button { if locked { paywall = true } else { chosen = f } } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "play.fill").font(.footnote).foregroundStyle(Theme.sky).frame(width: 28, height: 28)
                                 .background(Theme.sky.opacity(0.12), in: Circle())
                                 .accessibilityHidden(true)
                             PastRow(flight: f, miles: model.settings.usesMiles)
+                            if locked { PremiumMark() }
                         }
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityHint(Text("Plays back the recorded flight"))
+                    .accessibilityHint(locked ? Text("Opens Contrail Premium") : Text("Plays back the recorded flight"))
                 }
             }
         }
@@ -770,5 +774,6 @@ struct FlightReplaysPage: View {
                 FlightReplayView(flight: f, track: t)
             }
         }
+        .premiumPaywall($paywall)
     }
 }

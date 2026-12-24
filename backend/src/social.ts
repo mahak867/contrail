@@ -24,6 +24,7 @@
 //   POST   /v1/social/reports             {kind: post|comment|account, id, reason, note?} (account: its avatar and bio)
 //   PUT    /v1/social/follows/<account>   follow; DELETE to stop; GET /v1/social/follows lists them
 //   PUT    /v1/social/blocks/<account>    block; DELETE to unblock; GET /v1/social/blocks lists them
+//   POST   /v1/social/links               a code another browser or phone can join this account with (links.ts)
 //   GET    /ph/<photo>/<full|thumb>?exp&sig  a photo, no auth (signed URLs from the posts above)
 //
 // A new post, comment or upload ticket may carry an Idempotency-Key header; a repeat with the same key within 24 hours
@@ -67,6 +68,8 @@ import { handleRanking } from "./ranking";
 import { accountActivityDeletes, blockActivity, captionActivity, commentActivity, followActivity, handleActivity, likeActivity } from "./activity";
 import { handleProfiles } from "./profiles";
 import { type Claim, idempotencyKey, once } from "./idempotency";
+import { isPremium, planAccountFor, planDeletes, premiumColumn, premiumMark } from "./plans";
+import { accountLinkDeletes, expiredLinkCodes, handleLinks } from "./links";
 
 const SMALL_BODY = 16_384;
 export const MAX_CAPTION = 500;
@@ -98,8 +101,12 @@ export const SOCIAL_LIMITS = {
   accountsPerHour: 5,
   postsPerHour: 10,
   postsPerDay: 30,
+  /** With Contrail Premium (docs/PREMIUM.md). */
+  premiumPostsPerHour: 30,
+  premiumPostsPerDay: 100,
   postsPerHourPerIp: 60,
   uploadsPerHour: 20,
+  premiumUploadsPerHour: 40,
   uploadsPerHourPerIp: 120,
   commentsPerHour: 60,
   commentsPerHourPerIp: 300,
@@ -149,16 +156,21 @@ export function socialFeatures(env: Env) {
   return { social: on, socialPhotos: on ? storageKind(env) : null, socialJobs: on && Boolean(env.JOBS_TOKEN) };
 }
 
-interface Account {
+export interface Account {
   account_id: string;
   display_name: string;
   status: string;
   created_at: number;
+  /** Unix seconds; see src/plans.ts. */
+  premium_until: number;
+  show_badge: number;
 }
 
-async function accountFor(env: Env, keyId: string): Promise<Account | null> {
+/** The device's feed account. One a purchase made that has no name yet counts as none (planAccountFor finds it). */
+export async function accountFor(env: Env, keyId: string): Promise<Account | null> {
   return env.DB.prepare(
-    "SELECT a.account_id, a.display_name, a.status, a.created_at FROM account_keys k JOIN accounts a ON a.account_id = k.account_id WHERE k.key_id = ?1",
+    `SELECT a.account_id, a.display_name, a.status, a.created_at, a.premium_until, a.show_badge FROM account_keys k JOIN accounts a ON a.account_id = k.account_id
+     WHERE k.key_id = ?1 AND a.status <> 'unnamed'`,
   )
     .bind(keyId)
     .first<Account>();
@@ -176,7 +188,7 @@ function limitAction(env: Env, now: number, rules: Rule[]): Promise<void> {
   return enforce(env.DB, now, rules);
 }
 
-function accountJSON(a: Account) {
+export function accountJSON(a: Account) {
   return { id: a.account_id, displayName: a.display_name, createdAt: a.created_at, signIn: ["device"] };
 }
 
@@ -198,6 +210,7 @@ export async function handleSocial(
   const m = req.method;
   let r: RegExpExecArray | null;
   if (path === "/me/profile" || path.startsWith("/profiles/")) return handleProfiles(req, env, url, path, keyId, ip, now, ctx);
+  if (path === "/links" || path.startsWith("/links/")) return handleLinks(req, env, secret, path, keyId, ip, now);
 
   if (path === "/me") {
     if (m === "GET") {
@@ -294,7 +307,13 @@ async function putMe(env: Env, keyId: string, body: Record<string, unknown>, ip:
     return json({ account: accountJSON({ ...existing, display_name: name }) });
   }
   await limitAction(env, now, [[`acct:${ip}`, socialLimits(env).accountsPerHour, 3600]]);
-  const a: Account = { account_id: newId(), display_name: name, status: "active", created_at: Date.now() };
+  // A device that bought Premium first already has an account: this gives it its name.
+  const unnamed = await planAccountFor(env, keyId);
+  if (unnamed) {
+    await env.DB.prepare("UPDATE accounts SET display_name = ?2, status = 'active' WHERE account_id = ?1 AND status = 'unnamed'").bind(unnamed.account_id, name).run();
+    return json({ account: accountJSON((await accountFor(env, keyId))!) });
+  }
+  const a: Account = { account_id: newId(), display_name: name, status: "active", created_at: Date.now(), premium_until: 0, show_badge: 1 };
   await env.DB.batch([
     env.DB.prepare("INSERT INTO accounts (account_id, display_name, created_at, status) VALUES (?1, ?2, ?3, 'active')").bind(a.account_id, name, a.created_at),
     env.DB.prepare("INSERT INTO account_keys (key_id, account_id, kind, created_at) VALUES (?1, ?2, 'device', ?3)").bind(keyId, a.account_id, a.created_at),
@@ -337,11 +356,13 @@ export async function deleteAccount(env: Env, accountId: string): Promise<void> 
     env.DB.prepare("DELETE FROM idempotency WHERE account_id = ?1").bind(accountId),
     env.DB.prepare("DELETE FROM accounts WHERE account_id = ?1").bind(accountId),
     ...accountActivityDeletes(env, accountId),
+    ...planDeletes(env, accountId),
+    ...accountLinkDeletes(env, accountId),
   ]);
 }
 
 async function deleteMe(env: Env, keyId: string): Promise<Response> {
-  const a = await accountFor(env, keyId);
+  const a = await planAccountFor(env, keyId);
   if (a) await deleteAccount(env, a.account_id);
   return json({ deleted: Boolean(a) });
 }
@@ -360,7 +381,7 @@ async function newUpload(env: Env, secret: string, origin: string, a: Account, b
   if (odd) throw new HttpError(400, odd);
   const lim = socialLimits(env);
   await limitAction(env, now, [
-    [`upl:${a.account_id}`, lim.uploadsPerHour, 3600],
+    [`upl:${a.account_id}`, isPremium(env, a.premium_until, now) ? lim.premiumUploadsPerHour : lim.uploadsPerHour, 3600],
     [`upl:ip:${ip}`, lim.uploadsPerHourPerIp, 3600],
   ]);
   const pending = await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE owner = ?1 AND status IN ('pending', 'uploaded')")
@@ -548,13 +569,15 @@ export interface PostRow {
   /** The author's profile photo, if they set one (rows from an older edge cache don't have these). */
   author_avatar?: string | null;
   author_avatar_thumb?: number | null;
+  /** Unix seconds until which the author's Premium mark shows; 0 when they have none or hide it. */
+  author_premium?: number;
   liked: number;
 }
 
 export async function postJSON(row: PostRow, viewer: string, secret: string, origin: string, now: number) {
   return {
     id: row.post_id,
-    author: { id: row.author, displayName: row.author_name, avatar: await authorAvatar(row, secret, origin, now) },
+    author: { id: row.author, displayName: row.author_name, avatar: await authorAvatar(row, secret, origin, now), ...premiumMark(row.author_premium, now) },
     caption: row.caption,
     flight: row.flight_number
       ? { number: row.flight_number, airline: row.airline, from: row.dep, to: row.arr, date: row.flight_date, aircraft: row.aircraft, registration: row.registration }
@@ -594,7 +617,8 @@ async function authorAvatar(row: PostRow, secret: string, origin: string, now: n
 
 const POST_COLUMNS = `p.post_id, p.author, a.display_name AS author_name, p.caption, p.photo_id, p.flight_number, p.airline, p.dep, p.arr,
   p.flight_date, p.aircraft, p.registration, p.status, p.like_count, p.comment_count, p.created_at,
-  ph.width, ph.height, ph.has_thumb, ph.tint, pf.avatar_photo_id AS author_avatar, av.has_thumb AS author_avatar_thumb`;
+  ph.width, ph.height, ph.has_thumb, ph.tint, pf.avatar_photo_id AS author_avatar, av.has_thumb AS author_avatar_thumb,
+  ${premiumColumn("a")} AS author_premium`;
 // Each join is on a primary key, so the author's profile photo costs two lookups per post and no scan.
 const POST_FROM = `FROM posts p JOIN accounts a ON a.account_id = p.author LEFT JOIN photos ph ON ph.photo_id = p.photo_id
   LEFT JOIN profiles pf ON pf.account_id = p.author LEFT JOIN photos av ON av.photo_id = pf.avatar_photo_id`;
@@ -952,9 +976,10 @@ async function createPost(env: Env, secret: string, origin: string, a: Account, 
     if (!p || p.owner !== a.account_id || p.status !== "uploaded") throw new HttpError(400, "bad_photo");
   }
   const lim = socialLimits(env);
+  const premium = isPremium(env, a.premium_until, now);
   await limitAction(env, now, [
-    [`post:h:${a.account_id}`, lim.postsPerHour, 3600],
-    [`post:d:${a.account_id}`, lim.postsPerDay, 86400],
+    [`post:h:${a.account_id}`, premium ? lim.premiumPostsPerHour : lim.postsPerHour, 3600],
+    [`post:d:${a.account_id}`, premium ? lim.premiumPostsPerDay : lim.postsPerDay, 86400],
     [`post:ip:${ip}`, lim.postsPerHourPerIp, 3600],
   ]);
   const id = newId();
@@ -1049,15 +1074,16 @@ interface CommentRow {
   post_id: string;
   author: string;
   author_name: string;
+  author_premium: number;
   body: string;
   status: string;
   created_at: number;
 }
 
-function commentJSON(c: CommentRow, viewer: string, postAuthor: string) {
+function commentJSON(c: CommentRow, viewer: string, postAuthor: string, now: number) {
   return {
     id: c.comment_id,
-    author: { id: c.author, displayName: c.author_name },
+    author: { id: c.author, displayName: c.author_name, ...premiumMark(c.author_premium, now) },
     text: c.body,
     status: c.status,
     createdAt: c.created_at,
@@ -1073,7 +1099,7 @@ async function listComments(env: Env, postId: string, url: URL, viewer: string):
   const after = parseCursor(url.searchParams.get("after"));
   const n = COMMENTS_PAGE;
   const q = new Sql().add(
-    `SELECT c.comment_id, c.post_id, c.author, a.display_name AS author_name, c.body, c.status, c.created_at
+    `SELECT c.comment_id, c.post_id, c.author, a.display_name AS author_name, ${premiumColumn("a")} AS author_premium, c.body, c.status, c.created_at
      FROM comments c JOIN accounts a ON a.account_id = c.author
      WHERE c.post_id = ? AND a.status = 'active'`,
     postId,
@@ -1089,7 +1115,7 @@ async function listComments(env: Env, postId: string, url: URL, viewer: string):
   const rows = await env.DB.prepare(q.text).bind(...q.params).all<CommentRow>();
   const last = rows.results[rows.results.length - 1];
   return json({
-    comments: rows.results.map((c) => commentJSON(c, viewer, post.author)),
+    comments: rows.results.map((c) => commentJSON(c, viewer, post.author, Math.floor(Date.now() / 1000))),
     next: rows.results.length === n && last ? cursorOf(last.created_at, last.comment_id) : null,
   });
 }
@@ -1103,8 +1129,8 @@ async function addComment(env: Env, postId: string, a: Account, body: Record<str
     [`cmt:${a.account_id}`, lim.commentsPerHour, 3600],
     [`cmt:ip:${ip}`, lim.commentsPerHourPerIp, 3600],
   ]);
-  const c: CommentRow = { comment_id: newId(), post_id: postId, author: a.account_id, author_name: a.display_name, body: text, status: "visible", created_at: Date.now() };
-  const out = commentJSON(c, a.account_id, post.author);
+  const c: CommentRow = { comment_id: newId(), post_id: postId, author: a.account_id, author_name: a.display_name, author_premium: a.show_badge === 1 ? a.premium_until : 0, body: text, status: "visible", created_at: Date.now() };
+  const out = commentJSON(c, a.account_id, post.author, now);
   await env.DB.batch([
     env.DB.prepare("INSERT INTO comments (comment_id, post_id, author, body, status, created_at) VALUES (?1, ?2, ?3, ?4, 'visible', ?5)").bind(
       c.comment_id, postId, a.account_id, text, c.created_at),
@@ -1261,10 +1287,10 @@ async function listRelations(env: Env, kind: "follows" | "blocks", a: Account): 
 // MARK: Clean-up
 
 /**
- * Called by the cron job: drops uploads never posted, posts a moderator removed long ago, finished or abandoned jobs
- * and removed comments. Every step is a bounded batch (CLEANUP_BATCH, CLEANUP_ROWS) read through an index, so one
- * run stays inside the free plan's 10 ms of CPU and 50 D1 queries however much has piled up; the next run, ten
- * minutes later, takes the next batch.
+ * Called by the cron job: drops uploads never posted, posts a moderator removed long ago, finished or abandoned jobs,
+ * removed comments and expired link codes. Every step is a bounded batch (CLEANUP_BATCH, CLEANUP_ROWS) read through an
+ * index, so one run stays inside the free plan's 10 ms of CPU and 50 D1 queries however much has piled up; the next
+ * run, ten minutes later, takes the next batch.
  */
 export async function cleanupSocial(env: Env, now: number): Promise<{ photos: number; posts: number }> {
   const stale = await env.DB.prepare(
@@ -1292,6 +1318,7 @@ export async function cleanupSocial(env: Env, now: number): Promise<{ photos: nu
       now - 7 * 86400, CLEANUP_ROWS),
     env.DB.prepare("DELETE FROM comments WHERE rowid IN (SELECT rowid FROM comments WHERE status = 'removed' AND created_at < ?1 LIMIT ?2)").bind(
       (now - 30 * 86400) * 1000, CLEANUP_ROWS),
+    expiredLinkCodes(env, now, CLEANUP_ROWS),
   ];
   if (removed.results.length) statements.unshift(...removePostsStatements(env, JSON.stringify(removed.results.map((r) => r.post_id))));
   await env.DB.batch(statements);

@@ -23,8 +23,11 @@ import UIKit
 ///     -contrail.shot 1 -onboarding.done YES -contrail.shot.tab friends -contrail.shot.feed profile   (a profile on the feed)
 ///     ... -contrail.shot.feed list -contrail.shot.feednet offline   (saved posts while offline, a post and a like waiting
 ///         to go out; also error and ratelimited: the feed's error and "Try again in N min" states; see FeedNetworkScenario)
+///     -contrail.shot 1 -onboarding.done YES -contrail.shot.plans free -contrail.shot.premium paywall   (Contrail Premium
+///         with sample prices; also plan and settings, and -contrail.shot.plans premium for someone who has it)
 ///
-/// Screenshot runs never show the welcome, What's new or the alerts ask unless `-contrail.shot.launch` asks for one.
+/// Premium is off in screenshot runs unless `-contrail.shot.plans` asks for it, so every other screen looks as it does
+/// without it. Screenshot runs never show the welcome, What's new or the alerts ask unless `-contrail.shot.launch` asks for one.
 enum ScreenshotScenario {
     static var isActive: Bool {
         #if DEBUG
@@ -146,6 +149,18 @@ enum ScreenshotScenario {
         return UserDefaults.standard.string(forKey: "contrail.shot.feed")
     }
 
+    /// `-contrail.shot.plans free|premium`: Contrail Premium switched on, for someone without or with it (PlanSamples).
+    static var plans: String? {
+        guard isActive else { return nil }
+        return UserDefaults.standard.string(forKey: "contrail.shot.plans")
+    }
+
+    /// `-contrail.shot.premium paywall|plan|settings`: open that screen over the app (with `-contrail.shot.plans`).
+    static var premiumScreen: String? {
+        guard isActive else { return nil }
+        return UserDefaults.standard.string(forKey: "contrail.shot.premium")
+    }
+
     /// `-contrail.shot.hazardmap YES`: switch on the flight map's hazard layer (with `-contrail.shot.hazards YES` for
     /// made-up reports).
     static var showsHazardLayer: Bool {
@@ -263,6 +278,8 @@ enum ScreenshotScenario {
             }
             // The flight feed says it's ready itself, once its posts (and any sheet) are on screen.
             if feedScreen != nil { return }
+            // So do the Premium screens (PremiumShot).
+            if premiumScreen != nil { return }
             markReady()
             return
         }

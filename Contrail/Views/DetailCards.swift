@@ -206,6 +206,8 @@ struct BulletLabel: LabelStyle {
 struct InboundCard: View {
     var flight: Flight
     var now: Date
+    @ObservedObject private var plans = PlanStore.shared
+    @State private var paywall = false
 
     var body: some View {
         DetailCard(title: String(localized: "Where's my plane"), systemImage: "airplane.arrival", accent: Theme.sky) {
@@ -238,13 +240,17 @@ struct InboundCard: View {
                 if legs.count > 1 {
                     Divider()
                     Text("Your plane's day").font(.subheadline.weight(.semibold))
-                    ForEach(Array(legs.enumerated()), id: \.offset) { _, leg in
-                        PlaneLegRow(leg: leg, now: now)
-                    }
-                    let trend = PlaneDay.trend(legs)
-                    if let sentence = PlaneDay.sentence(trend, legs: legs.count) {
-                        Text(sentence).font(.footnote)
-                            .foregroundStyle(trend == .slipping || trend == .steadyLate ? Theme.warn : Theme.muted)
+                    if plans.isLocked(.planeHistory) {
+                        PremiumTeaser(text: String(localized: "See every flight your plane makes before yours, and whether it is running late.")) { paywall = true }
+                    } else {
+                        ForEach(Array(legs.enumerated()), id: \.offset) { _, leg in
+                            PlaneLegRow(leg: leg, now: now)
+                        }
+                        let trend = PlaneDay.trend(legs)
+                        if let sentence = PlaneDay.sentence(trend, legs: legs.count) {
+                            Text(sentence).font(.footnote)
+                                .foregroundStyle(trend == .slipping || trend == .steadyLate ? Theme.warn : Theme.muted)
+                        }
                     }
                 }
             } else if flight.departure.scheduled.timeIntervalSince(now) > 25 * 3600 {
@@ -253,6 +259,7 @@ struct InboundCard: View {
                 EmptyValue(text: String(localized: "Aircraft not assigned yet. The incoming plane usually appears once the airline assigns a tail number."))
             }
         }
+        .premiumPaywall($paywall)
     }
 
     func inboundStatus(_ inb: InboundLeg) -> String {
@@ -757,6 +764,8 @@ struct RoutineSteps: View {
 /// Our own gate-to-gate estimate, compared with the airline's scheduled arrival.
 struct ArrivalForecastCard: View {
     var flight: Flight
+    /// False while our delay forecast is locked: `flight` then comes without one, and the card doesn't claim it.
+    var usesDelayForecast = true
 
     /// A milestone has a clock time; the legs between them show a duration instead.
     struct Step: Identifiable { var id: String { title }; var title: String; var time: Date?; var tz: TimeZone; var duration: String? }
@@ -813,7 +822,9 @@ struct ArrivalForecastCard: View {
             ADSBArrivalSignal(flight: f, now: Date())
             // Holding, a go-around or a slow stretch near the arrival, from the recorded track.
             ArrivalPatternsNote(flight: f, now: Date())
-            Text("Estimated from the airline's times, our delay forecast and typical taxi times. It updates as the flight progresses.")
+            Text(usesDelayForecast
+                 ? String(localized: "Estimated from the airline's times, our delay forecast and typical taxi times. It updates as the flight progresses.")
+                 : String(localized: "Estimated from the airline's times and typical taxi times. It updates as the flight progresses."))
                 .font(.caption2).foregroundStyle(Theme.muted)
         }
     }
@@ -922,6 +933,8 @@ struct AircraftCard: View {
 struct HistoryCard: View {
     @EnvironmentObject var model: AppModel
     var flight: Flight
+    @ObservedObject private var plans = PlanStore.shared
+    @State private var paywall = false
     @State private var loading = false
     /// The bars plus their day and minute captions; grows with the text so the captions are never cut off.
     @ScaledMetric(relativeTo: .caption2) private var chartHeight: CGFloat = 130
@@ -942,7 +955,9 @@ struct HistoryCard: View {
                 Label(Self.yoursText(yours, route: "\(flight.departure.airport.code)–\(flight.arrival.airport.code)"), systemImage: "person.crop.circle")
                     .font(.footnote)
             }
-            if h.isEmpty {
+            if plans.isLocked(.planeHistory) {
+                PremiumTeaser(text: String(localized: "See how often \(flight.number) ran on time over the last 7 days, and how late it was.")) { paywall = true }
+            } else if h.isEmpty {
                 Text("See how \(flight.number) did on each of the last 7 days. Uses 7 of your monthly flight lookups.").font(.footnote).foregroundStyle(Theme.muted)
                 Button {
                     loading = true
@@ -992,6 +1007,7 @@ struct HistoryCard: View {
                 await model.loadHistory(for: flight)
             }
         }
+        .premiumPaywall($paywall)
         .printSlot(flight, host: .history)
     }
 }

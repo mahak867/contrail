@@ -43,6 +43,7 @@ struct FlightFeedView: View {
     @State private var showsActivity = false
     @State private var showsRules = false
     @State private var showsPrivacy = false
+    @State private var showsLinks = false
     @State private var notice: String?
     /// The profile pushed from a post's author or the account menu (FeedProfileView.swift).
     @State private var profileFor: FeedAuthor?
@@ -76,6 +77,7 @@ struct FlightFeedView: View {
             .sheet(isPresented: $showsBlocked) {
                 FeedBlockedSheet()
             }
+            .sheet(isPresented: $showsLinks) { FeedLinksSheet(routes: routes) }
             .navigationDestination(item: $profileFor) { author in FeedProfileView(author: author) }
             .feedInfoSheets(rules: $showsRules, privacy: $showsPrivacy, model: model)
             .confirmationDialog(Text("Report this post?"), isPresented: present($reporting), titleVisibility: .visible, presenting: reporting) { post in
@@ -107,7 +109,8 @@ struct FlightFeedView: View {
                 Button("Delete", role: .destructive) { Task { await store.deleteAccount() } }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Your posts, photos, comments and likes are deleted from the server. Your flights stay in Contrail.")
+                Text([String(localized: "Your posts, photos, comments and likes are deleted from the server. Your flights stay in Contrail."),
+                      PlanCopy.accountDeletionWarning(PlanStore.shared.answer)].compactMap { $0 }.joined(separator: " "))
             }
     }
 
@@ -384,6 +387,8 @@ struct FlightFeedView: View {
             } else {
                 Button { naming = true } label: { Label("Pick a display name", systemImage: "person.crop.circle.badge.plus") }
             }
+            Button { showsLinks = true } label: { Label("Linked devices", systemImage: "laptopcomputer.and.iphone") }
+                .accessibilityIdentifier("feed.menu.links")
             Section {
                 Button { showsRules = true } label: { Label(String(localized: "Feed rules"), systemImage: "list.bullet.rectangle") }
                     .accessibilityIdentifier("feed.menu.rules")
@@ -541,6 +546,7 @@ struct FeedPostCard: View {
                 Text(verbatim: post.author.displayName)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(headerLines)
+                    .premiumMark(post.author.premium)
                 Text(verbatim: headerMeta)
                     .font(.caption)
                     .foregroundStyle(Theme.muted)
@@ -1374,7 +1380,7 @@ struct FeedCommentsSheet: View {
             FeedAvatarImage(author: c.author, size: 30)
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
-                    Text(verbatim: c.author.displayName).font(.subheadline.weight(.semibold))
+                    Text(verbatim: c.author.displayName).font(.subheadline.weight(.semibold)).premiumMark(c.author.premium)
                     rowStatus(c)
                 }
                 Text(verbatim: c.text).font(.subheadline).fixedSize(horizontal: false, vertical: true)

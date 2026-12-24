@@ -37,6 +37,18 @@ REPORT_HIDE_THRESHOLD = "3"
 # RATE_POSTS_PER_HOUR = "10"       # any limit in src/ratelimit.ts (LIMITS) or src/social.ts (SOCIAL_LIMITS),
 # RATE_LIKES_PER_HOUR_PER_IP = "1500"  # named RATE_ + the limit in capitals with underscores
 
+# Contrail Premium (docs/PREMIUM.md). Leave PLAN_MODE out to keep plans off: nothing is locked and nothing is sold.
+# "test" takes only the payment providers' test keys, "live" only their live keys.
+# PLAN_MODE = "test"
+# PLAN_SALES = "off"                 # stops selling; plans already bought go on (never turn PLAN_MODE off for that)
+# PLAN_RETURN_URL = "https://example.com/plan"
+# APPLE_BUNDLE_ID = "com.example.contrail"
+# GOOGLE_PACKAGE = "com.example.contrail"
+# STRIPE_PRICE_MONTHLY = "price_..."
+# STRIPE_PRICE_YEARLY = "price_..."
+# RAZORPAY_PLAN_MONTHLY = "plan_..."
+# RAZORPAY_PLAN_YEARLY = "plan_..."
+
 # Optional: per-minute request limits without a D1 write per request (Workers Rate Limiting). Check that your plan
 # offers it before uncommenting; without these blocks the same limits are counted in D1. Each namespace_id is any
 # number you pick, unique in your account.
@@ -66,4 +78,6 @@ REPORT_HIDE_THRESHOLD = "3"
 #   KEY_WRAP_SECRET   a long random string; lets devices share their own key instead
 #   FEED_SECRET       a long random string; turns the flight feed on and signs its photo URLs
 #   MOD_TOKEN         a long random string; your key to the moderation routes (/v1/mod/...)
+#   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET,
+#   GOOGLE_SERVICE_ACCOUNT, GOOGLE_HOOK_TOKEN   for Contrail Premium, only the providers you use
 #   JOBS_TOKEN        a long random string; the background helper's key (oracle/), only if you run one

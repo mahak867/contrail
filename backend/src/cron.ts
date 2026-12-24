@@ -19,6 +19,7 @@ import { cleanupActivity } from "./activity";
 import type { Env } from "./env";
 import { cleanup, pollDue, type PollReport } from "./poller";
 import { TRENDING_SLOTS, refreshTrendingIfDue } from "./ranking";
+import { reconcilePlans } from "./plans";
 import { cleanupSocial } from "./social";
 
 /** Flight answers parsed in a run past which that run leaves the trending recount to a later one (about 2 ms). */
@@ -44,12 +45,19 @@ export async function runScheduled(env: Env, now: number): Promise<CronRun> {
   // The slow-moving clean-ups (rate rows, old sync data) run once an hour; they read whole tables.
   await cleanup(env, now, hourly);
   const run: CronRun = { slot, poll, hourly, trending: false, cleanups: false };
-  if (!env.FEED_SECRET) return run;
+  if (env.FEED_SECRET) await feedStep(env, now, run);
+  // Last, and three plans at most: each costs several of the 50 D1 queries a free-plan run may make. Mostly waiting on
+  // the payment providers. Does nothing while plans are off.
+  await reconcilePlans(env, now);
+  return run;
+}
+
+async function feedStep(env: Env, now: number, run: CronRun): Promise<void> {
+  const { slot, poll } = run;
   run.trending = await refreshTrendingIfDue(env, now, { slot, busy: poll.bytes > POLL_BYTES_BEFORE_TRENDING });
   if (!run.trending && !TRENDING_SLOTS.includes(slot)) {
     await cleanupSocial(env, now);
     await cleanupActivity(env, now);
     run.cleanups = true;
   }
-  return run;
 }

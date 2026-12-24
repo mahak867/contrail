@@ -137,6 +137,13 @@ shot social-foryou-01 dark -contrail.shot.tab friends -contrail.shot.feed foryou
 shot social-activity-01 dark -contrail.shot.tab friends -contrail.shot.feed activity
 # A profile on the flight feed (made-up people): header, travel counts and photo grid.
 shot social-profile-01 dark -contrail.shot.tab friends -contrail.shot.feed profile
+# Contrail Premium with sample prices (₹149 and ₹999): the paywall, the plan page, the delay forecast's place on the
+# free plan, and the row in Settings. Every other screenshot runs with plans off, as the app is without them.
+shot premium-01-paywall dark -contrail.shot.tab flights -contrail.shot.plans free -contrail.shot.premium paywall
+shot premium-02-paywall-light light -contrail.shot.tab flights -contrail.shot.plans free -contrail.shot.premium paywall
+shot premium-03-plan dark -contrail.shot.tab flights -contrail.shot.plans premium -contrail.shot.premium plan
+shot premium-04-locked-forecast dark -contrail.shot.tab flights -contrail.shot.plans free -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card forecast
+shot premium-05-settings light -contrail.shot.tab flights -contrail.shot.plans free -contrail.shot.premium settings
 # Someone else's profile with "Report this person?" open: the same reasons as posts, for their photo, name or bio.
 shot social-profile-02-report light -contrail.shot.tab friends -contrail.shot.feed profile-report
 # First run: the welcome, What's new and an empty My Flights (the demo flights come back on the next launch).
@@ -153,6 +160,16 @@ elif xcrun simctl ui "$UDID" content_size accessibility-extra-large; then
   xcrun simctl ui "$UDID" content_size large || true
 else
   echo "warning: could not set the text size; skipping the accessibility screenshots"
+fi
+
+# The paywall at a large accessibility text size, where its buttons scroll with the offer.
+if [ -n "${SHOTS:-}" ] && ! [[ "premium-06-paywall-large-text" =~ $SHOTS ]]; then
+  echo "skipping the large text paywall (SHOTS=$SHOTS)"
+elif xcrun simctl ui "$UDID" content_size accessibility-large; then
+  shot premium-06-paywall-large-text dark -contrail.shot.tab flights -contrail.shot.plans free -contrail.shot.premium paywall
+  xcrun simctl ui "$UDID" content_size large || true
+else
+  echo "warning: could not set the text size; skipping the large text paywall"
 fi
 
 # iPad: the split view, with the flights list and the open flight side by side, in portrait and landscape.

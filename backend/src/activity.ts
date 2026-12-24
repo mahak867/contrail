@@ -380,7 +380,7 @@ interface Viewer {
 }
 
 async function requireViewer(env: Env, keyId: string): Promise<Viewer> {
-  const a = await env.DB.prepare("SELECT a.account_id, a.status FROM account_keys k JOIN accounts a ON a.account_id = k.account_id WHERE k.key_id = ?1")
+  const a = await env.DB.prepare("SELECT a.account_id, a.status FROM account_keys k JOIN accounts a ON a.account_id = k.account_id WHERE k.key_id = ?1 AND a.status <> 'unnamed'")
     .bind(keyId)
     .first<{ account_id: string; status: string }>();
   if (!a) throw new HttpError(403, "no_account");

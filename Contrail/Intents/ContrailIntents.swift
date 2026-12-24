@@ -165,7 +165,9 @@ struct IsMyFlightDelayedIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView & ReturnsValue<String> {
         let now = Date()
-        let flights = SharedStore.loadFlights()
+        // The forecast is left out of the answer while the plan doesn't include it.
+        let saved = SharedStore.loadFlights()
+        let flights = await MainActor.run { saved.map { PlanStore.shared.visible($0) } }
         let line = Self.answer(flights: flights, now: now)
         let f = flightForQuestion(flights, now: now, includeCancelled: true)
         return .result(value: line, dialog: IntentDialog(stringLiteral: line),

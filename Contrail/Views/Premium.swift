@@ -131,6 +131,8 @@ struct ShareableImage: Identifiable {
 /// diagonal "contrail" streak. MeshGradient on iOS 18+.
 struct HeroBackground: View {
     var style: Theme.Hero
+    /// The faint diagonal contrail. Off where something else is drawn across the card and the text sits under it.
+    var streak = true
 
     var body: some View {
         let c = style.colors
@@ -146,7 +148,9 @@ struct HeroBackground: View {
             }
             RadialGradient(colors: [style.glow.opacity(style.isLight ? 0.18 : 0.32), .clear],
                            center: .topTrailing, startRadius: 0, endRadius: 260)
-            ContrailStreak().stroke(style.glow.opacity(style.isLight ? 0.10 : 0.14), lineWidth: 1.2)
+            if streak {
+                ContrailStreak().stroke(style.glow.opacity(style.isLight ? 0.10 : 0.14), lineWidth: 1.2)
+            }
         }
         .accessibilityHidden(true)
     }
@@ -169,6 +173,8 @@ struct ContrailStreak: Shape {
 struct HeroLinkLabel: View {
     var title: String
     var style: Theme.Hero
+    /// Shows the Premium mark: the page behind it is part of Premium and locked now.
+    var premium = false
 
     @Environment(\.isHeroSnapshot) private var snapshot
 
@@ -180,6 +186,7 @@ struct HeroLinkLabel: View {
         HStack {
             Text(title).font(.headline)
             Spacer()
+            if premium { PremiumMark(size: 20, relativeTo: .headline) }
             Image(systemName: "chevron.right").font(.headline)
         }
         .foregroundStyle(style.ink)

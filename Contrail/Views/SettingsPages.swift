@@ -14,6 +14,11 @@ struct AlertsSettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var notificationsDenied = false
     @State private var testSent = false
+    @ObservedObject private var plans = PlanStore.shared
+    @State private var paywall = false
+
+    /// Early warnings are part of Premium and not of this plan. Never while plans are off.
+    private var earlyLocked: Bool { plans.isLocked(.earlyWarnings) }
 
     var body: some View {
         Form {
@@ -56,6 +61,7 @@ struct AlertsSettingsView: View {
         .accessibilityIdentifier("settings.alertsPage")
         .navigationTitle("Alerts")
         .navigationBarTitleDisplayMode(.inline)
+        .premiumPaywall($paywall)
         .task { await refreshAuthorization() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await refreshAuthorization() } }
@@ -64,22 +70,36 @@ struct AlertsSettingsView: View {
 
     private var changesSection: some View {
         Section {
-            Toggle("Delays and delay forecasts", isOn: $model.settings.alertDelays)
+            Toggle(earlyLocked ? String(localized: "Delays") : String(localized: "Delays and delay forecasts"), isOn: $model.settings.alertDelays)
             Toggle("Gate and terminal changes", isOn: $model.settings.alertGates)
-            Toggle("Where's my plane (late inbound)", isOn: $model.settings.alertInbound)
+            if earlyLocked {
+                PremiumLockedRow(title: String(localized: "Where's my plane (late inbound)")) { paywall = true }
+                    .accessibilityIdentifier("settings.alerts.inboundLocked")
+            } else {
+                Toggle("Where's my plane (late inbound)", isOn: $model.settings.alertInbound)
+            }
             Toggle("Aircraft swaps", isOn: $model.settings.alertAircraftSwap)
             Toggle("Connection risk", isOn: $model.settings.alertConnections)
         } header: { Text("Alerts: changes to your flight").accessibilityAddTraits(.isHeader) } footer: {
-            Text("Delays: tells you when your flight slips, and early when one looks likely. Gates: a new gate or terminal. Late inbound: the plane that will operate your flight is running behind. Aircraft swaps: a different plane is assigned. Connection risk: a delay puts a tight connection in danger.")
+            Text(earlyLocked
+                 ? String(localized: "Delays: tells you when the airline announces one. Gates: a new gate or terminal. Aircraft swaps: a different plane is assigned. Connection risk: a delay puts a tight connection in danger. Premium warns you earlier: when a delay looks likely, and when the plane that will operate your flight is running behind.")
+                 : String(localized: "Delays: tells you when your flight slips, and early when one looks likely. Gates: a new gate or terminal. Late inbound: the plane that will operate your flight is running behind. Aircraft swaps: a different plane is assigned. Connection risk: a delay puts a tight connection in danger."))
         }
     }
 
     private var scheduleSection: some View {
         Section {
             Toggle("Schedule changes", isOn: $model.settings.alertScheduleChanges)
-            Toggle("Holding and go-arounds", isOn: $model.settings.alertArrivalPatterns)
+            if earlyLocked {
+                PremiumLockedRow(title: String(localized: "Holding and go-arounds")) { paywall = true }
+                    .accessibilityIdentifier("settings.alerts.patternsLocked")
+            } else {
+                Toggle("Holding and go-arounds", isOn: $model.settings.alertArrivalPatterns)
+            }
         } header: { Text("Alerts: schedule and arrival").accessibilityAddTraits(.isHeader) } footer: {
-            Text("Schedule changes: the airline moves your flight's time, number or airports, checked up to 120 days ahead with your own data key. Holding and go-arounds: the flight's ADS-B track shows it circling, climbing away from a low approach or flying well below cruise speed near the arrival.")
+            Text(earlyLocked
+                 ? String(localized: "Schedule changes: the airline moves your flight's time, number or airports, checked up to 120 days ahead with your own data key. Holding and go-arounds are part of Premium: the flight's ADS-B track shows it circling, climbing away from a low approach or flying well below cruise speed near the arrival.")
+                 : String(localized: "Schedule changes: the airline moves your flight's time, number or airports, checked up to 120 days ahead with your own data key. Holding and go-arounds: the flight's ADS-B track shows it circling, climbing away from a low approach or flying well below cruise speed near the arrival."))
         }
     }
 
