@@ -186,6 +186,19 @@ The script downloads `airports.csv` and `countries.csv`, keeps airports with an 
 
 Everything stays on your device. Shared links strip seat and PNR. If you deploy the optional sync server to your own Cloudflare account, flights and settings are encrypted on the device first; the server stores only ciphertext and sees flight numbers and dates only for the flights you ask it to check. A live page is encrypted the same way, with the key in the link's #fragment, which never reaches the server.
 
-## Licence and AI use
+## Licence
 
-Contrail is proprietary: all rights reserved (see [LICENSE](LICENSE)). Copying, redistributing or making derivative works needs written permission. Using any part of this repository to train or evaluate AI models, adding it to datasets or retrieval indexes, or letting AI agents and crawlers read or reproduce it is not allowed, except for work done for the copyright holder. Third-party data keeps its own licence (see Data sources & credits), and third-party code notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Contrail is source-available, not open source. You may copy it, change it, build it and share it for non-commercial
+purposes under the [PolyForm Noncommercial License 1.0.0](LICENSE): personal use, study, hobby projects, and use by
+charities, schools, public research bodies and government. Any commercial use, such as selling it, putting it behind a
+paid plan or using it in a business, needs written permission from the copyright holder. To build your own copy, see
+[docs/BUILD-YOUR-OWN.md](docs/BUILD-YOUR-OWN.md).
+
+Some files keep their own licence: the airport data (ODbL, below) and the parts that follow OSIRIS (MIT, see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). [LICENSE](LICENSE) lists them by name. The licence covers the code
+only, not the data of the services it connects to ([docs/DATA-SOURCES.md](docs/DATA-SOURCES.md)).
+
+## Name and icon
+
+The licence doesn't cover the name **Contrail** or its icons. If you share or publish your own copy, give it your own
+name and icon, so that nobody mistakes it for this app.

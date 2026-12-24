@@ -14,6 +14,7 @@ import { block, deletePost, unblock } from "./store";
 import { length, MAX_NOTE, okName, REASONS, RULES_VERSION, tidy } from "./text";
 import type { ReportReason } from "./types";
 
+// In your own copy, change this to your own address (docs/BUILD-YOUR-OWN.md); it matches AppLinks.contactEmail on iOS.
 const CONTACT = "mailto:contrail@mahakf.xyz?subject=Flight%20feed%3A%20a%20problem";
 // The same rules as the phone app (FeedAgreement.swift), with the web's way of reporting.
 const RULES: { icon: IconName; text: string }[] = [
