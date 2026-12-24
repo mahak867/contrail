@@ -353,7 +353,7 @@ struct LocalProfileBook {
                 let when = now.addingTimeInterval(-hoursAgo * 3600)
                 let r = routes[(n + i) % routes.count]
                 let flight = FeedFlightTag(number: r.0, from: r.1, to: r.2, date: day.string(from: when))
-                let photo = FeedPhoto(url: "sample:\((n * 3 + i) % 6)", thumbURL: nil, width: 1600, height: 1200) // six drawn scenes
+                let photo = FeedPhoto(url: "sample:\(n % 6)", thumbURL: nil, width: 1600, height: 1200) // six drawn scenes
                 out.append(FeedPost(id: String(format: "localgrid%013ld", n), author: author, caption: captions[n % captions.count],
                                     flight: flight, photo: photo, likes: 3 + (n * 7) % 60, comments: n % 4, likedByMe: false,
                                     mine: owner == meID, status: "visible", createdAt: when.timeIntervalSince1970 * 1000))

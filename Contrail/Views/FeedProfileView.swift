@@ -670,6 +670,7 @@ struct FeedReportPersonSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
+        ScrollView {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Report this person?").font(.title3.weight(.semibold))
@@ -704,7 +705,11 @@ struct FeedReportPersonSheet: View {
         }
         .padding(.horizontal, 20)
         .padding(.top, 24)
-        .presentationDetents([.height(400)])
+        .padding(.bottom, 12)
+        }
+        // Medium fits the four reasons; at large text sizes the sheet can grow and its contents scroll.
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .presentationBackground(Theme.sheet)
     }

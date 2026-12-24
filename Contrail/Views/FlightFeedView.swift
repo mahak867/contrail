@@ -725,11 +725,21 @@ struct FeedFlightStrip: View {
                     extra
                 }
             } else {
-                HStack(spacing: 10) {
-                    number
-                    route
-                    extra
-                    Spacer(minLength: 0)
+                // One line when the aircraft and day fit; otherwise they move under the route instead of being cut.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        number
+                        route
+                        extra
+                        Spacer(minLength: 0)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 10) {
+                            number
+                            route
+                        }
+                        extra
+                    }
                 }
             }
         }
@@ -777,7 +787,7 @@ struct FeedFlightChip: View {
         HStack(spacing: 8) {
             Text(verbatim: tag.number)
                 .font(.system(.caption, design: .rounded).weight(.bold))
-                .foregroundStyle(Color(hex: 0x4FD2FF))
+                .foregroundStyle(Theme.sky)
             HStack(spacing: 4) {
                 Text(verbatim: tag.from)
                 Image(systemName: "airplane")

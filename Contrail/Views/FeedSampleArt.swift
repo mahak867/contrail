@@ -20,6 +20,8 @@ struct SampleFlightArt: View {
     var body: some View {
         scene
             .clipped()
+            // Flattened into one layer, so scrolling past many scenes doesn't redraw every blur.
+            .drawingGroup()
             .accessibilityHidden(true)
     }
 
@@ -82,15 +84,16 @@ private struct SampleWingSunrise: View {
     }
 
     private func wing(size: CGSize) -> some View {
-        let outline: [CGPoint] = [CGPoint(x: 0, y: 0.6), CGPoint(x: 0.78, y: 0.88), CGPoint(x: 0.83, y: 0.84),
-                                  CGPoint(x: 0.86, y: 0.92), CGPoint(x: 0.7, y: 1.0), CGPoint(x: 0, y: 1.0)]
+        // A swept wing with a rounded-off tip, seen from a window seat.
+        let outline: [CGPoint] = [CGPoint(x: 0, y: 0.6), CGPoint(x: 0.8, y: 0.86), CGPoint(x: 0.88, y: 0.875),
+                                  CGPoint(x: 0.9, y: 0.895), CGPoint(x: 0.74, y: 0.97), CGPoint(x: 0.6, y: 1.0), CGPoint(x: 0, y: 1.0)]
         return ZStack {
             sampleShape(outline, in: size)
                 .fill(LinearGradient(colors: [Color(hex: 0x262838), Color(hex: 0x14151F)], startPoint: .top, endPoint: .bottom))
             // Warm light along the wing's leading edge.
             Path { p in
                 p.move(to: CGPoint(x: 0, y: size.height * 0.6))
-                p.addLine(to: CGPoint(x: size.width * 0.78, y: size.height * 0.88))
+                p.addLine(to: CGPoint(x: size.width * 0.8, y: size.height * 0.86))
             }
             .stroke(Color(hex: 0xFFB27A).opacity(0.7), lineWidth: max(1, size.width * 0.006))
         }
