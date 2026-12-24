@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The icon's plane, climbing. White on clear: the system colours it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:pivotX="822.5"
+        android:pivotY="232"
+        android:rotation="-40"
+        android:scaleX="0.1"
+        android:scaleY="0.1"
+        android:translateX="-810.5"
+        android:translateY="-220">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M929,223L893,213L850,216L803,147L779,148L809,218L756,222L728,200L716,201L731,232L731,244L721,275L733,274L756,247L811,244L791,318L814,316L852,240L893,238Z" />
+    </group>
+</vector>
