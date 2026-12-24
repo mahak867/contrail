@@ -6,6 +6,7 @@
 // so it is not built; devices read the change feed on their next refresh instead.
 
 import { unwrapSecret } from "./crypto";
+import { cleanupEarly } from "./early";
 import type { Env } from "./env";
 import { IDEMPOTENCY_TTL } from "./idempotency";
 import { lookupPath, nextPoll, statusSignature, utcDay } from "./schedule";
@@ -45,7 +46,10 @@ export async function cleanup(env: Env, now: number, hourly = true): Promise<voi
     );
   }
   await env.DB.batch(statements);
-  if (hourly) await cleanupIdempotency(env, now);
+  if (hourly) {
+    await cleanupIdempotency(env, now);
+    await cleanupEarly(env, now);
+  }
 }
 
 /**

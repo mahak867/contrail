@@ -1,0 +1,110 @@
+/* The coming-soon page. Always the night palette: the page is one view out of the window, with the horizon behind the
+   phones and the magenta route line running through the steps. */
+.early { overflow-x: clip; }
+.early [hidden] { display: none !important; }
+.early .wrap { width: min(100% - 40px, 1120px); margin-inline: auto; }
+.early h1 { font-size: clamp(2.25rem, 1.4rem + 3.6vw, 3.75rem); line-height: 1.04; letter-spacing: -0.03em; text-wrap: balance; }
+.early h2 { font: 800 clamp(1.5rem, 1.2rem + 1.2vw, 2rem)/1.15 var(--round); letter-spacing: -0.02em; text-wrap: balance; }
+.early .lead { font-size: 1.0625rem; line-height: 1.5; color: #b9c4d3; max-width: 54ch; text-wrap: pretty; }
+.early p { text-wrap: pretty; }
+
+.top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding-block: 20px; }
+.top .brand { display: flex; align-items: center; gap: 10px; font: 800 1.25rem/1 var(--round); }
+.top .brand img { border-radius: 9px; }
+
+.hero { position: relative; margin-top: -84px; padding: 124px 0 72px; overflow: clip; }
+/* The edge of the earth at night, as in the app's globe. */
+.horizon { position: absolute; left: 50%; top: 610px; width: max(1700px, 150vw); aspect-ratio: 1; translate: -38% 0; border-radius: 50%; background: radial-gradient(circle at 50% 0, #14365c 0, #0c1c33 22%, #070b12 48%); box-shadow: 0 -2px 0 #6db7ff80, 0 -14px 60px #3d8fe066, 0 -40px 160px #2f7fd040; }
+.hero::after { content: ""; position: absolute; inset: auto 0 0; height: 140px; background: linear-gradient(transparent, var(--ground)); }
+.hero-grid { position: relative; z-index: 1; display: grid; gap: 56px; }
+.pitch { display: grid; gap: 20px; align-content: center; }
+#join { margin-top: 12px; }
+#join-form, .remove { display: grid; gap: 10px; align-content: start; }
+#join-form > label, .remove > label { font-weight: 650; text-wrap: balance; }
+.join-row { display: grid; gap: 10px; }
+.join-row .input { min-height: 52px; background: #0b1320; border-color: #7f90a8; }
+.join-row .btn { min-height: 52px; }
+.early .error-text:empty, #remove-done:empty { display: none; }
+.early .hint { max-width: 60ch; color: #a9b5c6; }
+.early .hint a { color: inherit; }
+/* Out of sight for people and screen readers; programs that fill in every field still find it. */
+.trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+.joined { display: grid; gap: 14px; padding: 22px; border-radius: 22px; background: #0d1624f2; border: 1px solid var(--line); }
+.joined h2:focus, .thanks:focus, .total b:focus { outline: none; }
+#price-form { display: grid; gap: 16px; justify-items: start; padding-top: 16px; border-top: 1px solid var(--line); }
+#price-form fieldset { display: grid; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
+#price-form legend { padding: 0; margin-bottom: 8px; font-weight: 650; }
+.currency { display: flex; gap: 4px; }
+.currency button { min-height: 44px; padding: 0 12px; border-radius: 10px; font: 600 var(--t-foot)/1 var(--font); color: #a9b5c6; }
+.currency button[aria-pressed="true"] { color: var(--ink); background: #ffffff14; }
+.prices { display: grid; gap: 8px; }
+.prices label { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; }
+.prices label:has(:checked) { border-color: var(--route); background: var(--route-soft); }
+.prices label:has(:focus-visible) { outline: 2.5px solid var(--sky); outline-offset: 2px; }
+.prices input { width: 18px; height: 18px; margin: 0; accent-color: var(--route); outline: none; }
+
+.phones { position: relative; justify-self: center; width: min(100%, 420px); aspect-ratio: 0.86; }
+.phone { position: absolute; top: 0; width: 56%; height: auto; border-radius: 30px; border: 1px solid #2f4260; box-shadow: 0 30px 70px #000a; }
+.phone.front { left: 4%; }
+.phone.back { right: 0; top: 9%; }
+
+.block { display: grid; gap: 20px; padding-block: 56px; justify-items: start; }
+.wide { width: 100%; }
+.wide img { width: 100%; height: auto; border-radius: 18px; border: 1px solid var(--line); }
+.tries { display: grid; gap: 24px; width: 100%; }
+.tries h3 { font-size: 1.0625rem; margin-bottom: 6px; }
+.tries p, .later span, .route span, #your-email p { color: #b9c4d3; }
+.split > * { width: 100%; }
+.split > div { display: grid; gap: 14px; align-content: start; }
+.later { display: grid; width: 100%; }
+.later li { display: grid; gap: 4px; padding: 18px 0; border-top: 1px solid var(--line); }
+.later li:last-child { border-bottom: 1px solid var(--line); }
+
+/* The route: flown up to where you are now, dotted from there. */
+.route { display: grid; gap: 0; width: 100%; margin-bottom: 4px; }
+.route li { position: relative; display: grid; gap: 4px; align-content: start; padding: 0 0 28px 34px; }
+.route li::before { content: ""; position: absolute; left: 2px; top: 3px; width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid var(--muted); background: var(--ground); z-index: 1; }
+.route li:first-child::before { border-color: var(--route); background: var(--route); }
+.route li:not(:last-child)::after { content: ""; position: absolute; left: 8px; top: 12px; bottom: -4px; border-left: 2.5px dotted var(--muted); }
+.route li:first-child::after { border-left: 2.5px solid var(--route); }
+.early footer { padding-block: 32px 48px; border-top: 1px solid var(--line); }
+#your-email, #join, #email { scroll-margin-top: 32px; }
+
+.owner { display: grid; gap: 24px; padding-block: 48px; max-width: 760px; }
+.owner h1 { font-size: 2rem; }
+#list { display: grid; gap: 20px; }
+.total b { font: 800 3.5rem/1 var(--round); color: var(--sky); margin-right: 6px; font-variant-numeric: tabular-nums; }
+.answers { display: grid; gap: 10px; }
+.answers li { display: grid; grid-template-columns: minmax(0, 13rem) 1fr 3.5rem; align-items: center; gap: 12px; }
+.answers b { text-align: right; font-variant-numeric: tabular-nums; }
+.answers meter { width: 100%; height: 10px; border: 0; border-radius: 99px; background: #ffffff14; -webkit-appearance: none; appearance: none; overflow: hidden; }
+.answers meter::-webkit-meter-bar { height: 10px; border: 0; border-radius: 99px; background: #ffffff14; }
+.answers meter::-webkit-meter-optimum-value { background: var(--sky); border-radius: 99px; }
+.answers meter::-moz-meter-bar { background: var(--sky); border-radius: 99px; }
+.list-head { margin-top: 12px; flex-wrap: wrap; }
+.table { overflow-x: auto; }
+.table table { width: 100%; border-collapse: collapse; }
+.table th, .table td { padding: 12px 12px 12px 0; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.table th { color: #a9b5c6; font-weight: 600; font-size: var(--t-foot); }
+
+@media (min-width: 560px) {
+  .join-row { grid-template-columns: 1fr auto; }
+  .prices { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 940px) {
+  .hero { padding-bottom: 96px; }
+  /* Rises behind the phones, clear of the words. */
+  .horizon { left: calc(50% + 64px); top: 150px; width: 1360px; translate: none; background: radial-gradient(circle at 38% 12%, #1a4675 0, #0d2140 34%, #070b12 66%); }
+  .hero-grid { grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center; }
+  .phones { width: 100%; max-width: 470px; justify-self: end; }
+  .tries { grid-template-columns: repeat(3, 1fr); gap: 40px; }
+  .block { padding-block: 64px; gap: 26px; }
+  .split { grid-template-columns: 0.8fr 1.2fr; gap: 64px; }
+  #your-email.split { grid-template-columns: 1fr 1fr; }
+  .route { grid-template-columns: repeat(3, 1fr); }
+  .route li { padding: 34px 32px 8px 0; }
+  .route li::before { left: 0; top: 0; }
+  .route li:not(:last-child)::after { left: 14px; right: 0; top: 6px; bottom: auto; border-left: 0; border-top: 2.5px dotted var(--muted); }
+  .route li:first-child::after { border-left: 0; border-top: 2.5px solid var(--route); }
+}

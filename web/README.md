@@ -27,6 +27,18 @@ Two steps, because public posts and private flights are kept apart on purpose:
 
 `src/app/preview.ts` has one switch. While it is on, every page says the site is a preview and nothing is for sale, whatever the server answers. Turn it off for the real launch, and change the title in `index.html`.
 
+## The coming-soon page
+
+`/early-access` (`early-access.html`, `src/early`) says what Contrail is, what works in the preview and what doesn't yet, and collects emails for first access and a founder discount. It loads none of the app, sets no cookie and works without the app being signed in to anything. The server keeps the email, the answer to what they'd pay, and when; an email is deleted after a year, or at once when its owner asks on the page.
+
+1. Apply `../backend/migrations/0013_early_access.sql` and deploy the server. Until then the form says something went wrong.
+2. Give the server a list key of your own, 32 characters or more: in the Cloudflare dashboard, **contrail-backend > Settings > Variables and Secrets > Add**, type Secret, name `EARLY_LIST_KEY`. A password manager can make one and keep it.
+3. Join once yourself, then look in the database's `rate` table: the `early:ip:` row must hold your own network's address. If it holds the same one for everybody, raise `RATE_EARLY_JOINS_PER_HOUR_PER_IP` and `RATE_EARLY_JOINS_PER_DAY_PER_IP` before posting the link, or the 41st person in an hour is turned away.
+4. Open `/early-access-list` on your site and type the key: the count, what people would pay, the emails, and a download for a spreadsheet.
+5. Tell the build your address so shared links show a picture: in Cloudflare, **contrail-web > Settings > Build > Variables**, add `SITE_URL` as `https://<your address>` and deploy again. From a terminal: `SITE_URL=https://<your address> npm run deploy`.
+
+Emails aren't confirmed, because nothing here sends mail, so expect a few with typing mistakes.
+
 ## Live data
 
 Off until you choose a source, because the free ones don't clearly allow a public app that sells a plan. Read [../docs/DATA-SOURCES.md](../docs/DATA-SOURCES.md) first. Until then lookups say they're off, flights can be added by hand or synced from a phone, and the sky view shows made-up planes marked as samples.

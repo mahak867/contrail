@@ -1,0 +1,76 @@
+// The coming-soon page (early-access.html): joining the list, the price question and removing an email. Plain
+// scripts, so the page stays small for someone arriving from a post. The server side is backend/src/early.ts.
+import "@fontsource-variable/inter/wght.css";
+import "@fontsource-variable/nunito/wght.css";
+import "../styles/tokens.css";
+import "../styles/base.css";
+import "../styles/ui.css";
+import "./early.css";
+import { ApiError, post, sayWhy } from "./api";
+import { PRICES, type Currency } from "./prices";
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const joinForm = $<HTMLFormElement>("join-form"), priceForm = $<HTMLFormElement>("price-form"), removeForm = $<HTMLFormElement>("remove-form");
+let joinedAs = "";
+
+/** Runs a form's request once at a time, with the button saying so, and puts what went wrong under the field. */
+function send(form: HTMLFormElement, error: HTMLElement, field: HTMLInputElement | null, work: () => Promise<void>): void {
+  const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  if (button.disabled) return;
+  error.textContent = ""; field?.removeAttribute("aria-invalid");
+  button.disabled = true;
+  work().catch((e: unknown) => {
+    error.textContent = sayWhy(e);
+    if (field && e instanceof ApiError && e.code === "bad_email") field.setAttribute("aria-invalid", "true");
+    field?.focus();
+  }).finally(() => { button.disabled = false; });
+}
+function emailIn(input: HTMLInputElement): string {
+  const v = input.value.trim();
+  if (!v || !input.validity.valid) throw new ApiError(400, "bad_email");
+  return v;
+}
+
+joinForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const input = $<HTMLInputElement>("email");
+  send(joinForm, $("join-error"), input, async () => {
+    const email = emailIn(input);
+    await post("/v1/early", { email, nickname: (joinForm.elements.namedItem("nickname") as HTMLInputElement).value });
+    joinedAs = email;
+    joinForm.hidden = true; $("joined").hidden = false; $("joined-title").focus();
+  });
+});
+
+function showPrices(currency: Currency): void {
+  for (const b of priceForm.querySelectorAll<HTMLButtonElement>("[data-currency]")) b.setAttribute("aria-pressed", String(b.dataset.currency === currency));
+  const picked = priceForm.querySelector<HTMLInputElement>("input:checked")?.value;
+  $("prices").replaceChildren(...PRICES[currency].map(([value, label]) => {
+    const l = document.createElement("label"), i = document.createElement("input");
+    i.type = "radio"; i.name = "price"; i.value = value; i.required = true; i.checked = value === picked;
+    l.append(i, label);
+    return l;
+  }));
+  priceForm.dataset.currency = currency;
+}
+showPrices(/^Asia\/(Kolkata|Calcutta)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone) ? "INR" : "USD");
+priceForm.addEventListener("click", (e) => { const c = (e.target as HTMLElement).dataset.currency; if (c === "INR" || c === "USD") showPrices(c); });
+priceForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  send(priceForm, $("price-error"), null, async () => {
+    const price = new FormData(priceForm).get("price");
+    await post("/v1/early", { email: joinedAs, price, currency: priceForm.dataset.currency });
+    priceForm.hidden = true; $("price-thanks").hidden = false; $("price-thanks").focus();
+  });
+});
+
+removeForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const input = $<HTMLInputElement>("remove-email");
+  $("remove-done").textContent = "";
+  send(removeForm, $("remove-error"), input, async () => {
+    await post("/v1/early/remove", { email: emailIn(input) });
+    input.value = "";
+    $("remove-done").textContent = "Done. If that email was on the list, it's gone now.";
+  });
+});

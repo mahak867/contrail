@@ -60,6 +60,8 @@ Sync, server flight checks, email import, live pages and the flight feed need a 
 
 To keep the feed safe, new posts may be checked automatically for spam and offensive words, and reported posts are reviewed by us. If we run the optional background helper, new feed photos are also processed on a server we rent from Oracle Cloud to make small thumbnails and check the post.
 
+**Early access list.** If you leave your email on the early access page, the server stores the email, what you said you would pay a month if you answered that, and when you joined. We use it only to tell you when Contrail is ready and to send your founder discount. We don't share or sell it. It isn't linked to a feed account or to synced flights.
+
 **Technical data.** To stop abuse, the server counts requests per IP address. These counters are kept for at most 2 days. The server's code does not log request contents. Cloudflare, our hosting provider, processes requests under [its own privacy policy](https://www.cloudflare.com/privacypolicy/).
 
 ## 4. How long data is kept, and how to delete it
@@ -72,6 +74,7 @@ To keep the feed safe, new posts may be checked automatically for spam and offen
 | Live pages | Until 6 hours after landing | Stop sharing on the flight |
 | Feed posts and comments | Until you delete them | Delete post / Delete comment in the feed |
 | Feed account and everything it posted | Until you delete it | Flight feed › account menu › Delete my feed account. This removes your posts, photos, comments, likes, follows, blocks and reports at once |
+| Early access email | One year at most | Remove my email, on the early access page |
 | Content removed by a moderator | Photo deleted at once; the rest within 30 days | — |
 | Photos uploaded but never posted | Deleted within a day | — |
 

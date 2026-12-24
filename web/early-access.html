@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Contrail: get early access</title>
+    <meta name="description" content="A flight tracker for people who pick the window seat. It isn't finished yet. Join the list for first access and a founder discount." />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#070b12" />
+    <!--share-->
+    <link rel="icon" href="/icons/icon-192.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/icons/icon-180.png" />
+  </head>
+  <body class="early">
+    <a class="skip" href="#join">Skip to the sign-up</a>
+    <header class="top wrap">
+      <span class="brand"><img src="/icons/icon-180.png" alt="" width="32" height="32" />Contrail</span>
+      <a class="btn btn-quiet" href="/">Try the preview</a>
+    </header>
+
+    <main>
+      <div class="hero">
+        <div class="horizon" aria-hidden="true"></div>
+        <div class="wrap hero-grid">
+          <div class="pitch">
+            <h1>A flight tracker for people who pick the window seat</h1>
+            <p class="lead">Contrail puts your trips on a globe, keeps a logbook of every flight, and gives the view from your seat somewhere to go.</p>
+            <section id="join" aria-label="Get early access">
+              <form id="join-form" novalidate>
+                <label for="email">It isn't finished yet. Leave your email to be first in.</label>
+                <div class="join-row">
+                  <input class="input" id="email" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" maxlength="254" required aria-describedby="join-hint join-error" />
+                  <button class="btn btn-primary" type="submit">I want early access</button>
+                </div>
+                <div class="trap" aria-hidden="true"><label>Leave this empty<input name="nickname" type="text" tabindex="-1" autocomplete="off" /></label></div>
+                <p class="error-text" id="join-error" role="alert"></p>
+                <p class="hint" id="join-hint">First access and a founder discount when it's ready. We only write about that, and <a href="#your-email">you can remove your email any time</a>.</p>
+              </form>
+              <div class="joined" id="joined" hidden>
+                <h2 id="joined-title" tabindex="-1">You're on the list</h2>
+                <p>We'll email you when Contrail is ready, with your founder discount.</p>
+                <form id="price-form">
+                  <fieldset>
+                    <legend>One question, if you have a moment. What would you pay a month for Premium?</legend>
+                    <p class="hint">There will always be a free version. Premium would add earlier delay warnings, a replay of every flight and full statistics. No price is set yet.</p>
+                    <div class="currency" role="group" aria-label="Currency"><button type="button" data-currency="INR" aria-pressed="true">Rupees</button><button type="button" data-currency="USD" aria-pressed="false">Dollars</button></div>
+                    <div class="prices" id="prices"></div>
+                  </fieldset>
+                  <button class="btn btn-primary" type="submit">Send my answer</button>
+                  <p class="error-text" id="price-error" role="alert"></p>
+                </form>
+                <p id="price-thanks" class="thanks" tabindex="-1" hidden>Thank you, that helps. While you wait, <a href="/">have a look round the preview</a>.</p>
+              </div>
+              <noscript><p class="error-text">Signing up needs JavaScript. Please turn it on for this page.</p></noscript>
+            </section>
+          </div>
+          <div class="phones">
+            <img class="phone back" src="/early/feed.webp" alt="The Contrail feed on a phone: a photo of a sunrise over the wing, tagged with its flight." width="640" height="1385" />
+            <img class="phone front" src="/early/flight.webp" alt="A flight in Contrail on a phone: London to New York on a map, landing in 4 hours 9 minutes, terminal 3, gate C30." width="640" height="1385" />
+          </div>
+        </div>
+      </div>
+
+      <section class="wrap block">
+        <h2>What you can try today</h2>
+        <p class="lead">The preview runs in your browser, on a phone or a computer, with nothing to install.</p>
+        <figure class="wide"><img src="/early/computer.webp" alt="Contrail on a computer: a list of trips, the details of one flight and its route across a globe." width="1440" height="900" loading="lazy" /></figure>
+        <div class="tries">
+          <div><h3>Your trips on a globe</h3><p>Add a flight by hand and see its route, a countdown and every step from check&#8209;in to landing.</p></div>
+          <div><h3>A passport of everywhere you've flown</h3><p>Distance, hours, airports and countries, added up as you go.</p></div>
+          <div><h3>The view from your seat</h3><p>Post a window photo tagged with its flight, and see what other people saw on theirs.</p></div>
+        </div>
+        <p class="foot muted">The flights and people in these pictures are made up.</p>
+      </section>
+
+      <section class="wrap block split">
+        <div>
+          <h2>What isn't on yet</h2>
+          <p class="lead">You should know before you sign up.</p>
+        </div>
+        <ul class="later">
+          <li><b>Live tracking</b><span>Real plane positions need a data source that allows it. We're asking them now, so the planes in the preview's sky view are samples.</span></li>
+          <li><b>Finding a flight by its number</b><span>For now you type the times yourself. Check with your airline before you travel.</span></li>
+          <li><b>iPhone and Android apps</b><span>Both are being built. Neither is in a store yet.</span></li>
+        </ul>
+      </section>
+
+      <section class="wrap block">
+        <h2>How early access works</h2>
+        <ol class="route">
+          <li><b>Join the list</b><span>Your email is all it takes.</span></li>
+          <li><b>Get the first invitation</b><span>People on the list get in before everyone else.</span></li>
+          <li><b>Keep a founder discount</b><span>For Premium, if you want it. We'll tell you how much before anything goes on sale.</span></li>
+        </ol>
+        <a class="btn btn-primary" href="#email">I want early access</a>
+      </section>
+
+      <section class="wrap block split" id="your-email">
+        <div>
+          <h2>Your email</h2>
+          <p>We use it to tell you when Contrail is ready and to send your founder discount. If you answer the price question, we keep that with it.</p>
+          <p>Only the person who makes Contrail can read the list. We don't share or sell it. It's stored on our server at Cloudflare and deleted after a year at the latest, or as soon as you ask here.</p>
+        </div>
+        <form id="remove-form" class="remove" novalidate>
+          <label for="remove-email">Remove my email</label>
+          <div class="join-row">
+            <input class="input" id="remove-email" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" maxlength="254" required aria-describedby="remove-error" />
+            <button class="btn btn-quiet" type="submit">Remove it</button>
+          </div>
+          <p class="error-text" id="remove-error" role="alert"></p>
+          <p class="hint" id="remove-done" role="status"></p>
+        </form>
+      </section>
+    </main>
+    <footer class="wrap foot muted"><p>Contrail is made by a student. No ads and no trackers on this page.</p></footer>
+    <script type="module" src="/src/early/join.ts"></script>
+  </body>
+</html>
