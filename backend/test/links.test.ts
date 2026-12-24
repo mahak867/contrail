@@ -372,11 +372,18 @@ describe("devices", () => {
     expect(await devices(me.token)).toHaveLength(1);
     expect(await signOut(me.token, id)).toMatchObject({ status: 404, body: { error: "device_not_found" } });
 
-    // A lost first phone goes from the browser.
+    // A linked device can't sign the first one out, so a leaked code can't lock the owner out.
     const second = await link(me.token, "Browser again");
     const first = (await devices(second)).find((d) => d.kind === "device").id;
-    expect((await signOut(second, first)).status).toBe(200);
-    expect((await devices(second)).map((d) => d.name)).toEqual(["Browser again"]);
+    expect(await signOut(second, first)).toMatchObject({ status: 403, body: { error: "first_device_only" } });
+    expect(await devices(second)).toHaveLength(2);
+    // When the first device leaves on its own, the oldest one left takes over.
+    expect((await signOut(me.token, "current")).status).toBe(200);
+    expect((await devices(second)).map((d) => [d.name, d.kind])).toEqual([["Browser again", "device"]]);
+    const third = await link(second, "Tablet");
+    const thirdID = (await devices(second)).find((d) => d.name === "Tablet").id;
+    expect((await signOut(second, thirdID)).status).toBe(200);
+    expect((await call("GET", "/v1/social/me", { token: third })).status).toBe(404);
     expect((await answer(call("GET", "/v1/social/me", { token: second }))).body.account.id).toBe(me.id);
   });
 

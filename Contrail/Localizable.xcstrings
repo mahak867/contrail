@@ -101141,42 +101141,42 @@
         }
       }
     },
-    "Every device here can post, sign out the others and delete the account. Sign out any you don't know." : {
+    "Only the device that made the account can sign out the others. Sign out any you don't know from there." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cualquier dispositivo de esta lista puede publicar, cerrar la sesión de los demás y eliminar la cuenta. Cierra la sesión de los que no reconozcas."
+            "value" : "Solo el dispositivo que creó la cuenta puede cerrar la sesión de los demás. Cierra desde allí la de cualquiera que no reconozcas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chaque appareil de cette liste peut publier, déconnecter les autres et supprimer le compte. Déconnectez ceux que vous ne connaissez pas."
+            "value" : "Seul l'appareil qui a créé le compte peut déconnecter les autres. Déconnectez depuis celui-ci ceux que vous ne connaissez pas."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jedes Gerät hier kann posten, die anderen abmelden und das Konto löschen. Melde alle ab, die du nicht kennst."
+            "value" : "Nur das Gerät, mit dem das Konto erstellt wurde, kann andere abmelden. Melde dort alle ab, die du nicht kennst."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ここにあるどのデバイスからも、投稿、ほかのデバイスのサインアウト、アカウントの削除ができます。心当たりのないデバイスはサインアウトしてください。"
+            "value" : "他のデバイスをサインアウトできるのは、アカウントを作成したデバイスだけです。心当たりのないデバイスはそこからサインアウトしてください。"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "यहाँ का हर डिवाइस पोस्ट कर सकता है, बाकी डिवाइसों को साइन आउट कर सकता है और खाता हटा सकता है। जिसे आप नहीं पहचानते, उसे साइन आउट कर दें।"
+            "value" : "सिर्फ़ वही डिवाइस बाकी डिवाइस को साइन आउट कर सकता है जिससे खाता बना था। जिसे आप नहीं पहचानते, उसे वहीं से साइन आउट करें।"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这里的每台设备都可以发帖、让其他设备退出登录以及删除账号。请让你不认识的设备退出登录。"
+            "value" : "只有创建账户的设备可以让其他设备退出登录。请在那台设备上让你不认识的设备退出。"
           }
         }
       }
