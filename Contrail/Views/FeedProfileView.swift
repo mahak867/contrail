@@ -57,6 +57,9 @@ struct FeedProfileView: View {
         }) {
             FeedNameSheet().environmentObject(app)
         }
+        .sheet(isPresented: $reportsAccount) {
+            FeedReportPersonSheet { reason in Task { await reportAccount(reason) } }
+        }
         .sheet(item: $openPost) { tile in FeedProfilePostSheet(postID: tile.id).environmentObject(app) }
         .alert(Text("Block this person?"), isPresented: $confirmsBlock) {
             Button("Block", role: .destructive) { Task { await model.setBlocked(true) } }
@@ -126,14 +129,6 @@ struct FeedProfileView: View {
             }
             .accessibilityLabel(Text("More"))
             .accessibilityIdentifier("profile.more")
-            // On the ⋯ button, so the choices open from the menu that offered them.
-            .confirmationDialog(Text("Report this person?"), isPresented: $reportsAccount, titleVisibility: .visible) {
-                ForEach(FeedReportReason.allCases) { reason in
-                    Button(reason.title) { Task { await reportAccount(reason) } }
-                }
-            } message: {
-                Text("For their photo, name or bio. Your report is anonymous.")
-            }
         }
     }
 
@@ -645,5 +640,54 @@ struct FeedProfilePostSheet: View {
         } else {
             takeStoreToast()
         }
+    }
+}
+
+
+// MARK: - Report a person
+
+/// The reasons for reporting someone's photo, name or bio, on a solid sheet so the choices read clearly over any profile.
+struct FeedReportPersonSheet: View {
+    var onPick: (FeedReportReason) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Report this person?").font(.title3.weight(.semibold))
+                Text("For their photo, name or bio. Your report is anonymous.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            VStack(spacing: 0) {
+                ForEach(Array(FeedReportReason.allCases.enumerated()), id: \.element) { index, reason in
+                    if index > 0 { Divider().padding(.leading, 16) }
+                    Button {
+                        dismiss()
+                        onPick(reason)
+                    } label: {
+                        HStack {
+                            Text(reason.title).foregroundStyle(.primary)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                        }
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 50)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("feed.profile.report.\(reason.rawValue)")
+                }
+            }
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            Button("Cancel", role: .cancel) { dismiss() }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 2)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 24)
+        .presentationDetents([.height(400)])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(Theme.sheet)
     }
 }
