@@ -1,12 +1,12 @@
 // What is trending and who to follow: beside the feed on a wide window, in it on a phone.
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { airports } from "../core/airports";
 import { distanceKm } from "../core/geo";
 import * as fmt from "../core/format";
 import { flights } from "../store/flights";
 import { settings } from "../store/settings";
 import { useStore } from "../store/store";
-import { Card, Chip, Icon } from "../ui";
+import { Card, Chip, Icon, useMedia } from "../ui";
 import { RouteMap, type MapRoute } from "../map/RouteMap";
 import { looking } from "./inView";
 import { open } from "./overlay";
@@ -44,18 +44,21 @@ function FeedMap() {
     const f = posts[x]?.flight, from = f && airports?.get(f.from), to = f && airports?.get(f.to);
     return f && from && to && from !== to ? [{ id: x, from, to, style: "flown", label: `${f.number}, ${from.city} to ${to.city}` }] : [];
   }), [l.ids, posts, ready]);
-  const on = routes.find((r) => r.id === id) ?? routes[0], post = on && posts[on.id];
-  if (!on || !post) return null;
+  const last = useRef<string | null>(null), calm = useMedia("(prefers-reduced-motion: reduce)");
+  // A post without a flight leaves the globe where it was.
+  if (routes.some((r) => r.id === id)) last.current = id;
+  const on = routes.find((r) => r.id === last.current) ?? routes[0];
+  if (!on) return null;
   return (
     <section className="feed-map" aria-label="Where these photos were taken">
       <RouteMap className="feed-globe" label="Globe with the flights in this feed" controls={false} routes={routes} focus={on.id}
-        onPick={(x) => document.getElementById(`post-${x}`)?.closest("article")?.scrollIntoView({ block: "start", behavior: "smooth" })} />
+        onPick={(x) => document.getElementById(`post-${x}`)?.closest("article")?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" })} />
       <p><b className="truncate">{on.from.city} to {on.to.city}</b><span className="muted foot num">{fmt.distance(distanceKm(on.from, on.to), miles)}</span></p>
     </section>
   );
 }
 export function SidePanel() {
-  const list = useTrends(5), topic = useStore(feed, (s) => s.topic), hours = useStore(feed, (s) => s.trending?.hours ?? 24);
+  const list = useTrends(6), topic = useStore(feed, (s) => s.topic), hours = useStore(feed, (s) => s.trending?.hours ?? 24);
   // City names arrive with the airport list.
   useStore(flights, (s) => s.ready);
   return (
@@ -74,7 +77,7 @@ export function SidePanel() {
           ))}</ul>
         </Card>
       )}
-      <People max={3} />
+      <People max={5} />
       <p className="feed-side-foot"><button type="button" className="feed-text-btn muted" onClick={() => open({ kind: "rules" })}>Feed rules</button></p>
     </aside>
   );

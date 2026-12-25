@@ -142,7 +142,7 @@ export function Clamp({ text, lines = 4, className }: { text: string; lines?: nu
   }, [text, open]);
   return (
     <div className={className}>
-      <p ref={ref} className={cx("feed-caption", !open && "cut")} style={{ WebkitLineClamp: open ? undefined : lines }}>{text}</p>
+      <p ref={ref} className={cx("feed-caption", !open && "cut")} style={{ WebkitLineClamp: open ? undefined : lines }}>{/* Empty lines wait until it's open: a cut-off post never ends on one. */ open ? text : text.replace(/\n\s*\n/g, "\n")}</p>
       {(cut || open) && <button type="button" className="feed-text-btn muted" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Less" : "More"}</button>}
     </div>
   );
