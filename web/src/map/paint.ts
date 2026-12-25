@@ -14,7 +14,7 @@ import type { Name } from "./basemap";
 export interface Borders { both: GeoPermissibleObjects; general: GeoPermissibleObjects; india: GeoPermissibleObjects }
 export interface Land { land: GeoPermissibleObjects; borders: Borders | null }
 /** Names of the colours in map.css and tokens.css that the canvas needs, resolved for the current appearance. */
-export const COLOURS = ["route", "sky", "ink", "muted", "rmap-sea", "rmap-sea-lit", "rmap-sea-flat", "rmap-land", "rmap-land-flat", "rmap-coast", "rmap-border", "rmap-grid", "rmap-air", "rmap-air-mid", "rmap-air-end", "rmap-night", "rmap-rim", "rmap-star", "rmap-halo", "rmap-dot", "rmap-ice", "rmap-lake", "rmap-urban", "rmap-road", "rmap-state", "rmap-name", "rmap-sea-name", "rmap-state-name", "rmap-city-name", "rmap-airport-name", "rmap-name-photo", "rmap-sea-photo", "rmap-border-photo", "rmap-me", "rmap-me-ring"] as const;
+export const COLOURS = ["route", "sky", "ink", "muted", "rmap-sea", "rmap-sea-lit", "rmap-sea-flat", "rmap-land", "rmap-land-flat", "rmap-coast", "rmap-border", "rmap-grid", "rmap-air", "rmap-air-mid", "rmap-air-end", "rmap-night", "rmap-dusk", "rmap-rim", "rmap-star", "rmap-halo", "rmap-dot", "rmap-ice", "rmap-lake", "rmap-urban", "rmap-road", "rmap-state", "rmap-name", "rmap-sea-name", "rmap-state-name", "rmap-city-name", "rmap-airport-name", "rmap-name-photo", "rmap-sea-photo", "rmap-border-photo", "rmap-me", "rmap-me-ring"] as const;
 export type Colours = Record<(typeof COLOURS)[number], string>;
 export interface View { size: Size; /** Middle of the globe on the canvas. */ cx: number; cy: number; cam: Camera; colours: Colours; dark: boolean; font: string; /** The flat, detailed map instead of the globe. */ flat?: boolean; /** Where the person is, once they have asked. */ me?: Me | null }
 
@@ -134,8 +134,28 @@ function paintTile(g: CanvasRenderingContext2D, v: View, t: Tile | null, left: n
   for (const l of LINES) { const path = t[l.layer]; if (!path) continue; g.lineWidth = l.width(zoom) / s; g.strokeStyle = c[l.colour]; g.setLineDash(l.dash ? l.dash.map((d) => d / s) : []); g.stroke(path); }
   g.restore();
 }
+let shade: HTMLCanvasElement | null = null;
+/** Night on the flat map: a quiet shade that deepens from sunset to the end of twilight. Worked out for one point in
+ *  every eight and smoothed as it is stretched over the map, so it has no steps and costs little. */
+function paintNight(g: CanvasRenderingContext2D, v: View, secs: number): void {
+  const step = 8, w = Math.ceil(v.size.w / step) + 1, h = Math.ceil(v.size.h / step) + 1;
+  shade ??= document.createElement("canvas");
+  if (shade.width !== w || shade.height !== h) { shade.width = w; shade.height = h; }
+  const s = shade.getContext("2d");
+  if (!s) return;
+  const depths = flat.nightOver(v.cam, v.cx, v.cy, w, h, step, secs);
+  s.clearRect(0, 0, w, h);
+  if (!depths) return;
+  const image = s.createImageData(w, h);
+  for (let i = 0; i < depths.length; i++) image.data[i * 4 + 3] = depths[i]! * 255;
+  s.putImageData(image, 0, 0);
+  // The colour goes on after, so it comes from the page's own colours.
+  s.globalCompositeOperation = "source-in"; s.fillStyle = v.colours["rmap-dusk"]; s.fillRect(0, 0, w, h); s.globalCompositeOperation = "source-over";
+  g.save(); g.imageSmoothingEnabled = true; g.globalAlpha = flat.shadeFor(flat.zoomOf(v.cam.k));
+  g.drawImage(shade, -step / 2, -step / 2, w * step, h * step); g.restore();
+}
 /** The detailed map. Asks for the tiles it lacks and calls `again` when one arrives. */
-export function paintFlat(g: CanvasRenderingContext2D, v: View, routes: MapRoute[], again: () => void): void {
+export function paintFlat(g: CanvasRenderingContext2D, v: View, routes: MapRoute[], secs: number, again: () => void): void {
   const { size: { w, h }, cam, colours: c, cx, cy } = v, zoom = flat.zoomOf(cam.k);
   g.fillStyle = c["rmap-sea-flat"]; g.fillRect(0, 0, w, h);
   g.lineJoin = "round"; g.lineCap = "butt";
@@ -153,6 +173,7 @@ export function paintFlat(g: CanvasRenderingContext2D, v: View, routes: MapRoute
   // Zoomed far out, Antarctica goes on below the world's last row.
   const foot = cy + (flat.up(cam.lat) + Math.PI) * cam.k;
   if (foot < h) { g.fillStyle = c["rmap-ice"]; g.fillRect(0, Math.floor(foot) - 1, w, h - foot + 2); }
+  paintNight(g, v, secs);
   if (!names) return;
   const y0 = flat.up(cam.lat), per = Math.PI / 180;
   const text = writer(g, v.size, zoom, v.font, c, routeBoxes(v, routes));
