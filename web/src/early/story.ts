@@ -122,11 +122,11 @@ function run(phone: Phone): void {
   if (/^#(steps|inside|everything|questions|your-email)$/.test(location.hash)) requestAnimationFrame(() => go(location.hash, { immediate: true }));
 
   gsap.from("#band", { y: 90, opacity: 0, ease: "power2.out", scrollTrigger: { trigger: "#dark", start: "bottom-=75% bottom", end: "bottom bottom", scrub: 0.4 } });
-  ScrollTrigger.create({ trigger: "#dark", start: "bottom-=22% bottom", end: "max", toggleClass: { targets: ".band p", className: "in" } });
+  ScrollTrigger.create({ trigger: "#dark", start: "bottom-=22% bottom", onEnter: () => { $(".band p").classList.add("in"); }, onLeaveBack: () => { $(".band p").classList.remove("in"); } });
   // Only a slight turn towards the pointer, and only where there is one.
   if (matchMedia("(hover: hover)").matches) { const tx = gsap.quickTo(phone.lean, "x", { duration: 0.9, ease: "power3", onUpdate: phone.draw }), ty = gsap.quickTo(phone.lean, "y", { duration: 0.9, ease: "power3" }); addEventListener("pointermove", (e) => { if (scrollY < $("#dark").offsetHeight) { tx((e.clientX / innerWidth - 0.5) * 0.09); ty((e.clientY / innerHeight - 0.5) * 0.06); } }); }
 
-  ScrollTrigger.create({ trigger: "#light", start: "top 70%", end: "max", toggleClass: { targets: "#marks", className: "off" } });
+  ScrollTrigger.create({ trigger: "#light", start: "top 70%", onEnter: () => { $("#marks").classList.add("off"); }, onLeaveBack: () => { $("#marks").classList.remove("off"); } });
   for (const r of $$(".rule")) ScrollTrigger.create({ trigger: r, start: "top 85%", once: true, onEnter: () => { r.animate([{ transform: "scaleX(0)" }, { transform: "none" }], { duration: 1400, easing: "cubic-bezier(.2,.7,.1,1)", pseudoElement: "::before" }); } });
   for (const e of $$("[data-split], [data-lines]")) if (!e.closest(".stage, .band")) ScrollTrigger.create({ trigger: e, start: "top 86%", once: true, onEnter: () => { e.classList.add("in"); } });
   gsap.fromTo("#lift", { y: 190 }, { y: -70, ease: "none", scrollTrigger: { trigger: ".panel", start: "top bottom", end: "bottom top", scrub: 0.5 } });

@@ -53,7 +53,7 @@ export function createPhone(canvas: HTMLCanvasElement, bitmaps: Record<ScreenNam
   function paint() {
     asked = false;
     // Keeps its place on wide and narrow windows alike.
-    const fit = Math.min(1, camera.aspect / 1.45), px = innerWidth > 700 ? fit : innerHeight < 720 ? 0.84 : 1;
+    const fit = Math.min(1, Math.max(0.72, camera.aspect / 1.45)), px = innerWidth > 700 ? fit : innerHeight < 720 ? 0.8 : 1;
     phone.position.set(pose.x * (innerWidth > 700 ? camera.aspect / 1.6 : 1), pose.y + enter.y, 0); phone.scale.setScalar(pose.s * px);
     phone.rotation.set(pose.rx + lean.y, pose.ry + enter.ry + lean.x, pose.rz); canvas.style.opacity = String(enter.o);
     const u = screen.material.uniforms; u.a!.value = maps[view.from]; u.b!.value = maps[view.to]; u.t!.value = view.t;
