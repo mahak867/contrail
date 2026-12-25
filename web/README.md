@@ -39,6 +39,16 @@ Two steps, because public posts and private flights are kept apart on purpose:
 
 Emails aren't confirmed, because nothing here sends mail, so expect a few with typing mistakes.
 
+## The old address
+
+The site was called Contrail and lived at `contrail.mahakf.xyz`. That address stays on the same Worker as `keepsky.mahakf.xyz`, for good:
+
+- `public/address.js` opens the same page, search and `#` part at the new address. Live pages (`/s/`), photos and the server's own routes answer at both, so shared links and installed apps keep working.
+- A browser keeps its data per address, so on the first visit the new one opens a hidden page from the old one (`move.html`, `src/move`) and takes over its flights, settings, sync key and feed account. It adds and never replaces, goes from page to page inside the browser, and leaves the old copy where it was. The account comes over with an ordinary five-minute device code. For 90 days it asks again on each visit, for flights an old copy of the app saved meanwhile.
+- Some names stay as they were on purpose, because changing them would lose data or need a new setup: what the browser saves (`contrail.flights` and so on), the cookie, the labels inside the encryption (`contrail-sync-v1` and so on), the Workers `contrail-web` and `contrail-backend`, the database and the photo store.
+
+Add the new address in Cloudflare before publishing this, or the old one would send people to a page that isn't there. `e2e/move.spec.ts` tests it with both real addresses. A copy of the site at any other address never moves anyone.
+
 ## Live data
 
 Off until you choose a source, because the free ones don't clearly allow a public app that sells a plan. Read [../docs/DATA-SOURCES.md](../docs/DATA-SOURCES.md) first. Until then lookups say they're off, flights can be added by hand or synced from a phone, and the sky view shows made-up planes marked as samples.

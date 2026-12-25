@@ -26,6 +26,8 @@ function apply(s: Settings): void {
   try { if (s.theme === "system") localStorage.removeItem("contrail.theme"); else localStorage.setItem("contrail.theme", s.theme); } catch { /* private window */ }
 }
 apply(settings.get());
+// Saved in another tab, or just moved here from the old address (src/move).
+addEventListener("storage", (e) => { if (e.key !== KEY && e.key !== null) return; settings.set({ ...DEFAULTS, ...readJSON<Partial<Settings>>(KEY, {}) }); apply(settings.get()); });
 export function changeSettings(p: Partial<Settings>): void {
   settings.set(p);
   writeJSON(KEY, settings.get());
