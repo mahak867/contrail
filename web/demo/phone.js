@@ -3,7 +3,7 @@ import { AdditiveBlending, Color, ExtrudeGeometry, Group, LinearFilter, LinearMi
 
 const W = 1, H = 2.092, D = 0.108, SW = 0.944, SH = (SW * 2868) / 1320, PX = SW / 1320;
 /** The card that lifts off each screen, in the picture's own pixels: x, y, width, height, corner. */
-const CARDS = { flights: [52, 1782, 1140, 785, 84], guide: [48, 1093, 1222, 720, 70], weather: [48, 1433, 1222, 730, 62], passport: [52, 2112, 1220, 418, 74], recap: [0, 0, 1320, 100, 1] };
+const CARDS = { flights: [47, 1728, 1163, 846, 84], guide: [48, 1093, 1222, 720, 70], weather: [48, 1433, 1222, 730, 62], passport: [47, 2024, 1226, 480, 74], recap: [0, 0, 1320, 100, 1] };
 
 function rounded(w, h, r) {
   const s = new Shape(), x = -w / 2, y = -h / 2, k = r * 0.35; // a little fuller than a quarter circle, like the real thing
