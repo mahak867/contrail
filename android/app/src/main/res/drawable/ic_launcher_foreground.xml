@@ -1,30 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The iPhone icon's route and plane, drawn a little heavier so they hold up at launcher size. -->
+<!-- The symbol: a trail rising past a plane window. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <group
-        android:scaleX="0.054"
-        android:scaleY="0.054"
-        android:translateX="22.2"
-        android:translateY="28.6">
+        android:scaleX="0.05906"
+        android:scaleY="0.05906"
+        android:translateX="23.760"
+        android:translateY="23.760">
+        <path android:pathData="M817 512C817 518.8 817 525.8 817 533C817.3 635 817.7 767.9 759.2 848.4C700.9 927.2 609.2 927.1 520.6 927C517.7 927 514.9 927 512 927C509.1 927 506.3 927 503.4 927C414.8 927.1 323.1 927.2 264.8 848.4C206.3 767.9 206.7 635 207 533C207 525.8 207 518.8 207 512C207 505.2 207 498.2 207 491C206.7 389 206.3 256.1 264.8 175.6C323.1 96.8 414.8 96.9 503.4 97C506.3 97 509.1 97 512 97C514.9 97 517.7 97 520.6 97C609.2 96.9 700.9 96.8 759.2 175.6C817.7 256.1 817.3 389 817 491C817 498.2 817 505.2 817 512Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="512"
+                    android:startY="97"
+                    android:endX="512"
+                    android:endY="927">
+                    <item android:offset="0" android:color="#FF1A4CA8" />
+                    <item android:offset="0.6" android:color="#FF6AA0DD" />
+                    <item android:offset="0.85" android:color="#FFC3D3E2" />
+                    <item android:offset="1" android:color="#FFF7DCBE" />
+                </gradient>
+            </aapt:attr>
+        </path>
         <path
-            android:pathData="M150,820Q315,310 742,241"
-            android:strokeWidth="32"
-            android:strokeColor="#FF4FB8" />
-        <path
-            android:fillColor="#FF4FB8"
-            android:pathData="M104,820a46,46 0,1 1,92 0a46,46 0,1 1,-92 0Z" />
-        <group
-            android:pivotX="735"
-            android:pivotY="238"
-            android:scaleX="1.7"
-            android:scaleY="1.7">
-            <path
-                android:fillColor="#FFFFFFFF"
-                android:pathData="M929,223L893,213L850,216L803,147L779,148L809,218L756,222L728,200L716,201L731,232L731,244L721,275L733,274L756,247L811,244L791,318L814,316L852,240L893,238Z" />
-        </group>
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M215.3 709.5C294.3 687.1 368.2 650 436.7 602.8C555.2 521.1 654.7 412 739.1 296.2L750.9 303.8C677 432.5 589 555.3 479.9 656.5C408.3 722.7 331.5 776.2 245.6 816.1C230.2 784.4 220.9 747.7 215.3 709.5Z" />
     </group>
 </vector>
