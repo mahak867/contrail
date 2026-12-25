@@ -44,6 +44,7 @@ function toTile(raw: Raw, z: number, x: number, y: number): Tile {
 let index: Record<string, Uint8Array> | null = null, starting: Promise<void> | null = null;
 export let names: Names | null = null;
 const tiles = new Map<string, Tile | "asked">(), waiting = new Map<string, () => void>();
+const misses = new Map<string, number>();
 const MOST = 400;
 
 async function json<T>(path: string): Promise<T> {
@@ -51,12 +52,18 @@ async function json<T>(path: string): Promise<T> {
   if (!r.ok) throw new Error(path);
   return r.json() as Promise<T>;
 }
+let naming = false;
+/** Tries again by itself, less and less often, until the names are here. */
+function loadNames(drawn: () => void, wait = 5_000): void {
+  if (names || (naming && wait === 5_000)) return;
+  naming = true;
+  json<Omit<Names, "big">>("names.json").then((n) => { names = { ...n, big: n.city.filter((c) => c[4] <= 1 || c[5]), city: n.city.filter((c) => c[4] > 1 && !c[5]) }; naming = false; drawn(); }, () => { setTimeout(() => loadNames(drawn, Math.min(wait * 2, 60_000)), wait); });
+}
 /** Loads what every view of the map needs, and calls `drawn` as each part arrives. Rejects when the map can't start. */
 export function startMap(drawn: () => void): Promise<void> {
   starting ??= json<{ tiles: Record<string, string> }>("index.json").then((i) => { index = Object.fromEntries(Object.entries(i.tiles).map(([z, b]) => [z, Uint8Array.from(atob(b), (c) => c.charCodeAt(0))])); });
   starting.catch(() => { starting = null; });
-  void (names ? Promise.resolve() : json<Omit<Names, "big">>("names.json").then((n) => { names = { ...n, big: n.city.filter((c) => c[4] <= 1 || c[5]), city: n.city.filter((c) => c[4] > 1 && !c[5]) }; })).then(drawn, () => undefined);
-  return starting.then(drawn);
+  return starting.then(() => { loadNames(drawn); drawn(); });
 }
 /** Whether a tile has anything on it. Open sea has none, and is never asked for. */
 export const hasTile = (z: number, x: number, y: number): boolean => { const i = y * 2 ** z + x; return Boolean(index?.[z] && index[z][i >> 3]! & (1 << (i & 7))); };
@@ -68,12 +75,15 @@ export function getTile(z: number, x: number, y: number, drawn: () => void): Til
   if (!t) {
     tiles.set(key, "asked");
     json<Raw>(`${key}.json`).then((raw) => {
-      tiles.set(key, toTile(raw, z, x, y));
+      tiles.set(key, toTile(raw, z, x, y)); misses.delete(key);
       // The ones seen longest ago go first; the whole-world ones stay.
       for (const [k, v] of tiles) { if (tiles.size <= MOST) break; if (v !== "asked" && !/^[02]\//.test(k)) tiles.delete(k); }
-      waiting.get(key)?.();
-    // Asked again the next time the map is drawn, once a moment has passed.
-    }, () => { setTimeout(() => tiles.delete(key), 5_000); }).finally(() => waiting.delete(key));
+      waiting.get(key)?.(); waiting.delete(key);
+    }, () => {
+      // Drawn again after a moment, which asks again if the tile is still in view: less and less often while offline.
+      const n = (misses.get(key) ?? 0) + 1; misses.set(key, n);
+      setTimeout(() => { tiles.delete(key); waiting.get(key)?.(); waiting.delete(key); }, Math.min(60_000, 2_500 * 2 ** n));
+    });
   }
   return null;
 }

@@ -22,6 +22,8 @@ export function wrapName(s: string): string[] {
   return [s.slice(0, best), s.slice(best + 1)];
 }
 const widths = new Map<string, number>();
+/** Forgets measurements made before a typeface had loaded. */
+export const measureAgain = (): void => widths.clear();
 
 export interface Writer { write(kind: Kind, list: Name[], at: (lon: number, lat: number) => [number, number] | null, upTo?: number): void }
 /** `taken` holds what is already on the map: the routes' airports and their codes. */

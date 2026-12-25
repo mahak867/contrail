@@ -16,12 +16,17 @@ export const zoomOf = (k: number): number => Math.log2((TWO_PI * k) / 256);
 
 /** The closest zoom: about 150 m a pixel, as far as the lines hold up. */
 export const MAX_K = (256 * 2 ** 9) / TWO_PI;
-/** The furthest: the world fills the map, so no place shows twice. */
+/** As far as a hand zooms out: the world fills the map, so no place shows twice. */
 export const minK = (s: Size): number => Math.max(s.w, s.h, 120) / TWO_PI;
+/** Framing a long route beside a panel may go further, down to a world this wide, and repeats it at the sides. */
+const SMALLEST = 260 / TWO_PI;
 
-/** Keeps the top and bottom of the world at the edges of the map. `middle` is where the camera's place is drawn. */
+/** Keeps the top and bottom of the world at the edges of the map, or all of the world on the map when it is
+ *  shorter. `middle` is where the camera's place is drawn. */
 export function clampCamera(c: Camera, s: Size, middle = s.h / 2): Camera {
-  const k = clamp(c.k, minK(s), MAX_K), y = clamp(up(c.lat), -Math.PI + (s.h - middle) / k, Math.PI - middle / k);
+  const k = clamp(c.k, SMALLEST, MAX_K), lo = -Math.PI + (s.h - middle) / k, hi = Math.PI - middle / k;
+  // With room to spare the world may slide in it, but not leave it.
+  const y = clamp(up(c.lat), Math.min(lo, hi), Math.max(lo, hi));
   return { lat: latAt(y), lon: wrapLon(c.lon), k };
 }
 
@@ -39,7 +44,7 @@ export function drag(c: Camera, dx: number, dy: number): Camera {
   return { ...c, lon: wrapLon(c.lon - deg(dx / c.k)), lat: latAt(clamp(up(c.lat) + dy / c.k, -Math.PI, Math.PI)) };
 }
 export function zoomAt(c: Camera, factor: number, dx: number, dy: number, s: Size): Camera {
-  const k = clamp(c.k * factor, minK(s), MAX_K), d = 1 / c.k - 1 / k;
+  const k = clamp(c.k * factor, Math.min(c.k, minK(s)), MAX_K), d = 1 / c.k - 1 / k;
   return { k, lon: wrapLon(c.lon + deg(dx * d)), lat: latAt(clamp(up(c.lat) - dy * d, -Math.PI, Math.PI)) };
 }
 export function between(a: Camera, b: Camera, t: number): Camera {
@@ -55,6 +60,13 @@ export const toGlobe = (c: Camera): Camera => ({ ...c, lat: clamp(c.lat, -TURN, 
 
 /** Canvas x and y of a place: the copy of it nearest the middle. */
 export const place = (p: Coord, c: Camera, cx: number, cy: number): [number, number] => [cx + rad(wrapLon(p.lon - c.lon)) * c.k, cy - (up(p.lat) - up(c.lat)) * c.k];
+/** How far each copy of the world on show is from the middle one, in pixels; 0 first. */
+export function copies(k: number, cx: number, width: number): number[] {
+  const world = TWO_PI * k, out = [0];
+  for (let dx = world; cx - world / 2 + dx < width; dx += world) out.push(dx);
+  for (let dx = -world; cx + world / 2 + dx > 0; dx -= world) out.push(dx);
+  return out;
+}
 /** A line as canvas points that never jump at the date line, once for each copy of the world it shows on. */
 export function unrolled(pts: Coord[], c: Camera, cx: number, cy: number, width: number): [number, number][][] {
   if (!pts.length) return [];

@@ -10,7 +10,9 @@ const all = readdirSync(dist, { recursive: true, withFileTypes: true }).filter((
 const files = all.filter((f) => f !== "/index.html" && f !== "/sw.js" && f !== "/_headers" && !/^\/data\/map\/[46]\//.test(f) && !/^\/early[-/]/.test(f) && !/(cyrillic|greek|vietnamese|latin-ext).*\.woff2$/.test(f)).sort();
 const hash = createHash("sha256");
 for (const f of ["/index.html", ...files]) hash.update(f).update(readFileSync(join(dist, f)));
-const script = readFileSync(new URL("./sw-template.js", import.meta.url), "utf8").replace("__VERSION__", hash.digest("hex").slice(0, 12)).replace("__FILES__", JSON.stringify(["/", ...files]));
+// Close-up tiles are kept apart from the app's own files, so a new version of the app doesn't throw them away.
+const tiles = createHash("sha256").update(readFileSync(new URL("../basemap/map.pack.br", import.meta.url))).digest("hex").slice(0, 12);
+const script = readFileSync(new URL("./sw-template.js", import.meta.url), "utf8").replace("__VERSION__", hash.digest("hex").slice(0, 12)).replace("__TILES__", tiles).replace("__FILES__", JSON.stringify(["/", ...files]));
 if (/__[A-Z]+__/.test(script)) throw new Error("sw-template.js has a blank that wasn't filled in");
 writeFileSync(join(dist, "sw.js"), script);
 console.log(`sw.js: ${files.length} files`);

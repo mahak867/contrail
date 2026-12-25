@@ -2,16 +2,17 @@
 // server's answers (/v1, /ph, /session, /data/live), so nothing personal is cached here and nothing stale is shown
 // as new. scripts/build-sw.mjs fills in the version and the list of files after each build.
 const CACHE = "contrail-__VERSION__";
+/** Close-up map tiles: too many to save ahead, so each is kept when it is first seen, until the map itself changes. */
+const SEEN = "contrail-tiles-__TILES__";
 const FILES = __FILES__;
-/** Close-up map tiles: too many to save ahead, so each is kept when it is first seen. */
-const TILE = /^\/data\/map\//;
+const TILE = /^\/data\/map\/[46]\//;
 const LIVE = /^\/(v1|ph|s|session|data\/live)(\/|$)/;
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("contrail-") && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("contrail-") && k !== CACHE && k !== SEEN).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
@@ -22,7 +23,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request).then((r) => {
-    if (r.ok && TILE.test(url.pathname)) { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => undefined)); }
+    if (r.ok && TILE.test(url.pathname) && (r.headers.get("content-type") || "").includes("json")) { const copy = r.clone(); e.waitUntil(caches.open(SEEN).then((c) => c.put(e.request, copy)).catch(() => undefined)); }
     return r;
   })));
 });

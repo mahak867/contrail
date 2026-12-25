@@ -32,10 +32,12 @@ test("moves and zooms with the keyboard and the pointer, asking for closer tiles
   const asked = new Set<string>();
   page.on("request", (r) => { const m = /\/data\/map\/(\d)\//.exec(r.url()); if (m) asked.add(m[1]!); });
   await page.goto("/");
+  // Over India, since open sea has no tiles to ask for.
+  await page.getByRole("link", { name: /CB 515/ }).first().click();
   await open(page);
   const map = page.getByRole("application", { name: /^Detailed map/ });
   await map.focus();
-  for (let i = 0; i < 12; i++) await page.keyboard.press("+");
+  for (let i = 0; i < 7; i++) await page.keyboard.press("+");
   await expect.poll(() => [...asked]).toContain("6");
   const box = (await map.boundingBox())!, x = box.x + box.width * 0.75, y = box.y + Math.min(box.height, 300) / 2;
   const before = await colours(page);

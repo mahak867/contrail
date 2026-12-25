@@ -78,8 +78,8 @@ export function paintGlobe(g: CanvasRenderingContext2D, v: View, land: Land | nu
 
 /** Room kept for the routes' own airports and codes, which are drawn above the names. */
 function routeBoxes(v: View, routes: MapRoute[]): Box[] {
-  const at = placer(v);
-  return routes.flatMap((r) => [r.from, r.to]).flatMap((a) => { const p = at(a); return p ? [{ x0: p[0] - 24, y0: p[1] - 9, x1: p[0] + 24, y1: p[1] + LABEL_DY + 10 }] : []; });
+  const at = placer(v), copies = v.flat ? flat.copies(v.cam.k, v.cx, v.size.w) : [0];
+  return routes.flatMap((r) => [r.from, r.to]).flatMap((a) => copies.map((dx): [number, number] | null => { const p = at(a); return p && [p[0] + dx, p[1]]; })).flatMap((p) => { return p ? [{ x0: p[0] - 24, y0: p[1] - 9, x1: p[0] + 24, y1: p[1] + LABEL_DY + 10 }] : []; });
 }
 /** Countries, seas and, closer in, the largest cities. */
 export function nameGlobe(g: CanvasRenderingContext2D, v: View, list: { country: Name[]; sea: Name[]; city: Name[] }, routes: MapRoute[]): void {
@@ -125,16 +125,21 @@ export function paintFlat(g: CanvasRenderingContext2D, v: View, routes: MapRoute
   }
   for (const f of wider.values()) f();
   for (const f of ready) f();
+  // Zoomed far out, Antarctica goes on below the world's last row.
+  const foot = cy + (flat.up(cam.lat) + Math.PI) * cam.k;
+  if (foot < h) { g.fillStyle = c["rmap-ice"]; g.fillRect(0, Math.floor(foot) - 1, w, h - foot + 2); }
   if (!names) return;
   const y0 = flat.up(cam.lat), per = Math.PI / 180;
-  const at = (lon: number, lat: number): [number, number] => { let d = lon - cam.lon; if (d > 180) d -= 360; else if (d < -180) d += 360; return [cx + d * per * cam.k, cy - (flat.up(lat) - y0) * cam.k]; };
   const text = writer(g, v.size, zoom, v.font, c, routeBoxes(v, routes));
-  if (zoom < 7.2) text.write("country", names.country, at);
-  text.write("sea", names.sea, at);
-  text.write("city", names.big, at);
-  text.write("state", names.state, at);
-  if (zoom >= 5.5) text.write("airport", names.airport, at);
-  text.write("city", names.city, at);
+  for (const dx of flat.copies(cam.k, cx, w)) {
+    const at = (lon: number, lat: number): [number, number] => { let d = lon - cam.lon; if (d > 180) d -= 360; else if (d < -180) d += 360; return [cx + dx + d * per * cam.k, cy - (flat.up(lat) - y0) * cam.k]; };
+    if (zoom < 7.2) text.write("country", names.country, at);
+    text.write("sea", names.sea, at);
+    text.write("city", names.big, at);
+    text.write("state", names.state, at);
+    if (zoom >= 5.5) text.write("airport", names.airport, at);
+    text.write("city", names.city, at);
+  }
 }
 
 /** Where a place is on the canvas; null behind the globe. */
@@ -161,7 +166,7 @@ export function paintRoutes(g: CanvasRenderingContext2D, v: View, routes: MapRou
   const { size: { w, h }, colours: c } = v, proj = projectionFor(v), path = geoPath(proj, g);
   g.clearRect(0, 0, w, h);
   g.lineCap = "round"; g.lineJoin = "round";
-  const at = placer(v, proj);
+  const spot = placer(v, proj);
   const out: Painted = { lines: [], planes: [] };
   const focused = focus !== undefined && routes.some((r) => r.id === focus);
   const dim = (r: MapRoute) => (focused && r.id !== focus ? 0.38 : 1);
@@ -182,48 +187,52 @@ export function paintRoutes(g: CanvasRenderingContext2D, v: View, routes: MapRou
     stroke(ahead, look.width, r.style === "quiet" ? 0.6 : 0.95, [look.width * 2.2, look.width * 2.6]);
     stroke(behind, look.width, r.style === "quiet" ? 0.6 : 1);
     if (v.flat) for (const pts of flat.unrolled([...behind, ...ahead], v.cam, v.cx, v.cy, w)) out.lines.push({ id: r.id, pts });
-    else out.lines.push({ id: r.id, pts: [...behind, ...ahead].map(at) });
+    else out.lines.push({ id: r.id, pts: [...behind, ...ahead].map(spot) });
   }
   g.setLineDash([]);
 
-  // Airports: one ring each, however many routes use it.
-  const dots = new Map<string, Dot & { quiet: boolean; alpha: number }>();
-  for (const r of ordered) for (const a of [r.from, r.to]) {
-    const id = code(a) || `${a.lat},${a.lon}`, xy = at(a);
-    if (!xy || xy[0] < -20 || xy[1] < -20 || xy[0] > w + 20 || xy[1] > h + 20) continue;
-    const d = dots.get(id), quiet = r.style === "quiet";
-    if (!d) dots.set(id, { code: id, x: xy[0], y: xy[1], weight: 1 + rank(r) * 10, quiet, alpha: dim(r) });
-    else { d.weight += 1 + rank(r) * 10; d.quiet &&= quiet; d.alpha = Math.max(d.alpha, dim(r)); }
-  }
-  for (const d of [...dots.values()].reverse()) {
-    g.globalAlpha = d.alpha; disc(g, d.x, d.y, d.quiet ? 3.2 : 4.6);
-    g.fillStyle = c["rmap-dot"]; g.fill(); g.lineWidth = d.quiet ? 1.6 : 2.6; g.strokeStyle = d.quiet ? c.muted : c.route; g.stroke();
-  }
-
-  for (const r of ordered) {
-    const p = r.plane, xy = p && at(p.at);
-    if (!p || !xy) continue;
-    const next = at(destination(p.at, p.track, 30)) ?? [xy[0], xy[1] - 1];
-    const turn = Math.atan2(next[0] - xy[0], xy[1] - next[1]);
-    if (p.live) {
-      const glow = g.createRadialGradient(xy[0], xy[1], 2, xy[0], xy[1], 24);
-      glow.addColorStop(0, c.sky); glow.addColorStop(1, c["rmap-air-end"]);
-      g.globalAlpha = 0.35 * dim(r); g.fillStyle = glow; disc(g, xy[0], xy[1], 24); g.fill();
-      out.planes.push({ id: r.id, x: xy[0], y: xy[1] });
+  // On a flat map zoomed far out the world repeats, and so do its airports and planes.
+  for (const dx of v.flat ? flat.copies(v.cam.k, v.cx, w) : [0]) {
+    const at = (p: Coord): [number, number] | null => { const xy = spot(p); return xy && [xy[0] + dx, xy[1]]; };
+    // Airports: one ring each, however many routes use it.
+    const dots = new Map<string, Dot & { quiet: boolean; alpha: number }>();
+    for (const r of ordered) for (const a of [r.from, r.to]) {
+      const id = code(a) || `${a.lat},${a.lon}`, xy = at(a);
+      if (!xy || xy[0] < -20 || xy[1] < -20 || xy[0] > w + 20 || xy[1] > h + 20) continue;
+      const d = dots.get(id), quiet = r.style === "quiet";
+      if (!d) dots.set(id, { code: id, x: xy[0], y: xy[1], weight: 1 + rank(r) * 10, quiet, alpha: dim(r) });
+      else { d.weight += 1 + rank(r) * 10; d.quiet &&= quiet; d.alpha = Math.max(d.alpha, dim(r)); }
     }
-    planeShape ??= new Path2D(PLANE_PATH);
-    const s = r.id === focus || r.style === "active" ? 1.2 : 0.95;
-    g.save(); g.globalAlpha = dim(r); g.translate(xy[0], xy[1]); g.rotate(turn); g.scale(s, s); g.translate(-12, -12);
-    g.lineWidth = 3; g.strokeStyle = c["rmap-halo"]; g.stroke(planeShape);
-    g.fillStyle = p.live ? c.sky : c.muted; g.fill(planeShape); g.restore();
-  }
+    for (const d of [...dots.values()].reverse()) {
+      g.globalAlpha = d.alpha; disc(g, d.x, d.y, d.quiet ? 3.2 : 4.6);
+      g.fillStyle = c["rmap-dot"]; g.fill(); g.lineWidth = d.quiet ? 1.6 : 2.6; g.strokeStyle = d.quiet ? c.muted : c.route; g.stroke();
+    }
 
-  g.font = `800 12.5px ${v.font}`; g.textAlign = "center"; g.textBaseline = "middle";
-  const wide = (t: string) => { const m = g.measureText(t).width; return m ? m + 6 : labelWidth(t); };
-  for (const l of groupLabels([...dots.values()], wide)) {
-    g.globalAlpha = Math.max(...l.members.map((m) => dots.get(m)?.alpha ?? 1)) < 1 ? 0.55 : 1;
-    g.lineWidth = 3.5; g.strokeStyle = c["rmap-halo"]; g.strokeText(l.text, l.x, l.y);
-    g.fillStyle = c.ink; g.fillText(l.text, l.x, l.y);
+    for (const r of ordered) {
+      const p = r.plane, xy = p && at(p.at);
+      if (!p || !xy) continue;
+      const next = at(destination(p.at, p.track, 30)) ?? [xy[0], xy[1] - 1];
+      const turn = Math.atan2(next[0] - xy[0], xy[1] - next[1]);
+      if (p.live) {
+        const glow = g.createRadialGradient(xy[0], xy[1], 2, xy[0], xy[1], 24);
+        glow.addColorStop(0, c.sky); glow.addColorStop(1, c["rmap-air-end"]);
+        g.globalAlpha = 0.35 * dim(r); g.fillStyle = glow; disc(g, xy[0], xy[1], 24); g.fill();
+        if (!dx) out.planes.push({ id: r.id, x: xy[0], y: xy[1] });
+      }
+      planeShape ??= new Path2D(PLANE_PATH);
+      const s = r.id === focus || r.style === "active" ? 1.2 : 0.95;
+      g.save(); g.globalAlpha = dim(r); g.translate(xy[0], xy[1]); g.rotate(turn); g.scale(s, s); g.translate(-12, -12);
+      g.lineWidth = 3; g.strokeStyle = c["rmap-halo"]; g.stroke(planeShape);
+      g.fillStyle = p.live ? c.sky : c.muted; g.fill(planeShape); g.restore();
+    }
+
+    g.font = `800 12.5px ${v.font}`; g.textAlign = "center"; g.textBaseline = "middle";
+    const wide = (t: string) => { const m = g.measureText(t).width; return m ? m + 6 : labelWidth(t); };
+    for (const l of groupLabels([...dots.values()], wide)) {
+      g.globalAlpha = Math.max(...l.members.map((m) => dots.get(m)?.alpha ?? 1)) < 1 ? 0.55 : 1;
+      g.lineWidth = 3.5; g.strokeStyle = c["rmap-halo"]; g.strokeText(l.text, l.x, l.y);
+      g.fillStyle = c.ink; g.fillText(l.text, l.x, l.y);
+    }
   }
   g.globalAlpha = 1;
   return out;

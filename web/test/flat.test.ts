@@ -24,6 +24,15 @@ describe("the flat map", () => {
       expect(top).toBeLessThanOrEqual(0.001); expect(bottom).toBeGreaterThanOrEqual(599.999);
     }
   });
+  it("fits a long route beside a wide panel, repeating the world rather than hiding an end", () => {
+    const wide = { w: 745, h: 768 }, SYD = { lat: -33.95, lon: 151.18 };
+    const c = flat.clampCamera(flat.fit([LHR, SYD], { w: 180, h: 600 }), wide), [a] = flat.place(LHR, c, 560, 384), [b] = flat.place(SYD, c, 560, 384);
+    expect(a).toBeGreaterThan(465); expect(b).toBeLessThan(655);
+    expect(flat.copies(c.k, 560, 745).length).toBeGreaterThan(1);
+    // By hand it goes no further out, and not back to a jump either.
+    expect(flat.zoomAt(c, 0.5, 0, 0, wide).k).toBe(c.k); expect(flat.zoomAt(c, 1.1, 0, 0, wide).k).toBeCloseTo(c.k * 1.1, 6);
+    expect(flat.copies(500, 450, 900)).toEqual([0]);
+  });
   it("keeps the place under the pointer while it zooms", () => {
     const c = { ...LHR, k: 1500 }, [x, y] = flat.place(JFK, c, 0, 0), z = flat.zoomAt(c, 1.7, x, y, size), [x2, y2] = flat.place(JFK, z, 0, 0);
     expect(z.k).toBeCloseTo(2550, 6); expect(x2).toBeCloseTo(x, 4); expect(y2).toBeCloseTo(y, 4);

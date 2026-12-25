@@ -12,6 +12,7 @@ import { land, loadLand } from "./land";
 import * as round from "./logic";
 import { distanceToLine, ease, frame, moveTime, routeWords, type Camera, type Insets, type Size } from "./logic";
 import "./map.css";
+import { measureAgain } from "./names";
 import { COLOURS, nameGlobe, paintFlat, paintGlobe, paintRoutes, type Colours, type Painted, type View } from "./paint";
 export { prefetchMap } from "./land";
 
@@ -64,7 +65,9 @@ export function RouteMap(p: Props): ReactElement {
   const root = useRef<HTMLDivElement>(null), globe = useRef<HTMLCanvasElement>(null), top = useRef<HTMLCanvasElement>(null), pulses = useRef<HTMLDivElement>(null);
   const scheme = useScheme(), calm = useCalm(), minute = useNow(120);
   const offered = p.switcher ?? p.controls !== false, detailed = useStore(settings, (x) => x.map === "detailed") && offered;
-  const insets: Insets = useMemo(() => ({ top: 0, right: 0, bottom: 0, left: 0, ...p.insets }), [p.insets?.top, p.insets?.right, p.insets?.bottom, p.insets?.left]);
+  const buttons = p.controls !== false || detailed;
+  // On a phone the detailed map gains the zoom buttons, so routes keep clear of them.
+  const insets: Insets = useMemo(() => { const i = { top: 0, right: 0, bottom: 0, left: 0, ...p.insets }; return p.controls === false && detailed ? { ...i, right: Math.max(i.right, 62) } : i; }, [detailed, p.controls, p.insets?.top, p.insets?.right, p.insets?.bottom, p.insets?.left]);
   const cur = useRef({ p, insets, scheme, calm, detailed });
   cur.current = { p, insets, scheme, calm, detailed };
   const live = useRef<Live>({
@@ -154,7 +157,10 @@ export function RouteMap(p: Props): ReactElement {
     const watch = typeof ResizeObserver === "function" ? new ResizeObserver(size) : null;
     watch?.observe(el);
     let here = true;
-    void document.fonts?.ready.then(() => { if (here) ask(false); });
+    // Names are drawn again once their typeface is here; a rare letter can bring one in later.
+    const typeface = () => { if (here) { measureAgain(); ask(true); } };
+    void document.fonts?.ready.then(typeface);
+    document.fonts?.addEventListener?.("loadingdone", typeface);
     const wheel = (e: WheelEvent) => {
       const focused = document.activeElement === top.current;
       if (!s.cam || !(cur.current.p.controls || focused || e.ctrlKey || e.metaKey)) return;
@@ -163,7 +169,7 @@ export function RouteMap(p: Props): ReactElement {
       nudge(by().zoomAt(s.cam, Math.exp(-Math.max(-240, Math.min(240, step)) * (e.ctrlKey ? 0.008 : 0.0022)), e.clientX - box.left - m.x, e.clientY - box.top - m.y, s.size));
     };
     el.addEventListener("wheel", wheel, { passive: false });
-    return () => { here = false; watch?.disconnect(); el.removeEventListener("wheel", wheel); cancelAnimationFrame(s.frame); s.frame = 0; clearTimeout(s.settle); };
+    return () => { here = false; document.fonts?.removeEventListener?.("loadingdone", typeface); watch?.disconnect(); el.removeEventListener("wheel", wheel); cancelAnimationFrame(s.frame); s.frame = 0; clearTimeout(s.settle); };
   }, [ask, clamp, framing, middle, nudge, paint]);
 
   // The other map opens on the same place, at the same size, when the person has moved this one.
@@ -229,7 +235,7 @@ export function RouteMap(p: Props): ReactElement {
   };
   const zoom = (times: number) => {
     const s = live.current, from = s.flight?.to ?? s.cam;
-    if (from) { s.touched = true; moveTo({ ...from, k: from.k * times }); }
+    if (from) { s.touched = true; moveTo(by().zoomAt(from, times, 0, 0, s.size)); }
   };
   const keys = (e: KeyboardEvent) => {
     const s = live.current, from = s.flight?.to ?? s.cam;
@@ -244,7 +250,7 @@ export function RouteMap(p: Props): ReactElement {
   };
 
   return (
-    <div ref={root} className={cx("rmap", p.controls && "rmap-free", p.className)} role="group" aria-label={p.label}>
+    <div ref={root} className={cx("rmap", (p.controls || (detailed && p.controls === false)) && "rmap-free", p.className)} role="group" aria-label={p.label}>
       <canvas ref={globe} aria-hidden="true" />
       <div ref={pulses} aria-hidden="true">{p.routes.filter((r) => r.plane?.live).map((r) => <span key={r.id} data-id={r.id} className="rmap-pulse" hidden />)}</div>
       <canvas ref={top} className="rmap-top" role="application" aria-label={`${detailed ? "Detailed map. Arrow keys move it" : "Globe. Arrow keys turn it"}, plus and minus zoom, zero shows the whole route.`} tabIndex={0}
@@ -252,7 +258,7 @@ export function RouteMap(p: Props): ReactElement {
       <ul className="vh">{p.routes.map((r) => <li key={r.id}>{routeWords(r)}</li>)}</ul>
       {(p.controls !== false || offered) && (
         <div className={cx("rmap-buttons", p.controls === false && "rmap-corner")} style={p.controls === false ? undefined : { top: insets.top + 12, right: insets.right + 12 }}>
-          {p.controls !== false && <>
+          {buttons && <>
             <IconButton icon="plus" label="Zoom in" look="glass" size={20} onClick={() => zoom(1.8)} />
             <IconButton icon="minus" label="Zoom out" look="glass" size={20} onClick={() => zoom(1 / 1.8)} />
             <IconButton icon="target" label={p.focus ? "Show the whole route" : "Show all routes"} look="glass" size={20} onClick={refit} />
