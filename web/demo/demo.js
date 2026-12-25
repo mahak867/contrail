@@ -69,7 +69,11 @@ async function start() {
   let phone = null;
   try {
     // fetch, not <img>: the phone's screen has to be readable by WebGL inside a sandboxed frame too.
-    const maps = await Promise.all(SCREENS.map(async (f) => step(await createImageBitmap(await (await fetch(`a/${f}.webp`)).blob(), { imageOrientation: 'flipY' }))));
+    const picture = async (f) => {
+      try { const got = await fetch(`a/${f}.webp`); if (!got.ok) throw new Error(`${got.status}`); return await createImageBitmap(await got.blob(), { imageOrientation: 'flipY' }); }
+      catch { const i = new Image(); i.src = `a/${f}.webp`; await i.decode(); return createImageBitmap(i, { imageOrientation: 'flipY' }); } // where fetch isn't allowed, an ordinary picture may be
+    };
+    const maps = await Promise.all(SCREENS.map(async (f) => step(await picture(f))));
     phone = createPhone($('#phone'), Object.fromEntries(SCREENS.map((f, i) => [f, maps[i]])));
   } catch (e) { console.warn('No 3D phone here:', e.message); }
   await document.fonts.ready; step();
@@ -82,10 +86,30 @@ async function start() {
 /** The ordinary page still needs its header to follow the ground it stands on. */
 function plain() { const f = () => { const b = $('#light').getBoundingClientRect(); $('#head').classList.toggle('day', b.top < 44 && b.bottom > 44); }; addEventListener('scroll', f, { passive: true }); f(); }
 
+/** The gentle hold, second half: once you've stopped, and only if a scene is already almost in place, it eases in. */
+function settle(lenis, stops) {
+  let by = '', touching = false, going = false, last = 0, seen = scrollY, way = 1, moved = 0;
+  const now = () => performance.now(), input = (kind) => (e) => { if (e?.ctrlKey) return; by = kind; last = now(); going = false; };
+  addEventListener('wheel', input('wheel'), { passive: true }); addEventListener('touchstart', () => { touching = true; input('touch')(); }, { passive: true });
+  for (const n of ['touchend', 'touchcancel']) addEventListener(n, () => { touching = false; last = now(); }, { passive: true });
+  // Keys, the scroll bar, the menu and the markers go exactly where they were sent.
+  addEventListener('keydown', input('')); addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') input('')(e); });
+  gsap.ticker.add(() => {
+    const y = scrollY, t = now();
+    if (Math.abs(y - seen) > 0.5) { way = Math.sign(y - seen); seen = y; moved = t; return; }
+    if (going || touching || !by || t - last < 170 || t - moved < 130 || document.hidden) return;
+    const reach = innerHeight * (by === 'touch' ? 0.1 : 0.2);
+    by = ''; // once for each time you scroll
+    const stop = stops().map((s) => s - y).filter((d) => Math.abs(d) <= (Math.sign(d) === way ? reach : reach * 0.5)).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
+    if (stop === undefined || Math.abs(stop) < 3) return;
+    going = true; lenis.scrollTo(y + stop, { duration: 0.55 + (Math.abs(stop) / innerHeight) * 1.6, easing: (x) => 1 - (1 - x) ** 3, onComplete: () => { going = false; } });
+  });
+  return { forget() { by = ''; } };
+}
+
 function run(phone) {
   gsap.registerPlugin(ScrollTrigger); gsap.ticker.lagSmoothing(0);
   const lenis = new Lenis({ lerp: 0.12 }); lenis.on('scroll', ScrollTrigger.update); gsap.ticker.add((t) => lenis.raf(t * 1000));
-  $$('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => { const id = a.getAttribute('href'); e.preventDefault(); const to = id === '#steps' ? $('#dark').offsetHeight * 0.2 : id === '#top' ? 0 : $(id); lenis.scrollTo(to, { duration: 1.4, onComplete: () => { const t = $(id); t.tabIndex = -1; t.focus({ preventScroll: true }); } }); }));
 
   // The loader's line settles into its place in the opening.
   const from = $('#load-tag').getBoundingClientRect(), to = $('#tag').getBoundingClientRect(), hero = $('#hero');
@@ -104,7 +128,7 @@ function run(phone) {
   const pose = phone.pose, wide = () => innerWidth > 700, P = (a, b) => (wide() ? a : b);
   const tl = gsap.timeline({ defaults: { ease: 'power2.inOut' } });
   const at = (t, d, a, b) => tl.to(pose, { ...Object.fromEntries(Object.keys(a).map((k) => [k, () => P(a, b)[k]])), duration: d }, t);
-  Object.assign(pose, P({ x: 1.04, y: -0.04, s: 1.52, rx: 0.06, ry: -0.44, rz: 0.05 }, { x: 0.04, y: -0.03, s: 0.94, rx: 0.05, ry: -0.36, rz: 0.04 }), { lift: 0 });
+  const base = () => Object.assign(pose, P({ x: 1.04, y: -0.04, s: 1.52, rx: 0.06, ry: -0.44, rz: 0.05 }, { x: 0.04, y: -0.03, s: 0.94, rx: 0.05, ry: -0.36, rz: 0.04 }), { lift: 0 }); base();
   if (top) gsap.from(phone.enter, { y: -0.5, ry: -0.7, o: 0, duration: 1.7, delay: 0.5, ease: 'expo.out', onUpdate: phone.draw });
   tl.to(hero, { opacity: 0, duration: 0.55, ease: 'none' }, 0.35);
   at(0.5, 1.1, { x: 0.86, y: 0.12, s: 1.5, rx: 0.02, ry: 0.3, rz: -0.03 }, { x: 0, y: 0.33, s: 1.06, rx: 0.02, ry: 0.26, rz: -0.02 });
@@ -116,7 +140,7 @@ function run(phone) {
   at(7.8, 1.2, { x: 0, y: -0.05, s: 1.6, rx: 0, ry: 0, rz: 0 }, { x: 0, y: 0.02, s: 1.16, rx: 0, ry: 0, rz: 0 });
   tl.to({}, { duration: 0.01 }, 9.99);
 
-  const steps = $$('.step'), pills = $$('#pills li'), marks = $$('#marks i'), aside = $('#aside'), BEAT = [[1.15, 3.2], [3.45, 5.55], [5.8, 7.9]];
+  const steps = $$('.step'), pills = $$('#pills li'), marks = $$('#marks button'), aside = $('#aside'), BEAT = [[1.15, 3.2], [3.45, 5.55], [5.8, 7.9]];
   // Screens change on their own clock, so a stop halfway never leaves two on top of each other.
   const screenAt = (t) => (t < 3.3 ? 'flights' : t < 4.8 ? 'weather' : t < 5.8 ? 'guide' : t < 7.95 ? 'passport' : 'recap'), turn = (to) => { const v = phone.view; if (v.to === to) return; v.from = v.to; v.to = to; v.t = 0; gsap.to(v, { t: 1, duration: 0.45, ease: 'power1.inOut', overwrite: true, onUpdate: phone.draw }); };
   let state = -2;
@@ -128,8 +152,21 @@ function run(phone) {
     if (n === state) return;
     state = n; steps.forEach((s, i) => { s.classList.toggle('in', i === n); $('h2', s).classList.toggle('in', i === n); }); pills.forEach((s, i) => s.classList.toggle('on', i === n)); $('#pills').classList.toggle('on', n >= 0 && n < 3); marks.forEach((m, i) => m.classList.toggle('on', i === n + 1)); hero.style.pointerEvents = n < 0 ? '' : 'none'; hero.inert = n >= 0;
   };
-  ScrollTrigger.create({ trigger: '#dark', start: 'top top', end: 'bottom bottom', scrub: 0.5, animation: tl, invalidateOnRefresh: true, onUpdate: (s) => beat(s.progress), onRefresh: (s) => beat(s.progress) });
+  // The gentle hold, first half: around each scene's best moment the story runs slower than the scroll, so the scene
+  // rests under your finger and then lets go. Nothing is stopped: every bit of scrolling still moves something.
+  const REST = [0, 2.35, 4.35, 6.95, 10], KNOTS = [[0, 0], [0.45, 0.12], [1.95, 2.1], [2.95, 2.6], [3.95, 4.1], [4.95, 4.6], [6.45, 6.7], [7.45, 7.2], [9.3, 9.85], [10, 10]];
+  const through = (v) => { let i = 1; while (i < KNOTS.length - 1 && v > KNOTS[i][0]) i++; const a = KNOTS[i - 1], b = KNOTS[i]; return a[1] + ((v - a[0]) / (b[0] - a[0])) * (b[1] - a[1]); };
+  const story = (u) => u + (through(u) - u) * (wide() ? 1 : 0.6);
+  let aim = -1, was = wide();
+  const tell = (p) => { const t = story(p * 10); beat(t / 10); if (Math.abs(t - aim) > 1e-4) { aim = t; gsap.to(tl, { progress: t / 10, duration: 0.5, ease: 'power3', overwrite: true }); } };
+  tl.pause();
+  ScrollTrigger.create({ trigger: '#dark', start: 'top top', end: 'bottom bottom', onUpdate: (s) => tell(s.progress), onRefresh: (s) => { if (was !== wide()) { was = wide(); gsap.killTweensOf(tl); tl.progress(0); base(); tl.invalidate(); aim = -1; } tell(s.progress); } });
   tl.eventCallback('onUpdate', phone.draw);
+  const span = () => $('#dark').offsetHeight - innerHeight, seat = (t) => { let lo = 0, hi = 10; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (story(m) < t) lo = m; else hi = m; } return hi; };
+  const stopAt = (n) => Math.round((span() * (n === 0 ? 0 : n === 4 ? 10 : seat(REST[n]))) / 10), stops = () => [0, stopAt(1), stopAt(2), stopAt(3), Math.round($('#end').getBoundingClientRect().top + scrollY)];
+  const hold = settle(lenis, stops), jump = (to, o) => { hold.forget(); lenis.scrollTo(to, o); };
+  marks.forEach((m, i) => m.addEventListener('click', () => jump(stopAt(i), { duration: 1.1 })));
+  $$('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => { const id = a.getAttribute('href'); e.preventDefault(); const to = id === '#steps' ? stopAt(1) : id === '#top' ? 0 : $(id); jump(to, { duration: 1.4, onComplete: () => { const t = $(id); t.tabIndex = -1; t.focus({ preventScroll: true }); } }); }));
   gsap.from('#band', { y: 90, opacity: 0, ease: 'power2.out', scrollTrigger: { trigger: '#dark', start: 'bottom-=75% bottom', end: 'bottom bottom', scrub: 0.4 } });
   ScrollTrigger.create({ trigger: '#dark', start: 'bottom-=22% bottom', end: 'max', toggleClass: { targets: '.band p', className: 'in' } });
   // Only a slight turn towards the pointer, and only where there is one.
@@ -142,8 +179,8 @@ function run(phone) {
   $$('[data-split], [data-lines]').filter((e) => !e.closest('.stage, .band')).forEach((e) => ScrollTrigger.create({ trigger: e, start: 'top 86%', once: true, onEnter: () => e.classList.add('in') }));
   gsap.fromTo('#lift', { y: 190 }, { y: -70, ease: 'none', scrollTrigger: { trigger: '.panel', start: 'top bottom', end: 'bottom top', scrub: 0.5 } });
   $$('[data-count]').forEach((e) => { const n = { v: 0 }, end = Number(e.dataset.count); gsap.to(n, { v: end, duration: end > 10 ? 1.6 : 0.8, ease: 'power3.out', onStart: () => { e.textContent = '0'; }, onUpdate: () => { e.textContent = Math.round(n.v).toLocaleString('en'); }, scrollTrigger: { trigger: e, start: 'top 90%', once: true } }); });
-  gsap.fromTo('.sky img', { y: 0 }, { y: -60, ease: 'none', scrollTrigger: { trigger: '#end', start: 'top bottom', end: 'bottom bottom', scrub: 0.5 } });
+  gsap.fromTo('.sky img', { y: 0 }, { y: -60, ease: 'none', scrollTrigger: { trigger: '.hold', start: 'top bottom', end: 'bottom bottom', scrub: 0.5 } });
   addEventListener('resize', () => { phone.size(); phone.draw(); }); $$('img[loading]').forEach((i) => i.addEventListener('load', () => ScrollTrigger.refresh(), { once: true }));
-  phone.draw(); window.demo = { lenis, ScrollTrigger, phone };
+  phone.draw(); window.demo = { lenis, ScrollTrigger, phone, stops };
 }
 start();

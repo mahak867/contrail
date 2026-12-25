@@ -30,10 +30,10 @@ setTimeout(() => { const c = document.documentElement.classList; if (c.contains(
 <header class="head" id="head">
   <a class="chip logo" href="#top" aria-label="Contrail, back to the top"><svg><use href="#glyph"/></svg></a>
   <details class="menu" id="menu"><summary class="chip"><i></i>Menu</summary><nav aria-label="Page"><a href="#steps">How it works</a><a href="#inside">Inside the app</a><a href="#questions">Questions</a><a href="https://contrail.mahakf.xyz/">Web preview</a></nav></details>
-  <p class="note"><b>*</b>Sample flights, made-up airlines</p>
+  <p class="note"><b>*</b>Sample flights, not real ones</p>
   <button class="cta" type="button" data-join>Early access</button>
 </header>
-<div class="marks" id="marks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+<nav class="marks" id="marks" aria-label="Scenes"><button type="button" aria-label="The opening"></button><button type="button" aria-label="Step 1, add your flight"></button><button type="button" aria-label="Step 2, follow it gate to gate"></button><button type="button" aria-label="Step 3, keep all of it"></button><button type="button" aria-label="Early access"></button></nav>
 
 <main id="top">
   <div class="dark" id="dark">
@@ -65,8 +65,8 @@ setTimeout(() => { const c = document.documentElement.classList; if (c.contains(
   <div class="light" id="light">
     <section class="claims rule">
       <div class="claim"><h2 data-split>A flight is over<br>in a few hours.</h2></div>
-      <div class="claim"><h2 data-split>Contrail keeps<br>the route, the seat<br>and the view.</h2><p class="foot" data-lines>* Sample flights from made-up airlines.<br>The globe, logbook and feed work<br>in the web preview today.</p></div>
-      <div class="panel"><p class="note"><b>*</b>Sample flights, made-up airlines</p><div class="flat"><img src="a/light.webp" alt="My Flights in the light theme" width="780" height="1695" loading="lazy"></div><img class="lift" id="lift" src="a/card.webp" alt="A closer look at the airport conditions card: fog and a ground delay in San Francisco, good visibility in Chicago" width="1224" height="732" loading="lazy"></div>
+      <div class="claim"><h2 data-split>Contrail keeps<br>the route, the seat<br>and the view.</h2><p class="foot" data-lines>* Sample flights, not real ones.<br>The globe, logbook and feed work<br>in the web preview today.</p></div>
+      <div class="panel"><p class="note"><b>*</b>Sample flights, not real ones</p><div class="flat"><img src="a/light.webp" alt="My Flights in the light theme" width="780" height="1695" loading="lazy"></div><img class="lift" id="lift" src="a/card.webp" alt="A closer look at the airport conditions card: fog and a ground delay in San Francisco, good visibility in Chicago" width="1224" height="732" loading="lazy"></div>
     </section>
 
     <section class="inside" id="inside">
@@ -96,9 +96,11 @@ setTimeout(() => { const c = document.documentElement.classList; if (c.contains(
   </div>
 
   <section class="end" id="end">
+    <div class="hold"><div class="scene">
     <div class="sky"><img src="a/sunrise.webp" alt="Sunrise over cloud and dark land, with the wing in view" width="2200" height="1469" loading="lazy"></div>
     <div class="closing"><h2 data-split>The next good view<br>is on your next flight.</h2><button class="pill" type="button" data-join>Get early access<svg><use href="#go"/></svg></button></div>
     <div class="column" aria-hidden="true"><div id="column"></div></div>
+    </div></div>
     <footer>
       <div><h3>Contrail</h3><a href="#steps">How it works</a><a href="#inside">Inside the app</a><a href="#questions">Questions</a></div>
       <div><h3>Try it</h3><a href="https://contrail.mahakf.xyz/">Web preview</a><button type="button" data-join>Early access</button><button type="button" data-join>Remove my email</button></div>

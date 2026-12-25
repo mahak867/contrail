@@ -27,3 +27,44 @@ test("without motion the demo is an ordinary page", async ({ browser }) => {
   await page.locator("#questions").scrollIntoViewIfNeeded(); await page.getByText("What works today?").click(); await expect(page.getByText("neither is in a store yet")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+type Demo = { demo: { lenis: { scrollTo(y: number, o: object): void }; stops(): number[] } };
+const stops = (page: Page) => page.evaluate(() => (window as unknown as Demo).demo.stops()), y = (page: Page) => page.evaluate(() => Math.round(scrollY));
+const put = async (page: Page, at: number) => { await page.evaluate((q) => (window as unknown as Demo).demo.lenis.scrollTo(q, { immediate: true }), at); await page.waitForTimeout(500); };
+/** Waits until the page has been still for a while, and says where it is. */
+async function rest(page: Page): Promise<number> { let a = -1, same = 0; for (let i = 0; i < 60 && same < 6; i++) { const b = await y(page); same = Math.abs(a - b) < 1 ? same + 1 : 0; a = b; await page.waitForTimeout(100); } return a; }
+
+test("the hold is gentle with a wheel, a trackpad and keys", async ({ page, isMobile }) => {
+  test.skip(!!isMobile, "a phone has no wheel"); test.setTimeout(150_000);
+  await open(page); test.skip(await page.locator("html.still").count() > 0, "no WebGL here");
+  const [, one, two, three, end] = await stops(page) as [number, number, number, number, number], h = page.viewportSize()!.height;
+  await page.mouse.move(400, 300);
+  // Stopping just short of a scene, from above or from below: it eases into place.
+  await put(page, one - h * 0.4); await page.mouse.wheel(0, Math.round(h * 0.28)); expect(Math.abs(await rest(page) - one), "wheel down").toBeLessThan(5);
+  await put(page, two + h * 0.4); await page.mouse.wheel(0, -Math.round(h * 0.28)); expect(Math.abs(await rest(page) - two), "wheel up").toBeLessThan(5);
+  await put(page, end - h * 0.4); await page.mouse.wheel(0, Math.round(h * 0.28)); expect(Math.abs(await rest(page) - end), "the ending").toBeLessThan(5);
+  // Stopping between scenes: it stays where you stopped.
+  const between = Math.round((one + two) / 2); await put(page, between - 200); await page.mouse.wheel(0, 200); expect(Math.abs(await rest(page) - between), "between scenes").toBeLessThan(6);
+  // The white part is never pulled.
+  const white = await page.evaluate(() => document.querySelector(".figures")!.getBoundingClientRect().top + scrollY); await put(page, white - 150); await page.mouse.wheel(0, 150); expect(Math.abs(await rest(page) - white), "the white part").toBeLessThan(6);
+  // A trackpad's stream of small steps never runs backwards, and isn't held at a scene.
+  await put(page, one - h * 0.5); const seen: number[] = []; for (let i = 0; i < 70; i++) { await page.mouse.wheel(0, 14); seen.push(await y(page)); await page.waitForTimeout(12); }
+  expect(seen.every((v, i) => i === 0 || v >= seen[i - 1]! - 1), "never backwards").toBe(true); expect(seen.at(-1)!, "through the scene").toBeGreaterThan(one + h * 0.2);
+  // A fast wheel goes straight through every scene, both ways.
+  await put(page, 0); for (let i = 0; i < 24; i++) await page.mouse.wheel(0, Math.ceil((three + h * 0.6) / 24)); expect(await rest(page), "fast down").toBeGreaterThan(three + h * 0.4);
+  for (let i = 0; i < 24; i++) await page.mouse.wheel(0, -Math.ceil((three + h) / 24)); expect(await rest(page), "fast up").toBeLessThan(5);
+  // Keys and the markers go where they were sent, and nothing pulls afterwards.
+  await put(page, one + h * 0.1); await page.keyboard.press("ArrowDown"); const key = await rest(page); await page.waitForTimeout(500); expect(Math.abs(await y(page) - key), "after a key").toBeLessThan(3); expect(key).toBeGreaterThan(one + h * 0.1 - 1);
+  await page.getByRole("button", { name: /^Step 3/ }).click(); expect(Math.abs(await rest(page) - three), "a marker").toBeLessThan(4);
+  await page.keyboard.press("End"); expect(await rest(page)).toBeGreaterThan(end);
+});
+
+test("on a phone the hold is lighter", async ({ page, browserName, isMobile }) => {
+  test.skip(!isMobile || browserName !== "chromium", "touches are sent through Chromium"); test.setTimeout(120_000);
+  await open(page); test.skip(await page.locator("html.still").count() > 0, "no WebGL here");
+  const [, one, two] = await stops(page) as [number, number, number], h = page.viewportSize()!.height, cdp = await page.context().newCDPSession(page);
+  const swipe = (d: number, speed = 900) => cdp.send("Input.synthesizeScrollGesture", { x: 150, y: Math.round(h * 0.6), yDistance: -d, speed, preventFling: true });
+  await put(page, one - h * 0.3); await swipe(Math.round(h * 0.24)); expect(Math.abs(await rest(page) - one), "close: eases in").toBeLessThan(6);
+  await put(page, one - h * 0.5); await swipe(Math.round(h * 0.3)); expect(await rest(page), "not close: stays").toBeLessThan(one - h * 0.12);
+  await put(page, one - h * 0.3); await swipe(Math.round(h * 0.4), 4000); await swipe(Math.round(h * 0.4), 4000); expect(await rest(page), "a firm swipe goes through").toBeGreaterThan(one + h * 0.3); expect(two).toBeGreaterThan(one + h);
+});
