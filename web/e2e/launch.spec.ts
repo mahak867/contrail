@@ -97,29 +97,31 @@ test("without scripts or without its pictures the page still opens", async ({ br
 
 const stops = (page: Page) => page.evaluate(() => (window as unknown as Site).launch.stops()), y = (page: Page) => page.evaluate(() => Math.round(scrollY));
 const put = async (page: Page, at: number) => { await page.evaluate((q) => (window as unknown as Site).launch.lenis.scrollTo(q, { immediate: true }), at); await page.waitForTimeout(500); };
+/** One turn of the wheel, and the wait until the page has answered it: a test browser that draws the 3D phone without a graphics card can take a second. */
+const turn = async (page: Page, by: number) => { const was = await y(page); await page.mouse.wheel(0, by); await page.waitForFunction((w) => Math.abs(scrollY - w) > 1, was, { timeout: 15_000 }).catch(() => undefined); };
 /** Waits until the page has been still for a while, and says where it is. */
 async function rest(page: Page): Promise<number> { let a = -1, same = 0; for (let i = 0; i < 120 && same < 16; i++) { const b = await y(page); same = Math.abs(a - b) < 1 ? same + 1 : 0; a = b; await page.waitForTimeout(100); } return a; }
 
 test("the hold is gentle with a wheel, a trackpad and keys", async ({ page, isMobile }) => {
-  test.skip(!!isMobile, "a phone has no wheel"); test.setTimeout(150_000);
-  await open(page); test.skip(await isStill(page), "no WebGL here");
+  test.skip(!!isMobile, "a phone has no wheel"); test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1000, height: 640 }); await open(page); test.skip(await isStill(page), "no WebGL here");
   const [, one, two, three, end] = await stops(page) as [number, number, number, number, number], h = page.viewportSize()!.height;
   await page.mouse.move(400, 300);
   // Stopping just short of a scene, from above or from below: it eases into place.
-  await put(page, one - h * 0.4); await page.mouse.wheel(0, Math.round(h * 0.28)); expect(Math.abs(await rest(page) - one), "wheel down").toBeLessThan(5);
-  await put(page, two + h * 0.4); await page.mouse.wheel(0, -Math.round(h * 0.28)); expect(Math.abs(await rest(page) - two), "wheel up").toBeLessThan(5);
-  await put(page, end - h * 0.4); await page.mouse.wheel(0, Math.round(h * 0.28)); expect(Math.abs(await rest(page) - end), "the ending").toBeLessThan(5);
+  await put(page, one - h * 0.4); await turn(page, Math.round(h * 0.28)); expect(Math.abs(await rest(page) - one), "wheel down").toBeLessThan(5);
+  await put(page, two + h * 0.4); await turn(page, -Math.round(h * 0.28)); expect(Math.abs(await rest(page) - two), "wheel up").toBeLessThan(5);
+  await put(page, end - h * 0.4); await turn(page, Math.round(h * 0.28)); expect(Math.abs(await rest(page) - end), "the ending").toBeLessThan(5);
   // Stopping between scenes: it stays where you stopped.
-  const between = Math.round((one + two) / 2); await put(page, between - 200); await page.mouse.wheel(0, 200); expect(Math.abs(await rest(page) - between), "between scenes").toBeLessThan(6);
+  const between = Math.round((one + two) / 2); await put(page, between - 200); await turn(page, 200); expect(Math.abs(await rest(page) - between), "between scenes").toBeLessThan(6);
 });
 
 test("the white part is never pulled, and a fast wheel goes straight through", async ({ page, isMobile }) => {
-  test.skip(!!isMobile, "a phone has no wheel"); test.setTimeout(150_000);
-  await open(page); test.skip(await isStill(page), "no WebGL here");
+  test.skip(!!isMobile, "a phone has no wheel"); test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1000, height: 640 }); await open(page); test.skip(await isStill(page), "no WebGL here");
   const [, one, , three, end] = await stops(page) as [number, number, number, number, number], h = page.viewportSize()!.height;
   await page.mouse.move(400, 300);
   // The white part is never pulled.
-  const white = await page.evaluate(() => document.querySelector(".figures")!.getBoundingClientRect().top + scrollY); await put(page, white - 150); await page.mouse.wheel(0, 150); expect(Math.abs(await rest(page) - white), "the white part").toBeLessThan(6);
+  const white = await page.evaluate(() => document.querySelector(".figures")!.getBoundingClientRect().top + scrollY); await put(page, white - 150); await turn(page, 150); expect(Math.abs(await rest(page) - white), "the white part").toBeLessThan(6);
   // A trackpad's stream of small steps never runs backwards, and isn't held at a scene.
   await put(page, one - h * 0.5); const seen: number[] = []; for (let i = 0; i < 70; i++) { await page.mouse.wheel(0, 14); seen.push(await y(page)); await page.waitForTimeout(12); }
   expect(seen.every((v, i) => i === 0 || v >= seen[i - 1]! - 1), "never backwards").toBe(true); expect(seen.at(-1)!, "through the scene").toBeGreaterThan(one + h * 0.2);
