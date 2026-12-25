@@ -22,7 +22,7 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(fetch(e.request).catch(() => caches.match("/")));
     return;
   }
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request).then((r) => {
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(TILE.test(url.pathname) ? new Request(e.request, { cache: "no-cache" }) : e.request).then((r) => {
     if (r.ok && TILE.test(url.pathname) && (r.headers.get("content-type") || "").match(/json|image/)) { const copy = r.clone(); e.waitUntil(caches.open(SEEN).then((c) => c.put(e.request, copy)).catch(() => undefined)); }
     return r;
   })));

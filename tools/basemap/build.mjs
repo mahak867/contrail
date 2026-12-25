@@ -141,7 +141,7 @@ function thin(ring, tolerance) {
   }
   return ring.filter((_, i) => keep[i]);
 }
-const outline = (f) => ({ name: /\./.test(f.properties.name) ? f.properties.name_long : f.properties.name, parts: (f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates).map((rings) => rings.map((r) => steps(thin(r, 0.02).map(([x, y]) => [x / 0.01, y / 0.01]))).filter((r) => r.length >= 8)).filter((rings) => rings.length) });
+const outline = (f) => ({ name: /\./.test(f.properties.name) ? f.properties.name_long : f.properties.name, parts: (f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates).map((rings) => rings.map((r) => { const t = thin(r, 0.02); /* An island too small to thin keeps every point. */ return t.length > 3 ? t : r; }).map((r) => steps(r.map(([x, y]) => [x / 0.01, y / 0.01]))).filter((r) => r.length >= 8)).filter((rings) => rings.length) });
 const [world, seenFromIndia] = await Promise.all(["ne_50m_admin_0_countries", "ne_10m_admin_0_countries_ind"].map(get));
 const land = { step: 0.01, countries: world.filter((f) => !/Siachen/.test(f.properties.name)).map(outline), india: seenFromIndia.filter((f) => /^(India|Pakistan|China)$/.test(f.properties.name)).map(outline) };
 writeFileSync(new URL("countries.json", out), JSON.stringify(land));

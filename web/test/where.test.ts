@@ -2,7 +2,7 @@ import stored from "../basemap/countries.json";
 import { describe, expect, it } from "vitest";
 import { piecesIn, turnOf } from "../src/map/earth";
 import { angle, fit, onGlobe } from "../src/map/logic";
-import { countryAt, facing, framePoints, readCountries } from "../src/map/where";
+import { countryAt, facing, framePoints, placeWords, readCountries } from "../src/map/where";
 
 const world = readCountries(stored, false), fromIndia = readCountries(stored, true);
 const named = (lat: number, lon: number, all = world) => countryAt({ lat, lon }, all)?.country.name ?? null;
@@ -43,4 +43,11 @@ describe("the satellite globe", () => {
     expect((Math.asin(n[1]) * 180) / Math.PI).toBeCloseTo(13, 3); expect((Math.atan2(n[0], n[2]) * 180) / Math.PI).toBeCloseTo(80, 3);
   });
   it("asks only for the pieces that show", () => { const india = piecesIn({ lat: 22, lon: 79, k: 1500 }); expect(india).toContain(2); expect(india).not.toContain(0); expect(india).not.toContain(1); expect(piecesIn({ lat: 0, lon: 45, k: 300 }).length).toBeLessThan(8); const pacific = piecesIn({ lat: 30, lon: 180, k: 1500 }); expect(pacific).toEqual(expect.arrayContaining([0, 3])); expect(pacific).not.toContain(1); });
+});
+describe("what it says", () => {
+  const all = world, fields = [{ country: "Italy", city: "Lampedusa", lat: 35.498, lon: 12.618 }, { country: "Gibraltar", city: "Gibraltar", lat: 36.151, lon: -5.35 }, { country: "India", city: "Agatti", lat: 10.824, lon: 72.176 }];
+  const words = (lat: number, lon: number, within = 50) => { const me = { lat, lon, within }; return placeWords(me, countryAt(me, all), all, fields); };
+  it("names the country when it's sure", () => { expect(words(13.05, 80.2)).toBe("You're in India"); expect(words(13.05, 80.2, 40_000)).toBe("You're in India"); });
+  it("only says near when the position is rough or the border close", () => { expect(words(31.6, 74.6, 20_000)).toBe("You're near India"); expect(words(36.14, -5.35)).toBe("You're near Gibraltar"); });
+  it("doesn't call a small island the sea", () => { expect(words(10.85, 72.19)).toMatch(/Agatti|India/); expect(words(35.5, 12.6)).toMatch(/Lampedusa|Italy/); expect(words(0, -30)).toBe("You're at sea"); });
 });
