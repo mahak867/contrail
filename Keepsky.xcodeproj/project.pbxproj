@@ -1,0 +1,940 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		11E0A4635498C79584D813DA /* KeepskyWidgets.appex in Embed Foundation Extensions */ = {
+			isa = PBXBuildFile;
+			fileRef = F57E941CBC925E9EA8ACECA3;
+			settings = {
+				ATTRIBUTES = (
+					RemoveHeadersOnCopy,
+				);
+			};
+		};
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		7CE11E70031EDB38FED1EC8B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595;
+			proxyType = 1;
+			remoteGlobalIDString = 4B197CC70693601565D0D939;
+			remoteInfo = Keepsky;
+		};
+		E82AE60735A5631DDCB89D58 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595;
+			proxyType = 1;
+			remoteGlobalIDString = 4B197CC70693601565D0D939;
+			remoteInfo = Keepsky;
+		};
+		E84A082E4A8DBAB3B1C10F2B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595;
+			proxyType = 1;
+			remoteGlobalIDString = 64A83E071EFC8C6A1019C505;
+			remoteInfo = KeepskyWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		F4AFA6F6071CC557CDD4C13F /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				11E0A4635498C79584D813DA,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		2BF92ACBBA8C67340879E682 /* Keepsky.app */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = Keepsky.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		387C20013C2369CE579FED11 /* KeepskyWatch-Info.plist */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = "KeepskyWatch-Info.plist";
+			sourceTree = "<group>";
+		};
+		38A8612BFD3692ADA860EF97 /* Keepsky-Info.plist */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = "Keepsky-Info.plist";
+			sourceTree = "<group>";
+		};
+		46A399117FEAE0EC04D06E74 /* KeepskyTests.xctest */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			includeInIndex = 0;
+			path = KeepskyTests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		558EBDDFEF56A92B3B62027E /* Keepsky.entitlements */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.entitlements;
+			path = Keepsky.entitlements;
+			sourceTree = "<group>";
+		};
+		6DEEF297F1A7FF05EC8DA42F /* KeepskyWidgets-Info.plist */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = "KeepskyWidgets-Info.plist";
+			sourceTree = "<group>";
+		};
+		7484124573114EEF69DB408B /* KeepskyWatch.app */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = KeepskyWatch.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		98CA829FDBE0BFDE5DE7F735 /* Base.xcconfig */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xcconfig;
+			path = Base.xcconfig;
+			sourceTree = "<group>";
+		};
+		A90750E6400B3946C23BD5BB /* KeepskyWidgets.entitlements */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.entitlements;
+			path = KeepskyWidgets.entitlements;
+			sourceTree = "<group>";
+		};
+		CB5C5DABA01E7F532572D036 /* KeepskyWatch.entitlements */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.entitlements;
+			path = KeepskyWatch.entitlements;
+			sourceTree = "<group>";
+		};
+		CF6AF516D105A0EC2AE34412 /* KeepskyUITests.xctest */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			includeInIndex = 0;
+			path = KeepskyUITests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		F57E941CBC925E9EA8ACECA3 /* KeepskyWidgets.appex */ = {
+			isa = PBXFileReference;
+			explicitFileType = "wrapper.app-extension";
+			includeInIndex = 0;
+			path = KeepskyWidgets.appex;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		19AA90C05D5E51C61B554CC6 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		2C5A1A3F1572E1CCF6D0E297 /* KeepskyTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = KeepskyTests;
+			sourceTree = "<group>";
+		};
+		2DB5C9AF251B67B376169EED /* KeepskyWatch */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = KeepskyWatch;
+			sourceTree = "<group>";
+		};
+		3A51EF3F8FB3C5853CA6D0CA /* KeepskyUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = KeepskyUITests;
+			sourceTree = "<group>";
+		};
+		B8037EC84BB51CD2BE336624 /* Keepsky */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Keepsky;
+			sourceTree = "<group>";
+		};
+		FC455DF75269790F95BCCE73 /* KeepskyWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = KeepskyWidgets;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		1B4E86A4A3B2476834C15439 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2908572A7CAED3FEBAFEA552 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7FC0627C8FE5B6F940F12CB2 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		867A51AE8222AE9C31AF06D2 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DB8A4B3B47D2BB32657C1323 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		2F3A6B1E78F896718625FF06 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				2BF92ACBBA8C67340879E682,
+				F57E941CBC925E9EA8ACECA3,
+				7484124573114EEF69DB408B,
+				46A399117FEAE0EC04D06E74,
+				CF6AF516D105A0EC2AE34412,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		BD13AA3ACFF3D0C2ED6E4720 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				98CA829FDBE0BFDE5DE7F735,
+				38A8612BFD3692ADA860EF97,
+				558EBDDFEF56A92B3B62027E,
+				6DEEF297F1A7FF05EC8DA42F,
+				A90750E6400B3946C23BD5BB,
+				387C20013C2369CE579FED11,
+				CB5C5DABA01E7F532572D036,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		CB9F715B20FF2E32E6BC4BDC = {
+			isa = PBXGroup;
+			children = (
+				B8037EC84BB51CD2BE336624,
+				19AA90C05D5E51C61B554CC6,
+				FC455DF75269790F95BCCE73,
+				2DB5C9AF251B67B376169EED,
+				2C5A1A3F1572E1CCF6D0E297,
+				3A51EF3F8FB3C5853CA6D0CA,
+				BD13AA3ACFF3D0C2ED6E4720,
+				2F3A6B1E78F896718625FF06,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		2A586BC1421AB929948EFB5F /* KeepskyUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 58D203479F208D45DC6DF620;
+			buildPhases = (
+				AF5AD1BD8F84A76D8A872705,
+				1B4E86A4A3B2476834C15439,
+				7578B781F6CA66F0C8EE9911,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5C8AA1524C29E2FA9C313937,
+			);
+			fileSystemSynchronizedGroups = (
+				3A51EF3F8FB3C5853CA6D0CA,
+			);
+			name = KeepskyUITests;
+			productName = KeepskyUITests;
+			productReference = CF6AF516D105A0EC2AE34412;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		4B197CC70693601565D0D939 /* Keepsky */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1ED1D2E19D1A6AFAB39B712D;
+			buildPhases = (
+				D2F07DFD285EDCEBA646C29A,
+				DB8A4B3B47D2BB32657C1323,
+				802E5F0B4650277214B12E5A,
+				F4AFA6F6071CC557CDD4C13F,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				42044BCA95E8A43C8955D0D4,
+			);
+			fileSystemSynchronizedGroups = (
+				B8037EC84BB51CD2BE336624,
+				19AA90C05D5E51C61B554CC6,
+			);
+			name = Keepsky;
+			productName = Keepsky;
+			productReference = 2BF92ACBBA8C67340879E682;
+			productType = "com.apple.product-type.application";
+		};
+		64A83E071EFC8C6A1019C505 /* KeepskyWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C84B751D35E4F58EA9492AFB;
+			buildPhases = (
+				F694404946D3943A3F475373,
+				867A51AE8222AE9C31AF06D2,
+				BD39E51D561E5AE1D1A4A03E,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				FC455DF75269790F95BCCE73,
+				19AA90C05D5E51C61B554CC6,
+			);
+			name = KeepskyWidgets;
+			productName = KeepskyWidgets;
+			productReference = F57E941CBC925E9EA8ACECA3;
+			productType = "com.apple.product-type.app-extension";
+		};
+		800F07AC280D0B1FBBA5596A /* KeepskyWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 78AA92DC1FB2550A56968DA1;
+			buildPhases = (
+				156233E727B26157905881E9,
+				7FC0627C8FE5B6F940F12CB2,
+				506C3A765E1DF96F6DC9E879,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				2DB5C9AF251B67B376169EED,
+				19AA90C05D5E51C61B554CC6,
+			);
+			name = KeepskyWatch;
+			productName = KeepskyWatch;
+			productReference = 7484124573114EEF69DB408B;
+			productType = "com.apple.product-type.application";
+		};
+		D8B981DB6E310F40C0B54D17 /* KeepskyTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A23E10B70773DF16865C5B20;
+			buildPhases = (
+				A027169105D8D68629862D55,
+				2908572A7CAED3FEBAFEA552,
+				31366A8D2734EF68E176B8B4,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0CCD8F4780C30AD999D88987,
+			);
+			fileSystemSynchronizedGroups = (
+				2C5A1A3F1572E1CCF6D0E297,
+			);
+			name = KeepskyTests;
+			productName = KeepskyTests;
+			productReference = 46A399117FEAE0EC04D06E74;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		46F86FAA6BBF9AC94A7E4595 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					4B197CC70693601565D0D939 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					64A83E071EFC8C6A1019C505 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					800F07AC280D0B1FBBA5596A = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					D8B981DB6E310F40C0B54D17 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = 4B197CC70693601565D0D939;
+					};
+					2A586BC1421AB929948EFB5F = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = 4B197CC70693601565D0D939;
+					};
+				};
+			};
+			buildConfigurationList = A387A5DC0FBA71D8D6FC281E;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				es,
+				fr,
+				de,
+				ja,
+				hi,
+				"zh-Hans",
+			);
+			mainGroup = CB9F715B20FF2E32E6BC4BDC;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 2F3A6B1E78F896718625FF06;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4B197CC70693601565D0D939,
+				64A83E071EFC8C6A1019C505,
+				800F07AC280D0B1FBBA5596A,
+				D8B981DB6E310F40C0B54D17,
+				2A586BC1421AB929948EFB5F,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		31366A8D2734EF68E176B8B4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		506C3A765E1DF96F6DC9E879 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7578B781F6CA66F0C8EE9911 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		802E5F0B4650277214B12E5A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BD39E51D561E5AE1D1A4A03E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		156233E727B26157905881E9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A027169105D8D68629862D55 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AF5AD1BD8F84A76D8A872705 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D2F07DFD285EDCEBA646C29A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F694404946D3943A3F475373 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		0CCD8F4780C30AD999D88987 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4B197CC70693601565D0D939;
+			targetProxy = 7CE11E70031EDB38FED1EC8B;
+		};
+		42044BCA95E8A43C8955D0D4 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 64A83E071EFC8C6A1019C505;
+			targetProxy = E84A082E4A8DBAB3B1C10F2B;
+		};
+		5C8AA1524C29E2FA9C313937 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4B197CC70693601565D0D939;
+			targetProxy = E82AE60735A5631DDCB89D58;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		0C55B9EA5D75A3DC93E581BE /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 98CA829FDBE0BFDE5DE7F735;
+			buildSettings = {
+				MARKETING_VERSION = 1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).keepsky.widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				INFOPLIST_FILE = "Config/KeepskyWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Keepsky;
+				CODE_SIGN_ENTITLEMENTS = Config/KeepskyWidgets.entitlements;
+				SKIP_INSTALL = YES;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+			};
+			name = Release;
+		};
+		0ED203FBB360DB180FF27FDE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 98CA829FDBE0BFDE5DE7F735;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		10B475D4A65D567C11BB3FD8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 98CA829FDBE0BFDE5DE7F735;
+			buildSettings = {
+				MARKETING_VERSION = 1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).keepsky.uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = Keepsky;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+			};
+			name = Release;
+		};
+		180A26DAFA168394C700D424 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 98CA829FDBE0BFDE5DE7F735;
+			buildSettings = {
+				MARKETING_VERSION = 1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).keepsky.uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = Keepsky;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+			};
+			name = Debug;
+		};
+		18324F129D3F78AD48D57859 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 98CA829FDBE0BFDE5DE7F735;
+			buildSettings = {
+				MARKETING_VERSION = 1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).keepsky";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				INFOPLIST_FILE = "Config/Keepsky-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Keepsky;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Keepsky saves your flight prints to Photos when you ask. It never reads your library.";
+				CODE_SIGN_ENTITLEMENTS = Config/Keepsky.entitlements;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ENABLE_PREVIEWS = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Night AppIcon-Sunrise";
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
+			};
+			name = Release;
+		};
+		4403C820B7BEA66150851157 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 98CA829FDBE0BFDE5DE7F735;
+			buildSettings = {
+				MARKETING_VERSION = 1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).keepsky.tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Keepsky.app/Keepsky";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+			};
+			name = Release;
+		};
+		57AAA164BE0D1CFB7B75A770 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 98CA829FDBE0BFDE5DE7F735;
+			buildSettings = {
+				MARKETING_VERSION = 1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SDKROOT = watchos;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).keepsky.watchkitapp";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				INFOPLIST_FILE = "Config/KeepskyWatch-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Keepsky;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				SKIP_INSTALL = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/KeepskyWatch.entitlements;
+				ENABLE_PREVIEWS = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+			};
+			name = Debug;
+		};
+		5F488447126F8856F038634D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 98CA829FDBE0BFDE5DE7F735;
+			buildSettings = {
+				MARKETING_VERSION = 1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).keepsky.tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Keepsky.app/Keepsky";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+			};
+			name = Debug;
+		};
+		82901A6CD7F8D9F2BE72A8AD /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 98CA829FDBE0BFDE5DE7F735;
+			buildSettings = {
+				MARKETING_VERSION = 1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SDKROOT = watchos;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).keepsky.watchkitapp";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				INFOPLIST_FILE = "Config/KeepskyWatch-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Keepsky;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				SKIP_INSTALL = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/KeepskyWatch.entitlements;
+				ENABLE_PREVIEWS = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+			};
+			name = Release;
+		};
+		A0D497BF055753949027B826 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 98CA829FDBE0BFDE5DE7F735;
+			buildSettings = {
+				MARKETING_VERSION = 1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).keepsky";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				INFOPLIST_FILE = "Config/Keepsky-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Keepsky;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Keepsky saves your flight prints to Photos when you ask. It never reads your library.";
+				CODE_SIGN_ENTITLEMENTS = Config/Keepsky.entitlements;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ENABLE_PREVIEWS = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-Night AppIcon-Sunrise";
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
+			};
+			name = Debug;
+		};
+		CB971CA15F28E385BA472C72 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 98CA829FDBE0BFDE5DE7F735;
+			buildSettings = {
+				MARKETING_VERSION = 1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).keepsky.widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				INFOPLIST_FILE = "Config/KeepskyWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Keepsky;
+				CODE_SIGN_ENTITLEMENTS = Config/KeepskyWidgets.entitlements;
+				SKIP_INSTALL = YES;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+			};
+			name = Debug;
+		};
+		F9CE2EAF08FA2773B1111AE7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 98CA829FDBE0BFDE5DE7F735;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		1ED1D2E19D1A6AFAB39B712D /* Build configuration list for PBXNativeTarget "Keepsky" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A0D497BF055753949027B826,
+				18324F129D3F78AD48D57859,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		58D203479F208D45DC6DF620 /* Build configuration list for PBXNativeTarget "KeepskyUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				180A26DAFA168394C700D424,
+				10B475D4A65D567C11BB3FD8,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		78AA92DC1FB2550A56968DA1 /* Build configuration list for PBXNativeTarget "KeepskyWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				57AAA164BE0D1CFB7B75A770,
+				82901A6CD7F8D9F2BE72A8AD,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A23E10B70773DF16865C5B20 /* Build configuration list for PBXNativeTarget "KeepskyTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5F488447126F8856F038634D,
+				4403C820B7BEA66150851157,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A387A5DC0FBA71D8D6FC281E /* Build configuration list for PBXProject "Keepsky:project" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0ED203FBB360DB180FF27FDE,
+				F9CE2EAF08FA2773B1111AE7,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C84B751D35E4F58EA9492AFB /* Build configuration list for PBXNativeTarget "KeepskyWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CB971CA15F28E385BA472C72,
+				0C55B9EA5D75A3DC93E581BE,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+}

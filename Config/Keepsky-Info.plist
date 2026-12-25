@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>KeepskyAppGroup</key>
+	<string>$(KEEPSKY_APP_GROUP)</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>app.keepsky.refresh</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Booking or itinerary</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.adobe.pdf</string>
+				<string>public.plain-text</string>
+				<string>public.comma-separated-values-text</string>
+				<string>com.apple.ical.ics</string>
+				<string>public.calendar-event</string>
+				<string>com.apple.mail.email</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Keepsky flight</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>app.keepsky.flight</string>
+			</array>
+		</dict>
+	</array>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<false/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>app.keepsky</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>keepsky</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Keepsky uses the camera to read the barcode on your boarding pass and to label the planes in the sky view. Nothing is recorded or uploaded.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Keepsky uses the motion sensors to tell which way your phone points, so it can label the planes in the sky view.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Keepsky reads a boarding-pass screenshot from your photos to add the flight.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Keepsky looks through your calendar to find flights.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Keepsky looks through your calendar to find flights.</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>Keepsky adds your flights to your calendar.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Keepsky uses your location to work out when to leave for the airport and to show the planes flying over you.</string>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Keepsky sets a wake-up alarm before an early flight and moves it if the flight is delayed.</string>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>app.keepsky.flight</string>
+		<string>com.apple.corespotlightitem</string>
+	</array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>app.keepsky.flight</string>
+			<key>UTTypeDescription</key>
+			<string>Keepsky flight</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>public.content</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>keepskyflight</string>
+				</array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/x-keepsky-flight</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
+</dict>
+</plist>

@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Generate Contrail.xcodeproj (Xcode 16 / objectVersion 77). Stdlib only.
+"""Generate Keepsky.xcodeproj (Xcode 16 / objectVersion 77). Stdlib only.
 
     python3 tools/gen_xcodeproj.py               # iOS app + widgets (+ standalone watch target)
     python3 tools/gen_xcodeproj.py --with-watch  # also embed the watch app in the iOS app, and add the
-                                                 # ContrailWatchWidgets complication extension to the watch app
+                                                 # KeepskyWatchWidgets complication extension to the watch app
     python3 tools/gen_xcodeproj.py --free-apple-id
                                                  # sign with a free Apple ID (Personal Team): the app uses
-                                                 # Config/Contrail.free.entitlements, which has no Time Sensitive key
+                                                 # Config/Keepsky.free.entitlements, which has no Time Sensitive key
     python3 tools/gen_xcodeproj.py --free-apple-id --no-app-group
                                                  # also drop App Group entitlements, for when a Personal Team
                                                  # refuses App Groups (widgets then show no data)
-    python3 tools/gen_xcodeproj.py --with-mac    # also add the native macOS app (ContrailMac, menu bar and window),
+    python3 tools/gen_xcodeproj.py --with-mac    # also add the native macOS app (KeepskyMac, menu bar and window),
                                                  # its desktop widget extension and its unit tests (see docs/MAC.md)
 """
 import hashlib, os, re, sys
@@ -20,7 +20,7 @@ WITH_WATCH = "--with-watch" in sys.argv
 FREE_ID = "--free-apple-id" in sys.argv
 NO_GROUP = "--no-app-group" in sys.argv
 WITH_MAC = "--with-mac" in sys.argv
-APP_ENTITLEMENTS = "Config/Contrail.free.entitlements" if FREE_ID else "Config/Contrail.entitlements"
+APP_ENTITLEMENTS = "Config/Keepsky.free.entitlements" if FREE_ID else "Config/Keepsky.entitlements"
 
 
 def oid(name):
@@ -63,20 +63,20 @@ def add(name, isa, body, comment=None):
 
 
 # ---------- file references / groups ----------
-SYNCED = ["Contrail", "Shared", "ContrailWidgets", "ContrailWatch", "ContrailTests", "ContrailUITests"] + (["ContrailWatchWidgets"] if WITH_WATCH else [])
+SYNCED = ["Keepsky", "Shared", "KeepskyWidgets", "KeepskyWatch", "KeepskyTests", "KeepskyUITests"] + (["KeepskyWatchWidgets"] if WITH_WATCH else [])
 if WITH_MAC:
-    SYNCED += ["ContrailMac", "ContrailMacWidgets", "ContrailMacTests"]
+    SYNCED += ["KeepskyMac", "KeepskyMacWidgets", "KeepskyMacTests"]
 sync = {n: add("sync:" + n, "PBXFileSystemSynchronizedRootGroup",
                {"path": n, "sourceTree": "<group>"}, n) for n in SYNCED}
 
-config_files = ["Base.xcconfig", "Contrail-Info.plist", "Contrail.entitlements",
-                "ContrailWidgets-Info.plist", "ContrailWidgets.entitlements",
-                "ContrailWatch-Info.plist", "ContrailWatch.entitlements"]
+config_files = ["Base.xcconfig", "Keepsky-Info.plist", "Keepsky.entitlements",
+                "KeepskyWidgets-Info.plist", "KeepskyWidgets.entitlements",
+                "KeepskyWatch-Info.plist", "KeepskyWatch.entitlements"]
 if WITH_WATCH:
-    config_files += ["ContrailWatchWidgets-Info.plist", "ContrailWatchWidgets.entitlements"]
+    config_files += ["KeepskyWatchWidgets-Info.plist", "KeepskyWatchWidgets.entitlements"]
 if WITH_MAC:
-    config_files += ["ContrailMac-Info.plist", "ContrailMac.entitlements",
-                     "ContrailMacWidgets-Info.plist", "ContrailMacWidgets.entitlements"]
+    config_files += ["KeepskyMac-Info.plist", "KeepskyMac.entitlements",
+                     "KeepskyMacWidgets-Info.plist", "KeepskyMacWidgets.entitlements"]
 ftype = {".xcconfig": "text.xcconfig", ".plist": "text.plist.xml",
          ".entitlements": "text.plist.entitlements"}
 cfg_ref = {f: add("cfg:" + f, "PBXFileReference",
@@ -86,43 +86,43 @@ config_group = add("group:Config", "PBXGroup",
                    {"children": [cfg_ref[f] for f in config_files], "path": "Config", "sourceTree": "<group>"}, "Config")
 
 prod = {}
-PRODUCTS = [("Contrail", "wrapper.application"), ("ContrailWidgets", "wrapper.app-extension"),
-            ("ContrailWatch", "wrapper.application")]
+PRODUCTS = [("Keepsky", "wrapper.application"), ("KeepskyWidgets", "wrapper.app-extension"),
+            ("KeepskyWatch", "wrapper.application")]
 if WITH_WATCH:
-    PRODUCTS.append(("ContrailWatchWidgets", "wrapper.app-extension"))
+    PRODUCTS.append(("KeepskyWatchWidgets", "wrapper.app-extension"))
 if WITH_MAC:
-    PRODUCTS += [("ContrailMac", "wrapper.application"), ("ContrailMacWidgets", "wrapper.app-extension")]
+    PRODUCTS += [("KeepskyMac", "wrapper.application"), ("KeepskyMacWidgets", "wrapper.app-extension")]
 for n, t in PRODUCTS:
     prod[n] = add("product:" + n, "PBXFileReference",
                   {"explicitFileType": t, "includeInIndex": 0, "path": n + ".app" if t == "wrapper.application" else n + ".appex",
                    "sourceTree": "BUILT_PRODUCTS_DIR"}, (n + ".app") if t == "wrapper.application" else n + ".appex")
 # Unit-test bundle product.
-prod["ContrailTests"] = add("product:ContrailTests", "PBXFileReference",
-                            {"explicitFileType": "wrapper.cfbundle", "includeInIndex": 0, "path": "ContrailTests.xctest",
-                             "sourceTree": "BUILT_PRODUCTS_DIR"}, "ContrailTests.xctest")
+prod["KeepskyTests"] = add("product:KeepskyTests", "PBXFileReference",
+                            {"explicitFileType": "wrapper.cfbundle", "includeInIndex": 0, "path": "KeepskyTests.xctest",
+                             "sourceTree": "BUILT_PRODUCTS_DIR"}, "KeepskyTests.xctest")
 # UI-test bundle product (XCUITest, runs the app in its own process).
-prod["ContrailUITests"] = add("product:ContrailUITests", "PBXFileReference",
-                              {"explicitFileType": "wrapper.cfbundle", "includeInIndex": 0, "path": "ContrailUITests.xctest",
-                               "sourceTree": "BUILT_PRODUCTS_DIR"}, "ContrailUITests.xctest")
+prod["KeepskyUITests"] = add("product:KeepskyUITests", "PBXFileReference",
+                              {"explicitFileType": "wrapper.cfbundle", "includeInIndex": 0, "path": "KeepskyUITests.xctest",
+                               "sourceTree": "BUILT_PRODUCTS_DIR"}, "KeepskyUITests.xctest")
 if WITH_MAC:
-    prod["ContrailMacTests"] = add("product:ContrailMacTests", "PBXFileReference",
-                                   {"explicitFileType": "wrapper.cfbundle", "includeInIndex": 0, "path": "ContrailMacTests.xctest",
-                                    "sourceTree": "BUILT_PRODUCTS_DIR"}, "ContrailMacTests.xctest")
+    prod["KeepskyMacTests"] = add("product:KeepskyMacTests", "PBXFileReference",
+                                   {"explicitFileType": "wrapper.cfbundle", "includeInIndex": 0, "path": "KeepskyMacTests.xctest",
+                                    "sourceTree": "BUILT_PRODUCTS_DIR"}, "KeepskyMacTests.xctest")
 products_group = add("group:Products", "PBXGroup",
-                     {"children": [prod[n] for n, _ in PRODUCTS] + [prod["ContrailTests"], prod["ContrailUITests"]]
-                      + ([prod["ContrailMacTests"]] if WITH_MAC else []),
+                     {"children": [prod[n] for n, _ in PRODUCTS] + [prod["KeepskyTests"], prod["KeepskyUITests"]]
+                      + ([prod["KeepskyMacTests"]] if WITH_MAC else []),
                       "name": "Products", "sourceTree": "<group>"}, "Products")
 
 # The Mac app reuses these iPhone files as they are (AeroDataBox lookup and parsing, networking, the airport list and
 # the string catalogs) instead of copying them. They are plain Foundation code; the Mac target lists them one by one,
 # so nothing else from the iPhone app (UIKit, ActivityKit) comes along. The desktop widget is shared with the iPad.
-MAC_REUSED_SOURCES = ["Contrail/Data/Networking.swift", "Contrail/Data/HTTPCache.swift",
-                      "Contrail/Data/FlightDataProvider.swift", "Contrail/Data/AeroDataBoxProvider.swift",
-                      "Contrail/Data/AirportDatabase.swift", "Contrail/Services/PlaneDay.swift",
-                      "Contrail/Services/Provenance.swift"]
-MAC_REUSED_RESOURCES = ["Contrail/Resources/airports.json", "Contrail/Localizable.xcstrings"]
-MAC_WIDGET_SOURCES = ["ContrailWidgets/DesktopWidget.swift"]
-MAC_WIDGET_RESOURCES = ["ContrailWidgets/Localizable.xcstrings"]
+MAC_REUSED_SOURCES = ["Keepsky/Data/Networking.swift", "Keepsky/Data/HTTPCache.swift",
+                      "Keepsky/Data/FlightDataProvider.swift", "Keepsky/Data/AeroDataBoxProvider.swift",
+                      "Keepsky/Data/AirportDatabase.swift", "Keepsky/Services/PlaneDay.swift",
+                      "Keepsky/Services/Provenance.swift"]
+MAC_REUSED_RESOURCES = ["Keepsky/Resources/airports.json", "Keepsky/Localizable.xcstrings"]
+MAC_WIDGET_SOURCES = ["KeepskyWidgets/DesktopWidget.swift"]
+MAC_WIDGET_RESOURCES = ["KeepskyWidgets/Localizable.xcstrings"]
 reuse_ref = {}
 main_children = [sync[n] for n in SYNCED] + [config_group]
 if WITH_MAC:
@@ -211,16 +211,16 @@ VERS = {"MARKETING_VERSION": "1.0", "CURRENT_PROJECT_VERSION": "1", "SWIFT_VERSI
 
 app_s = dict(VERS, **{
     "SDKROOT": "iphoneos", "IPHONEOS_DEPLOYMENT_TARGET": "17.0", "TARGETED_DEVICE_FAMILY": "1,2",
-    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).contrail", "PRODUCT_NAME": "$(TARGET_NAME)",
-    "INFOPLIST_FILE": "Config/Contrail-Info.plist", "INFOPLIST_KEY_CFBundleDisplayName": "Contrail",
+    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).keepsky", "PRODUCT_NAME": "$(TARGET_NAME)",
+    "INFOPLIST_FILE": "Config/Keepsky-Info.plist", "INFOPLIST_KEY_CFBundleDisplayName": "Keepsky",
     "INFOPLIST_KEY_UISupportedInterfaceOrientations":
         "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight",
     # iPad: every orientation, which Split View, Slide Over and Stage Manager need.
     "INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad":
         "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight",
-    # Contrail Prints: add-only access, so a print can be saved to Photos without reading the library.
+    # Keepsky Prints: add-only access, so a print can be saved to Photos without reading the library.
     "INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription":
-        "Contrail saves your flight prints to Photos when you ask. It never reads your library.",
+        "Keepsky saves your flight prints to Photos when you ask. It never reads your library.",
     "CODE_SIGN_ENTITLEMENTS": APP_ENTITLEMENTS,
     "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
     "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
@@ -235,55 +235,55 @@ app_s = dict(VERS, **{
 })
 ext_s = dict(VERS, **{
     "SDKROOT": "iphoneos", "IPHONEOS_DEPLOYMENT_TARGET": "17.0", "TARGETED_DEVICE_FAMILY": "1,2",
-    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).contrail.widgets", "PRODUCT_NAME": "$(TARGET_NAME)",
-    "INFOPLIST_FILE": "Config/ContrailWidgets-Info.plist", "INFOPLIST_KEY_CFBundleDisplayName": "Contrail",
-    "CODE_SIGN_ENTITLEMENTS": "Config/ContrailWidgets.entitlements",
+    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).keepsky.widgets", "PRODUCT_NAME": "$(TARGET_NAME)",
+    "INFOPLIST_FILE": "Config/KeepskyWidgets-Info.plist", "INFOPLIST_KEY_CFBundleDisplayName": "Keepsky",
+    "CODE_SIGN_ENTITLEMENTS": "Config/KeepskyWidgets.entitlements",
     "SKIP_INSTALL": "YES", "APPLICATION_EXTENSION_API_ONLY": "YES",
     "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks",
 })
 watch_s = dict(VERS, **{
     "SDKROOT": "watchos", "WATCHOS_DEPLOYMENT_TARGET": "10.0", "TARGETED_DEVICE_FAMILY": "4",
     "SUPPORTED_PLATFORMS": "watchos watchsimulator",
-    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).contrail.watchkitapp", "PRODUCT_NAME": "$(TARGET_NAME)",
-    "INFOPLIST_FILE": "Config/ContrailWatch-Info.plist", "INFOPLIST_KEY_CFBundleDisplayName": "Contrail",
+    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).keepsky.watchkitapp", "PRODUCT_NAME": "$(TARGET_NAME)",
+    "INFOPLIST_FILE": "Config/KeepskyWatch-Info.plist", "INFOPLIST_KEY_CFBundleDisplayName": "Keepsky",
     "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon", "SKIP_INSTALL": "YES",
-    "CODE_SIGN_ENTITLEMENTS": "Config/ContrailWatch.entitlements",
+    "CODE_SIGN_ENTITLEMENTS": "Config/KeepskyWatch.entitlements",
     "ENABLE_PREVIEWS": "YES",
     "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/Frameworks",
 })
 watchwidgets_s = dict(VERS, **{
     "SDKROOT": "watchos", "WATCHOS_DEPLOYMENT_TARGET": "10.0", "TARGETED_DEVICE_FAMILY": "4",
     "SUPPORTED_PLATFORMS": "watchos watchsimulator",
-    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).contrail.watchkitapp.widgets", "PRODUCT_NAME": "$(TARGET_NAME)",
-    "INFOPLIST_FILE": "Config/ContrailWatchWidgets-Info.plist", "INFOPLIST_KEY_CFBundleDisplayName": "Contrail",
-    "CODE_SIGN_ENTITLEMENTS": "Config/ContrailWatchWidgets.entitlements",
+    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).keepsky.watchkitapp.widgets", "PRODUCT_NAME": "$(TARGET_NAME)",
+    "INFOPLIST_FILE": "Config/KeepskyWatchWidgets-Info.plist", "INFOPLIST_KEY_CFBundleDisplayName": "Keepsky",
+    "CODE_SIGN_ENTITLEMENTS": "Config/KeepskyWatchWidgets.entitlements",
     "SKIP_INSTALL": "YES", "APPLICATION_EXTENSION_API_ONLY": "YES",
     "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks",
 })
 # macOS: Mac app IDs and App Groups need no provisioning when the group is prefixed with the team ID.
-MAC_GROUP = "$(DEVELOPMENT_TEAM).$(BUNDLE_PREFIX).contrail"
+MAC_GROUP = "$(DEVELOPMENT_TEAM).$(BUNDLE_PREFIX).keepsky"
 mac_s = dict(VERS, **{
     "SDKROOT": "macosx", "MACOSX_DEPLOYMENT_TARGET": "14.0", "SUPPORTED_PLATFORMS": "macosx",
-    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).contrail.mac", "PRODUCT_NAME": "$(TARGET_NAME)",
-    "INFOPLIST_FILE": "Config/ContrailMac-Info.plist", "INFOPLIST_KEY_CFBundleDisplayName": "Contrail",
+    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).keepsky.mac", "PRODUCT_NAME": "$(TARGET_NAME)",
+    "INFOPLIST_FILE": "Config/KeepskyMac-Info.plist", "INFOPLIST_KEY_CFBundleDisplayName": "Keepsky",
     "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.travel",
-    "CODE_SIGN_ENTITLEMENTS": "Config/ContrailMac.entitlements", "CONTRAIL_APP_GROUP": MAC_GROUP,
+    "CODE_SIGN_ENTITLEMENTS": "Config/KeepskyMac.entitlements", "KEEPSKY_APP_GROUP": MAC_GROUP,
     "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
     "ENABLE_HARDENED_RUNTIME": "NO", "COMBINE_HIDPI_IMAGES": "YES", "ENABLE_PREVIEWS": "YES",
     "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/../Frameworks",
 })
 macwidgets_s = dict(VERS, **{
     "SDKROOT": "macosx", "MACOSX_DEPLOYMENT_TARGET": "14.0", "SUPPORTED_PLATFORMS": "macosx",
-    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).contrail.mac.widgets", "PRODUCT_NAME": "$(TARGET_NAME)",
-    "INFOPLIST_FILE": "Config/ContrailMacWidgets-Info.plist", "INFOPLIST_KEY_CFBundleDisplayName": "Contrail",
-    "CODE_SIGN_ENTITLEMENTS": "Config/ContrailMacWidgets.entitlements", "CONTRAIL_APP_GROUP": MAC_GROUP,
+    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).keepsky.mac.widgets", "PRODUCT_NAME": "$(TARGET_NAME)",
+    "INFOPLIST_FILE": "Config/KeepskyMacWidgets-Info.plist", "INFOPLIST_KEY_CFBundleDisplayName": "Keepsky",
+    "CODE_SIGN_ENTITLEMENTS": "Config/KeepskyMacWidgets.entitlements", "KEEPSKY_APP_GROUP": MAC_GROUP,
     "SKIP_INSTALL": "YES", "APPLICATION_EXTENSION_API_ONLY": "YES", "ENABLE_HARDENED_RUNTIME": "NO",
     "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks",
 })
 mactests_s = dict(VERS, **{
     "SDKROOT": "macosx", "MACOSX_DEPLOYMENT_TARGET": "14.0", "SUPPORTED_PLATFORMS": "macosx",
-    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).contrail.mac.tests", "PRODUCT_NAME": "$(TARGET_NAME)",
-    "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/ContrailMac.app/Contents/MacOS/ContrailMac", "BUNDLE_LOADER": "$(TEST_HOST)",
+    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).keepsky.mac.tests", "PRODUCT_NAME": "$(TARGET_NAME)",
+    "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/KeepskyMac.app/Contents/MacOS/KeepskyMac", "BUNDLE_LOADER": "$(TEST_HOST)",
     "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/../Frameworks @loader_path/../Frameworks",
 })
 if NO_GROUP:
@@ -292,16 +292,16 @@ if NO_GROUP:
 
 tests_s = dict(VERS, **{
     "SDKROOT": "iphoneos", "IPHONEOS_DEPLOYMENT_TARGET": "17.0", "TARGETED_DEVICE_FAMILY": "1,2",
-    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).contrail.tests", "PRODUCT_NAME": "$(TARGET_NAME)",
-    "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/Contrail.app/Contrail", "BUNDLE_LOADER": "$(TEST_HOST)",
+    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).keepsky.tests", "PRODUCT_NAME": "$(TARGET_NAME)",
+    "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/Keepsky.app/Keepsky", "BUNDLE_LOADER": "$(TEST_HOST)",
     "CODE_SIGN_STYLE": "Automatic",
     "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/Frameworks @loader_path/Frameworks",
 })
 
 uitests_s = dict(VERS, **{
     "SDKROOT": "iphoneos", "IPHONEOS_DEPLOYMENT_TARGET": "17.0", "TARGETED_DEVICE_FAMILY": "1,2",
-    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).contrail.uitests", "PRODUCT_NAME": "$(TARGET_NAME)",
-    "TEST_TARGET_NAME": "Contrail",
+    "PRODUCT_BUNDLE_IDENTIFIER": "$(BUNDLE_PREFIX).keepsky.uitests", "PRODUCT_NAME": "$(TARGET_NAME)",
+    "TEST_TARGET_NAME": "Keepsky",
     "CODE_SIGN_STYLE": "Automatic",
     "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/Frameworks @loader_path/Frameworks",
 })
@@ -354,70 +354,70 @@ def embed(owner, label, spec, path, product):
 targets = []
 
 # widgets
-ws, wf, wr = phases("ContrailWidgets")
-widgets_t = add("target:ContrailWidgets", "PBXNativeTarget", {
-    "buildConfigurationList": cfglist("ContrailWidgets", "PBXNativeTarget", ext_s, ext_s),
+ws, wf, wr = phases("KeepskyWidgets")
+widgets_t = add("target:KeepskyWidgets", "PBXNativeTarget", {
+    "buildConfigurationList": cfglist("KeepskyWidgets", "PBXNativeTarget", ext_s, ext_s),
     "buildPhases": [ws, wf, wr], "buildRules": [], "dependencies": [],
-    "fileSystemSynchronizedGroups": [sync["ContrailWidgets"], sync["Shared"]],
-    "name": "ContrailWidgets", "productName": "ContrailWidgets", "productReference": prod["ContrailWidgets"],
-    "productType": "com.apple.product-type.app-extension"}, "ContrailWidgets")
+    "fileSystemSynchronizedGroups": [sync["KeepskyWidgets"], sync["Shared"]],
+    "name": "KeepskyWidgets", "productName": "KeepskyWidgets", "productReference": prod["KeepskyWidgets"],
+    "productType": "com.apple.product-type.app-extension"}, "KeepskyWidgets")
 
 # watch widgets (complications), only with --with-watch; embedded in the watch app
 watchwidgets_t = None
 watch_phases_extra, watch_deps = [], []
 if WITH_WATCH:
-    wws, wwf, wwr = phases("ContrailWatchWidgets")
-    watchwidgets_t = add("target:ContrailWatchWidgets", "PBXNativeTarget", {
-        "buildConfigurationList": cfglist("ContrailWatchWidgets", "PBXNativeTarget", watchwidgets_s, watchwidgets_s),
+    wws, wwf, wwr = phases("KeepskyWatchWidgets")
+    watchwidgets_t = add("target:KeepskyWatchWidgets", "PBXNativeTarget", {
+        "buildConfigurationList": cfglist("KeepskyWatchWidgets", "PBXNativeTarget", watchwidgets_s, watchwidgets_s),
         "buildPhases": [wws, wwf, wwr], "buildRules": [], "dependencies": [],
-        "fileSystemSynchronizedGroups": [sync["ContrailWatchWidgets"], sync["Shared"]],
-        "name": "ContrailWatchWidgets", "productName": "ContrailWatchWidgets",
-        "productReference": prod["ContrailWatchWidgets"],
-        "productType": "com.apple.product-type.app-extension"}, "ContrailWatchWidgets")
-    watch_deps.append(dependency("ContrailWatch", "ContrailWatchWidgets"))
-    watch_phases_extra.append(embed("ContrailWatch", "Embed Foundation Extensions", 13, "", "ContrailWatchWidgets"))
+        "fileSystemSynchronizedGroups": [sync["KeepskyWatchWidgets"], sync["Shared"]],
+        "name": "KeepskyWatchWidgets", "productName": "KeepskyWatchWidgets",
+        "productReference": prod["KeepskyWatchWidgets"],
+        "productType": "com.apple.product-type.app-extension"}, "KeepskyWatchWidgets")
+    watch_deps.append(dependency("KeepskyWatch", "KeepskyWatchWidgets"))
+    watch_phases_extra.append(embed("KeepskyWatch", "Embed Foundation Extensions", 13, "", "KeepskyWatchWidgets"))
 
 # watch
-ts, tf, tr = phases("ContrailWatch")
-watch_t = add("target:ContrailWatch", "PBXNativeTarget", {
-    "buildConfigurationList": cfglist("ContrailWatch", "PBXNativeTarget", watch_s, watch_s),
+ts, tf, tr = phases("KeepskyWatch")
+watch_t = add("target:KeepskyWatch", "PBXNativeTarget", {
+    "buildConfigurationList": cfglist("KeepskyWatch", "PBXNativeTarget", watch_s, watch_s),
     "buildPhases": [ts, tf, tr] + watch_phases_extra, "buildRules": [], "dependencies": watch_deps,
-    "fileSystemSynchronizedGroups": [sync["ContrailWatch"], sync["Shared"]],
-    "name": "ContrailWatch", "productName": "ContrailWatch", "productReference": prod["ContrailWatch"],
-    "productType": "com.apple.product-type.application"}, "ContrailWatch")
+    "fileSystemSynchronizedGroups": [sync["KeepskyWatch"], sync["Shared"]],
+    "name": "KeepskyWatch", "productName": "KeepskyWatch", "productReference": prod["KeepskyWatch"],
+    "productType": "com.apple.product-type.application"}, "KeepskyWatch")
 
 # app
-as_, af, ar = phases("Contrail")
-app_phases = [as_, af, ar, embed("Contrail", "Embed Foundation Extensions", 13, "", "ContrailWidgets")]
-app_deps = [dependency("Contrail", "ContrailWidgets")]
+as_, af, ar = phases("Keepsky")
+app_phases = [as_, af, ar, embed("Keepsky", "Embed Foundation Extensions", 13, "", "KeepskyWidgets")]
+app_deps = [dependency("Keepsky", "KeepskyWidgets")]
 if WITH_WATCH:
-    app_deps.append(dependency("Contrail", "ContrailWatch"))
-    app_phases.append(embed("Contrail", "Embed Watch Content", 16, "$(CONTENTS_FOLDER_PATH)/Watch", "ContrailWatch"))
-app_t = add("target:Contrail", "PBXNativeTarget", {
-    "buildConfigurationList": cfglist("Contrail", "PBXNativeTarget", app_s, app_s),
+    app_deps.append(dependency("Keepsky", "KeepskyWatch"))
+    app_phases.append(embed("Keepsky", "Embed Watch Content", 16, "$(CONTENTS_FOLDER_PATH)/Watch", "KeepskyWatch"))
+app_t = add("target:Keepsky", "PBXNativeTarget", {
+    "buildConfigurationList": cfglist("Keepsky", "PBXNativeTarget", app_s, app_s),
     "buildPhases": app_phases, "buildRules": [], "dependencies": app_deps,
-    "fileSystemSynchronizedGroups": [sync["Contrail"], sync["Shared"]],
-    "name": "Contrail", "productName": "Contrail", "productReference": prod["Contrail"],
-    "productType": "com.apple.product-type.application"}, "Contrail")
+    "fileSystemSynchronizedGroups": [sync["Keepsky"], sync["Shared"]],
+    "name": "Keepsky", "productName": "Keepsky", "productReference": prod["Keepsky"],
+    "productType": "com.apple.product-type.application"}, "Keepsky")
 
-# unit tests (hosted in the app, so `@testable import Contrail` sees app and Shared code)
-xs, xf, xr = phases("ContrailTests")
-tests_t = add("target:ContrailTests", "PBXNativeTarget", {
-    "buildConfigurationList": cfglist("ContrailTests", "PBXNativeTarget", tests_s, tests_s),
-    "buildPhases": [xs, xf, xr], "buildRules": [], "dependencies": [dependency("ContrailTests", "Contrail")],
-    "fileSystemSynchronizedGroups": [sync["ContrailTests"]],
-    "name": "ContrailTests", "productName": "ContrailTests", "productReference": prod["ContrailTests"],
-    "productType": "com.apple.product-type.bundle.unit-test"}, "ContrailTests")
+# unit tests (hosted in the app, so `@testable import Keepsky` sees app and Shared code)
+xs, xf, xr = phases("KeepskyTests")
+tests_t = add("target:KeepskyTests", "PBXNativeTarget", {
+    "buildConfigurationList": cfglist("KeepskyTests", "PBXNativeTarget", tests_s, tests_s),
+    "buildPhases": [xs, xf, xr], "buildRules": [], "dependencies": [dependency("KeepskyTests", "Keepsky")],
+    "fileSystemSynchronizedGroups": [sync["KeepskyTests"]],
+    "name": "KeepskyTests", "productName": "KeepskyTests", "productReference": prod["KeepskyTests"],
+    "productType": "com.apple.product-type.bundle.unit-test"}, "KeepskyTests")
 
 # UI tests (XCUITest): drive the built app from a separate runner process, with the DEBUG launch arguments in
-# Contrail/App/ScreenshotScenario.swift for fixed demo data.
-us, uf, ur = phases("ContrailUITests")
-uitests_t = add("target:ContrailUITests", "PBXNativeTarget", {
-    "buildConfigurationList": cfglist("ContrailUITests", "PBXNativeTarget", uitests_s, uitests_s),
-    "buildPhases": [us, uf, ur], "buildRules": [], "dependencies": [dependency("ContrailUITests", "Contrail")],
-    "fileSystemSynchronizedGroups": [sync["ContrailUITests"]],
-    "name": "ContrailUITests", "productName": "ContrailUITests", "productReference": prod["ContrailUITests"],
-    "productType": "com.apple.product-type.bundle.ui-testing"}, "ContrailUITests")
+# Keepsky/App/ScreenshotScenario.swift for fixed demo data.
+us, uf, ur = phases("KeepskyUITests")
+uitests_t = add("target:KeepskyUITests", "PBXNativeTarget", {
+    "buildConfigurationList": cfglist("KeepskyUITests", "PBXNativeTarget", uitests_s, uitests_s),
+    "buildPhases": [us, uf, ur], "buildRules": [], "dependencies": [dependency("KeepskyUITests", "Keepsky")],
+    "fileSystemSynchronizedGroups": [sync["KeepskyUITests"]],
+    "name": "KeepskyUITests", "productName": "KeepskyUITests", "productReference": prod["KeepskyUITests"],
+    "productType": "com.apple.product-type.bundle.ui-testing"}, "KeepskyUITests")
 
 # Mac app, its widget extension and its unit tests, only with --with-mac
 mac_targets = []
@@ -426,38 +426,38 @@ if WITH_MAC:
         return [add(f"bf:{owner}:{p}", "PBXBuildFile", {"fileRef": reuse_ref[p]},
                     f"{os.path.basename(p)} in {'Resources' if not p.endswith('.swift') else 'Sources'}") for p in paths]
 
-    mws, mwf, mwr = phases("ContrailMacWidgets")
-    objs[mws][1]["files"] = build_files("ContrailMacWidgets", MAC_WIDGET_SOURCES)
-    objs[mwr][1]["files"] = build_files("ContrailMacWidgets", MAC_WIDGET_RESOURCES)
-    macwidgets_t = add("target:ContrailMacWidgets", "PBXNativeTarget", {
-        "buildConfigurationList": cfglist("ContrailMacWidgets", "PBXNativeTarget", macwidgets_s, macwidgets_s),
+    mws, mwf, mwr = phases("KeepskyMacWidgets")
+    objs[mws][1]["files"] = build_files("KeepskyMacWidgets", MAC_WIDGET_SOURCES)
+    objs[mwr][1]["files"] = build_files("KeepskyMacWidgets", MAC_WIDGET_RESOURCES)
+    macwidgets_t = add("target:KeepskyMacWidgets", "PBXNativeTarget", {
+        "buildConfigurationList": cfglist("KeepskyMacWidgets", "PBXNativeTarget", macwidgets_s, macwidgets_s),
         "buildPhases": [mws, mwf, mwr], "buildRules": [], "dependencies": [],
-        "fileSystemSynchronizedGroups": [sync["ContrailMacWidgets"], sync["Shared"]],
-        "name": "ContrailMacWidgets", "productName": "ContrailMacWidgets", "productReference": prod["ContrailMacWidgets"],
-        "productType": "com.apple.product-type.app-extension"}, "ContrailMacWidgets")
+        "fileSystemSynchronizedGroups": [sync["KeepskyMacWidgets"], sync["Shared"]],
+        "name": "KeepskyMacWidgets", "productName": "KeepskyMacWidgets", "productReference": prod["KeepskyMacWidgets"],
+        "productType": "com.apple.product-type.app-extension"}, "KeepskyMacWidgets")
 
-    ms, mf, mr = phases("ContrailMac")
-    objs[ms][1]["files"] = build_files("ContrailMac", MAC_REUSED_SOURCES)
-    objs[mr][1]["files"] = build_files("ContrailMac", MAC_REUSED_RESOURCES)
-    mac_t = add("target:ContrailMac", "PBXNativeTarget", {
-        "buildConfigurationList": cfglist("ContrailMac", "PBXNativeTarget", mac_s, mac_s),
-        "buildPhases": [ms, mf, mr, embed("ContrailMac", "Embed Foundation Extensions", 13, "", "ContrailMacWidgets")],
-        "buildRules": [], "dependencies": [dependency("ContrailMac", "ContrailMacWidgets")],
-        "fileSystemSynchronizedGroups": [sync["ContrailMac"], sync["Shared"]],
-        "name": "ContrailMac", "productName": "ContrailMac", "productReference": prod["ContrailMac"],
-        "productType": "com.apple.product-type.application"}, "ContrailMac")
+    ms, mf, mr = phases("KeepskyMac")
+    objs[ms][1]["files"] = build_files("KeepskyMac", MAC_REUSED_SOURCES)
+    objs[mr][1]["files"] = build_files("KeepskyMac", MAC_REUSED_RESOURCES)
+    mac_t = add("target:KeepskyMac", "PBXNativeTarget", {
+        "buildConfigurationList": cfglist("KeepskyMac", "PBXNativeTarget", mac_s, mac_s),
+        "buildPhases": [ms, mf, mr, embed("KeepskyMac", "Embed Foundation Extensions", 13, "", "KeepskyMacWidgets")],
+        "buildRules": [], "dependencies": [dependency("KeepskyMac", "KeepskyMacWidgets")],
+        "fileSystemSynchronizedGroups": [sync["KeepskyMac"], sync["Shared"]],
+        "name": "KeepskyMac", "productName": "KeepskyMac", "productReference": prod["KeepskyMac"],
+        "productType": "com.apple.product-type.application"}, "KeepskyMac")
 
-    mxs, mxf, mxr = phases("ContrailMacTests")
-    mactests_t = add("target:ContrailMacTests", "PBXNativeTarget", {
-        "buildConfigurationList": cfglist("ContrailMacTests", "PBXNativeTarget", mactests_s, mactests_s),
-        "buildPhases": [mxs, mxf, mxr], "buildRules": [], "dependencies": [dependency("ContrailMacTests", "ContrailMac")],
-        "fileSystemSynchronizedGroups": [sync["ContrailMacTests"]],
-        "name": "ContrailMacTests", "productName": "ContrailMacTests", "productReference": prod["ContrailMacTests"],
-        "productType": "com.apple.product-type.bundle.unit-test"}, "ContrailMacTests")
+    mxs, mxf, mxr = phases("KeepskyMacTests")
+    mactests_t = add("target:KeepskyMacTests", "PBXNativeTarget", {
+        "buildConfigurationList": cfglist("KeepskyMacTests", "PBXNativeTarget", mactests_s, mactests_s),
+        "buildPhases": [mxs, mxf, mxr], "buildRules": [], "dependencies": [dependency("KeepskyMacTests", "KeepskyMac")],
+        "fileSystemSynchronizedGroups": [sync["KeepskyMacTests"]],
+        "name": "KeepskyMacTests", "productName": "KeepskyMacTests", "productReference": prod["KeepskyMacTests"],
+        "productType": "com.apple.product-type.bundle.unit-test"}, "KeepskyMacTests")
     mac_targets = [mac_t, macwidgets_t, mactests_t]
 
 # project
-proj_cfg = cfglist("Contrail:project", "PBXProject", proj_debug, proj_release)
+proj_cfg = cfglist("Keepsky:project", "PBXProject", proj_debug, proj_release)
 # fix list comment name
 objs[proj_cfg][1]  # exists
 assert project_id not in objs
@@ -497,7 +497,7 @@ for isa in order:
     out += f"/* End {isa} section */\n"
 out += f"\t}};\n\trootObject = {project_id} /* Project object */;\n}}\n"
 
-xp = os.path.join(ROOT, "Contrail.xcodeproj")
+xp = os.path.join(ROOT, "Keepsky.xcodeproj")
 os.makedirs(os.path.join(xp, "project.xcworkspace"), exist_ok=True)
 os.makedirs(os.path.join(xp, "xcshareddata", "xcschemes"), exist_ok=True)
 open(os.path.join(xp, "project.pbxproj"), "w").write(out)
@@ -511,7 +511,7 @@ def scheme(name, target, product_file, tests=()):
         return (f'<BuildableReference\n               BuildableIdentifier = "primary"\n'
                 f'               BlueprintIdentifier = "{ident}"\n'
                 f'               BuildableName = "{bname}"\n               BlueprintName = "{blueprint}"\n'
-                f'               ReferencedContainer = "container:Contrail.xcodeproj">\n            </BuildableReference>')
+                f'               ReferencedContainer = "container:Keepsky.xcodeproj">\n            </BuildableReference>')
     br = bref(target, product_file, name)
     test_entry = "".join(f'''
          <BuildActionEntry
@@ -598,13 +598,13 @@ def scheme(name, target, product_file, tests=()):
 
 sd = os.path.join(xp, "xcshareddata", "xcschemes")
 # UI tests launch the app over and over, so they don't run in parallel simulator clones.
-open(os.path.join(sd, "Contrail.xcscheme"), "w").write(scheme("Contrail", app_t, "Contrail.app",
-                                                             tests=[(tests_t, "ContrailTests", True),
-                                                                    (uitests_t, "ContrailUITests", False)]))
-open(os.path.join(sd, "ContrailWatch.xcscheme"), "w").write(scheme("ContrailWatch", watch_t, "ContrailWatch.app"))
+open(os.path.join(sd, "Keepsky.xcscheme"), "w").write(scheme("Keepsky", app_t, "Keepsky.app",
+                                                             tests=[(tests_t, "KeepskyTests", True),
+                                                                    (uitests_t, "KeepskyUITests", False)]))
+open(os.path.join(sd, "KeepskyWatch.xcscheme"), "w").write(scheme("KeepskyWatch", watch_t, "KeepskyWatch.app"))
 if WITH_MAC:
-    open(os.path.join(sd, "ContrailMac.xcscheme"), "w").write(
-        scheme("ContrailMac", mac_t, "ContrailMac.app", tests=[(mactests_t, "ContrailMacTests", True)]))
+    open(os.path.join(sd, "KeepskyMac.xcscheme"), "w").write(
+        scheme("KeepskyMac", mac_t, "KeepskyMac.app", tests=[(mactests_t, "KeepskyMacTests", True)]))
 print("wrote", xp, "(with watch)" if WITH_WATCH else "(default, watch not embedded)", *(["(with Mac)"] if WITH_MAC else []))
 if FREE_ID:
     print("free Apple ID signing:", "no entitlements (no App Group)" if NO_GROUP else APP_ENTITLEMENTS)

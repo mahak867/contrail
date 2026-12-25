@@ -1,4 +1,4 @@
-// Contrail's own line icons on a 24-unit grid, drawn for this app. Decorative: the control that holds one names it.
+// Keepsky's own line icons on a 24-unit grid, drawn for this app. Decorative: the control that holds one names it.
 import type { ReactNode } from "react";
 
 /** The plane from above, nose up. Also drawn on canvases (PLANE_PATH). */

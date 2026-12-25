@@ -12,7 +12,7 @@ import { toHex } from "./crypto";
 
 /**
  * Largest photo accepted. The app sends a JPEG at most 2048 pixels on its long side and under about 900 KB
- * (Contrail/Services/FeedMediaPipeline.swift). Without R2 the bytes sit in one D1 row, and D1 caps a row (and a
+ * (Keepsky/Services/FeedMediaPipeline.swift). Without R2 the bytes sit in one D1 row, and D1 caps a row (and a
  * BLOB) at 2 MB, so this stays well under that.
  */
 export const MAX_PHOTO_BYTES = 1_500_000;

@@ -28,7 +28,7 @@ jobs:
       - name: Placeholders match English in every translation
         run: |
           python3 tools/check_xcstrings_placeholders.py \
-            Contrail/Localizable.xcstrings \
-            ContrailWatch/Localizable.xcstrings \
-            Contrail/AppShortcuts.xcstrings \
-            Contrail/InfoPlist.xcstrings
+            Keepsky/Localizable.xcstrings \
+            KeepskyWatch/Localizable.xcstrings \
+            Keepsky/AppShortcuts.xcstrings \
+            Keepsky/InfoPlist.xcstrings

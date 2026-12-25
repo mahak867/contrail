@@ -47,7 +47,7 @@ export default function ActivityPage() {
           {me && list && <IconButton icon="refresh" label="Refresh" look="filled" size={20} className={busy ? "feed-spin" : undefined} onClick={() => void load()} />}
         </header>
         {off ? <Failure problem={{ kind: "off", text: "" }} busy={busy} retry={() => go("/feed")} />
-          : !me ? (status === "unknown" ? <RowsSkeleton label="Loading activity" /> : <Empty icon="bell" title="Pick a name to see activity" actions={<><Button onClick={() => open({ kind: "join", why: "see activity", then: () => undefined })}>Pick a name</Button><Button kind="quiet" icon="phone" onClick={() => go("/link")}>I use Contrail on my phone</Button></>}>Likes and comments on your posts, new followers and mentions show here.</Empty>)
+          : !me ? (status === "unknown" ? <RowsSkeleton label="Loading activity" /> : <Empty icon="bell" title="Pick a name to see activity" actions={<><Button onClick={() => open({ kind: "join", why: "see activity", then: () => undefined })}>Pick a name</Button><Button kind="quiet" icon="phone" onClick={() => go("/link")}>I use Keepsky on my phone</Button></>}>Likes and comments on your posts, new followers and mentions show here.</Empty>)
           : !list ? (bad ? <Failure problem={bad} retry={() => void load()} busy={busy} /> : <RowsSkeleton rows={7} label="Loading activity" />)
           : <>
               {bad && !next && <FailureLine problem={bad} retry={() => void load()} before="Couldn't refresh." />}

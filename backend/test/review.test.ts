@@ -11,7 +11,7 @@ import { checkJobTarget, checkTarget } from "../src/jobs";
 import { cleanup, cleanupIdempotency } from "../src/poller";
 import { TRENDING_MIN_AGE_SECONDS, TRENDING_STALE_SECONDS, trendingDue } from "../src/ranking";
 
-const BASE = "https://contrail.example.workers.dev";
+const BASE = "https://keepsky.example.workers.dev";
 const E = env as unknown as Env;
 
 let counter = 0x7000;

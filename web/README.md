@@ -1,6 +1,6 @@
-# Contrail on the web
+# Keepsky on the web
 
-Contrail in Safari, Chrome, Edge and Firefox, on phones and computers: flights with a live map, What's that plane?, Passport, the flight feed with profiles and activity, and Premium. It installs to a Home Screen or Dock and opens without a connection.
+Keepsky in Safari, Chrome, Edge and Firefox, on phones and computers: flights with a live map, What's that plane?, Passport, the flight feed with profiles and activity, and Premium. It installs to a Home Screen or Dock and opens without a connection.
 
 It uses the same server as the phone app ([../backend](../backend/README.md)), so one person can have the same feed account, flights and plan on both.
 
@@ -29,7 +29,7 @@ Two steps, because public posts and private flights are kept apart on purpose:
 
 ## The coming-soon page
 
-`/early-access` (`early-access.html`, `src/early`) says what Contrail is, what works in the preview and what doesn't yet, and collects emails for first access and a founder discount. It loads none of the app, sets no cookie and works without the app being signed in to anything. The server keeps the email, the answer to what they'd pay, and when; an email is deleted after a year, or at once when its owner asks on the page.
+`/early-access` (`early-access.html`, `src/early`) says what Keepsky is, what works in the preview and what doesn't yet, and collects emails for first access and a founder discount. It loads none of the app, sets no cookie and works without the app being signed in to anything. The server keeps the email, the answer to what they'd pay, and when; an email is deleted after a year, or at once when its owner asks on the page.
 
 1. Apply `../backend/migrations/0013_early_access.sql` and deploy the server. Until then the form says something went wrong.
 2. Give the server a list key of your own, 32 characters or more: in the Cloudflare dashboard, **contrail-backend > Settings > Variables and Secrets > Add**, type Secret, name `EARLY_LIST_KEY`. A password manager can make one and keep it.

@@ -110,7 +110,7 @@ const names = {
 };
 // The app's own airports. Natural Earth ranks the large ones, which appear first.
 const ranked = new Map((await get("ne_10m_airports")).map((f) => [f.properties.iata_code, f.properties.scalerank]));
-names.airport = JSON.parse(readFileSync(new URL("../../Contrail/Resources/airports.json", import.meta.url), "utf8")).filter((a) => a.i).map((a) => { const r = ranked.get(a.i); return [a.i, round(a.lo), round(a.la), r === undefined ? 8 : round(4.8 + Math.max(0, r - 2) * 0.35, 1), r ?? 10]; });
+names.airport = JSON.parse(readFileSync(new URL("../../Keepsky/Resources/airports.json", import.meta.url), "utf8")).filter((a) => a.i).map((a) => { const r = ranked.get(a.i); return [a.i, round(a.lo), round(a.la), r === undefined ? 8 : round(4.8 + Math.max(0, r - 2) * 0.35, 1), r ?? 10]; });
 for (const k of Object.keys(names)) names[k].sort((a, b) => a[3] - b[3] || a[4] - b[4]);
 files["names.json"] = names;
 

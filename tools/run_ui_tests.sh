@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs ContrailUITests on one simulator from the build in ./build (xcodebuild build-for-testing), and prints what a
+# Runs KeepskyUITests on one simulator from the build in ./build (xcodebuild build-for-testing), and prints what a
 # person needs to see a failure without opening the result bundle: the failing lines, the accessibility tree the
 # test printed when it failed, and the screenshots (base64 JPEG, decode with scripts that read the log).
 #
@@ -20,10 +20,10 @@ xcrun simctl bootstatus "$UDID" -b >/dev/null 2>&1 || true
 # A fresh simulator does a lot of one-time work on an app's first launch (MapKit's resources, font and shader caches).
 # Launching the app once now, before the tests, keeps that out of the first test's time.
 # It starts empty so it saves no flights: a test that wants the empty list would otherwise find the demo flights.
-APP_PATH="build/Build/Products/Debug-iphonesimulator/Contrail.app"
-BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP_PATH/Info.plist" 2>/dev/null || echo com.example.contrail)
+APP_PATH="build/Build/Products/Debug-iphonesimulator/Keepsky.app"
+BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP_PATH/Info.plist" 2>/dev/null || echo com.example.keepsky)
 if xcrun simctl install "$UDID" "$APP_PATH" >/dev/null 2>&1; then
-  xcrun simctl launch "$UDID" "$BUNDLE_ID" -contrail.uitest 1 -contrail.shot 1 -contrail.shot.empty YES -onboarding.done YES -map.style standard >/dev/null 2>&1 || true
+  xcrun simctl launch "$UDID" "$BUNDLE_ID" -keepsky.uitest 1 -keepsky.shot 1 -keepsky.shot.empty YES -onboarding.done YES -map.style standard >/dev/null 2>&1 || true
   sleep 45
   xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
 fi
@@ -31,11 +31,11 @@ fi
 # Progress is printed as it happens, so a run that is stopped still shows how far it got. A test that hangs is
 # stopped after 5 minutes.
 xcodebuild test-without-building \
-  -project Contrail.xcodeproj \
-  -scheme Contrail \
+  -project Keepsky.xcodeproj \
+  -scheme Keepsky \
   -destination "id=$UDID" \
   -derivedDataPath build \
-  -only-testing:ContrailUITests \
+  -only-testing:KeepskyUITests \
   -parallel-testing-enabled NO \
   -test-timeouts-enabled YES \
   -default-test-execution-time-allowance 300 \

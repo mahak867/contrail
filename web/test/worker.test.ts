@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import worker, { readKey, type Env } from "../worker/index";
 
-const SITE = "https://contrail.example";
+const SITE = "https://keepsky.example";
 const KEY = "a".repeat(64);
 function setup(vars: Partial<Env> = {}, answer: (r: Request) => Response = () => new Response("{}")) {
   const seen: Request[] = [], later: Promise<unknown>[] = [];

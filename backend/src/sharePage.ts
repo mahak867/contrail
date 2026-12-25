@@ -592,7 +592,7 @@ const JS = String.raw`
       $("pos").hidden = true;
     }
 
-    document.title = s.number + " " + s.dep.code + " to " + s.arr.code + " · Contrail";
+    document.title = s.number + " " + s.dep.code + " to " + s.arr.code + " · Keepsky";
     $("flight").hidden = false;
     drawMap();
 
@@ -646,7 +646,7 @@ const JS = String.raw`
   }
 
   async function start() {
-    if (!id) return finish("This isn't a Contrail live page link.", true);
+    if (!id) return finish("This isn't a Keepsky live page link.", true);
     var raw = location.hash.slice(1), kb = null;
     try { kb = raw ? bytes(raw) : null; } catch (e) { kb = null; }
     if (!kb || kb.length !== 32) return finish("This link is missing its key. Ask for the full link: it ends with # and a long code.", true);
@@ -692,13 +692,13 @@ export const pageHTML = `<!doctype html>
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#EEF1F5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#070B12" media="(prefers-color-scheme: dark)">
-<title>Live flight · Contrail</title>
+<title>Live flight · Keepsky</title>
 <link rel="icon" href="data:,">
 <style>${CSS}</style>
 </head>
 <body>
 <main>
-<header class="top"><span class="mark">contrail</span><span class="live">Live flight</span></header>
+<header class="top"><span class="mark">keepsky</span><span class="live">Live flight</span></header>
 <section class="card msg" id="msg"><p id="msgText">Loading the flight…</p></section>
 <section class="card" id="flight" hidden>
 <div class="head"><span class="badge" id="code" aria-hidden="true"></span><div class="title"><h1 id="number"></h1><p class="muted" id="airline"></p></div><span class="pill" id="status"></span></div>

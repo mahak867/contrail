@@ -90,6 +90,6 @@ export function sampleFlights(db: Airports, now: Secs): Flight[] {
   for (const [n, a, b, d, dl] of [
     ["CT 211", "BLR", "DXB", 18, 0], ["CT 4", "DXB", "LHR", 17.7, 42], ["CT 77", "DEL", "BOM", 40, 0], ["CT 610", "BOM", "SIN", 75, 16],
     ["CT 19", "LHR", "SFO", 120, 0], ["CT 905", "SFO", "HNL", 200, 65], ["CT 300", "CDG", "FCO", 260, 0], ["CT 52", "HKG", "NRT", 330, 0],
-  ] as const) add(n, "Contrail Sample", a, b, base - d * 24 * H, dl);
+  ] as const) add(n, "Keepsky Sample", a, b, base - d * 24 * H, dl);
   return out;
 }

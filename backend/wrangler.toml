@@ -1,4 +1,4 @@
-# Contrail backend: Cloudflare Workers free plan. See README.md for the deploy steps.
+# Keepsky backend: Cloudflare Workers free plan. See README.md for the deploy steps.
 name = "contrail-backend"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"

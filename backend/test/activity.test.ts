@@ -21,7 +21,7 @@ import type { Env } from "../src/env";
 import { newId } from "../src/photos";
 import { type PushMessage, type PushSender, apnsPayload, noPush, providerToken, pushEnabled, pushSender } from "../src/push";
 
-const BASE = "https://contrail.example.workers.dev";
+const BASE = "https://keepsky.example.workers.dev";
 const E = env as unknown as Env;
 
 let counter = 0x9000;
@@ -509,19 +509,19 @@ describe("push notifications", () => {
       sent.push({ url, headers: init.headers as Record<string, string>, body: JSON.parse(init.body as string) });
       return url.endsWith("/dead") ? new Response(JSON.stringify({ reason: "Unregistered" }), { status: 410 }) : new Response(null, { status: 200 });
     }) as unknown as typeof fetch;
-    const sender = pushSender({ PUSH_ENABLED: "1", APNS_KEY_ID: "KEY7654321", APNS_TEAM_ID: "TEAM654321", APNS_PRIVATE_KEY: pem, APNS_TOPIC: "app.contrail", APNS_SANDBOX: "1" }, fakeFetch);
+    const sender = pushSender({ PUSH_ENABLED: "1", APNS_KEY_ID: "KEY7654321", APNS_TEAM_ID: "TEAM654321", APNS_PRIVATE_KEY: pem, APNS_TOPIC: "app.keepsky", APNS_SANDBOX: "1" }, fakeFetch);
     const msg = pushMessage("comment", "Sam", "P".repeat(22), "Lovely light");
     const result = await sender.send(["live", "dead"], msg);
     expect(result).toEqual({ deadTokens: ["dead"], retry: false });
     expect(sent[0].url).toBe("https://api.sandbox.push.apple.com/3/device/live");
-    expect(sent[0].headers).toMatchObject({ "apns-topic": "app.contrail", "apns-push-type": "alert" });
+    expect(sent[0].headers).toMatchObject({ "apns-topic": "app.keepsky", "apns-push-type": "alert" });
     expect(sent[0].body).toEqual(apnsPayload(msg));
     expect(sent[0].body.aps.alert).toEqual({ "loc-key": "push.activity.comment", "loc-args": ["Sam", "Lovely light"], body: "Sam commented: Lovely light" });
   });
 
   it("queues activity in the same batch and drains it once", async () => {
     const { pem } = await apnsKey();
-    const e = { ...E, PUSH_ENABLED: "1", APNS_KEY_ID: "KEY0000001", APNS_TEAM_ID: "TEAM000001", APNS_PRIVATE_KEY: pem, APNS_TOPIC: "app.contrail" } as Env;
+    const e = { ...E, PUSH_ENABLED: "1", APNS_KEY_ID: "KEY0000001", APNS_TEAM_ID: "TEAM000001", APNS_PRIVATE_KEY: pem, APNS_TOPIC: "app.keepsky" } as Env;
     const ana = await person("Ana Lima", e);
     const sam = await person("Sam Rivera", e);
     expect((await call("PUT", "/v1/social/push", { token: ana.token, e, body: { token: "AB".repeat(32) } })).status).toBe(200);
@@ -548,7 +548,7 @@ describe("push notifications", () => {
 
   it("puts a send that reached no device back, up to three tries", async () => {
     const { pem } = await apnsKey();
-    const e = { ...E, PUSH_ENABLED: "1", APNS_KEY_ID: "KEY0000002", APNS_TEAM_ID: "TEAM000002", APNS_PRIVATE_KEY: pem, APNS_TOPIC: "app.contrail" } as Env;
+    const e = { ...E, PUSH_ENABLED: "1", APNS_KEY_ID: "KEY0000002", APNS_TEAM_ID: "TEAM000002", APNS_PRIVATE_KEY: pem, APNS_TOPIC: "app.keepsky" } as Env;
     await E.DB.prepare("DELETE FROM push_outbox").run();
     const ana = await person("Ana Lima", e);
     const sam = await person("Sam Rivera", e);

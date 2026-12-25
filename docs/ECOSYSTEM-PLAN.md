@@ -1,14 +1,14 @@
-# Contrail across the Apple ecosystem: build plan
+# Keepsky across the Apple ecosystem: build plan
 
-This is a plan, not a spec of shipped work. It takes stock of what Contrail already does on iPhone, iPad, Apple Watch and Mac, checks each Apple surface against the current SDKs (iOS/watchOS 26, iOS 27 and the iOS 27.3 Siri AI Developer Preview), and says what to build next, in what order, and in which pull requests. Section 6 covers the work now in progress, and section 7 marks every feature as free or a future premium candidate.
+This is a plan, not a spec of shipped work. It takes stock of what Keepsky already does on iPhone, iPad, Apple Watch and Mac, checks each Apple surface against the current SDKs (iOS/watchOS 26, iOS 27 and the iOS 27.3 Siri AI Developer Preview), and says what to build next, in what order, and in which pull requests. Section 6 covers the work now in progress, and section 7 marks every feature as free or a future premium candidate.
 
-Every item is rated honestly for one constraint that shapes everything here: **Contrail is built on a Windows laptop with no Mac and no paid Apple Developer Program account.** Code is compiled only by GitHub Actions (`macos-26`, `xcode-version: latest-stable`, `CODE_SIGNING_ALLOWED=NO`), and the app is installed with a free Apple ID through xtool (iPhone only, no Watch) or a borrowed Mac (see [INSTALL.md](../INSTALL.md)).
+Every item is rated honestly for one constraint that shapes everything here: **Keepsky is built on a Windows laptop with no Mac and no paid Apple Developer Program account.** Code is compiled only by GitHub Actions (`macos-26`, `xcode-version: latest-stable`, `CODE_SIGNING_ALLOWED=NO`), and the app is installed with a free Apple ID through xtool (iPhone only, no Watch) or a borrowed Mac (see [INSTALL.md](../INSTALL.md)).
 
 ## How to read the ratings
 
 | Tag | Meaning |
 |---|---|
-| **Value 1-5** | How much a traveller would miss it. 5 = a reason to pick Contrail over others. |
+| **Value 1-5** | How much a traveller would miss it. 5 = a reason to pick Keepsky over others. |
 | **Effort S / M / L** | S: under a day, one small PR. M: one full PR with tests. L: several PRs or a new target. |
 | **CI** | Compiles and its logic is unit-tested on the free GitHub macOS runner. |
 | **SIM** | Can also be eyeballed in the simulator screenshots job. |
@@ -45,20 +45,20 @@ Read from the code on `main` (a263804).
 
 | Surface | What is there | Where |
 |---|---|---|
-| Siri and Shortcuts | 8 `AppIntent`s returning dialog strings: Next flight, Flight status (by number), When to leave, What's my gate, Is my flight delayed, Where's my plane, Import flights from text, Open my flights; `RefreshFlightsIntent` (a `LiveActivityIntent`) and `OpenNextFlightIntent`; an `AppShortcutsProvider` with phrases | `Contrail/Intents/ContrailIntents.swift`, `Shared/AppActionIntents.swift` |
-| Focus filter | Hide friends' flights, silence friends' alerts | `Contrail/Intents/FocusFilter.swift` |
-| Widgets | One `StaticConfiguration` "Next flight" widget: small, medium (with an interactive refresh button), Lock Screen inline/circular/rectangular, StandBy-ready; Smart Stack relevance via `TimelineEntryRelevance` | `ContrailWidgets/ContrailWidgets.swift`, `Shared/WidgetSchedule.swift` |
-| Live Activity | Lock Screen + Dynamic Island with a self-advancing ring and countdown (`ProgressView(timerInterval:)`, `Text(timerInterval:)`); iOS 18 `.supplementalActivityFamilies([.small])` so it shows in the Apple Watch Smart Stack and CarPlay (iOS 26); local updates only (`pushType: nil`); started automatically from 4 hours before departure | `ContrailWidgets/ContrailWidgets.swift`, `Shared/FlightActivityAttributes.swift`, `Contrail/Services/SystemServices.swift` (`LiveActivities`) |
-| Controls | "Next flight" `ControlWidgetButton` for Control Center, Lock Screen and Action button; it opens the app | `ContrailWidgets/NextFlightControl.swift` |
-| Apple Watch app | Vertical pages per flight, gate tile, countdown, Double Tap (`handGestureShortcut(.primaryAction)`, watchOS 11), connection risk and gate walk, passenger rights; a wrist tap when a gate change arrives *while the app is open*; offline copy in the App Group | `ContrailWatch/*` |
-| Watch complications | One `StaticConfiguration` widget: circular, rectangular, inline, corner; Smart Stack relevance from 3 h before departure, boosted for gate moves, tight connections and rights | `ContrailWatchWidgets/ContrailWatchWidgets.swift`, `Shared/WatchInfo.swift` |
-| Phone to watch | `WCSession.updateApplicationContext` with flights, connection info and units, sent only when it changed | `WatchBridge` in `Contrail/App/ContrailApp.swift`, `Contrail/Services/WatchPayload.swift` |
-| Notifications | Local notifications, categories with "Show gate" and "Mute", Time Sensitive on the paid build, relevance scores, merged repeats | `Notifier` in `SystemServices.swift`, `Contrail/Services/NotificationPolicy.swift` |
+| Siri and Shortcuts | 8 `AppIntent`s returning dialog strings: Next flight, Flight status (by number), When to leave, What's my gate, Is my flight delayed, Where's my plane, Import flights from text, Open my flights; `RefreshFlightsIntent` (a `LiveActivityIntent`) and `OpenNextFlightIntent`; an `AppShortcutsProvider` with phrases | `Keepsky/Intents/KeepskyIntents.swift`, `Shared/AppActionIntents.swift` |
+| Focus filter | Hide friends' flights, silence friends' alerts | `Keepsky/Intents/FocusFilter.swift` |
+| Widgets | One `StaticConfiguration` "Next flight" widget: small, medium (with an interactive refresh button), Lock Screen inline/circular/rectangular, StandBy-ready; Smart Stack relevance via `TimelineEntryRelevance` | `KeepskyWidgets/KeepskyWidgets.swift`, `Shared/WidgetSchedule.swift` |
+| Live Activity | Lock Screen + Dynamic Island with a self-advancing ring and countdown (`ProgressView(timerInterval:)`, `Text(timerInterval:)`); iOS 18 `.supplementalActivityFamilies([.small])` so it shows in the Apple Watch Smart Stack and CarPlay (iOS 26); local updates only (`pushType: nil`); started automatically from 4 hours before departure | `KeepskyWidgets/KeepskyWidgets.swift`, `Shared/FlightActivityAttributes.swift`, `Keepsky/Services/SystemServices.swift` (`LiveActivities`) |
+| Controls | "Next flight" `ControlWidgetButton` for Control Center, Lock Screen and Action button; it opens the app | `KeepskyWidgets/NextFlightControl.swift` |
+| Apple Watch app | Vertical pages per flight, gate tile, countdown, Double Tap (`handGestureShortcut(.primaryAction)`, watchOS 11), connection risk and gate walk, passenger rights; a wrist tap when a gate change arrives *while the app is open*; offline copy in the App Group | `KeepskyWatch/*` |
+| Watch complications | One `StaticConfiguration` widget: circular, rectangular, inline, corner; Smart Stack relevance from 3 h before departure, boosted for gate moves, tight connections and rights | `KeepskyWatchWidgets/KeepskyWatchWidgets.swift`, `Shared/WatchInfo.swift` |
+| Phone to watch | `WCSession.updateApplicationContext` with flights, connection info and units, sent only when it changed | `WatchBridge` in `Keepsky/App/KeepskyApp.swift`, `Keepsky/Services/WatchPayload.swift` |
+| Notifications | Local notifications, categories with "Show gate" and "Mute", Time Sensitive on the paid build, relevance scores, merged repeats | `Notifier` in `SystemServices.swift`, `Keepsky/Services/NotificationPolicy.swift` |
 | Calendar | Add a flight (write-only access), keep events current, scan the calendar for flights | `CalendarSync` in `SystemServices.swift` |
 | Maps | Live drive/transit ETA with `MKDirections` for "when to leave"; "open airport in Maps" in row menus; OSM gate positions | `WhenToLeave` in `SystemServices.swift`, `GateLocator.swift` |
-| Spotlight | `CSSearchableItem` per flight, only re-indexed when it changed; opens via `CSSearchableItemActionType` | `Spotlight` in `SystemServices.swift`, `ContrailApp.swift` |
-| Sharing | `ShareLink` text plus a `contrail://flight?...` link; Passport and hero cards share as images; PR 21 (merged) adds an encrypted live web page on the user's own Cloudflare Worker | `AppModel.shareURL`, `FlightRowActions.swift`, PR 21 |
-| Hand-offs to other apps | Uber/Ola/Rapido links, WhatsApp/Telegram, check-in search, DigiYatra | `Contrail/Services/TripLinks.swift` |
+| Spotlight | `CSSearchableItem` per flight, only re-indexed when it changed; opens via `CSSearchableItemActionType` | `Spotlight` in `SystemServices.swift`, `KeepskyApp.swift` |
+| Sharing | `ShareLink` text plus a `keepsky://flight?...` link; Passport and hero cards share as images; PR 21 (merged) adds an encrypted live web page on the user's own Cloudflare Worker | `AppModel.shareURL`, `FlightRowActions.swift`, PR 21 |
+| Hand-offs to other apps | Uber/Ola/Rapido links, WhatsApp/Telegram, check-in search, DigiYatra | `Keepsky/Services/TripLinks.swift` |
 | Boarding passes | Camera scanning with VisionKit `DataScannerViewController` (PDF417, Aztec, QR, Data Matrix) and screenshots; BCBP parsing | `BoardingPassScanner.swift`, `BoardingPass.swift` |
 | Weather | Open-Meteo arrival weather, METAR/TAF outlook | `ArrivalWeather.swift`, `WeatherOutlook.swift` |
 | iPad and Mac | Sidebar + list beside flight, keyboard commands, pointer; Mac and Vision Pro run the iPad app (Designed for iPad) | `AdaptiveLayout.swift`, `project.yml` `SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD` |
@@ -73,7 +73,7 @@ These are concrete and worth fixing before anything new:
 4. **The "Next flight" control can't reach Apple Watch.** On watchOS 26, iPhone controls appear on the watch only if their action doesn't bring the iPhone app forward. `OpenNextFlightIntent` opens the app, so it is filtered out.
 5. **The watch only buzzes if the watch app is open**, and the complication only refreshes when the phone sends a new application context (which the system may hold). The phone never uses `transferCurrentComplicationUserInfo`, the one channel that wakes the watch app for an active complication (budget 50 a day).
 6. **Siri answers are strings, not things.** There is no `AppEntity` for a flight, so Shortcuts can't pass a flight from one action to the next ("get landed flight, then text its arrival time"), Spotlight can't run actions on a flight, and Apple Intelligence has nothing to refer to on screen.
-7. **`contrail://` links do nothing without the app** and are not tappable in many chat apps. PR 21's https live page is the right answer; this plan builds on it rather than duplicating it.
+7. **`keepsky://` links do nothing without the app** and are not tappable in many chat apps. PR 21's https live page is the right answer; this plan builds on it rather than duplicating it.
 8. **Calendar events carry only a place name.** No `structuredLocation` with coordinates (so Calendar can't offer its own travel-time alert) and no link back to the flight.
 
 ## 2. Area by area
@@ -87,22 +87,22 @@ The watch is where a flight tracker earns its keep: hands full, bag on shoulder,
 | Item | What to build | APIs | Value | Effort | Test | Depends on |
 |---|---|---|---|---|---|---|
 | Wake the watch with fresh data | Send the featured flight with `transferCurrentComplicationUserInfo` when its gate, time or phase changes (budget-aware: check `remainingComplicationUserInfoTransfers`, keep 10 for travel day), fall back to the application context otherwise. A pure `WatchPushPolicy.shouldPush(old:new:remaining:now:)` decides | WatchConnectivity | 5 | S | CI (policy), MAC | none |
-| Standalone refresh | Watch app schedules `.backgroundTask(.appRefresh)` around milestones (pure schedule like `WidgetSchedule`), asks the phone with `sendMessage` when reachable, and otherwise reads the user's own Contrail server (`BackendClient`) if one is set. No AeroDataBox key on the watch | SwiftUI `backgroundTask`, `WKApplication.scheduleBackgroundRefresh`, URLSession | 4 | M | CI (schedule), MAC | moving `BackendClient`'s pure parts to `Shared/` |
+| Standalone refresh | Watch app schedules `.backgroundTask(.appRefresh)` around milestones (pure schedule like `WidgetSchedule`), asks the phone with `sendMessage` when reachable, and otherwise reads the user's own Keepsky server (`BackendClient`) if one is set. No AeroDataBox key on the watch | SwiftUI `backgroundTask`, `WKApplication.scheduleBackgroundRefresh`, URLSession | 4 | M | CI (schedule), MAC | moving `BackendClient`'s pure parts to `Shared/` |
 | Haptic alerts that mean something | Distinct, short haptic "words" when the app or its notification is in front: gate change = `.directionUp` then `.directionDown`; boarding = `.start`; delay worse = `.failure`, better = `.success`; landed = `.success` x2. Pure `WatchHaptics.pattern(for: AlertKind)` | `WKInterfaceDevice.play` | 4 | S | CI (mapping), MAC | none |
 | Custom notification look | A `WKNotificationScene` per category (gate change, boarding, delay, landed) showing the new gate tile big, old gate struck through, walk time, and a "Mute" action. Notifications mirrored from the phone use this when the watch app is installed | `WKNotificationScene`, `UNNotificationCategory` | 5 | M | SIM (notification payload preview), MAC | category ids already in `Notifier` |
 | Complications on every face | Keep the four families, add a configurable version (watchOS 26: `AppIntentConfiguration`, return `[]` from `recommendations()` on 26 so people can pick "next flight", "a friend's flight" or "a specific flight"), and an `.accessoryCorner` gauge of flight progress | WidgetKit `AppIntentConfiguration`, `AccessoryWidgetGroup` | 4 | M | CI, SIM | flight `AppEntity` from WP-A for the parameter (can start with a simple enum) |
 | Smart Stack "at the airport" card | A watchOS 26 `RelevanceConfiguration` widget that offers one card per upcoming flight using `RelevantContext.date(...)` for the departure window, and `RelevantContext.location(category: .airport)` if that point-of-interest category is accepted (verify). `.associatedKind` on the timeline complication so the two don't both show | RelevanceKit | 4 | M | CI, SIM (relevance previews) | none |
-| Controls on the watch | A "Refresh flights" control (runs `RefreshFlightsIntent` in the background, so watchOS 26 shows the iPhone control on the watch too) and a watch-side "Show gate" control in `ContrailWatchWidgets` | WidgetKit controls (watchOS 26) | 3 | S | CI, MAC | none |
+| Controls on the watch | A "Refresh flights" control (runs `RefreshFlightsIntent` in the background, so watchOS 26 shows the iPhone control on the watch too) and a watch-side "Show gate" control in `KeepskyWatchWidgets` | WidgetKit controls (watchOS 26) | 3 | S | CI, MAC | none |
 | Wrist-raise countdown | Already mostly there through the Live Activity in the Smart Stack (watchOS 11 brings it up on wrist raise). Add an Always On layout to the watch pages (`isLuminanceReduced`: just gate + minutes, no seconds) | SwiftUI `TimelineView(.everyMinute)` | 3 | S | SIM | none |
 | Double Tap | Primary action already set on the page. Add it to the detail view ("refresh") and to the notification ("Show gate") | `handGestureShortcut(.primaryAction)` | 2 | S | MAC (needs Series 9 / Ultra 2) | none |
 | Walk to the gate | watchOS 26 MapKit can route walking; show the gate on a small map with a walking line when OSM has the gate, on the connection page | MapKit for watchOS 26 | 3 | M | SIM, MAC | `GateLocator` positions sent in `WatchFlightInfo` |
 | Offline cache | Already: flights in the App Group survive without the phone. Add "as of" age on every page and grey out stale gates (the phone's `Provenance` rules) | none new | 3 | S | CI | provenance fields in payload |
 
-Honest limits: watch notifications can't break through Focus without the paid Time Sensitive entitlement; the system's own notification haptic can't be replaced (custom patterns play only while Contrail's UI is in front); everything on the watch needs the borrowed Mac to install.
+Honest limits: watch notifications can't break through Focus without the paid Time Sensitive entitlement; the system's own notification haptic can't be replaced (custom patterns play only while Keepsky's UI is in front); everything on the watch needs the borrowed Mac to install.
 
 ### 2.2 Live Activities and the Dynamic Island
 
-Without APNs (paid), a Live Activity changes only when Contrail runs: in the foreground, in a background refresh (iOS decides, typically 15-60 minutes), or when someone taps a `LiveActivityIntent` button. Everything time-based must therefore animate by itself, and the design should never show a value that looks live but isn't.
+Without APNs (paid), a Live Activity changes only when Keepsky runs: in the foreground, in a background refresh (iOS decides, typically 15-60 minutes), or when someone taps a `LiveActivityIntent` button. Everything time-based must therefore animate by itself, and the design should never show a value that looks live but isn't.
 
 | Item | What to build | APIs | Value | Effort | Test |
 |---|---|---|---|---|---|
@@ -110,7 +110,7 @@ Without APNs (paid), a Live Activity changes only when Contrail runs: in the for
 | Phase layouts | One layout per phase group, chosen in the view from dates (so it changes without an update): **Pre-boarding** (gate tile, "boards in", leave-by); **Boarding / doors** (gate, seat, doors close countdown, magenta pulse unless Reduce Motion); **Taxi / airborne** (route arc, landing countdown, altitude/speed hidden when unknown); **Landed** (arrival gate, belt, "Welcome to {city}", local time); **Disrupted** (cancelled/diverted, amber/red, "See options" deep link). `staleDate` drives a visible "last checked hh:mm" | ActivityKit, `Text(timerInterval:)`, `ProgressView(timerInterval:)` | 5 | M | CI (phase picker), SIM via widget previews |
 | Alerting updates | Pass `AlertConfiguration` (title, body, sound) on local updates for gate change, boarding start, delay of 15 min or more and landed, using the existing `NotificationPolicy` levels so muted flights stay quiet | `Activity.update(_:alertConfiguration:)` | 5 | S | DEV |
 | Refresh button | Small refresh `Button(intent: RefreshFlightsIntent())` in the expanded island and Lock Screen view | AppIntents in Live Activities (iOS 17) | 4 | S | CI, DEV |
-| Landing moment | When the state flips to landed, the expanded view shows a short celebration (see Contrail Prints, section 4) and the dismissal policy keeps it 15 minutes | ActivityKit | 3 | S | SIM |
+| Landing moment | When the state flips to landed, the expanded view shows a short celebration (see Keepsky Prints, section 4) and the dismissal policy keeps it 15 minutes | ActivityKit | 3 | S | SIM |
 | Watch Smart Stack and CarPlay | Already supported through `.small`. Make the `.small` layout phase-aware too | iOS 18 supplemental families | 3 | S | SIM |
 | Mac menu bar | macOS Tahoe shows iPhone Live Activities in the Mac menu bar through iPhone Mirroring, with no code. Document it; test once on the borrowed Mac | none | 3 | none | MAC |
 | Push updates | `pushType: .token`, push-to-start, frequent updates | APNs | 5 | L | PAID: out for now. The self-hosted server (PR 14) is ready to send pushes if the program is ever joined |
@@ -138,17 +138,17 @@ Without APNs (paid), a Live Activity changes only when Contrail runs: in the for
 
 This is the biggest structural upgrade, because every other surface (Spotlight, Shortcuts, configurable widgets and controls, Siri AI, visual intelligence, Handoff) wants the same thing: a `FlightEntity`.
 
-**There is no travel or flight schema domain** in App Intents (the domains are audio, calendar, camera, clock, mail, maps, messages, notes, phone, photos, reminders, search, video, plus visual intelligence and a few Shortcuts-only ones). So Contrail uses plain entities and intents, the `.system.search` schema for in-app search, and the Siri AI Developer Preview for custom tools.
+**There is no travel or flight schema domain** in App Intents (the domains are audio, calendar, camera, clock, mail, maps, messages, notes, phone, photos, reminders, search, video, plus visual intelligence and a few Shortcuts-only ones). So Keepsky uses plain entities and intents, the `.system.search` schema for in-app search, and the Siri AI Developer Preview for custom tools.
 
 | Item | What to build | APIs | Value | Effort | Test |
 |---|---|---|---|---|---|
-| `FlightEntity` | Entity with id, number, airline, from/to (codes and cities), scheduled/expected departure and arrival as `Date`, gate, terminal, belt, status, delay minutes, phase, `isFriend`, seat (marked private). `DisplayRepresentation` with "BA 117 · LHR → JFK · Gate B32". `Transferable` (text + `contrail://` URL, and the PR 21 https page when one exists) | `AppEntity`, `Transferable` | 5 | M | CI |
+| `FlightEntity` | Entity with id, number, airline, from/to (codes and cities), scheduled/expected departure and arrival as `Date`, gate, terminal, belt, status, delay minutes, phase, `isFriend`, seat (marked private). `DisplayRepresentation` with "BA 117 · LHR → JFK · Gate B32". `Transferable` (text + `keepsky://` URL, and the PR 21 https page when one exists) | `AppEntity`, `Transferable` | 5 | M | CI |
 | Queries | `FlightQuery: EntityStringQuery` (by number, city, airport), `EnumerableEntityQuery` for pickers, `suggestedEntities()` = upcoming flights first | `EntityQuery` | 5 | S | CI |
 | Spotlight with actions | Make `FlightEntity` an `IndexedEntity` (iOS 18) with `@Property(indexingKey:)` for title and dates, replacing the hand-built `CSSearchableItem` attribute set, so Spotlight (iPhone and Mac) can show actions on a flight. `IndexedEntityQuery` (iOS 27) where available | `IndexedEntity` | 4 | S | CI, DEV |
 | Intents that return entities | Existing intents also return `FlightEntity` so Shortcuts can chain them. New: **Get upcoming flights**, **Get recently landed flight** (landed in the last N hours), **Get flight** (by number and date), **Track a flight** (number + date, adds it), **Start Live Activity**, **Mute or unmute alerts**, **Share flight** | `AppIntent`, `ReturnsValue<FlightEntity>` | 5 | M | CI |
 | Interactive Siri card | `SnippetIntent` (iOS 26) that shows the flight card (gate tile, countdown, delay line) with a Refresh button, used by Next flight and Flight status | `SnippetIntent`, `ShowsSnippetView` | 4 | M | CI, DEV |
 | "When's my flight?" phrasing | Add phrases ("When's my flight", "When do I land", "Has my flight landed", "What terminal") and a `Has my flight landed` intent; keep every answer a full spoken sentence (the `SpokenFormat` helpers) | `AppShortcutsProvider` (limit: 10 App Shortcuts) | 4 | S | CI |
-| Shortcuts automations (recipes) | Personal automations can't be triggered by a third-party app event, but **"When Airplane Mode is turned off"** is a built-in trigger and fits landing perfectly. Recipe: Airplane Mode off → Contrail *Get recently landed flight* → If it has a value → Messages *Send* "Landed in {city}, {local time}. Out in about 30 min." Second recipe: "When I arrive at {airport}" (location) → *Get upcoming flights* → *Show gate*. Ship an in-app "Shortcut recipes" page with the steps and a button that opens Shortcuts (`shortcuts://`); it can't create the automation itself | Shortcuts | 5 | S | CI (intents), DEV (automation) |
+| Shortcuts automations (recipes) | Personal automations can't be triggered by a third-party app event, but **"When Airplane Mode is turned off"** is a built-in trigger and fits landing perfectly. Recipe: Airplane Mode off → Keepsky *Get recently landed flight* → If it has a value → Messages *Send* "Landed in {city}, {local time}. Out in about 30 min." Second recipe: "When I arrive at {airport}" (location) → *Get upcoming flights* → *Show gate*. Ship an in-app "Shortcut recipes" page with the steps and a button that opens Shortcuts (`shortcuts://`); it can't create the automation itself | Shortcuts | 5 | S | CI (intents), DEV (automation) |
 | Onscreen awareness | Put `appEntityIdentifier` on the flight detail's `NSUserActivity` so Siri/Apple Intelligence can act on "this flight" | `NSUserActivity.appEntityIdentifier` | 3 | S | AI |
 | Siri AI tools | On iOS 27.3+, mark the read-only intents `@AppIntent(.tool)` and `FlightEntity` properties with visibility; provide `CardSnippet` for the flight. The Developer Preview is on for **development-signed builds**, which is exactly what a free-Apple-ID sideload is. Needs Xcode 27.3 in CI (check `xcodebuild -version` in the log first) and an AI-capable iPhone on iOS 27.3+ | `ToolIntent`, `CardSnippet`, `SiriEvaluations` | 4 | M | CI (once SDK is there), AI |
 | Visual intelligence | Point the camera at a departures screen or a printed itinerary: an `IntentValueQuery` takes the recognised text and returns matching `FlightEntity`s (tracked flights first, then "Add {number}") | `IntentValueQuery`, visual intelligence domain | 3 | M | CI (matching logic), AI |
@@ -164,14 +164,14 @@ This is the biggest structural upgrade, because every other surface (Spotlight, 
 ### 2.7 Wallet (PassKit)
 
 - **Reading boarding passes from Wallet: not possible.** `PKPassLibrary.passes()` returns only passes the app's own pass type IDs give it access to. Airline passes belong to the airlines. Out.
-- **Adding a Contrail pass to Wallet: needs a signed `.pkpass`**, which needs a Pass Type ID certificate from the paid program. PAID, out.
+- **Adding a Keepsky pass to Wallet: needs a signed `.pkpass`**, which needs a Pass Type ID certificate from the paid program. PAID, out.
 - What works for free: scanning the pass with the camera or a screenshot (already there), and an `Add from Wallet screenshot` hint that explains taking a screenshot of the pass in Wallet. Value 2, effort S.
 
 ### 2.8 Calendar
 
 | Item | What to build | Value | Effort | Test |
 |---|---|---|---|---|
-| Rich events | `structuredLocation` = `EKStructuredLocation` with the airport's coordinates (Calendar then offers its own "time to leave" alert), `url` = the flight's `contrail://open?id=` link, alarm at Contrail's leave-by time instead of a fixed 3 hours | 3 | S | CI (event builder as a pure function), DEV |
+| Rich events | `structuredLocation` = `EKStructuredLocation` with the airport's coordinates (Calendar then offers its own "time to leave" alert), `url` = the flight's `keepsky://open?id=` link, alarm at Keepsky's leave-by time instead of a fixed 3 hours | 3 | S | CI (event builder as a pure function), DEV |
 | Trip as one event | Optional all-day "Trip to Tokyo" event spanning multi-leg trips | 2 | S | CI |
 | Calendar app schema | The calendar schema domain is for calendar apps; not a fit. Skip | - | - | - |
 
@@ -182,20 +182,20 @@ This is the biggest structural upgrade, because every other surface (Spotlight, 
 | Directions to the airport | `MKMapItem.openInMaps` with driving/transit launch options and the terminal as the destination name; already partly in row menus | 3 | S | CI |
 | Look Around at the kerb | `LookAroundPreview` (iOS 17) of the departure terminal's entrance, from `MKLookAroundSceneRequest` at the terminal coordinate (OSM terminal node when known), on the When-to-leave card | 3 | S | SIM, DEV |
 | Place cards | iOS 18 `mapItemDetailSheet` for the airport, lounges and the arrival airport's ground transport | 2 | S | SIM |
-| Indoor terminal maps | Apple's indoor airport maps aren't exposed to third-party MapKit; Contrail keeps OSM gates. Out | - | - | - |
-| Routing-app capability | Not needed (Contrail requests directions, it doesn't provide them) | - | - | - |
+| Indoor terminal maps | Apple's indoor airport maps aren't exposed to third-party MapKit; Keepsky keeps OSM gates. Out | - | - | - |
+| Routing-app capability | Not needed (Keepsky requests directions, it doesn't provide them) | - | - | - |
 
 ### 2.10 Weather
 
-WeatherKit needs the paid program (PAID). Contrail already uses Open-Meteo (free, no key) and aviation METAR/TAF. Next: an hourly arrival-weather strip on the landed Live Activity phase and in the arrival card (Open-Meteo `hourly=temperature_2m,precipitation_probability,weather_code`). Value 2, effort S, CI.
+WeatherKit needs the paid program (PAID). Keepsky already uses Open-Meteo (free, no key) and aviation METAR/TAF. Next: an hourly arrival-weather strip on the landed Live Activity phase and in the arrival card (Open-Meteo `hourly=temperature_2m,precipitation_probability,weather_code`). Value 2, effort S, CI.
 
 ### 2.11 Messages, SharePlay, AirDrop and NameDrop
 
 | Item | What to build | Value | Effort | Test |
 |---|---|---|---|---|
-| Live page link everywhere | Now that PR 21 has landed, `FlightEntity`'s `Transferable` and every share sheet prefer the https live page; plain text + `contrail://` stays the fallback when no server is set | 4 | S | CI |
-| AirDrop a flight | `Transferable` with a custom `UTType` (`app.contrail.flight`, exported in Info.plist) so AirDrop to a friend opens Contrail and offers "Follow this flight" (strips seat and PNR like today) | 3 | S | CI, DEV (two iPhones) |
-| iMessage app | A Messages extension that inserts a flight card bubble (`MSMessage` with a template layout and a `contrail://` URL); tapping opens it in the recipient's Contrail. New target = one more app ID (free accounts: 10 per week) | 2 | L | MAC |
+| Live page link everywhere | Now that PR 21 has landed, `FlightEntity`'s `Transferable` and every share sheet prefer the https live page; plain text + `keepsky://` stays the fallback when no server is set | 4 | S | CI |
+| AirDrop a flight | `Transferable` with a custom `UTType` (`app.keepsky.flight`, exported in Info.plist) so AirDrop to a friend opens Keepsky and offers "Follow this flight" (strips seat and PNR like today) | 3 | S | CI, DEV (two iPhones) |
+| iMessage app | A Messages extension that inserts a flight card bubble (`MSMessage` with a template layout and a `keepsky://` URL); tapping opens it in the recipient's Keepsky. New target = one more app ID (free accounts: 10 per week) | 2 | L | MAC |
 | SharePlay "watch it land together" | A GroupActivity that syncs the map camera and landing countdown in a FaceTime call. Cute, rarely used, entitlement probably paid | 1 | L | PAID (verify), out |
 | NameDrop | No developer API (contacts only). Out | - | - | - |
 
@@ -203,12 +203,12 @@ WeatherKit needs the paid program (PAID). Contrail already uses Open-Meteo (free
 
 | Item | What to build | Value | Effort | Test |
 |---|---|---|---|---|
-| Handoff | `.userActivity("app.contrail.flight")` on the flight detail with the flight id; `onContinueUserActivity` opens it. iPhone to iPad works when both builds share a team and iCloud account (verify for Personal Team); also feeds Siri suggestions with `isEligibleForPrediction` | 3 | S | CI, DEV (two devices) |
+| Handoff | `.userActivity("app.keepsky.flight")` on the flight detail with the flight id; `onContinueUserActivity` opens it. iPhone to iPad works when both builds share a team and iCloud account (verify for Personal Team); also feeds Siri suggestions with `isEligibleForPrediction` | 3 | S | CI, DEV (two devices) |
 | Siri suggestions | Donate `NextFlightIntent` / `NextGateIntent` interactions on travel day so they show up in Spotlight and the Siri suggestions widget | 2 | S | DEV |
 
 ### 2.13 Universal links
 
-Need an `apple-app-site-association` file on a domain plus the Associated Domains entitlement: PAID. The free path is PR 21's https page, which can carry an "Open in Contrail" button that uses `contrail://`. If the program is joined later, the same Cloudflare domain can host the association file.
+Need an `apple-app-site-association` file on a domain plus the Associated Domains entitlement: PAID. The free path is PR 21's https page, which can carry an "Open in Keepsky" button that uses `keepsky://`. If the program is joined later, the same Cloudflare domain can host the association file.
 
 ### 2.14 Mac
 
@@ -233,7 +233,7 @@ Already: VisionKit barcode scanning. Add `ImageAnalysisInteraction` on imported 
 
 ### 2.18 Journal
 
-The Journaling Suggestions API lets *journaling apps read* the system's suggestions; it doesn't let other apps add to them, and the journaling schema domain is for journal apps. Contrail can't put flights into Apple Journal's suggestions. Free alternative: Contrail Prints (section 4) share straight into Journal or Photos through the share sheet. Out.
+The Journaling Suggestions API lets *journaling apps read* the system's suggestions; it doesn't let other apps add to them, and the journaling schema domain is for journal apps. Keepsky can't put flights into Apple Journal's suggestions. Free alternative: Keepsky Prints (section 4) share straight into Journal or Photos through the share sheet. Out.
 
 ### 2.19 Health
 
@@ -247,11 +247,11 @@ No third-party API for item or device locations. Out.
 
 The single most "why didn't anyone do this" feature for early flights.
 
-- **Wake-up alarm for early departures.** For a flight that leaves before 09:00 local (or whenever the leave-by time is within 4 hours of a usual wake time), offer "Set a wake-up alarm": the time is `leaveBy - getReadyMinutes` (default 60, set in the airport routine). Scheduled with `AlarmManager.schedule` using a fixed-date schedule, a Contrail-tinted `AlarmAttributes`, title "Flight {number} today", a secondary **Snooze 10** button and an **Open** button that opens the flight. It rings through Silent and Focus (that is what AlarmKit is for) and the system forwards it to the paired watch.
+- **Wake-up alarm for early departures.** For a flight that leaves before 09:00 local (or whenever the leave-by time is within 4 hours of a usual wake time), offer "Set a wake-up alarm": the time is `leaveBy - getReadyMinutes` (default 60, set in the airport routine). Scheduled with `AlarmManager.schedule` using a fixed-date schedule, a Keepsky-tinted `AlarmAttributes`, title "Flight {number} today", a secondary **Snooze 10** button and an **Open** button that opens the flight. It rings through Silent and Focus (that is what AlarmKit is for) and the system forwards it to the paired watch.
 - **It moves with the flight.** On every refresh, if the departure moved by 15 minutes or more, the alarm is rescheduled (cancel + schedule with the same id) and a quiet notification says "Wake-up moved to 4:20 because BA 117 is delayed". A cancelled flight cancels the alarm.
 - **Leave-by countdown.** Optional AlarmKit countdown ("Leave in 20:00") that uses the countdown presentation; this needs the widget extension to provide the alarm's Live Activity presentation (AlarmKit expects one when countdowns are used).
 - Pure `WakeAlarmPlan.make(flight:routine:now:)` decides whether to offer it, the time, and when to move it; all unit tested.
-- APIs: AlarmKit (iOS 26), `NSAlarmKitUsageDescription` in `Config/Contrail-Info.plist`. No entitlement, so it works with a free Apple ID. Value 5, effort M, CI (plan), DEV (ringing).
+- APIs: AlarmKit (iOS 26), `NSAlarmKitUsageDescription` in `Config/Keepsky-Info.plist`. No entitlement, so it works with a free Apple ID. Value 5, effort M, CI (plan), DEV (ringing).
 
 ## 3. Scorecard
 
@@ -264,7 +264,7 @@ Sorted by priority score = value x free-buildability, with effort as a tie-break
 | 3 | Watch wake-ups (`transferCurrentComplicationUserInfo`), custom notification look, haptic words | 5 | M | Yes | CI + MAC |
 | 4 | AlarmKit wake-up alarm that moves with delays | 5 | M | Yes | CI + DEV |
 | 5 | Shortcut recipes ("Airplane Mode off → text Mum") with *Get recently landed flight* | 5 | S | Yes | CI + DEV |
-| 6 | Contrail Prints (the playful one) | 4 | M | Yes | CI + SIM |
+| 6 | Keepsky Prints (the playful one) | 4 | M | Yes | CI + SIM |
 | 7 | Refresh and Live Activity controls (reach the watch) | 4 | S | Yes | CI + DEV |
 | 8 | Spotlight `IndexedEntity` + interactive Siri snippet | 4 | M | Yes | CI + DEV |
 | 9 | Watch standalone refresh + RelevanceKit airport card + configurable complications | 4 | M | Yes | CI + MAC |
@@ -283,25 +283,25 @@ Sorted by priority score = value x free-buildability, with effort as a tie-break
 | - | Push-updated Live Activities, Time Sensitive, universal links, WeatherKit, Wallet passes | 5/4/3/2/2 | - | **PAID** | - |
 | - | Reading Wallet passes, Journal suggestions, Find My, NameDrop, CarPlay app, SharePlay | - | - | Not possible / approval / low value | - |
 
-## 4. The playful one: Contrail Prints
+## 4. The playful one: Keepsky Prints
 
-**Every flight you take leaves a contrail. Contrail draws it.**
+**Every flight you take leaves a contrail. Keepsky draws it.**
 
-After each of your flights lands, Contrail makes a one-of-a-kind art print from that flight's real data: the great-circle path you flew, the colour of the sky outside at each minute of the journey, the weather you flew into, and the moments that made it unusual. Prints are collected in Passport, revealed at the landing moment, and can be shared, set as a wallpaper or Photos watch face, or dropped into Journal.
+After each of your flights lands, Keepsky makes a one-of-a-kind art print from that flight's real data: the great-circle path you flew, the colour of the sky outside at each minute of the journey, the weather you flew into, and the moments that made it unusual. Prints are collected in Passport, revealed at the landing moment, and can be shared, set as a wallpaper or Photos watch face, or dropped into Journal.
 
 ### Why this one
 
-- **It is Contrail's own idea.** The app is named after the trail a plane leaves; the hero cards already carry "a faint double contrail arc" (DESIGN.md). Prints turn that motif into the product's signature. No other tracker's branding or art is involved.
+- **It is Keepsky's own idea.** The app is named after the trail a plane leaves; the hero cards already carry "a faint double contrail arc" (DESIGN.md). Prints turn that motif into the product's signature. No other tracker's branding or art is involved.
 - **It is built from real data, not decoration.** The shape is the true geodesic (`GeoMath.greatCircle`), the colours are the sun's real elevation along the path at the real times (`SunMath.elevation`), the texture is the real arrival weather. Two flights on the same route at different times of day look different; a red-eye looks like one.
 - **It rewards the thing Passport already celebrates** (your travel history) and gives every flight a keepsake, including the delayed ones (a long delay gets its own "holding pattern" loop, which makes a bad day a little funny).
-- **It is free and offline.** Pure Swift + SwiftUI `Canvas`; no network beyond the weather Contrail already fetched; deterministic, so it is unit-testable and the same flight always gives the same print.
+- **It is free and offline.** Pure Swift + SwiftUI `Canvas`; no network beyond the weather Keepsky already fetched; deterministic, so it is unit-testable and the same flight always gives the same print.
 - **It works on every surface**: landed Live Activity, a widget, the watch (as a Photos face), Messages and AirDrop as an image, Year in Review.
 
 Alternatives considered: a **seat-window sky simulator** (needs 3D terrain and accurate cloud data to not look fake; heavy, and the window side card already covers the useful part) and a **landing celebration** alone (lovely for ten seconds, then gone). The landing celebration is folded into Prints as the reveal.
 
 ### What a print is made of
 
-`ContrailPrint` is a pure value computed from a finished `Flight` (only your own flights, only after `arrived`, or `landed` + 15 minutes):
+`KeepskyPrint` is a pure value computed from a finished `Flight` (only your own flights, only after `arrived`, or `landed` + 15 minutes):
 
 | Element | Source | How it is drawn |
 |---|---|---|
@@ -343,11 +343,11 @@ No randomness decides a trait, nothing is bought, nothing nags. Rarity comes fro
 
 ### Privacy and data
 
-Uses only fields already stored on the device. The print never shows seat, PNR, names or notes. Prints for friends' flights are off (friends get their own when they land in their own Contrail). Images are rendered on demand and cached in Caches (cheap to regenerate), not synced.
+Uses only fields already stored on the device. The print never shows seat, PNR, names or notes. Prints for friends' flights are off (friends get their own when they land in their own Keepsky). Images are rendered on demand and cached in Caches (cheap to regenerate), not synced.
 
 ### Tests
 
-`ContrailPrintTests`: same flight gives the same print; sample times run from takeoff to landing; a known LHR-JFK evening flight gets a sunset trait and a JFK-LHR overnight one gets red-eye + sunrise; SFO-SIN crosses the date line and the equator check is false; ANC-ICN over the pole region flags Polar only when a sample passes 66.5°; delay loops cap at 4; diverted flights end at the diversion airport; palette colours keep 4.5:1 contrast for the caption text. Snapshots come from the screenshot job.
+`KeepskyPrintTests`: same flight gives the same print; sample times run from takeoff to landing; a known LHR-JFK evening flight gets a sunset trait and a JFK-LHR overnight one gets red-eye + sunrise; SFO-SIN crosses the date line and the equator check is false; ANC-ICN over the pole region flags Polar only when a sample passes 66.5°; delay loops cap at 4; diverted flights end at the diversion airport; palette colours keep 4.5:1 contrast for the caption text. Snapshots come from the screenshot job.
 
 ## 5. Prioritised build list and work packages
 
@@ -358,7 +358,7 @@ Uses only fields already stored on the device. The print never shows seat, PNR, 
 1. WP-A: Flight entity, Siri and Shortcuts
 2. WP-B: Apple Watch that taps you at the right moment
 3. WP-C: Travel day on the Lock Screen: Live Activity, controls and wake-up alarm
-4. WP-D: Contrail Prints
+4. WP-D: Keepsky Prints
 
 **Wave 2 (after wave 1 merges, because they build on `FlightEntity` or touch shared files):** configurable widget and controls with a flight parameter; Spotlight `IndexedEntity` + `SnippetIntent`; watch configurable complications and RelevanceKit card; Foundation Models import; calendar structured location + Look Around kerb; Travel Focus options; Translate phrasebook; Handoff.
 
@@ -368,29 +368,29 @@ Uses only fields already stored on the device. The print never shows seat, PNR, 
 
 ### WP-A: Flight entity, Siri and Shortcuts
 
-- **Scope:** `FlightEntity` (+ `Transferable` as text and `contrail://` URL), `FlightQuery` (string + enumerable + suggested), existing intents also return the entity, new intents *Get upcoming flights*, *Get recently landed flight*, *Has my flight landed*, *Track a flight*, *Mute alerts for a flight*; new App Shortcut phrases (stay within 10 App Shortcuts: merge "Open my flights" into "Next flight" if needed); an in-app "Shortcut recipes" page (Airplane Mode off → text someone; arrive at airport → show gate) reached from the Siri tip; Handoff `.userActivity` on the flight detail is **not** in this package (it touches `FlightDetailView.swift`, which other wave 1 work may also edit; do it in wave 2).
-- **Files:** new `Contrail/Intents/FlightEntity.swift`, new `Contrail/Intents/FlightIntents.swift`, `Contrail/Intents/ContrailIntents.swift`, `Contrail/AppShortcuts.xcstrings`, new `Contrail/Views/ShortcutRecipesView.swift`, `Contrail/Views/ContrailTips.swift` (link), `Contrail/Localizable.xcstrings`, new `ContrailTests/FlightEntityTests.swift`.
+- **Scope:** `FlightEntity` (+ `Transferable` as text and `keepsky://` URL), `FlightQuery` (string + enumerable + suggested), existing intents also return the entity, new intents *Get upcoming flights*, *Get recently landed flight*, *Has my flight landed*, *Track a flight*, *Mute alerts for a flight*; new App Shortcut phrases (stay within 10 App Shortcuts: merge "Open my flights" into "Next flight" if needed); an in-app "Shortcut recipes" page (Airplane Mode off → text someone; arrive at airport → show gate) reached from the Siri tip; Handoff `.userActivity` on the flight detail is **not** in this package (it touches `FlightDetailView.swift`, which other wave 1 work may also edit; do it in wave 2).
+- **Files:** new `Keepsky/Intents/FlightEntity.swift`, new `Keepsky/Intents/FlightIntents.swift`, `Keepsky/Intents/KeepskyIntents.swift`, `Keepsky/AppShortcuts.xcstrings`, new `Keepsky/Views/ShortcutRecipesView.swift`, `Keepsky/Views/KeepskyTips.swift` (link), `Keepsky/Localizable.xcstrings`, new `KeepskyTests/FlightEntityTests.swift`.
 - **Tests:** entity mapping from `Flight` (friend flags, private seat), query matching ("ba117", "BA 117", city, code), recently-landed window, track-a-flight input validation, dialog strings.
 - **Needs a device / paid:** nothing paid. Siri voice and the Shortcuts automation need the iPhone (DEV).
 
 ### WP-B: Apple Watch that taps you at the right moment
 
-- **Scope:** move `WatchBridge` out of `ContrailApp.swift` into its own file; pure `WatchPushPolicy` and use of `transferCurrentComplicationUserInfo` for the featured flight's meaningful changes (gate, phase, delay band) with budget reserve; watch receives `didReceiveUserInfo` and reloads complications; pure `WatchHaptics` mapping and playback when a change lands while Contrail is in front; `WKNotificationScene` long-look views for gate change, boarding, delay and landed (gate tile big, old gate struck through, walk minutes); Always On layout on the flight page; a watch "Refresh" control in the watch widget bundle (watchOS 26, behind `#available`).
-- **Files:** `Contrail/App/ContrailApp.swift` (remove `WatchBridge`), new `Contrail/Services/WatchBridge.swift`, `Contrail/Services/WatchPayload.swift`, new `Shared/WatchPushPolicy.swift`, new `Shared/WatchHaptics.swift`, `ContrailWatch/ContrailWatchApp.swift`, `ContrailWatch/WatchFlightViews.swift`, new `ContrailWatch/WatchNotificationViews.swift`, `ContrailWatchWidgets/ContrailWatchWidgets.swift`, `ContrailWatch/Localizable.xcstrings`, `ContrailWatchWidgets/Localizable.xcstrings`, new `ContrailTests/WatchPushPolicyTests.swift`. The notification category identifiers are read from `NotificationPolicy`, not changed.
+- **Scope:** move `WatchBridge` out of `KeepskyApp.swift` into its own file; pure `WatchPushPolicy` and use of `transferCurrentComplicationUserInfo` for the featured flight's meaningful changes (gate, phase, delay band) with budget reserve; watch receives `didReceiveUserInfo` and reloads complications; pure `WatchHaptics` mapping and playback when a change lands while Keepsky is in front; `WKNotificationScene` long-look views for gate change, boarding, delay and landed (gate tile big, old gate struck through, walk minutes); Always On layout on the flight page; a watch "Refresh" control in the watch widget bundle (watchOS 26, behind `#available`).
+- **Files:** `Keepsky/App/KeepskyApp.swift` (remove `WatchBridge`), new `Keepsky/Services/WatchBridge.swift`, `Keepsky/Services/WatchPayload.swift`, new `Shared/WatchPushPolicy.swift`, new `Shared/WatchHaptics.swift`, `KeepskyWatch/KeepskyWatchApp.swift`, `KeepskyWatch/WatchFlightViews.swift`, new `KeepskyWatch/WatchNotificationViews.swift`, `KeepskyWatchWidgets/KeepskyWatchWidgets.swift`, `KeepskyWatch/Localizable.xcstrings`, `KeepskyWatchWidgets/Localizable.xcstrings`, new `KeepskyTests/WatchPushPolicyTests.swift`. The notification category identifiers are read from `NotificationPolicy`, not changed.
 - **Tests:** push policy (what counts as a change, budget reserve, no push for friends or finished flights), haptic mapping, payload size stays under WatchConnectivity limits.
 - **Needs a device / paid:** borrowed Mac to install on a watch (xtool can't). Nothing paid. Double Tap needs Series 9 / Ultra 2.
 
 ### WP-C: Travel day on the Lock Screen (Live Activity, controls, wake-up alarm)
 
 - **Scope:** pure `ActivityWindow.plan(for:now:)` that fits the 8-hour limit and, on iOS 26, schedules the activity ahead with a start date; phase-group layouts for the Lock Screen, Dynamic Island and `.small` family, chosen from dates in the view; `AlertConfiguration` on gate change, boarding, delay of 15+ min and landed, honouring per-flight alert levels; refresh button in the Live Activity; "last checked" from `staleDate`; Refresh control and a Live Activity toggle control (`ControlWidgetToggle` + a `SetValueIntent` that is also a `LiveActivityIntent`); AlarmKit wake-up alarm with pure `WakeAlarmPlan`, rescheduled on delays, cancelled on cancellation, offered from the leave card, plus its countdown presentation in the widget extension; `NSAlarmKitUsageDescription` and a Settings row.
-- **Files:** `Contrail/Services/SystemServices.swift` (`LiveActivities` only), new `Contrail/Services/ActivityWindow.swift`, new `Contrail/Services/WakeAlarm.swift`, `Shared/FlightActivityAttributes.swift`, `Shared/AppActionIntents.swift` (new toggle intent declaration), `Contrail/Intents/AppActionIntents+App.swift`, `ContrailWidgets/AppActionIntents+Widget.swift`, `ContrailWidgets/ContrailWidgets.swift`, `ContrailWidgets/NextFlightControl.swift`, new `ContrailWidgets/WakeAlarmActivity.swift`, `ContrailWidgets/Localizable.xcstrings`, `Config/Contrail-Info.plist`, `Contrail/Views/FriendsView.swift` (`SettingsView` row only), `Contrail/Localizable.xcstrings`, new `ContrailTests/ActivityWindowTests.swift`, new `ContrailTests/WakeAlarmPlanTests.swift`.
+- **Files:** `Keepsky/Services/SystemServices.swift` (`LiveActivities` only), new `Keepsky/Services/ActivityWindow.swift`, new `Keepsky/Services/WakeAlarm.swift`, `Shared/FlightActivityAttributes.swift`, `Shared/AppActionIntents.swift` (new toggle intent declaration), `Keepsky/Intents/AppActionIntents+App.swift`, `KeepskyWidgets/AppActionIntents+Widget.swift`, `KeepskyWidgets/KeepskyWidgets.swift`, `KeepskyWidgets/NextFlightControl.swift`, new `KeepskyWidgets/WakeAlarmActivity.swift`, `KeepskyWidgets/Localizable.xcstrings`, `Config/Keepsky-Info.plist`, `Keepsky/Views/FriendsView.swift` (`SettingsView` row only), `Keepsky/Localizable.xcstrings`, new `KeepskyTests/ActivityWindowTests.swift`, new `KeepskyTests/WakeAlarmPlanTests.swift`.
 - **Tests:** window plan (short haul unchanged, 9 h flight starts at landing - 7.5 h, scheduled start only on iOS 26), phase-group picker at each milestone, alert decision (muted flight never alerts, repeated gate flip alerts once), wake-alarm plan (offered only for early departures, moves by 15+ min changes only, never in the past, cancelled flights cancel).
 - **Needs a device / paid:** a real iPhone on iOS 26 to hear the alarm and see scheduled starts (DEV). Nothing paid. Push updates stay out.
 
-### WP-D: Contrail Prints
+### WP-D: Keepsky Prints
 
-- **Scope:** pure `ContrailPrint` model (projection, 24 sky samples, palette, weather texture choice, delay loops, seal number) and `PrintTraits`; `ContrailPrintView` drawn with `Canvas` (iOS 17) at card, share and wallpaper sizes with `ImageRenderer`; a "Print" detail card for landed/arrived flights with Share, Save to Photos (add-only permission, `NSPhotoLibraryAddUsageDescription`) and square watch-face crop; Passport gallery with trait filter; Year in Review slide "Your year in contrails"; "Latest print" small/medium widget is wave 2 (the widget file belongs to WP-C in wave 1).
-- **Files:** new `Contrail/Services/ContrailPrint.swift`, new `Contrail/Services/PrintTraits.swift`, new `Contrail/Views/ContrailPrintView.swift`, new `Contrail/Views/PrintGalleryView.swift`, `Contrail/Views/DetailLayout.swift` (one new `DetailCardKind` case and its phase order), `Contrail/Views/DetailCards.swift` (the card), `Contrail/Views/PassportView.swift` (gallery entry), `Contrail/Views/PassportStory.swift` (one slide), `tools/gen_xcodeproj.py` and `project.yml` (the Photos add-only key as `INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription`, so `Config/Contrail-Info.plist` stays with WP-C), `Contrail/Localizable.xcstrings`, new `ContrailTests/ContrailPrintTests.swift`, `ContrailTests/DetailLayoutTests.swift` (new card order).
+- **Scope:** pure `KeepskyPrint` model (projection, 24 sky samples, palette, weather texture choice, delay loops, seal number) and `PrintTraits`; `KeepskyPrintView` drawn with `Canvas` (iOS 17) at card, share and wallpaper sizes with `ImageRenderer`; a "Print" detail card for landed/arrived flights with Share, Save to Photos (add-only permission, `NSPhotoLibraryAddUsageDescription`) and square watch-face crop; Passport gallery with trait filter; Year in Review slide "Your year in contrails"; "Latest print" small/medium widget is wave 2 (the widget file belongs to WP-C in wave 1).
+- **Files:** new `Keepsky/Services/KeepskyPrint.swift`, new `Keepsky/Services/PrintTraits.swift`, new `Keepsky/Views/KeepskyPrintView.swift`, new `Keepsky/Views/PrintGalleryView.swift`, `Keepsky/Views/DetailLayout.swift` (one new `DetailCardKind` case and its phase order), `Keepsky/Views/DetailCards.swift` (the card), `Keepsky/Views/PassportView.swift` (gallery entry), `Keepsky/Views/PassportStory.swift` (one slide), `tools/gen_xcodeproj.py` and `project.yml` (the Photos add-only key as `INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription`, so `Config/Keepsky-Info.plist` stays with WP-C), `Keepsky/Localizable.xcstrings`, new `KeepskyTests/KeepskyPrintTests.swift`, `KeepskyTests/DetailLayoutTests.swift` (new card order).
 - **Tests:** listed in section 4.
 - **Needs a device / paid:** nothing. Screenshots job can show the card with the demo trip.
 
@@ -398,17 +398,17 @@ Uses only fields already stored on the device. The print never shows seat, PNR, 
 
 | File | Package |
 |---|---|
-| `Contrail/Intents/ContrailIntents.swift`, `AppShortcuts.xcstrings`, `ContrailTips.swift` | A |
-| `Contrail/App/ContrailApp.swift`, `WatchPayload.swift`, everything under `ContrailWatch*/` | B |
-| `SystemServices.swift`, `Shared/FlightActivityAttributes.swift`, `Shared/AppActionIntents.swift`, everything under `ContrailWidgets/`, `Config/Contrail-Info.plist`, `FriendsView.swift` | C |
+| `Keepsky/Intents/KeepskyIntents.swift`, `AppShortcuts.xcstrings`, `KeepskyTips.swift` | A |
+| `Keepsky/App/KeepskyApp.swift`, `WatchPayload.swift`, everything under `KeepskyWatch*/` | B |
+| `SystemServices.swift`, `Shared/FlightActivityAttributes.swift`, `Shared/AppActionIntents.swift`, everything under `KeepskyWidgets/`, `Config/Keepsky-Info.plist`, `FriendsView.swift` | C |
 | `DetailLayout.swift`, `DetailCards.swift`, `PassportView.swift`, `PassportStory.swift`, `tools/gen_xcodeproj.py`, `project.yml` | D |
-| `Contrail/Localizable.xcstrings` | A, C, D (merge with `tools`' union script, as the common rules say) |
+| `Keepsky/Localizable.xcstrings` | A, C, D (merge with `tools`' union script, as the common rules say) |
 
 `FlightDetailView.swift` and `AppModel.swift` are left alone in wave 1 so that the packages (and the work in section 6) don't collide there.
 
 ## 6. Work now in progress
 
-Alongside the four wave 1 packages, these pieces are being built now. Each keeps the rules above: pure, unit-tested logic; no paid services; Contrail's own look from DESIGN.md; every animation with a Reduce Motion path; every new string in all seven languages.
+Alongside the four wave 1 packages, these pieces are being built now. Each keeps the rules above: pure, unit-tested logic; no paid services; Keepsky's own look from DESIGN.md; every animation with a Reduce Motion path; every new string in all seven languages.
 
 ### 6.1 Badges and achievements
 
@@ -442,14 +442,14 @@ These go further than the wave 1 packages in section 5, on the same files and wi
 
 ## 7. Free and future premium
 
-Contrail is free today and nothing is locked. Once people like it, a membership could pay for the extras that take the most work to make and maintain. This section decides now which side of the line each feature sits on, so the free app is designed to be complete rather than cut down later.
+Keepsky is free today and nothing is locked. Once people like it, a membership could pay for the extras that take the most work to make and maintain. This section decides now which side of the line each feature sits on, so the free app is designed to be complete rather than cut down later.
 
 ### Rules for the line
 
-1. **Travel day is always free.** Tracking, alerts, the Live Activity, widgets, the watch, Siri, sharing with family and passenger rights never go behind a payment. Someone who downloads Contrail for one trip gets the whole trip.
+1. **Travel day is always free.** Tracking, alerts, the Live Activity, widgets, the watch, Siri, sharing with family and passenger rights never go behind a payment. Someone who downloads Keepsky for one trip gets the whole trip.
 2. **Nothing free today gets taken away.** Premium is only ever new depth and delight added later, never an existing feature moved behind a wall.
 3. **Safety and accuracy are never premium.** Anything that helps someone make a flight, a connection or a claim stays free, and so does the source of every value.
-4. **Premium is depth, delight and things that cost money to run.** More print styles, deeper stats, poster-size exports, a native Mac app, anything Contrail would have to host.
+4. **Premium is depth, delight and things that cost money to run.** More print styles, deeper stats, poster-size exports, a native Mac app, anything Keepsky would have to host.
 5. **No ads, no selling data, no nagging.** A future paywall shows only when someone taps a premium extra, never as a pop-up during a trip.
 6. **One gate.** Every premium check goes through `Entitlements.isUnlocked(_:)` in `Shared/Entitlements.swift`. Today it returns `true` for every `PremiumFeature`, and `EntitlementsTests` asserts that. When a membership exists, this is the one function that changes; no view hides a feature on its own.
 
@@ -463,7 +463,7 @@ Honest limit: selling a membership in the app needs StoreKit, an App Store listi
 | Milestones, local times, live map, altitude and speed, aircraft details | Free | Core tracking |
 | On-time history, route record, window side | Free | Small, already free, part of picking a seat or flight |
 | Offline from last saved data | Free | Travel-day safety |
-| Self-hosted sync, server checks, email forwarding, live web pages on your own Cloudflare | Free | It runs on the user's own free account and costs Contrail nothing |
+| Self-hosted sync, server checks, email forwarding, live web pages on your own Cloudflare | Free | It runs on the user's own free account and costs Keepsky nothing |
 | Where's my plane, weather outlook, delay forecast, likely gate | Free | Predictions are why people open a tracker on travel day |
 | All alerts, per-flight alert level, crew mode, alert history, alert actions | Free | Alerts are the core promise |
 | When to leave with your own routine | Free | Missing a flight is the worst outcome |
@@ -471,7 +471,7 @@ Honest limit: selling a membership in the app needs StoreKit, an App Store listi
 | Connection assistant | Free | Safety on travel day |
 | Airports: weather, delays, ground stops, boards, favourites | Free | Core context for every flight |
 | Passport stats, charts, heat map, search, stickers, Year in Review, Passport story | Free | Already free; it is what makes people fall in love with the app |
-| Friends: share a flight, follow, pickup plan, alert level per person | Free | Sharing brings new people to Contrail |
+| Friends: share a flight, follow, pickup plan, alert level per person | Free | Sharing brings new people to Keepsky |
 | CSV import and export, calendar feeds, Shortcut to send an email | Free | People must be able to bring and take their own data |
 | Live Activities, Dynamic Island, widgets, StandBy, control, Focus filter | Free | Travel day on the Lock Screen |
 | Apple Watch app and complications | Free | Basic watch is part of travel day |
@@ -503,7 +503,7 @@ Honest limit: selling a membership in the app needs StoreKit, an App Store listi
 | Travel and Sleep Focus options | Free | Quieter travel days for everyone |
 | Translate arrival phrasebook, Live Text on screenshots | Free | Practical help on arrival |
 | Health steps in airports | Free | Small and personal; opt-in |
-| Contrail Prints: one standard print per flight, reveal, gallery, share, wallpaper and watch-face sizes | Free | The signature feature should be in every pocket and every share |
+| Keepsky Prints: one standard print per flight, reveal, gallery, share, wallpaper and watch-face sizes | Free | The signature feature should be in every pocket and every share |
 | Extra print styles | Future premium | Pure delight, and real design work for each style |
 | Poster-size print and "Year in contrails" exports | Future premium | High-resolution keepsakes are a natural extra |
 | Badges and achievements | Free | Locking achievements makes the free app feel unfinished |
@@ -512,7 +512,7 @@ Honest limit: selling a membership in the app needs StoreKit, an App Store listi
 | PDF logbook export | Future premium | A polished document for enthusiasts and crew; CSV stays free |
 | Extra app icon packs | Future premium | Looks only; today's alternate icons stay free |
 | Longer early-alert lead time (inbound and delay-forecast heads-ups earlier than today's windows) | Future premium | Extra lead time is depth; today's windows stay free |
-| Hosted sync run by Contrail | Future premium | It would cost money to run; self-hosted sync stays free |
+| Hosted sync run by Keepsky | Future premium | It would cost money to run; self-hosted sync stays free |
 | Native Mac menu bar app and Mac desktop widgets | Future premium | A whole extra platform; the Designed-for-iPad app and Continuity stay free |
 | Push-updated Live Activities, Time Sensitive on the free build, universal links, WeatherKit, Wallet passes | Free when possible | Parked because they need the paid program, not because they are extras |
 

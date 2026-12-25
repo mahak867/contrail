@@ -14,7 +14,7 @@ import { block, deletePost, unblock } from "./store";
 import { length, MAX_NOTE, okName, REASONS, RULES_VERSION, tidy } from "./text";
 import type { ReportReason } from "./types";
 
-const CONTACT = "mailto:contrail@mahakf.xyz?subject=Flight%20feed%3A%20a%20problem";
+const CONTACT = "mailto:keepsky@mahakf.xyz?subject=Flight%20feed%3A%20a%20problem";
 // The same rules as the phone app (FeedAgreement.swift), with the web's way of reporting.
 const RULES: { icon: IconName; text: string }[] = [
   { icon: "image", text: "Post your own photos from your own flights." },
@@ -64,7 +64,7 @@ function Join({ why, then }: { why: string; then: () => void }) {
     <Dialog title={`Pick a name to ${why}`} onClose={close}>
       <NameForm save="Continue" onDone={done} />
       <div className="feed-or"><span>or</span></div>
-      <Button kind="quiet" icon="phone" onClick={() => { close(); go("/link"); }}>I already use Contrail on my phone</Button>
+      <Button kind="quiet" icon="phone" onClick={() => { close(); go("/link"); }}>I already use Keepsky on my phone</Button>
     </Dialog>
   );
 }

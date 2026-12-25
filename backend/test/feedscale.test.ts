@@ -9,7 +9,7 @@ import { RATE_CLEANUP_ROWS, cleanup } from "../src/poller";
 import { envName, limits } from "../src/ratelimit";
 import { CLEANUP_BATCH, MAX_BLOCKS, MAX_FOLLOWS, type FeedFilter, cleanupSocial, feedQuery, precheckUpload, socialLimits } from "../src/social";
 
-const BASE = "https://contrail.example.workers.dev";
+const BASE = "https://keepsky.example.workers.dev";
 const E = env as unknown as Env;
 const CACHED: Env = { ...E, FEED_CACHE_SECONDS: "30" };
 

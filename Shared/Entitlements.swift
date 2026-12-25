@@ -1,10 +1,10 @@
 import Foundation
 
-/// Extras that may one day be part of a paid Contrail membership. Each case matches a "Future premium" row in
+/// Extras that may one day be part of a paid Keepsky membership. Each case matches a "Future premium" row in
 /// docs/ECOSYSTEM-PLAN.md section 7. Core tracking, alerts, widgets, the Live Activity, the basic watch app, Siri
 /// and sharing are never listed here: they stay free.
 enum PremiumFeature: String, CaseIterable, Sendable {
-    /// Contrail Print styles beyond the standard print every flight gets.
+    /// Keepsky Print styles beyond the standard print every flight gets.
     case extraPrintStyles
     /// Poster-size print and "Year in contrails" image exports.
     case posterExports
@@ -14,7 +14,7 @@ enum PremiumFeature: String, CaseIterable, Sendable {
     case pdfLogbook
     /// Inbound-aircraft and delay-forecast heads-ups earlier than today's windows.
     case extendedAlertLeadTime
-    /// Sync hosted by Contrail (self-hosted sync on the user's own Cloudflare account stays free).
+    /// Sync hosted by Keepsky (self-hosted sync on the user's own Cloudflare account stays free).
     case hostedSync
     /// The native Mac menu bar app and its desktop widgets.
     case macApp

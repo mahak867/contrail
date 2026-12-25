@@ -1,9 +1,9 @@
-# Contrail helper on an Oracle Cloud Always Free VM. Start with ./deploy.sh from your own computer (see INSTALL.md).
+# Keepsky helper on an Oracle Cloud Always Free VM. Start with ./deploy.sh from your own computer (see INSTALL.md).
 # The helper only makes outgoing HTTPS calls to your Worker: no port is published, nothing can reach it.
 services:
   helper:
     build: ./helper
-    image: contrail-helper:latest
+    image: keepsky-helper:latest
     env_file: .env
     restart: unless-stopped
     read_only: true

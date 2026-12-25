@@ -44,7 +44,7 @@ const PLANES: Record<string, PlaneSource> = {
 
 /** One upstream request per key for a short while, whoever asks. A no-op on workers.dev, where the edge cache is off. */
 async function cached(key: string, seconds: number, ctx: ExecutionContext, make: () => Promise<Response>): Promise<Response> {
-  const cache = caches.default, at = new Request(`https://cache.contrail.invalid/${key}`);
+  const cache = caches.default, at = new Request(`https://cache.keepsky.invalid/${key}`);
   const hit = await cache.match(at);
   if (hit) return new Response(hit.body, { status: hit.status, headers: { ...Object.fromEntries(hit.headers), "cache-control": "no-store" } });
   const r = await make();

@@ -8,7 +8,7 @@ import { MAX_ACTIVE_SHARES, MAX_SHARE_BLOB } from "../src/share";
 import { LAND_PATH } from "../src/shareMap";
 import { contentSecurityPolicy, pageHTML } from "../src/sharePage";
 
-const BASE = "https://contrail.example.workers.dev";
+const BASE = "https://keepsky.example.workers.dev";
 const WRITE = "d".repeat(64);
 const OTHER = "e".repeat(64);
 const SID = "AAECAwQFBgcICQoLDA0ODw";
@@ -257,7 +257,7 @@ describe("the live page's map", () => {
 });
 
 describe("encryption format shared with the app", () => {
-  // The same vector is asserted in ContrailTests/LiveShareTests.swift (CryptoKit). Key bytes 0...31,
+  // The same vector is asserted in KeepskyTests/LiveShareTests.swift (CryptoKit). Key bytes 0...31,
   // nonce a0...ab, share id = base64url of bytes 0...15, additional data "contrail-share-v1:<id>".
   const key = Uint8Array.from({ length: 32 }, (_, i) => i);
   const nonce = Uint8Array.from({ length: 12 }, (_, i) => 0xa0 + i);

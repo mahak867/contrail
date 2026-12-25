@@ -1,4 +1,4 @@
-# Contrail server (optional)
+# Keepsky server (optional)
 
 A small Cloudflare Worker you can run on your own free Cloudflare account. The app works without it. When you paste its address into **Settings > Sync and email import**, it adds these:
 
@@ -6,7 +6,7 @@ A small Cloudflare Worker you can run on your own free Cloudflare account. The a
 2. **Server flight checks.** Devices tell the server which flights to check (flight number and date only, no seat or booking code). A Cron Trigger calls AeroDataBox for due flights and keeps one fresh copy that every device reads, so an update doesn't wait for iOS to wake each phone.
 3. **Email import.** Forward a booking confirmation to `trips+<code>@your-domain`. The Worker reads the flights out of it, encrypts them to your devices' public key, throws the email away and keeps only the sealed result until a device picks it up. The flights then show up in the app's existing import sheet.
 4. **Live pages.** Share one flight as a web page anyone can open in a browser, without the app: open a flight, then **⋯ > Share live page**. The page lives at `https://<your-worker>/s/<id>#<key>` (see [Live pages](#live-pages) below). Only the server address is needed, not a sync key.
-5. **Flight feed (optional).** A public feed of flight photos with captions, likes and comments, each post tied to a Contrail flight (route, aircraft and date filled in from the flight). Off until you set `FEED_SECRET`. See [Flight feed](#flight-feed) below.
+5. **Flight feed (optional).** A public feed of flight photos with captions, likes and comments, each post tied to a Keepsky flight (route, aircraft and date filled in from the flight). Off until you set `FEED_SECRET`. See [Flight feed](#flight-feed) below.
 
 ## What it is not
 
@@ -419,7 +419,7 @@ When updating a server that already runs, apply the migrations first and deploy 
    1. Turn on Email Routing and let it add the DNS records it suggests.
    2. In **Settings**, turn on **Subaddressing**, so `trips+code@` reaches the `trips@` rule.
    3. In **Routing rules**, create a custom address `trips` with the action **Send to a Worker** and choose `contrail-backend`.
-10. **Connect the app:** in Contrail, open **Settings > Sync and email import**, paste the Worker address and tap **Connect**. Tap **Create a sync key** on the first device and **Join** (scan or paste) on the others. The import address shows after the next sync.
+10. **Connect the app:** in Keepsky, open **Settings > Sync and email import**, paste the Worker address and tap **Connect**. Tap **Create a sync key** on the first device and **Join** (scan or paste) on the others. The import address shows after the next sync.
 
 To update later: `git pull`, then steps 5 and 8 again. To remove everything: `npx wrangler delete` and `npx wrangler d1 delete contrail`.
 
@@ -458,9 +458,9 @@ Only if you want a button in GitHub instead of running step 8 yourself. You crea
 
 - `src/index.ts`, `src/cron.ts`: the Worker's `fetch`, `scheduled` and `email` handlers, and what each cron run does.
 - `src/api.ts`, `src/http.ts`, `src/ratelimit.ts`: the HTTP API, caps and limits.
-- `src/crypto.ts`: HKDF, AES-GCM, X25519 sealing and key wrapping. The fixed test vectors match `ContrailTests/BackendClientTests.swift`.
+- `src/crypto.ts`: HKDF, AES-GCM, X25519 sealing and key wrapping. The fixed test vectors match `KeepskyTests/BackendClientTests.swift`.
 - `src/poller.ts`, `src/schedule.ts`: when to check each flight, and the AeroDataBox calls.
-- `src/share.ts`, `src/sharePage.ts`: live pages, and the page itself. The fixed test vector matches `ContrailTests/LiveShareTests.swift`.
+- `src/share.ts`, `src/sharePage.ts`: live pages, and the page itself. The fixed test vector matches `KeepskyTests/LiveShareTests.swift`.
 - `src/shareMap.ts`, `src/shareLand.ts`: the map's coastline, generated from Natural Earth 1:50m land (public domain) by `scripts/gen-land.mjs`.
 - `scripts/share-page-demo.mjs`: serves the live page on your computer with made-up flights, for a look or screenshots.
 - `src/email.ts`, `src/importParser.ts`: email decoding (postal-mime) and a TypeScript port of the app's `ImportParser.swift`.

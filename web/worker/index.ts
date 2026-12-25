@@ -1,5 +1,5 @@
 // The web app's own Worker. Static files are served by Cloudflare before this runs; it handles only:
-//   /v1/…, /ph/…, /s/…   passed to the Contrail server (backend/) over a service binding, so the browser talks to one
+//   /v1/…, /ph/…, /s/…   passed to the Keepsky server (backend/) over a service binding, so the browser talks to one
 //                         origin and the server keeps refusing every other website
 //   /session              the browser's feed key, kept in a cookie that page scripts can't read
 //   /data/live/…          live flights and positions from a source the owner switches on (live.ts); off by default
@@ -9,7 +9,7 @@
 import { handleLive } from "./live";
 
 export interface Env {
-  /** The Contrail server (backend/), bound as a service. */
+  /** The Keepsky server (backend/), bound as a service. */
   BACKEND: Fetcher;
   /** Where live flights come from: unset (off) or "aerodatabox". */
   FLIGHT_SOURCE?: string;
