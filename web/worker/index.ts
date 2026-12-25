@@ -101,6 +101,11 @@ async function session(req: Request, env: Env, url: URL, ctx: ExecutionContext):
 function withoutAuth(req: Request): Headers { const h = new Headers(req.headers); for (const n of ["authorization", "content-length", "content-type"]) h.delete(n); return h; }
 function retryAfter(r: Response): Record<string, string> { const v = r.headers.get("retry-after"); return v ? { "retry-after": v } : {}; }
 
+/** What the owner's view (owner.html) may ask of the moderation routes. */
+const MOD_ROUTES = new Map([["/v1/mod/queue", "GET"], ["/v1/mod/photo", "GET"], ["/v1/mod/review", "POST"], ["/v1/mod/suspend", "POST"]]);
+/** The owner's key has to be in the request itself, put there by the page: a browser never adds that header alone. */
+const forModerator = (req: Request, p: string): boolean => MOD_ROUTES.get(p) === req.method && /^Bearer \S+$/.test(req.headers.get("authorization") ?? "");
+
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url), p = url.pathname;
@@ -111,8 +116,9 @@ export default {
     if (!fromOurPages(req, url)) return json({ error: "browser_requests_not_allowed" }, 403);
     if (p === "/session" || p.startsWith("/session/")) return session(req, env, url, ctx);
     if (p.startsWith("/data/live/")) return handleLive(req, env, url, ctx);
-    // The moderator's and the background helper's routes have no business in a browser.
-    if (p.startsWith("/v1/mod/") || p.startsWith("/v1/jobs/")) return json({ error: "not_found" }, 404);
+    // The background helper's routes have no business in a browser, and of the moderator's only the owner's view's few.
+    // Those go on without this browser's own key.
+    if (p.startsWith("/v1/mod/") || p.startsWith("/v1/jobs/")) return forModerator(req, p) ? toBackend(req, env, url, null) : json({ error: "not_found" }, 404);
     if (p.startsWith("/v1/")) return toBackend(req, env, url, readKey(req, url));
     return json({ error: "not_found" }, 404);
   },

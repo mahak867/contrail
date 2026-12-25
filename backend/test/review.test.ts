@@ -315,6 +315,55 @@ describe("account reports and avatar checks (review item 4)", () => {
   });
 });
 
+describe("the moderator's pictures", () => {
+  const picture = (q: string, opts: Opts = mod) => call("GET", `/v1/mod/photo?${q}`, opts);
+  const bytes = async (r: Response) => [...new Uint8Array(await r.arrayBuffer())];
+
+  it("shows a held post's photo and its small copy to the moderator only, and never lets them be cached", async () => {
+    const author = await person("Held Poster");
+    const full = fakeJpeg(2048, 1536, 8000), small = fakeJpeg(480, 360);
+    const tk = await j(call("POST", "/v1/social/uploads", { token: author.token, body: { type: "image/jpeg", bytes: full.length, width: 2048, height: 1536 } }));
+    await call("PUT", tk.uploadURL, { token: author.token, raw: full });
+    await call("PUT", tk.thumbUploadURL, { token: author.token, raw: small });
+    const post = (await j(call("POST", "/v1/social/posts", { token: author.token, body: { caption: "Look", photoId: tk.photoId } }))).post;
+
+    // Nothing to judge yet: the moderator's key is not a way to browse photos.
+    expect((await picture(`post=${post.id}`)).status).toBe(404);
+    for (let i = 0; i < 3; i++) await call("POST", "/v1/social/reports", { token: (await person()).token, body: { kind: "post", id: post.id, reason: "unsafe" } });
+
+    const r = await picture(`post=${post.id}`);
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-type")).toBe("image/jpeg");
+    expect(r.headers.get("cache-control")).toBe("private, no-store");
+    expect(r.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(await bytes(r)).toEqual([...full]);
+    expect(await bytes(await picture(`post=${post.id}&size=thumb`))).toEqual([...small]);
+
+    for (const opts of [{}, { token: author.token }, helper]) expect((await picture(`post=${post.id}`, opts)).status).toBe(401);
+    expect((await picture(`post=${post.id}`, { ...mod, e: { ...E, MOD_TOKEN: undefined } })).status).toBe(404);
+    for (const q of ["", "post=x", `post=${post.id}&avatar=${author.id}`, "avatar=../x"]) expect((await picture(q)).status, q).toBe(400);
+
+    const item = (await j(call("GET", "/v1/mod/queue?limit=100", mod))).posts.find((x: any) => x.id === post.id);
+    expect(item).toMatchObject({ hasPhoto: true, author: { id: author.id, displayName: "Held Poster", suspended: false } });
+    await call("POST", "/v1/mod/review", { ...mod, body: { kind: "post", id: post.id, action: "remove" } });
+    expect((await picture(`post=${post.id}`)).status).toBe(404);
+  });
+
+  it("shows a reported account's avatar, held or not, until its reports are settled", async () => {
+    const a = await person("Reported Face"), tk = await uploaded(a.token);
+    await call("PUT", "/v1/social/me/profile", { token: a.token, body: { avatarPhotoId: tk.photoId, bio: "Hi" } });
+    expect((await picture(`avatar=${a.id}`)).status).toBe(404);
+    const report = async () => call("POST", "/v1/social/reports", { token: (await person()).token, body: { kind: "account", id: a.id, reason: "offensive" } });
+    await report();
+    expect((await picture(`avatar=${a.id}`)).status).toBe(200);
+    expect((await picture(`avatar=${a.id}&size=thumb`)).status).toBe(404);
+    await report(); await report();
+    expect((await picture(`avatar=${a.id}`)).status).toBe(200);
+    await call("POST", "/v1/mod/review", { ...mod, body: { kind: "account", id: a.id, action: "approve" } });
+    expect((await picture(`avatar=${a.id}`)).status).toBe(404);
+  });
+});
+
 describe("private profiles (review item 5)", () => {
   it("keeps the home airport with the travel counts, and shows posts' flights as the feed does", async () => {
     const owner = await person("Private Flyer");
