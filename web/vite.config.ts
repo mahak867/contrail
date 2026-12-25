@@ -25,8 +25,8 @@ export default defineConfig({
     // Strict CSP (public/_headers): nothing may be inlined as a data: script or style.
     assetsInlineLimit: 0,
     modulePreload: { polyfill: false },
-    // The app, the coming-soon page and the owner's view of its list.
-    rolldownOptions: { input: ["index.html", "early-access.html", "early-access-list.html"] },
+    // The app, the coming-soon page and the owner's private page.
+    rolldownOptions: { input: ["index.html", "early-access.html", "owner.html"] },
   },
   server: { proxy: { "/v1": "http://localhost:8787", "/ph": "http://localhost:8787", "/session": "http://localhost:8787", "/data/live": "http://localhost:8787" } },
   test: { environment: "happy-dom", include: ["test/**/*.test.ts", "test/**/*.test.tsx"] },

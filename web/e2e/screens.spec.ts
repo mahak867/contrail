@@ -1,5 +1,6 @@
 // Pictures of every screen at phone and computer size, light and dark, into web/screens. Sample trips and made-up posts.
 import { expect, test, type Page } from "@playwright/test";
+import { LIST_KEY, openOwner, stubOwner } from "./owner-stub";
 import { stubFeed } from "./stub";
 
 const only = process.env.SHOTS ? new RegExp(process.env.SHOTS) : /./;
@@ -15,11 +16,6 @@ const SHOTS: Shot[] = [
   ["10-sky", "/sky"], ["11-passport", "/passport"], ["12-settings", "/settings"], ["13-connect", "/link"], ["14-premium", "/premium"],
   ["16-early", "/early-access"],
   ["17-early-joined", "/early-access", async (p) => { await p.getByLabel(/Leave your email/).fill("asha@example.com"); await p.getByRole("button", { name: "I want early access" }).click(); await p.getByLabel(/100 to/).check(); }],
-  ["18-early-list", "/early-access-list", async (p) => {
-    const people = Array.from({ length: 8 }, (_, i) => ({ email: `person${i + 1}@example.com`, price: ["mid", "low", null, "free"][i % 4], currency: i % 4 < 2 ? (i % 3 ? "INR" : "USD") : null, joinedAt: 1798000000 - i * 5400 }));
-    await p.route("**/v1/early/list", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ count: 41, answers: [{ price: "mid", currency: "INR", people: 14 }, { price: "mid", currency: "USD", people: 5 }, { price: "low", currency: "INR", people: 9 }, { price: "free", currency: null, people: 7 }, { price: null, currency: null, people: 6 }], people }) }));
-    await p.getByLabel("Your list key").fill("x"); await p.getByRole("button", { name: "Open the list" }).click(); await p.getByText("want early access").waitFor();
-  }],
   ["20-map", "/", async (p) => { await p.getByRole("radio", { name: "Map" }).click(); await p.waitForTimeout(1500); }],
   ["21-map-flight", "/", async (p) => { await p.getByRole("link", { name: /VL 12/ }).first().click(); await p.getByRole("radio", { name: "Map" }).click(); await p.waitForTimeout(1800); }],
   ["22-map-close", "/", async (p) => { await p.getByRole("link", { name: /HY 702/ }).first().click(); await p.getByRole("radio", { name: "Map" }).click(); await p.locator(".rmap-top").focus(); await p.keyboard.press("+"); await p.keyboard.press("+"); await p.waitForTimeout(2200); }],
@@ -32,6 +28,14 @@ const SHOTS: Shot[] = [
   ["26-satellite-flight", "/", async (p) => { await p.getByRole("link", { name: /CB 515/ }).first().click(); await p.getByRole("radio", { name: "Satellite" }).click(); await p.waitForTimeout(5000); }],
   // The picture that shows beside a shared link: saved as web/public/early/share.jpg.
   ["19-early-share", "/early-access", async (p) => { await p.setViewportSize({ width: 1200, height: 630 }); }],
+  // The owner's private page, with made-up people and reports.
+  ["40-owner-key", "/owner"],
+  ["41-owner", "/owner", async (p) => { await stubOwner(p); await openOwner(p); }],
+  ["42-owner-report", "/owner", async (p) => { await stubOwner(p); await openOwner(p); await p.getByRole("button", { name: "Show the photo from Sample Ravi" }).click(); await p.getByAltText("Sample Ravi's photo", { exact: true }).waitFor(); await p.evaluate(() => document.getElementById("reports")!.scrollIntoView()); }],
+  ["43-owner-confirm", "/owner", async (p) => { await stubOwner(p); await openOwner(p); await p.getByRole("button", { name: "Remove Sample Ravi's post" }).click(); await p.getByRole("dialog").waitFor(); }],
+  ["44-owner-own-key", "/owner", async (p) => { await stubOwner(p); await openOwner(p, LIST_KEY); }],
+  ["45-owner-sign-ups", "/owner", async (p) => { await stubOwner(p); await openOwner(p); await p.evaluate(() => document.getElementById("signups")!.scrollIntoView()); }],
+  ["46-owner-app", "/owner", async (p) => { await stubOwner(p); await openOwner(p); await p.evaluate(() => document.getElementById("app")!.scrollIntoView()); }],
   ["15-empty", "/", async (p) => { await p.evaluate(() => localStorage.setItem("contrail.settings", JSON.stringify({ samplesHidden: true }))); await p.reload(); await p.waitForTimeout(600); }],
 ];
 const SIZES = { phone: { width: 390, height: 844, scale: 2, touch: true }, computer: { width: 1440, height: 900, scale: 1, touch: false } } as const;
@@ -50,7 +54,7 @@ for (const [size, s] of Object.entries(SIZES)) for (const scheme of ["light", "d
     await p.waitForFunction(() => [...document.images].filter((i) => { const b = i.getBoundingClientRect(); return b.width > 1 && b.top < innerHeight && b.bottom > 0; }).every((i) => i.complete && i.naturalWidth > 0));
     await p.waitForTimeout(900);
     // What a person sees; SHOTS_FULL=1 takes the whole page.
-    const full = Boolean(process.env.SHOTS_FULL) || /^1[678]-early/.test(name);
+    const full = Boolean(process.env.SHOTS_FULL) || /^1[67]-early|^41-/.test(name);
     await p.screenshot({ path: `screens/${file}.jpg`, type: "jpeg", quality: 78, fullPage: full });
     await c.close();
   });

@@ -27,6 +27,25 @@ describe("the web Worker", () => {
     expect(w.seen).toHaveLength(0);
   });
   it("keeps the moderator's, helper's and payment routes out of the browser", async () => { const w = setup(); for (const p of ["/v1/mod/queue", "/v1/jobs/lease", "/v1/pay/stripe"]) expect((await w.send(p)).status).toBe(404); expect(w.seen).toHaveLength(0); });
+  it("lets the owner's view reach its four moderation routes with the key it was given, and nothing more", async () => {
+    const own = { authorization: "Bearer owner-key" }, cookie = `__Host-contrail=${KEY}`;
+    const w = setup({}, () => new Response("{}", { headers: { "cache-control": "no-store" } }));
+    const get = await w.send("/v1/mod/queue?limit=50", { headers: { ...own, cookie, "sec-fetch-site": "same-origin" } });
+    expect(get.status).toBe(200); expect(get.headers.get("cache-control")).toBe("no-store");
+    await w.send("/v1/mod/photo?post=abc", { headers: own });
+    for (const p of ["/v1/mod/review", "/v1/mod/suspend"]) await w.send(p, { method: "POST", headers: { ...ours, ...own, cookie } });
+    expect(w.seen.map((r) => `${r.method} ${new URL(r.url).pathname}${new URL(r.url).search}`)).toEqual(["GET /v1/mod/queue?limit=50", "GET /v1/mod/photo?post=abc", "POST /v1/mod/review", "POST /v1/mod/suspend"]);
+    for (const r of w.seen) { expect(r.headers.get("authorization")).toBe("Bearer owner-key"); expect(r.headers.get("cookie")).toBeNull(); expect(r.headers.get("origin")).toBeNull(); }
+  });
+  it("never uses this browser's cookie for a moderation route, and keeps the rest closed whatever the key", async () => {
+    const w = setup(), cookie = `__Host-contrail=${KEY}`, own = { authorization: "Bearer owner-key" };
+    for (const [path, method, headers] of [
+      ["/v1/mod/queue", "GET", { cookie }], ["/v1/mod/review", "POST", { ...ours, cookie }], ["/v1/mod/queue", "GET", { authorization: "Bearer " }], ["/v1/mod/queue", "GET", { authorization: "Basic abc" }],
+      ["/v1/mod/queue", "POST", { ...ours, ...own }], ["/v1/mod/review", "GET", own], ["/v1/mod/", "GET", own], ["/v1/mod/queue/", "GET", own], ["/v1/mod/stats", "GET", own], ["/v1/jobs/claim", "POST", { ...ours, ...own }], ["/v1/jobs/stats", "GET", own],
+    ] as [string, string, Record<string, string>][]) expect((await w.send(path, { method, headers })).status, `${method} ${path}`).toBe(404);
+    for (const [path, init] of [["/v1/mod/queue", { headers: { ...own, origin: "https://evil.example" } }], ["/v1/mod/queue", { headers: { ...own, "sec-fetch-site": "cross-site" } }], ["/v1/mod/review", { method: "POST", headers: own }]] as const) expect((await w.send(path, init as never)).status).toBe(403);
+    expect(w.seen).toHaveLength(0);
+  });
   it("makes one key, in a cookie scripts can't read, and keeps it", async () => {
     const w = setup(), first = await w.send("/session", { method: "POST", headers: ours }), c = first.headers.get("set-cookie")!;
     expect(c).toMatch(/^__Host-contrail=[0-9a-f]{64}; Path=\/; HttpOnly; SameSite=Strict; Max-Age=\d+; Secure$/); expect(await first.text()).not.toMatch(/[0-9a-f]{64}/);

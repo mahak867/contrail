@@ -65,6 +65,6 @@ REPORT_HIDE_THRESHOLD = "3"
 #   AERODATABOX_KEY   your own AeroDataBox key, used to check every watched flight
 #   KEY_WRAP_SECRET   a long random string; lets devices share their own key instead
 #   FEED_SECRET       a long random string; turns the flight feed on and signs its photo URLs
-#   MOD_TOKEN         a long random string; your key to the moderation routes (/v1/mod/...)
-#   EARLY_LIST_KEY    a long random string; your key to the early access list (/early-access-list on the web app)
+#   MOD_TOKEN         a long random string; your key to the moderation routes (/v1/mod/..., /owner on the web app)
+#   EARLY_LIST_KEY    a long random string; your key to the early access list (/owner on the web app)
 #   JOBS_TOKEN        a long random string; the background helper's key (oracle/), only if you run one

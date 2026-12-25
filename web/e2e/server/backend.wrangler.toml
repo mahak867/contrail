@@ -15,7 +15,7 @@ migrations_dir = "../../../backend/migrations"
 
 [vars]
 FEED_SECRET = "browser-tests-only"
-MOD_TOKEN = "browser-tests-only"
+MOD_TOKEN = "browser-tests-only-moderator-browser-tests-only"
 EARLY_LIST_KEY = "browser-tests-only-browser-tests-only"
 RATE_EARLY_JOINS_PER_HOUR_PER_IP = "10000"
 RATE_EARLY_JOINS_PER_DAY_PER_IP = "10000"

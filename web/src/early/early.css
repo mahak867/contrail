@@ -31,7 +31,7 @@
 .trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
 .joined { display: grid; gap: 14px; padding: 22px; border-radius: 22px; background: #0d1624f2; border: 1px solid var(--line); }
-.joined h2:focus, .thanks:focus, .total b:focus { outline: none; }
+.joined h2:focus, .thanks:focus { outline: none; }
 #price-form { display: grid; gap: 16px; justify-items: start; padding-top: 16px; border-top: 1px solid var(--line); }
 #price-form fieldset { display: grid; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
 #price-form legend { padding: 0; margin-bottom: 8px; font-weight: 650; }
@@ -70,23 +70,6 @@
 .route li:first-child::after { border-left: 2.5px solid var(--route); }
 .early footer { padding-block: 32px 48px; border-top: 1px solid var(--line); }
 #your-email, #join, #email { scroll-margin-top: 32px; }
-
-.owner { display: grid; gap: 24px; padding-block: 48px; max-width: 760px; }
-.owner h1 { font-size: 2rem; }
-#list { display: grid; gap: 20px; }
-.total b { font: 800 3.5rem/1 var(--round); color: var(--sky); margin-right: 6px; font-variant-numeric: tabular-nums; }
-.answers { display: grid; gap: 10px; }
-.answers li { display: grid; grid-template-columns: minmax(0, 13rem) 1fr 3.5rem; align-items: center; gap: 12px; }
-.answers b { text-align: right; font-variant-numeric: tabular-nums; }
-.answers meter { width: 100%; height: 10px; border: 0; border-radius: 99px; background: #ffffff14; -webkit-appearance: none; appearance: none; overflow: hidden; }
-.answers meter::-webkit-meter-bar { height: 10px; border: 0; border-radius: 99px; background: #ffffff14; }
-.answers meter::-webkit-meter-optimum-value { background: var(--sky); border-radius: 99px; }
-.answers meter::-moz-meter-bar { background: var(--sky); border-radius: 99px; }
-.list-head { margin-top: 12px; flex-wrap: wrap; }
-.table { overflow-x: auto; }
-.table table { width: 100%; border-collapse: collapse; }
-.table th, .table td { padding: 12px 12px 12px 0; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.table th { color: #a9b5c6; font-weight: 600; font-size: var(--t-foot); }
 
 @media (min-width: 560px) {
   .join-row { grid-template-columns: 1fr auto; }

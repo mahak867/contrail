@@ -34,10 +34,20 @@ Two steps, because public posts and private flights are kept apart on purpose:
 1. Apply `../backend/migrations/0013_early_access.sql` and deploy the server. Until then the form says something went wrong.
 2. Give the server a list key of your own, 32 characters or more: in the Cloudflare dashboard, **contrail-backend > Settings > Variables and Secrets > Add**, type Secret, name `EARLY_LIST_KEY`. A password manager can make one and keep it.
 3. Join once yourself, then look in the database's `rate` table: the `early:ip:` row must hold your own network's address. If it holds the same one for everybody, raise `RATE_EARLY_JOINS_PER_HOUR_PER_IP` and `RATE_EARLY_JOINS_PER_DAY_PER_IP` before posting the link, or the 41st person in an hour is turned away.
-4. Open `/early-access-list` on your site and type the key: the count, what people would pay, the emails, and a download for a spreadsheet.
+4. Open `/owner` on your site and type the key ([below](#the-owners-view)): the count, what people would pay, the emails, and a download for a spreadsheet.
 5. Tell the build your address so shared links show a picture: in Cloudflare, **contrail-web > Settings > Build > Variables**, add `SITE_URL` as `https://<your address>` and deploy again. From a terminal: `SITE_URL=https://<your address> npm run deploy`.
 
 Emails aren't confirmed, because nothing here sends mail, so expect a few with typing mistakes.
+
+## The owner's view
+
+`/owner` (`owner.html`, `src/owner`) is one private page for whoever runs the site: reported posts, comments and profiles to approve or remove, the sign-up list, and a link to every part of the app. `/early-access-list`, its older address, leads there.
+
+It opens with either of two server secrets, set as in step 2 above: `EARLY_LIST_KEY` for the sign-ups and `MOD_TOKEN` for the reports, each 32 characters or longer. Give both the same value and one key opens everything; keep them apart and each part asks for its own.
+
+- **The key stays in the page's memory.** It is never saved, never in an address, and sent only in the `Authorization` header. Lock, a reload or leaving the page forgets it with everything it opened. The service worker keeps nothing of this page.
+- **The Worker lets four moderation routes through** (`queue`, `photo`, `review`, `suspend`), and only when the request itself carries a key. It never adds this browser's own key to them, so another site can't act through a signed-in browser. Every other `/v1/mod/` route and all of `/v1/jobs/` stay closed.
+- **Undoing a suspension** works from the page while the account is in the queue, or until you lock the page after suspending it. After that, use the command in [../backend/README.md](../backend/README.md#moderating) with the account's id.
 
 ## Live data
 

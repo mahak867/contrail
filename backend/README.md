@@ -106,7 +106,7 @@ Deleting a post, an account or a stale upload removes the bytes from wherever th
 
 ### Moderating
 
-Set a moderator key and call the routes with curl (there is no web page for this yet):
+Set a moderator key, then open `/owner` on the web app and type it ([../web/README.md](../web/README.md#the-owners-view)), or call the routes with curl:
 
 ```sh
 openssl rand -hex 32            # keep this somewhere safe
@@ -119,9 +119,10 @@ curl -H "Authorization: Bearer $MOD_TOKEN" -H "content-type: application/json" \
   -d '{"kind":"account","id":"<account id>","action":"clear"}' https://<your-worker>/v1/mod/review  # or "approve"
 curl -H "Authorization: Bearer $MOD_TOKEN" -H "content-type: application/json" \
   -d '{"accountId":"<account id>","suspended":true}' https://<your-worker>/v1/mod/suspend
+curl -H "Authorization: Bearer $MOD_TOKEN" -o photo "https://<your-worker>/v1/mod/photo?post=<post id>"   # or ?avatar=<account id>, and &size=thumb for the small copy
 ```
 
-`remove` deletes the photo at once and the post's row after 30 days. For an account (listed under `accounts` in the queue, with its bio, whether it has an avatar and whether that is held), `approve` keeps the profile as it is and serves a held avatar again, and `clear` deletes the avatar with its bytes and empties the bio; both resolve its reports. `suspended` hides everything an account posted and stops it posting; `false` undoes it.
+`remove` deletes the photo at once and the post's row after 30 days. For an account (listed under `accounts` in the queue, with its bio, whether it has an avatar and whether that is held), `approve` keeps the profile as it is and serves a held avatar again, and `clear` deletes the avatar with its bytes and empties the bio; both resolve its reports. `suspended` hides everything an account posted and stops it posting; `false` undoes it. `photo` answers only for what is in the queue (a held post, or an account with an open report), and its answer is never cached.
 
 ### Turning it on
 
