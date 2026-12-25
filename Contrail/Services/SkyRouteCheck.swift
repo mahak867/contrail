@@ -4,6 +4,7 @@ import Foundation
 // keyed by callsign, so they can be out of date or name another leg of the aircraft's day; a route is only drawn when
 // the plane sits where that route would put it. The reach and corridor tests follow OSIRIS's flight-route check and
 // onCorridor (https://github.com/simplifaisoul/osiris, MIT licence, see THIRD_PARTY_NOTICES.md). Pure, for tests.
+// No route source is used at the moment (see SkyRouteLookup.swift); this check is kept for a licensed one.
 
 /// What the check makes of a listed route.
 enum SkyRouteVerdict: Hashable {

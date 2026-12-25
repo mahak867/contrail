@@ -144,9 +144,9 @@ struct FlightDataSettingsView: View {
             }
             liveSection
             Section {
-                Toggle(String(localized: "Look up routes and aircraft"), isOn: $model.settings.skyRouteLookup)
+                Toggle(String(localized: "Look up aircraft"), isOn: $model.settings.skyRouteLookup)
             } header: { Text(String(localized: "Plane details")).accessibilityAddTraits(.isHeader) } footer: {
-                Text(String(localized: "When you open a plane in What's that plane? that isn't on a flight in Contrail, Contrail asks adsbdb, then hexdb.io, for the route listed for its callsign, and adsbdb for its aircraft. Both are free community databases; only the callsign and transponder address are sent. A listed route is drawn only when the plane is where that route would put it."))
+                Text(String(localized: "When you open a plane in What's that plane? that isn't on a flight in Contrail, Contrail asks adsbdb, a free community database, for its maker, model and owner. Only its transponder address is sent. Routes aren't looked up, so a plane on no flight in Contrail shows its route as not known."))
             }
             notamSection
         }

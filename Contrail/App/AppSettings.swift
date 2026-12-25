@@ -38,8 +38,8 @@ struct AppSettings: Codable, Equatable {
     var useADSBLol = false
     /// "What's that plane?": a banner and a light tap when a plane is about to pass nearly over you.
     var skyHeadsUp = true
-    /// "What's that plane?": look up the route and aircraft of a plane on no flight in Contrail, by callsign and
-    /// transponder address, in adsbdb and hexdb.io when its details open.
+    /// "What's that plane?": look up the aircraft of a plane on no flight in Contrail by its transponder address, in
+    /// adsbdb, when its details open. Routes aren't looked up. The name is kept so saved settings still read.
     var skyRouteLookup = true
     var useFAA = true
     var useWeather = true
