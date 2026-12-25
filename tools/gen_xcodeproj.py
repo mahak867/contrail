@@ -268,6 +268,7 @@ mac_s = dict(VERS, **{
     "INFOPLIST_FILE": "Config/ContrailMac-Info.plist", "INFOPLIST_KEY_CFBundleDisplayName": "Contrail",
     "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.travel",
     "CODE_SIGN_ENTITLEMENTS": "Config/ContrailMac.entitlements", "CONTRAIL_APP_GROUP": MAC_GROUP,
+    "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
     "ENABLE_HARDENED_RUNTIME": "NO", "COMBINE_HIDPI_IMAGES": "YES", "ENABLE_PREVIEWS": "YES",
     "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/../Frameworks",
 })
