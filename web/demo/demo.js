@@ -62,7 +62,7 @@ show(2, false); mark(); addEventListener('resize', () => show(current, false));
 // ---- Start -----------------------------------------------------------------------------------------------------------
 const SCREENS = ['flights', 'guide', 'weather', 'passport', 'recap'];
 async function start() {
-  if (still()) return;
+  if (still()) { plain(); return; }
   let done = 0, shown = 0; const need = SCREENS.length + 1, ring = $('#load-ring'), pct = $('#load-pct');
   const count = setInterval(() => { shown += (Math.min(100, (done / need) * 100) - shown) * 0.14; ring.style.strokeDashoffset = 100 - shown; pct.textContent = `${Math.round(shown)}%`; }, 16);
   const step = (x) => { done++; return x; }, began = performance.now();
@@ -73,11 +73,14 @@ async function start() {
     phone = createPhone($('#phone'), Object.fromEntries(SCREENS.map((f, i) => [f, maps[i]])));
   } catch (e) { console.warn('No 3D phone here:', e.message); }
   await document.fonts.ready; step();
-  if (!phone) { clearInterval(count); root.classList.remove('loading'); root.classList.add('still'); return; }
+  if (!phone) { clearInterval(count); root.classList.remove('loading'); root.classList.add('still'); plain(); return; }
   await wait(Math.max(0, 1700 - (performance.now() - began))); while (shown < 99.4) await wait(16);
   clearInterval(count);
   run(phone);
 }
+
+/** The ordinary page still needs its header to follow the ground it stands on. */
+function plain() { const f = () => { const b = $('#light').getBoundingClientRect(); $('#head').classList.toggle('day', b.top < 44 && b.bottom > 44); }; addEventListener('scroll', f, { passive: true }); f(); }
 
 function run(phone) {
   gsap.registerPlugin(ScrollTrigger); gsap.ticker.lagSmoothing(0);
@@ -106,7 +109,7 @@ function run(phone) {
   tl.to(hero, { opacity: 0, duration: 0.55, ease: 'none' }, 0.35);
   at(0.5, 1.1, { x: 0.86, y: 0.12, s: 1.5, rx: 0.02, ry: 0.3, rz: -0.03 }, { x: 0, y: 0.33, s: 1.06, rx: 0.02, ry: 0.26, rz: -0.02 });
   tl.to(pose, { lift: 1, duration: 0.7 }, 1.75).to(pose, { lift: 0, duration: 0.5 }, 3.0);
-  at(3.1, 1.1, { x: 0.84, y: -0.02, s: 1.62, rx: -0.02, ry: -0.27, rz: 0.03 }, { x: 0, y: 0.32, s: 1.12, rx: 0, ry: -0.24, rz: 0.02 });
+  at(3.1, 1.1, { x: 0.94, y: -0.03, s: 1.6, rx: -0.02, ry: -0.27, rz: 0.03 }, { x: 0, y: 0.32, s: 1.12, rx: 0, ry: -0.24, rz: 0.02 });
   tl.to(pose, { lift: 1, duration: 0.45 }, 3.85).to(pose, { lift: 0, duration: 0.3 }, 4.5).to(pose, { lift: 1, duration: 0.45 }, 4.95).to(pose, { lift: 0, duration: 0.3 }, 5.5);
   at(5.5, 1.1, { x: 0.28, y: 0.33, s: 1.34, rx: 0.03, ry: 0.24, rz: -0.03 }, { x: 0, y: 0.36, s: 1.04, rx: 0.02, ry: 0.22, rz: -0.02 });
   tl.to(pose, { lift: 1, duration: 0.7 }, 6.4).to(pose, { lift: 0, duration: 0.5 }, 7.6);
@@ -128,6 +131,7 @@ function run(phone) {
   ScrollTrigger.create({ trigger: '#dark', start: 'top top', end: 'bottom bottom', scrub: 0.5, animation: tl, invalidateOnRefresh: true, onUpdate: (s) => beat(s.progress), onRefresh: (s) => beat(s.progress) });
   tl.eventCallback('onUpdate', phone.draw);
   gsap.from('#band', { y: 90, opacity: 0, ease: 'power2.out', scrollTrigger: { trigger: '#dark', start: 'bottom-=75% bottom', end: 'bottom bottom', scrub: 0.4 } });
+  ScrollTrigger.create({ trigger: '#dark', start: 'bottom-=22% bottom', end: 'max', toggleClass: { targets: '.band p', className: 'in' } });
   // Only a slight turn towards the pointer, and only where there is one.
   if (matchMedia('(hover: hover)').matches) { const tx = gsap.quickTo(phone.lean, 'x', { duration: 0.9, ease: 'power3', onUpdate: phone.draw }), ty = gsap.quickTo(phone.lean, 'y', { duration: 0.9, ease: 'power3' }); addEventListener('pointermove', (e) => { if (scrollY < $('#dark').offsetHeight) { tx((e.clientX / innerWidth - 0.5) * 0.09); ty((e.clientY / innerHeight - 0.5) * 0.06); } }); }
 
@@ -135,7 +139,7 @@ function run(phone) {
   const head = $('#head'); ScrollTrigger.create({ trigger: '#light', start: 'top 44', end: 'bottom 44', toggleClass: { targets: head, className: 'day' } });
   ScrollTrigger.create({ trigger: '#light', start: 'top 70%', end: 'max', toggleClass: { targets: '#marks', className: 'off' } });
   for (const r of $$('.rule')) ScrollTrigger.create({ trigger: r, start: 'top 85%', once: true, onEnter: () => r.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 1400, easing: 'cubic-bezier(.2,.7,.1,1)', pseudoElement: '::before' }) });
-  $$('[data-split], [data-lines]').filter((e) => !e.closest('.stage')).forEach((e) => ScrollTrigger.create({ trigger: e, start: 'top 86%', once: true, onEnter: () => e.classList.add('in') }));
+  $$('[data-split], [data-lines]').filter((e) => !e.closest('.stage, .band')).forEach((e) => ScrollTrigger.create({ trigger: e, start: 'top 86%', once: true, onEnter: () => e.classList.add('in') }));
   gsap.fromTo('#lift', { y: 190 }, { y: -70, ease: 'none', scrollTrigger: { trigger: '.panel', start: 'top bottom', end: 'bottom top', scrub: 0.5 } });
   $$('[data-count]').forEach((e) => { const n = { v: 0 }, end = Number(e.dataset.count); gsap.to(n, { v: end, duration: end > 10 ? 1.6 : 0.8, ease: 'power3.out', onStart: () => { e.textContent = '0'; }, onUpdate: () => { e.textContent = Math.round(n.v).toLocaleString('en'); }, scrollTrigger: { trigger: e, start: 'top 90%', once: true } }); });
   gsap.fromTo('.sky img', { y: 0 }, { y: -60, ease: 'none', scrollTrigger: { trigger: '#end', start: 'top bottom', end: 'bottom bottom', scrub: 0.5 } });

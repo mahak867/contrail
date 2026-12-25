@@ -3,7 +3,7 @@ import { AdditiveBlending, Color, ExtrudeGeometry, Group, LinearFilter, LinearMi
 
 const W = 1, H = 2.092, D = 0.108, SW = 0.944, SH = (SW * 2868) / 1320, PX = SW / 1320;
 /** The card that lifts off each screen, in the picture's own pixels: x, y, width, height, corner. */
-const CARDS = { flights: [52, 1782, 1140, 785, 84], guide: [48, 1093, 1222, 720, 70], weather: [48, 1433, 1222, 730, 62], passport: [52, 2112, 1220, 455, 74], recap: [0, 0, 1320, 100, 1] };
+const CARDS = { flights: [52, 1782, 1140, 785, 84], guide: [48, 1093, 1222, 720, 70], weather: [48, 1433, 1222, 730, 62], passport: [52, 2112, 1220, 418, 74], recap: [0, 0, 1320, 100, 1] };
 
 function rounded(w, h, r) {
   const s = new Shape(), x = -w / 2, y = -h / 2, k = r * 0.35; // a little fuller than a quarter circle, like the real thing
@@ -37,7 +37,7 @@ export function createPhone(canvas, bitmaps) {
   const make = (w, h, r, z) => flat(w, h, r, z, new ShaderMaterial({ ...SCREEN, transparent: true, uniforms: { a: { value: maps.flights }, b: { value: maps.flights }, t: { value: 0 }, o: { value: 1 }, size: { value: new Vector2(w, h) }, at: { value: new Vector4(0, 0, 1, 1) } } }));
   const screen = make(SW, SH, 0.18, 0.0012);
   flat(0.3, 0.088, 0.044, 0.0018, new MeshBasicMaterial({ color: 0x000000 })).position.y = SH / 2 - 0.088;
-  const glass = flat(W - 0.022, H - 0.022, 0.205, 0.0024, new MeshPhysicalMaterial({ color: 0x000000, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.26, blending: AdditiveBlending, transparent: true, depthWrite: false }));
+  const glass = flat(W - 0.022, H - 0.022, 0.205, 0.0024, new MeshPhysicalMaterial({ color: 0x000000, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03, envMap: scene.environment, envMapIntensity: 0.22, blending: AdditiveBlending, transparent: true, depthWrite: false }));
 
   // Each screen's card, and the shade it casts when it comes up.
   const shade = flat(1, 1, 0.01, 0.003, new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { half_: { value: new Vector2() }, o: { value: 0 } }, vertexShader: 'varying vec2 p; void main() { p = position.xy * 3.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy * 3.0, position.z, 1.0); }', fragmentShader: 'uniform vec2 half_; uniform float o; varying vec2 p; void main() { vec2 q = abs(p) - half_ + 0.05; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.05; gl_FragColor = vec4(0.0, 0.0, 0.0, o * (1.0 - smoothstep(-0.12, 0.16, d))); }' }));
@@ -50,7 +50,7 @@ export function createPhone(canvas, bitmaps) {
   function paint() {
     asked = false;
     // Keeps its place on wide and narrow windows alike.
-    const fit = Math.min(1, camera.aspect / 1.45), px = innerWidth > 700 ? fit : 1;
+    const fit = Math.min(1, camera.aspect / 1.45), px = innerWidth > 700 ? fit : innerHeight < 720 ? 0.84 : 1;
     phone.position.set(pose.x * (innerWidth > 700 ? camera.aspect / 1.6 : 1), pose.y + enter.y, 0); phone.scale.setScalar(pose.s * px);
     phone.rotation.set(pose.rx + lean.y, pose.ry + enter.ry + lean.x, pose.rz); canvas.style.opacity = enter.o;
     const u = screen.material.uniforms; u.a.value = maps[view.from]; u.b.value = maps[view.to]; u.t.value = view.t;
