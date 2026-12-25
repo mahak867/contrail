@@ -55,9 +55,9 @@ void main() {
     // Lamps come on through twilight.
     float dark = (1.0 - smoothstep(-0.12, -0.01, up)) * smoothstep(0.05, 0.3, z) * lit;
     if (dark > 0.0) {
-      // Eased from one way of reading the picture to the other, or the change would show as a ring.
+      // Eased from one way of reading the picture to the other, or the change would show as a ring. Close in, towns stay small.
       float lamp = exact > -1.0 ? textureLod(lamps, uv, max(exact - 0.7, 0.0)).r : 0.0;
-      if (exact < 0.0) lamp = mix(lamp, lampsNear(uv) * 1.2, smoothstep(0.0, 1.0, -exact));
+      if (exact < 0.0) { float town = lampsNear(uv); lamp = mix(lamp, town * (0.6 + 0.55 * town), smoothstep(0.0, 1.0, -exact)); }
       lamp = min(1.1, lamp * 1.35) * dark;
       c += lamp * vec3(1.0, 0.72, 0.4) + lamp * lamp * lamp * vec3(0.0, 0.18, 0.32);
     }
