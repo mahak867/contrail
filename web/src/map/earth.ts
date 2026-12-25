@@ -42,7 +42,7 @@ void main() {
     vec3 seen = vec3(p, z), n = turn * seen;
     vec2 uv = vec2(atan(n.x, n.z) / (2.0 * PI) + 0.5, 0.5 - asin(clamp(n.y, -1.0, 1.0)) / PI);
     // The level is worked out here, not left to the chip, which would see a jump at the date line and draw a seam.
-    float level = max(0.0, log2(${BASE}.0 / (2.0 * PI * radius * max(z, 0.12))));
+    float exact = log2(${BASE}.0 / (2.0 * PI * radius * max(z, 0.12))), level = max(0.0, exact);
     c = textureLod(whole, uv, level).rgb;
     int piece = int(min(uv.y * 2.0, 1.0)) * 4 + int(min(uv.x * 4.0, 3.0));
     c = mix(c, textureLod(sharp, uv, 0.0).rgb, near * have[piece] * smoothstep(0.12, 0.3, z));
@@ -55,7 +55,9 @@ void main() {
     // Lamps come on through twilight.
     float dark = (1.0 - smoothstep(-0.12, -0.01, up)) * smoothstep(0.05, 0.3, z) * lit;
     if (dark > 0.0) {
-      float lamp = level > 0.0 ? textureLod(lamps, uv, max(level - 0.7, 0.0)).r : lampsNear(uv);
+      // Eased from one way of reading the picture to the other, or the change would show as a ring.
+      float lamp = exact > -1.0 ? textureLod(lamps, uv, max(exact - 0.7, 0.0)).r : 0.0;
+      if (exact < 0.0) lamp = mix(lamp, lampsNear(uv) * 1.2, smoothstep(0.0, 1.0, -exact));
       lamp = min(1.1, lamp * 1.35) * dark;
       c += lamp * vec3(1.0, 0.72, 0.4) + lamp * lamp * lamp * vec3(0.0, 0.18, 0.32);
     }
@@ -103,7 +105,6 @@ export class Earth {
   private whole: WebGLTexture | null = null;
   private sharp: WebGLTexture | null = null;
   private lamps: WebGLTexture | null = null;
-  private saving: boolean;
   private roomy: boolean;
   gone = false;
 
@@ -126,8 +127,7 @@ export class Earth {
     gl.uniform1i(this.spots.whole!, 0); gl.uniform1i(this.spots.sharp!, 1); gl.uniform1i(this.spots.lamps!, 2);
     const n = navigator as { connection?: { saveData?: boolean }; deviceMemory?: number };
     // The sharp picture takes about 60 MB on the graphics chip: not on a phone short of memory, nor when saving data.
-    this.saving = Boolean(n.connection?.saveData);
-    this.roomy = gl.getParameter(gl.MAX_TEXTURE_SIZE) >= SHARP.w && !this.saving && (n.deviceMemory ?? 8) >= 3;
+    this.roomy = gl.getParameter(gl.MAX_TEXTURE_SIZE) >= SHARP.w && !n.connection?.saveData && (n.deviceMemory ?? 8) >= 3;
   }
   /** The small picture of the whole Earth. Rejects when it can't be had. */
   async start(): Promise<void> {
@@ -137,7 +137,7 @@ export class Earth {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image);
     gl.generateMipmap(gl.TEXTURE_2D); image.close();
     this.drawn();
-    if (!this.saving) void this.light();
+    void this.light();
   }
   /** The lights at night. Without them the dark side is only dark, so a failure is tried again later and never said. */
   private async light(tries = 3): Promise<void> {
