@@ -9,7 +9,7 @@ import { chosenFlight, choosePhoto, discard, draft, isReady, isStarted, removePh
 import { close, open, overlay } from "./overlay";
 import { frame } from "./pages";
 import { Counter } from "./parts";
-import { FlightChip } from "./PostCard";
+import { FlightLine } from "./FlightLine";
 import { flightDay, length, MAX_CAPTION, postable, tagOf, tidy } from "./text";
 
 export function Composer() {
@@ -28,7 +28,7 @@ export function Composer() {
         {d.preview && d.photo ? (
           <div className="feed-preview" style={{ aspectRatio: String(frame(d.photo.photo)), backgroundColor: d.photo.tint }}>
             <img src={d.preview} alt="Your photo, as it will show in the feed" />
-            {tag && <FlightChip flight={tag} />}
+            {tag && <FlightLine flight={tag} over />}
             {!busy && <div className="feed-preview-tools"><Button kind="quiet" small icon="image" busy={d.reading} onClick={() => input.current?.click()}>Change</Button><IconButton icon="close" label="Remove photo" look="glass" size={20} onClick={removePhoto} /></div>}
           </div>
         ) : (

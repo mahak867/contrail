@@ -1,4 +1,5 @@
-// One post: who and when, the photo across the whole card with its flight on it, the words, then like, comment and share.
+// One post: the photo with its flight drawn along the foot, then who took it, their words, and like, comment and share.
+import { useRef, type CSSProperties } from "react";
 import { Link } from "../app/router";
 import * as fmt from "../core/format";
 import { cx, Icon, IconButton, MenuButton, toast, type MenuItem } from "../ui";
@@ -8,7 +9,9 @@ import { frame, fullFrame } from "./pages";
 import { Avatar, Clamp, FollowButton, Photo, Time } from "./parts";
 import { feed, follow, toggleLike, usePost } from "./store";
 import { flightDay } from "./text";
-import type { FlightTag, Post } from "./types";
+import { FlightLine } from "./FlightLine";
+import { useInView } from "./inView";
+import type { Post } from "./types";
 
 /** Shares or copies the post's own address on this site. */
 export async function share(p: Post): Promise<void> {
@@ -20,13 +23,9 @@ export async function share(p: Post): Promise<void> {
   try { await navigator.clipboard.writeText(url); toast("Link copied."); } catch { toast(`Copy this link: ${url}`); }
 }
 
-const Route = ({ from, to }: { from: string; to: string }) => <><span className="code">{from}</span> <span className="feed-arrow" aria-hidden="true">→</span><span className="vh">to</span> <span className="code">{to}</span></>;
-export function FlightChip({ flight: f, row }: { flight: Pick<FlightTag, "number" | "from" | "to">; row?: boolean }) {
-  return <span className={row ? "feed-flight-row" : "feed-chip"}><Icon name="plane" size={14} /><b className="code">{f.number}</b><span><Route from={f.from} to={f.to} /></span></span>;
-}
-
 export function PostCard({ id, full, eager, onGone, level = 2 }: { id: string; full?: boolean; eager?: boolean; onGone?: () => void; level?: 2 | 3 }) {
   const p = usePost(id), followed = useStore(feed, (s) => (p ? s.follows?.has(p.author.id) : false));
+  const box = useRef<HTMLElement>(null), seen = useInView(box, p ? id : "");
   if (!p) return null;
   const f = p.flight, name = p.author.displayName, H = `h${level}` as "h2", held = p.status === "held";
   const alt = f ? `Photo from ${f.number}, ${f.from} to ${f.to}` : `Photo by ${name}`;
@@ -38,28 +37,29 @@ export function PostCard({ id, full, eager, onGone, level = 2 }: { id: string; f
         { label: `Block ${name}`, icon: "block", danger: true, onPick: () => withAccount("block", () => open({ kind: "block", id: p.author.id, name, then: onGone })) },
       ];
   const photo = p.photo && <Photo photo={p.photo} ratio={full ? fullFrame(p.photo) : frame(p.photo)} alt={alt} full={full} eager={eager} />;
+  const ratio = p.photo ? (full ? fullFrame(p.photo) : frame(p.photo)) : 1;
   return (
-    <article className="feed-card" aria-labelledby={`post-${id}`}>
+    <article ref={box} className={cx("feed-card", full && "full", seen && "seen", !p.photo && "words")} aria-labelledby={`post-${id}`}>
+      {p.photo && (
+        <div className="feed-photo-box" style={full ? ({ "--ratio": ratio } as CSSProperties) : undefined}>
+          {full ? photo : <Link to={`/feed/${id}`} className="feed-photo-link">{photo}</Link>}
+          {f && <FlightLine flight={f} over />}
+        </div>
+      )}
       <header className="feed-head">
         <Link to={`/people/${p.author.id}`} tabIndex={-1} aria-hidden="true"><Avatar id={p.author.id} name={name} photo={p.author.avatar} /></Link>
         <div className="feed-who">
           <H id={`post-${id}`} className="truncate"><Link to={`/people/${p.author.id}`}>{name}</Link></H>
-          <p className="feed-meta truncate"><Link to={`/feed/${id}`}><Time at={p.createdAt} /></Link></p>
+          <p className="feed-meta truncate"><Link to={`/feed/${id}`}><Time at={p.createdAt} /></Link>{f?.aircraft && ` · ${f.aircraft}`}</p>
         </div>
         {!p.mine && <FollowButton id={p.author.id} name={name} />}
         <MenuButton label={`More about ${name}'s post`} items={items} />
       </header>
       {held && <p className="feed-held"><Icon name="lock" size={16} /><span><b>Held for review.</b> People reported this post or an automatic check stopped it. Only you can see it until someone has looked at it.</span></p>}
-      {p.photo && (
-        <div className="feed-photo-box">
-          {full ? photo : <Link to={`/feed/${id}`} className="feed-photo-link">{photo}</Link>}
-          {f && <FlightChip flight={f} />}
-        </div>
-      )}
       <div className="feed-body">
-        {!p.photo && f && <FlightChip flight={f} row />}
         {p.caption && (full ? <p className={cx("feed-caption", !p.photo && "feed-words")}>{p.caption}</p> : <Clamp text={p.caption} lines={p.photo ? 4 : 8} className={p.photo ? undefined : "feed-words"} />)}
-        {f && <p className="feed-meta">{[f.aircraft, f.airline && full ? f.airline : null, flightDay(f.date)].filter(Boolean).join(" · ")}</p>}
+        {!p.photo && f && <FlightLine flight={f} />}
+        {f && full && <p className="feed-meta">{[f.airline, flightDay(f.date)].filter(Boolean).join(" · ")}</p>}
       </div>
       <footer className="feed-actions">
         <button type="button" className={cx("feed-act", p.likedByMe && "liked")} aria-pressed={p.likedByMe} aria-label={`Like, ${fmt.plural(p.likes, "like")}`} onClick={() => withAccount("like", () => void toggleLike(id))}>
