@@ -8,7 +8,9 @@
 <meta name="color-scheme" content="dark">
 <link rel="preload" as="font" type="font/woff2" href="a/host-grotesk.woff2" crossorigin>
 <link rel="stylesheet" href="demo.css">
-<script>document.documentElement.classList.add(matchMedia('(prefers-reduced-motion: reduce)').matches ? 'still' : 'loading')</script>
+<script>document.documentElement.classList.add(matchMedia('(prefers-reduced-motion: reduce)').matches ? 'still' : 'loading');
+// If the pictures or the 3D phone never arrive, the page opens as an ordinary one instead of waiting for ever.
+setTimeout(() => { const c = document.documentElement.classList; if (c.contains('loading') && !window.demo) { c.remove('loading'); c.add('still'); } }, 25000)</script>
 </head>
 <body>
 <a class="skip" href="#top">Skip to the page</a>
