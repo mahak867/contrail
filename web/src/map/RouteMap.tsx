@@ -174,12 +174,15 @@ export function RouteMap(p: Props): ReactElement {
   const visit = useCallback((me: Me) => {
     const s = live.current;
     s.spin = false; setStill(true); s.touched = true;
-    const f = frame(s.size, cur.current.insets), room = { w: f.w * 0.86, h: f.h * 0.8 }, near = { ...me, k: Math.min(f.w, f.h) * 1.4 };
+    const f = frame(s.size, cur.current.insets), under = cur.current.p.controls === false ? 52 : 104, room = { w: f.w * 0.9, h: (f.h - under) * 0.9 }, near = { ...me, k: Math.min(f.w, f.h) * 1.4 };
     loadCountries().then((d) => {
       const at = countryAt(me, readCountries(d, INDIA));
       where.set({ country: at ? at.country.name : "" });
       if (!cur.current.satellite) return;
-      moveTo(at ? round.fit([...framePoints(at.country, at.part), me], room) : near);
+      if (!at) return moveTo(near);
+      // Up a little, so the buttons along the bottom cover sea or a neighbour and not the country.
+      const c = round.fit([...framePoints(at.country, at.part), me], room);
+      moveTo({ ...c, lat: c.lat - (Math.asin(Math.min(0.5, under / 2 / c.k)) * 180) / Math.PI });
     // Without the outlines there is still the dot and the part of the world round it.
     }, () => { if (cur.current.satellite) moveTo(near); });
   }, [moveTo]);
@@ -321,6 +324,7 @@ export function RouteMap(p: Props): ReactElement {
     e.preventDefault();
   };
 
+  const said = here.trouble ? TROUBLE[here.trouble] : here.finding ? "Finding you" : here.me ? (here.country ? `You're in ${here.country}` : here.country === "" ? "You're at sea" : "This is where you are") : "";
   return (
     <div ref={root} className={cx("rmap", (p.controls || ((detailed || satellite) && p.controls === false)) && "rmap-free", p.controls === false && "rmap-phone", satellite && "rmap-sat", p.className)} role="group" aria-label={p.label}>
       {satellite && <canvas ref={photo} aria-hidden="true" />}
@@ -340,10 +344,15 @@ export function RouteMap(p: Props): ReactElement {
       {offered && <div className={cx("rmap-views", p.controls !== false && "rmap-under")} style={p.controls === false ? undefined : middled(insets, 0)}><Segmented label="Kind of map" options={VIEWS} value={view} onChange={(map) => changeSettings({ map })} /></div>}
       {satellite && p.home && (
         <div className="rmap-here rmap-under" style={middled(insets, p.controls === false ? 0 : 60)}>
-          <p role="status" hidden={!here.trouble && !here.me && !here.finding}>{here.trouble ? TROUBLE[here.trouble] : here.finding ? "Finding you" : here.me ? (here.country ? `You're in ${here.country}` : here.country === "" ? "You're at sea" : "This is where you are") : ""}</p>
-          {here.me ? <Button kind="quiet" small icon="close" onClick={forget}>Hide my location</Button>
-            : <><Button kind="quiet" small icon="locate" busy={here.finding} onClick={() => void find().then((me) => { if (me) visit(me); })}>{here.trouble ? "Try again" : "Show where I am"}</Button>
-              {!here.trouble && !here.finding && <p>Stays on this device</p>}</>}
+          <div className={here.me ? "rmap-found" : undefined}>
+            {/* Always there, so a screen reader hears it when the words arrive. */}
+            <p role="status" className={said ? undefined : "vh"}>{said}</p>
+            {here.me && <IconButton icon="close" label="Hide my location" size={18} onClick={forget} />}
+          </div>
+          {!here.me && (
+            <><Button kind="quiet" small icon="locate" busy={here.finding} onClick={() => void find().then((me) => { if (me) visit(me); })}>{here.trouble ? "Try again" : "Show where I am"}</Button>
+              {!here.trouble && !here.finding && <p>Stays on this device</p>}</>
+          )}
         </div>
       )}
     </div>
