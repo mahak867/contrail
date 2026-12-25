@@ -19,7 +19,7 @@ These never leave your device unless you share them yourself:
 - **Camera.** Used to scan a boarding-pass barcode and for the sky camera view that labels planes. Nothing is recorded or uploaded.
 - **Motion sensors.** Used in the sky camera view to tell which way the phone points. Not stored or sent.
 - **Photos.** A boarding-pass screenshot you pick is read on the device. Saving a Contrail Print uses add-only access, so the app can't see your library. A photo you choose for a feed post is covered in section 3.
-- **Location.** Used on the device to work out when to leave for the airport and to find the planes above you. For that second feature, your position is sent to a public plane-position service (section 2). Contrail never stores your location history.
+- **Location.** Used on the device to work out when to leave for the airport and to find the planes above you. For that second feature, your position is sent to a public plane-position service (section 2). Contrail never stores your location history. On the website, "Show where I am" on the satellite globe asks your browser for your position only when you press it. The page uses it to draw a dot and find your country, on your device; it is never sent, saved or put in a link, and it is gone when you close the page.
 - **Text you paste or share in** (confirmation emails, PDFs) is read on the device. On iOS 26, Apple's on-device model may help read it; this runs on the device.
 
 Driving times, directions and maps come from Apple Maps, and phrase translation uses Apple's Translation framework. Apple handles those under [Apple's privacy policy](https://www.apple.com/legal/privacy/).

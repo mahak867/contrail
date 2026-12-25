@@ -100,9 +100,10 @@ export function zoomAt(c: Camera, factor: number, dx: number, dy: number, s: Siz
 // --- Routes -----------------------------------------------------------------------------------------------------
 
 export interface Line { behind: Coord[]; ahead: Coord[] }
-/** A route as the part flown and the part ahead. Both go through the plane when it is off the great circle. */
-export function splitRoute(from: Coord, to: Coord, style: "active" | "planned" | "flown" | "quiet", progress?: number, at?: Coord): Line {
-  const path = (a: Coord, b: Coord) => (distanceKm(a, b) < 0.5 ? [] : greatCircle(a, b, Math.max(2, Math.ceil(angle(a, b) / 3))));
+/** A route as the part flown and the part ahead, with a point `every` so many degrees. Both go through the plane when
+ *  it is off the great circle. */
+export function splitRoute(from: Coord, to: Coord, style: "active" | "planned" | "flown" | "quiet", progress?: number, at?: Coord, every = 3): Line {
+  const path = (a: Coord, b: Coord) => (distanceKm(a, b) < 0.5 ? [] : greatCircle(a, b, Math.max(2, Math.ceil(angle(a, b) / every))));
   if (style === "flown" || style === "quiet") return { behind: path(from, to), ahead: [] };
   const f = progress === undefined ? undefined : clamp(progress, 0, 1);
   if (f === 1) return { behind: path(from, to), ahead: [] };
