@@ -1,6 +1,7 @@
 import { setHour12 } from "../core/format";
 import { createStore, readJSON, writeJSON } from "./store";
 
+export type MapStyle = "globe" | "detailed" | "satellite";
 export interface Settings {
   theme: "system" | "light" | "dark";
   /** Miles and miles per hour instead of kilometres. */
@@ -10,9 +11,11 @@ export interface Settings {
   samplesHidden: boolean;
   /** Feed rules version agreed to on this browser (FeedAgreement.rulesVersion in the app). */
   feedRules: number;
+  /** How routes are shown: on the drawn globe, on the flat map with borders, towns and roads, or on satellite pictures. */
+  map: MapStyle;
 }
 const KEY = "contrail.settings";
-const DEFAULTS: Settings = { theme: "system", miles: false, clock: "system", samplesHidden: false, feedRules: 0 };
+const DEFAULTS: Settings = { theme: "system", miles: false, clock: "system", samplesHidden: false, feedRules: 0, map: "globe" };
 export const settings = createStore<Settings>({ ...DEFAULTS, ...readJSON<Partial<Settings>>(KEY, {}) });
 
 function apply(s: Settings): void {
