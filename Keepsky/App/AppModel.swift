@@ -605,7 +605,7 @@ final class AppModel: ObservableObject {
 
     func shareURL(for f: Flight, from name: String) -> URL {
         var c = URLComponents()
-        c.scheme = "keepsky"
+        c.scheme = AppLinks.schemes[0]
         c.host = "flight"
         c.queryItems = [
             .init(name: "n", value: f.number), .init(name: "from", value: f.departure.airport.code), .init(name: "to", value: f.arrival.airport.code),
@@ -631,7 +631,7 @@ final class AppModel: ObservableObject {
             }
             return
         }
-        guard url.scheme == "keepsky", let c = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return }
+        guard AppLinks.schemes.contains(url.scheme ?? ""), let c = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return }
         let q = Dictionary((c.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { a, _ in a })
         if c.host == "open" {
             if let id = q["id"].flatMap(UUID.init(uuidString:)), flight(id) != nil {

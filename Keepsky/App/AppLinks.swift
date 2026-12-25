@@ -12,6 +12,9 @@ enum AppLinks {
     /// Where questions, deletion requests and feed problems go.
     static let contactEmail = "keepsky@mahakf.xyz"
 
+    /// The app's own links. New ones are made with the first; "contrail" is the app's old name, and its links still open.
+    static let schemes = ["keepsky", "contrail"]
+
     /// A new mail to `contactEmail` with `subject` filled in, for the system mail app.
     static func mail(subject: String, to address: String = AppLinks.contactEmail) -> URL? {
         var c = URLComponents()

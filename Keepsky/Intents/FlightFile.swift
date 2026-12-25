@@ -16,6 +16,8 @@ extension UTType {
 struct FlightFile: Codable, Equatable {
     static let currentVersion = 1
     static let fileExtension = "keepskyflight"
+    /// What files sent from the app under its old name, Contrail, end in. They still open.
+    static let oldFileExtension = "contrailflight"
     /// Anything larger isn't a flight file (a real one is a few hundred bytes).
     static let maxBytes = 16_384
 
@@ -124,7 +126,7 @@ struct FlightFile: Codable, Equatable {
     }
 
     /// True for a file Keepsky should read as a flight file (by its extension).
-    static func isFlightFile(_ url: URL) -> Bool { url.pathExtension.lowercased() == fileExtension }
+    static func isFlightFile(_ url: URL) -> Bool { [fileExtension, oldFileExtension].contains(url.pathExtension.lowercased()) }
 }
 
 /// The file as a `Transferable` (drag and drop, Files, share sheets that take it), read back only when it passes `decode`.

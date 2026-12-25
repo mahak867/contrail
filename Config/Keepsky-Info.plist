@@ -43,6 +43,7 @@
 			<key>LSItemContentTypes</key>
 			<array>
 				<string>app.keepsky.flight</string>
+				<string>app.contrail.flight</string>
 			</array>
 		</dict>
 	</array>
@@ -56,6 +57,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>keepsky</string>
+				<string>contrail</string>
 			</array>
 		</dict>
 	</array>
@@ -83,6 +85,27 @@
 	<array>
 		<string>app.keepsky.flight</string>
 		<string>com.apple.corespotlightitem</string>
+	</array>
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>app.contrail.flight</string>
+			<key>UTTypeDescription</key>
+			<string>Keepsky flight</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>public.content</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>contrailflight</string>
+				</array>
+			</dict>
+		</dict>
 	</array>
 	<key>UTExportedTypeDeclarations</key>
 	<array>

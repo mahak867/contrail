@@ -291,7 +291,7 @@ After each of your flights lands, Keepsky makes a one-of-a-kind art print from t
 
 ### Why this one
 
-- **It is Keepsky's own idea.** The app is named after the trail a plane leaves; the hero cards already carry "a faint double contrail arc" (DESIGN.md). Prints turn that motif into the product's signature. No other tracker's branding or art is involved.
+- **It is Keepsky's own idea.** The motif is the trail a plane leaves: the hero cards already carry "a faint double contrail arc" (DESIGN.md). Prints turn that motif into the product's signature. No other tracker's branding or art is involved.
 - **It is built from real data, not decoration.** The shape is the true geodesic (`GeoMath.greatCircle`), the colours are the sun's real elevation along the path at the real times (`SunMath.elevation`), the texture is the real arrival weather. Two flights on the same route at different times of day look different; a red-eye looks like one.
 - **It rewards the thing Passport already celebrates** (your travel history) and gives every flight a keepsake, including the delayed ones (a long delay gets its own "holding pattern" loop, which makes a bad day a little funny).
 - **It is free and offline.** Pure Swift + SwiftUI `Canvas`; no network beyond the weather Keepsky already fetched; deterministic, so it is unit-testable and the same flight always gives the same print.

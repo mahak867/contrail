@@ -157,6 +157,7 @@ final class FlightFileTests: XCTestCase {
         XCTAssertEqual(FlightFile(flight: trip(inHours: 1), sharedBy: "", livePage: nil).suggestedFileName, "BA117.keepskyflight")
         XCTAssertEqual(FlightFile(number: "/../", from: "LHR", to: "JFK", dep: 0, arr: 1).suggestedFileName, "flight.keepskyflight")
         XCTAssertTrue(FlightFile.isFlightFile(URL(fileURLWithPath: "/tmp/BA117.KEEPSKYFLIGHT")))
+        XCTAssertTrue(FlightFile.isFlightFile(URL(fileURLWithPath: "/tmp/BA117.contrailflight")), "a file from the app's old name still opens")
         XCTAssertFalse(FlightFile.isFlightFile(URL(fileURLWithPath: "/tmp/booking.pdf")))
         XCTAssertEqual(UTType.keepskyFlight.identifier, "app.keepsky.flight")
         XCTAssertTrue(UTType.keepskyFlight.conforms(to: .data))

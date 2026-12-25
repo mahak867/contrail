@@ -87,6 +87,12 @@ final class AppReviewTests: XCTestCase {
         XCTAssertEqual(url.absoluteString, "mailto:" + AppLinks.contactEmail)
     }
 
+    func testLinksFromTheOldNameStillOpen() throws {
+        XCTAssertEqual(AppLinks.schemes.first, "keepsky", "new links use the new name")
+        let declared = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]])
+        XCTAssertEqual(Set(declared.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }), Set(["keepsky", "contrail"]))
+    }
+
     // MARK: Privacy policy
 
     func testPolicyHasNoPlaceholdersLeft() {
