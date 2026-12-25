@@ -17,7 +17,8 @@
 .launch .btn-primary:disabled { opacity: 1; }
 .launch .hint { color: #b4b7bd; }
 
-.bar { position: fixed; inset: 0 0 auto; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: env(safe-area-inset-top) max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left)); background: linear-gradient(#050608b8, #05060800); }
+.bar { position: fixed; inset: 0 0 auto; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: env(safe-area-inset-top) max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left)); }
+.bar::before { content: ""; position: absolute; inset: 0 0 -56px; z-index: -1; pointer-events: none; background: linear-gradient(#050608b3, #0506086b 45%, #05060824 75%, #05060800); }
 .bar .brand { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; font-size: 1.0625rem; letter-spacing: -0.01em; color: #fff; text-decoration: none; }
 .bar .brand img { border-radius: 7px; }
 .bar nav { display: flex; align-items: center; gap: 22px; }
@@ -170,6 +171,7 @@
 /* A laptop's browser window is often only 640 pixels high. */
 @media (min-width: 940px) and (max-height: 820px) {
   .launch { --big: min(4.5vw, 8.6svh); --head: min(3.3vw, 6svh); --body: 1.0625rem; }
+  .launch h1 { max-width: 24ch; } .photo img { object-position: 50% 42%; }
   .book { gap: 14px; } .log th, .log td { padding-block: 5px; font-size: 0.8125rem; } .launch .totals { padding: 10px 0; }
   .moving .s-close:not(.flat) .tell { gap: 8px; } .moving .s-close:not(.flat) .facts div { padding: 7px 0; font-size: 0.875rem; } .moving .s-close:not(.flat) .tell p { font-size: 1rem; } .moving .s-close:not(.flat) .tell .fine { font-size: var(--small); }
 }
