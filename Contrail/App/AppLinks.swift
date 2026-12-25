@@ -3,7 +3,8 @@ import Foundation
 /// The developer's own web pages and contact address, shown in Settings, the privacy policy and the flight feed.
 ///
 /// Before a release, update these to the real pages and address: App Store Connect asks for the same privacy policy
-/// and support URLs, and App Review checks that they open.
+/// and support URLs, and App Review checks that they open. In your own copy of Contrail, change all three to your own
+/// pages and address (docs/BUILD-YOUR-OWN.md), so that people using your copy don't write to the original developer.
 enum AppLinks {
     /// The online copy of the privacy policy (docs/PRIVACY.md with its placeholders filled in).
     static let privacyPolicy: URL = URL(string: "https://mahakf.xyz/contrail/privacy")!
