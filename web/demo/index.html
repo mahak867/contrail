@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Contrail launch demo</title>
+<meta name="claude:search" content="A scroll-driven launch page demo for Contrail, a flight tracking app. A loader, a dark opening with a 3D phone, three pinned steps, a white section with app close-ups, figures and questions, and a sunrise ending. Sign-up is switched off in the demo.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="preload" as="font" type="font/woff2" href="a/host-grotesk.woff2" crossorigin>
+<link rel="stylesheet" href="demo.css">
+<script>document.documentElement.classList.add(matchMedia('(prefers-reduced-motion: reduce)').matches ? 'still' : 'loading')</script>
+</head>
+<body>
+<a class="skip" href="#top">Skip to the page</a>
+
+<div class="loader" id="loader" aria-hidden="true">
+  <p class="tag" id="load-tag">Every flight,<br>worth remembering.</p>
+  <div class="mark"><svg viewBox="0 0 132 132"><path class="track" d="M66 2C116 2 130 16 130 66s-14 64-64 64S2 116 2 66 16 2 66 2Z"/><path id="load-ring" pathLength="100" d="M66 2C116 2 130 16 130 66s-14 64-64 64S2 116 2 66 16 2 66 2Z"/></svg><svg class="glyph" viewBox="0 0 64 64"><use href="#glyph"/></svg></div>
+  <p class="word">Contrail</p>
+  <p class="pct" id="load-pct">0%</p>
+</div>
+
+<svg width="0" height="0" class="defs" aria-hidden="true"><defs>
+  <linearGradient id="fade" x1="6" y1="58" x2="46" y2="18" gradientUnits="userSpaceOnUse"><stop stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor"/></linearGradient>
+  <symbol id="glyph" viewBox="0 0 64 64"><path d="M8 55C10 37 21 25 41 20" fill="none" stroke="url(#fade)" stroke-width="5" stroke-linecap="round"/><path d="M58 11 40.500 14.600l3 5.600-1.400 8.600 4.700-6.100 6.200.500Z" fill="currentColor"/></symbol>
+  <symbol id="go" viewBox="0 0 24 24"><path d="M6 12h12m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<header class="head" id="head">
+  <a class="chip logo" href="#top" aria-label="Contrail, back to the top"><svg><use href="#glyph"/></svg></a>
+  <details class="menu" id="menu"><summary class="chip"><i></i>Menu</summary><nav aria-label="Page"><a href="#steps">How it works</a><a href="#inside">Inside the app</a><a href="#questions">Questions</a><a href="https://contrail.mahakf.xyz/">Web preview</a></nav></details>
+  <p class="note"><b>*</b>Sample flights, made-up airlines</p>
+  <button class="cta" type="button" data-join>Early access</button>
+</header>
+<div class="marks" id="marks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+
+<main id="top">
+  <div class="dark" id="dark">
+    <div class="stage" id="stage">
+      <svg class="arcs" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-80 760C260 180 900 60 1540 420"/><path d="M-80 880C420 420 1000 360 1540 700"/><path d="M-60 520C380 40 940-60 1500 140"/></svg>
+      <canvas id="phone" aria-hidden="true"></canvas>
+
+      <section class="hero" id="hero">
+        <div class="lines">
+          <div class="ticker" aria-hidden="true"><div><span>BLR to DXB</span><span>LHR to JFK</span><span>DEL to HND</span><span>SIN to SYD</span><span>BOM to LHR</span><span>MLE to BLR</span></div></div>
+          <p class="tag" id="tag">Every flight,<br>worth remembering.</p>
+          <p class="sub">A flight tracker and logbook<br>for people who pick the window.</p>
+        </div>
+        <div class="name"><h1 data-split>Contrail</h1><button class="pill" type="button" data-join>Early access<svg><use href="#go"/></svg></button></div>
+        <img class="still-phone" src="a/flights.webp" alt="Contrail's My Flights screen on an iPhone" width="780" height="1695">
+      </section>
+
+      <section class="steps" id="steps" aria-label="How it works">
+        <ol class="pills" id="pills" aria-hidden="true"><li><b>Step </b>01<i></i></li><li><b>Step </b>02<i></i></li><li><b>Step </b>03<i></i></li></ol>
+        <article class="step"><h2 data-split>Add your flight.</h2><p>Type it in by hand on the web, iPhone or Android. Finding it by number comes with live data.</p><img class="still-phone" src="a/flights.webp" alt="A flight from London to New York, with the time left until it lands" width="780" height="1695" loading="lazy"></article>
+        <article class="step"><h2 data-split>Follow it gate to gate.</h2><p>Weather at both ends, your gate, and the walk to the next one. Built in the iPhone app.</p><img class="still-phone" src="a/guide.webp" alt="The airport guide for a connection in Chicago: 18 minutes from gate C18 to gate M11" width="780" height="1695" loading="lazy"></article>
+        <article class="step"><h2 data-split>Keep all of it.</h2><p>Each flight adds its line to your globe and its page to your logbook.</p><img class="still-phone" src="a/passport.webp" alt="The Passport screen: a globe with nine sample routes, and the logbook's totals" width="780" height="1695" loading="lazy"></article>
+        <p class="aside" id="aside" data-split>Then look back<br>at the year.</p>
+      </section>
+    </div>
+    <div class="band" id="band"><span class="badge"><svg><use href="#glyph"/></svg></span><p data-split>Your seat by the window is open.</p><button class="pill" type="button" data-join>Get early access<svg><use href="#go"/></svg></button></div>
+  </div>
+
+  <div class="light" id="light">
+    <section class="claims rule">
+      <div class="claim"><h2 data-split>A flight is over<br>in a few hours.</h2></div>
+      <div class="claim"><h2 data-split>Contrail keeps<br>the route, the seat<br>and the view.</h2><p class="foot" data-lines>* Sample flights from made-up airlines.<br>The globe, logbook and feed work<br>in the web preview today.</p></div>
+      <div class="panel"><p class="note"><b>*</b>Sample flights, made-up airlines</p><div class="flat"><img src="a/light.webp" alt="My Flights in the light theme" width="780" height="1695" loading="lazy"></div><img class="lift" id="lift" src="a/card.webp" alt="A closer look at the airport conditions card: fog and a ground delay in San Francisco, good visibility in Chicago" width="1224" height="732" loading="lazy"></div>
+    </section>
+
+    <section class="inside" id="inside">
+      <p class="label" data-lines>Inside the app</p>
+      <h2 data-split>Every part of the trip,<br>up close.</h2>
+      <div class="cards" id="cards" tabindex="0" role="region" aria-label="Inside the app"></div>
+      <div class="pager"><button type="button" id="prev" aria-label="Previous"><svg class="flip"><use href="#go"/></svg></button><span id="dots" aria-hidden="true"></span><button type="button" id="next" aria-label="Next"><svg><use href="#go"/></svg></button></div>
+    </section>
+
+    <section class="figures rule">
+      <div><p class="label" data-lines>Airports it knows</p><strong data-count="5460">5,460</strong></div>
+      <div><p class="label" data-lines>Countries and territories</p><strong data-count="236">236</strong></div>
+      <div><p class="label" data-lines>Web, iPhone and Android</p><strong data-count="3">3</strong></div>
+    </section>
+
+    <section class="views rule">
+      <p class="label" data-lines>Worth the window seat</p>
+      <div class="reel" id="reel"></div>
+      <p class="lead">Contrail works out which side of the plane gets the sun, from your route, the date and your seat.</p>
+      <a class="pill" href="https://contrail.mahakf.xyz/">Try the web preview<svg><use href="#go"/></svg></a>
+    </section>
+
+    <section class="faq rule" id="questions">
+      <h2 data-split>Good questions.</h2>
+      <div><p class="count">What works, and what doesn't yet</p><div id="faqs"></div></div>
+    </section>
+  </div>
+
+  <section class="end" id="end">
+    <div class="sky"><img src="a/sunrise.webp" alt="Sunrise over cloud and dark land, with the wing in view" width="2200" height="1469" loading="lazy"></div>
+    <div class="closing"><h2 data-split>The next good view<br>is on your next flight.</h2><button class="pill" type="button" data-join>Get early access<svg><use href="#go"/></svg></button></div>
+    <div class="column" aria-hidden="true"><div id="column"></div></div>
+    <footer>
+      <div><h3>Contrail</h3><a href="#steps">How it works</a><a href="#inside">Inside the app</a><a href="#questions">Questions</a></div>
+      <div><h3>Try it</h3><a href="https://contrail.mahakf.xyz/">Web preview</a><button type="button" data-join>Early access</button><button type="button" data-join>Remove my email</button></div>
+      <div class="wide"><h3>Pictures</h3><p>Sunrise by Stefan Stefancik, Pexels. Earth views from NASA, which doesn't endorse Contrail. Maps in the app by Apple.</p></div>
+      <p class="sign"><svg><use href="#glyph"/></svg>Contrail</p>
+      <p class="small">Contrail is made by a student and isn't finished. The web preview works for flights added by hand. The iPhone app is built and the Android app runs in testing; neither is in a store. Live positions, finding a flight by its number and Premium aren't on yet.</p>
+    </footer>
+  </section>
+</main>
+
+<dialog id="join"><button type="button" class="x" id="join-x" aria-label="Close">×</button><h2>Sign-up is off in this demo</h2><p>On the real page, this opens the email form, with the same way to remove your email later. Nothing here is saved or sent.</p><label for="email">Email</label><input id="email" type="email" placeholder="you@example.com" disabled><button class="cta" type="button" disabled>I want early access</button></dialog>
+<script type="module" src="demo.js"></script>
+</body>
+</html>
