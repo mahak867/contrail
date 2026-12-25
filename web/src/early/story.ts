@@ -22,8 +22,9 @@ export async function start(): Promise<void> {
   let phone: Phone;
   try {
     const maps = await Promise.all(SCREENS.map(async (f) => {
-      const got = await fetch(`/early/${f}.webp`); if (!got.ok) throw new Error(`${f}: ${got.status}`);
-      const bitmap = await createImageBitmap(await got.blob(), { imageOrientation: "flipY" }); done++; return [f, bitmap] as const;
+      const src = `${import.meta.env.BASE_URL}early/${f}.webp`;
+      const pixels = await fetch(src).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${f}: ${r.status}`)))).catch(async () => { const i = new Image(); i.src = src; await i.decode(); return i; }); // where fetch isn't allowed, an ordinary picture may be
+      const bitmap = await createImageBitmap(pixels, { imageOrientation: "flipY" }); done++; return [f, bitmap] as const;
     }));
     if (!root.classList.contains("loading")) return; // it took too long, and the page has opened without it
     phone = createPhone($<HTMLCanvasElement>("#phone"), Object.fromEntries(maps) as Record<ScreenName, ImageBitmap>);

@@ -71,7 +71,7 @@ test("without motion it is an ordinary page, and the page's own switch is kept",
 
 test("without scripts or without its pictures the page still opens", async ({ browser, page }) => {
   const plain = await (await browser.newContext({ baseURL: "http://localhost:8787", javaScriptEnabled: false })).newPage();
-  await plain.goto("/early-access"); await expect(plain.getByRole("heading", { name: "Add your flight." })).toBeVisible(); await expect(plain.getByText("Signing up needs JavaScript")).toBeVisible();
+  await plain.goto("/early-access"); await expect(plain.getByRole("heading", { name: "Add your flight." })).toBeVisible(); await expect(plain.locator(".noscript")).toBeVisible();
   await page.route("**/early/recap.webp", (r) => r.abort()); await page.goto("/early-access");
   await expect(page.locator("html")).toHaveClass(/still/, { timeout: 30_000 }); await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });

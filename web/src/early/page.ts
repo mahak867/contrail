@@ -71,7 +71,7 @@ const only = (which: string) => {
   let n = 0;
   for (const r of rows) { r.hidden = which !== "all" && !r.dataset.on!.split(" ").includes(which); if (!r.hidden) n++; }
   for (const b of picks) b.setAttribute("aria-pressed", String(b.dataset.only === which));
-  said.textContent = which === "all" ? `${n} things` : `${n} of ${rows.length}`;
+  said.textContent = which === "all" ? `${n} in all` : `${n} of ${rows.length}`;
 };
 for (const b of picks) b.addEventListener("click", () => only(b.dataset.only!));
 only("all"); $("#filter").hidden = false;
