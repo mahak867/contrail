@@ -88,8 +88,8 @@ function plain() { const f = () => { const b = $('#light').getBoundingClientRect
 
 /** The gentle hold, second half: once you've stopped, and only if a scene is already almost in place, it eases in. */
 function settle(lenis, stops) {
-  let by = '', touching = false, going = false, last = 0, seen = scrollY, way = 1, moved = 0;
-  const now = () => performance.now(), input = (kind) => (e) => { if (e?.ctrlKey) return; by = kind; last = now(); going = false; };
+  let by = '', touching = false, going = false, last = 0, seen = scrollY, way = 1, moved = 0, began = 0;
+  const now = () => performance.now(), input = (kind) => (e) => { if (e?.ctrlKey) return; const t = now(); if (t - last > 400) began = t; by = kind; last = t; going = false; };
   addEventListener('wheel', input('wheel'), { passive: true }); addEventListener('touchstart', () => { touching = true; input('touch')(); }, { passive: true });
   for (const n of ['touchend', 'touchcancel']) addEventListener(n, () => { touching = false; last = now(); }, { passive: true });
   // Keys, the scroll bar, the menu and the markers go exactly where they were sent.
@@ -97,7 +97,7 @@ function settle(lenis, stops) {
   gsap.ticker.add(() => {
     const y = scrollY, t = now();
     if (Math.abs(y - seen) > 0.5) { way = Math.sign(y - seen); seen = y; moved = t; return; }
-    if (going || touching || !by || moved < last - 400 || t - last < 170 || t - moved < 130 || lenis.isScrolling || document.hidden) return;
+    if (going || touching || !by || moved < began || t - last < 170 || t - moved < 130 || lenis.isScrolling || document.hidden) return;
     const reach = innerHeight * (by === 'touch' ? 0.1 : 0.2);
     by = ''; // once for each time you scroll
     const stop = stops().map((s) => s - y).filter((d) => Math.abs(d) <= (Math.sign(d) === way ? reach : reach * 0.5)).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
