@@ -20,13 +20,12 @@ test("someone joins, says what they'd pay, shows up in the owner's list and remo
   await expect(page.getByText("Thank you, that helps.")).toBeVisible();
 
   const owner = await (await browser.newContext({ baseURL: "http://localhost:8787" })).newPage();
-  await owner.goto("/early-access-list");
-  await owner.getByLabel("Your list key").fill("not-the-key-but-long-enough-to-try-it");
-  await owner.getByRole("button", { name: "Open the list" }).click();
+  await owner.goto("/owner");
+  const tryKey = async (key: string) => { await owner.getByLabel("Your owner key").fill(key); await owner.getByRole("button", { name: "Open", exact: true }).click(); };
+  await tryKey("not-the-key-but-long-enough-to-try-it");
   await expect(owner.getByText("That key isn't right.")).toBeVisible();
-  await owner.getByLabel("Your list key").fill(KEY);
-  await owner.getByRole("button", { name: "Open the list" }).click();
-  await expect(owner.getByRole("row", { name: email })).toContainText("₹100 to ₹250");
+  await tryKey(KEY);
+  await expect(owner.getByRole("list", { name: "Emails" }).getByRole("listitem").filter({ hasText: email })).toContainText("₹100 to ₹250");
   const saved = owner.waitForEvent("download");
   await owner.getByRole("button", { name: "Download for a spreadsheet" }).click();
   expect((await saved).suggestedFilename()).toBe("contrail-early-access.csv");
@@ -35,9 +34,8 @@ test("someone joins, says what they'd pay, shows up in the owner's list and remo
   await page.getByRole("button", { name: "Remove it" }).click();
   await expect(page.getByText("it's gone now")).toBeVisible();
   await owner.reload();
-  await owner.getByLabel("Your list key").fill(KEY);
-  await owner.getByRole("button", { name: "Open the list" }).click();
-  await expect(owner.locator("#count")).toBeVisible();
+  await tryKey(KEY);
+  await expect(owner.getByRole("heading", { name: "Sign-ups" })).toBeVisible();
   await expect(owner.getByText(email)).toHaveCount(0);
 });
 
