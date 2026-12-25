@@ -6,27 +6,26 @@
     <title>Contrail: get early access</title>
     <meta name="description" content="A flight tracker for people who pick the window seat. It isn't finished yet. Join the list for first access and a founder discount." />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#070b12" />
+    <meta name="theme-color" content="#050608" />
     <!--share-->
     <link rel="icon" href="/icons/icon-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icons/icon-180.png" />
-    <link rel="preload" as="image" href="/early/view-sunriseWing.webp" />
+    <link rel="preload" as="image" href="/early/sunrise-2560.webp" media="(min-width: 1200px)" />
+    <link rel="preload" as="image" href="/early/sunrise-1440.webp" media="(min-width: 700px) and (max-width: 1199px)" />
+    <link rel="preload" as="image" href="/early/sunrise-phone.webp" media="(max-width: 699px)" />
   </head>
   <body class="early launch">
     <a class="skip" href="#join">Skip to the sign-up</a>
-    <div class="world" aria-hidden="true"><div class="sky night"></div><div class="sky dawn"></div><canvas id="world"></canvas></div>
     <header class="bar">
-      <a class="brand" href="#top"><img src="/icons/icon-180.png" alt="" width="32" height="32" />Contrail</a>
-      <nav aria-label="Contrail"><a class="btn btn-quiet try" href="/">Try the preview</a><a class="btn btn-primary" href="#join" data-join>Early access</a></nav>
-      <div class="flown" aria-hidden="true"><i></i><svg viewBox="0 0 24 24"><path d="M12 1.6c.9 0 1.5 1.3 1.5 3.2v4.1l8 5v2.2l-8-2.5v4.6l2.3 1.8v1.7L12 20.6l-3.8 1.1V20l2.3-1.8v-4.6l-8 2.5v-2.2l8-5V4.8c0-1.9.6-3.2 1.5-3.2Z" /></svg></div>
+      <a class="brand" href="#top"><img src="/icons/icon-180.png" alt="" width="28" height="28" />Contrail</a>
+      <nav aria-label="Contrail"><a class="try" href="/">Try the preview</a><a class="btn go" href="#join" data-join>Early access</a></nav>
     </header>
 
     <main>
       <section class="scene s-window" id="top" data-scene="window">
         <div class="pin">
-          <div class="outside" aria-hidden="true"><img src="/early/view-sunriseWing.webp" alt="" width="640" height="900" /></div>
-          <div class="wall" aria-hidden="true"><div class="pane"></div></div>
-          <div class="pitch wrap">
+          <picture class="photo"><source media="(max-width: 699px)" srcset="/early/sunrise-phone.webp" /><source media="(max-width: 1199px)" srcset="/early/sunrise-1440.webp" /><img src="/early/sunrise-2560.webp" alt="Sunrise from a window seat: the wing and engine on the right, the sun on the horizon, and land in shadow below." width="2560" height="1709" fetchpriority="high" /></picture>
+          <div class="wrap pitch">
             <h1>A flight tracker for people who pick the window seat</h1>
             <p class="lead">Your trips on a globe, a logbook of every flight, and somewhere to put the view.</p>
             <div id="join-home">
@@ -59,108 +58,69 @@
               <noscript><p class="error-text">Signing up needs JavaScript. Please turn it on for this page.</p></noscript>
             </section>
             </div>
-            <p class="foot asides"><a class="peek" href="/">Try the preview first</a><button type="button" class="link" data-motion>Turn motion off</button></p>
+            <p class="asides"><a class="peek" href="/">Try the preview first</a><button type="button" class="link" data-motion hidden>Turn motion off</button></p>
           </div>
+          <div class="wrap second">
+            <h2>Which side gets the sunrise?</h2>
+            <p class="lead">Contrail works it out from your route, the date and your seat, so you can choose the view or the shade before you check in. It's built in the iPhone app.</p>
+          </div>
+          <p class="credit">Sample view. Photo by Stefan Stefancik, Pexels</p>
         </div>
-      </section>
-
-      <section class="scene s-gate" data-scene="gate">
-        <div class="pin"><div class="wrap gate-grid">
-          <div class="say"><h2>From check-in to the baggage belt</h2><p class="lead">One card shows the next thing that matters.</p><p class="soon">Live times, gates and positions are coming.</p></div>
-          <div class="flight" role="group" aria-label="Sample flight Vela 12, London to New York">
-            <div class="flight-top"><b>Vela 12</b><span class="sample">Sample</span><span class="status" id="status">In the air</span></div>
-            <div class="cities"><div><strong>LHR</strong><span>London 6:38</span></div><div><strong>JFK</strong><span>New York 8:47</span></div></div>
-            <svg class="arc" viewBox="0 0 400 74" aria-hidden="true"><path class="ahead" d="M10 62 Q200 -22 390 62" /><path class="behind" id="arc" d="M10 62 Q200 -22 390 62" pathLength="1" /><circle cx="10" cy="62" r="5" /><circle class="end" cx="390" cy="62" r="5" /><g id="arc-plane" transform="translate(200 20) rotate(90)"><path transform="translate(-13 -13) scale(1.1)" d="M12 1.6c.9 0 1.5 1.3 1.5 3.2v4.1l8 5v2.2l-8-2.5v4.6l2.3 1.8v1.7L12 20.6l-3.8 1.1V20l2.3-1.8v-4.6l-8 2.5v-2.2l8-5V4.8c0-1.9.6-3.2 1.5-3.2Z" /></g></svg>
-            <div class="flight-foot"><div><span id="count-word">Lands in</span><b id="count-down">4:09:32</b></div><div class="gate" id="gate-tile"><span><small>Term</small><b>2</b></span><span><small>Gate</small><b id="gate-no">B22</b></span></div></div>
-          </div>
-          <ol class="steps" id="steps">
-              <li data-status="Check-in open" data-label="Boards in" data-value="22:41:10"><b>Check-in opens</b><span>A reminder the moment it does, with your booking code ready.</span></li>
-              <li data-status="Boarding" data-label="Departs in" data-value="0:32:08"><b>Gate and boarding</b><span>Terminal, gate and the time to be there. If the gate moves, the tile moves with it.</span></li>
-              <li data-status="Taking off" data-label="Lands in" data-value="7:08:21"><b>Takeoff</b><span>The countdown turns round and starts counting to landing.</span></li>
-              <li data-status="In the air" data-label="Lands in" data-value="4:09:32"><b>In the air</b><span>Where the plane is, how high, how fast and what time it is where you're going.</span></li>
-              <li data-status="Landing" data-label="At the gate in" data-value="0:11:45"><b>Landing</b><span>The time to the gate, not only the runway.</span></li>
-              <li data-status="Arrived" data-label="Belt" data-value="11"><b>Bags</b><span>The belt, as soon as there is one.</span></li>
-          </ol>
-        </div></div>
       </section>
 
       <section class="scene s-logbook" data-scene="logbook">
-        <div class="pin"><div class="wrap">
-          <div class="say"><h2>Everywhere you've been, on one globe</h2><p class="lead">Every flight you add draws its line and joins your logbook.</p></div>
-          <dl class="totals"><div><dt>Flights</dt><dd id="t-flights">9</dd></div><div><dt>Kilometres</dt><dd id="t-km">48,317</dd></div><div><dt>Airports</dt><dd id="t-airports">9</dd></div><div><dt>Countries</dt><dd id="t-countries">7</dd></div></dl>
-          <p class="foot muted note"><span class="sample">Sample</span> Nine made-up flights.</p>
-        </div></div>
-      </section>
-
-      <section class="scene s-sky" data-scene="sky">
         <div class="pin">
-          <svg class="dial" viewBox="-400 -400 800 800" role="img" aria-label="A round chart of the sky with you in the middle and eight sample planes crossing it.">
-            <g class="rings"><circle r="360" class="edge" /><circle r="240" /><circle r="120" /><path d="M0 -360V360M-360 0H360" /></g>
-            <g class="ticks"><path d="M0 -360v-12" transform="rotate(0)" /><path d="M0 -360v-12" transform="rotate(10)" /><path d="M0 -360v-12" transform="rotate(20)" /><path d="M0 -360v-12" transform="rotate(30)" /><path d="M0 -360v-12" transform="rotate(40)" /><path d="M0 -360v-12" transform="rotate(50)" /><path d="M0 -360v-12" transform="rotate(60)" /><path d="M0 -360v-12" transform="rotate(70)" /><path d="M0 -360v-12" transform="rotate(80)" /><path d="M0 -360v-12" transform="rotate(90)" /><path d="M0 -360v-12" transform="rotate(100)" /><path d="M0 -360v-12" transform="rotate(110)" /><path d="M0 -360v-12" transform="rotate(120)" /><path d="M0 -360v-12" transform="rotate(130)" /><path d="M0 -360v-12" transform="rotate(140)" /><path d="M0 -360v-12" transform="rotate(150)" /><path d="M0 -360v-12" transform="rotate(160)" /><path d="M0 -360v-12" transform="rotate(170)" /><path d="M0 -360v-12" transform="rotate(180)" /><path d="M0 -360v-12" transform="rotate(190)" /><path d="M0 -360v-12" transform="rotate(200)" /><path d="M0 -360v-12" transform="rotate(210)" /><path d="M0 -360v-12" transform="rotate(220)" /><path d="M0 -360v-12" transform="rotate(230)" /><path d="M0 -360v-12" transform="rotate(240)" /><path d="M0 -360v-12" transform="rotate(250)" /><path d="M0 -360v-12" transform="rotate(260)" /><path d="M0 -360v-12" transform="rotate(270)" /><path d="M0 -360v-12" transform="rotate(280)" /><path d="M0 -360v-12" transform="rotate(290)" /><path d="M0 -360v-12" transform="rotate(300)" /><path d="M0 -360v-12" transform="rotate(310)" /><path d="M0 -360v-12" transform="rotate(320)" /><path d="M0 -360v-12" transform="rotate(330)" /><path d="M0 -360v-12" transform="rotate(340)" /><path d="M0 -360v-12" transform="rotate(350)" /></g>
-            <g class="compass"><text y="-378">N</text><text x="386" y="6">E</text><text y="392">S</text><text x="-386" y="6">W</text></g>
-                <g class="ac route" data-from="-260,-150" data-to="184,-49" transform="translate(-38 -100)"><path transform="rotate(103) scale(1.7) translate(-12 -12)" d="M12 1.6c.9 0 1.5 1.3 1.5 3.2v4.1l8 5v2.2l-8-2.5v4.6l2.3 1.8v1.7L12 20.6l-3.8 1.1V20l2.3-1.8v-4.6l-8 2.5v-2.2l8-5V4.8c0-1.9.6-3.2 1.5-3.2Z" /><text x="20" y="5">Vela 204</text></g>
-                <g class="ac amber" data-from="165,-286" data-to="43,246" transform="translate(104 -20)"><path transform="rotate(-167) scale(1.25) translate(-12 -12)" d="M12 1.6c.9 0 1.5 1.3 1.5 3.2v4.1l8 5v2.2l-8-2.5v4.6l2.3 1.8v1.7L12 20.6l-3.8 1.1V20l2.3-1.8v-4.6l-8 2.5v-2.2l8-5V4.8c0-1.9.6-3.2 1.5-3.2Z" /><text x="20" y="5">Vela 88</text></g>
-                <g class="ac violet" data-from="301,109" data-to="-80,115" transform="translate(110 112)"><path transform="rotate(-91) scale(1.25) translate(-12 -12)" d="M12 1.6c.9 0 1.5 1.3 1.5 3.2v4.1l8 5v2.2l-8-2.5v4.6l2.3 1.8v1.7L12 20.6l-3.8 1.1V20l2.3-1.8v-4.6l-8 2.5v-2.2l8-5V4.8c0-1.9.6-3.2 1.5-3.2Z" /><text x="20" y="5">Business jet</text></g>
-                <g class="ac sky" data-from="-225,235" data-to="-60,-215" transform="translate(-142 10)"><path transform="rotate(20) scale(1.25) translate(-12 -12)" d="M12 1.6c.9 0 1.5 1.3 1.5 3.2v4.1l8 5v2.2l-8-2.5v4.6l2.3 1.8v1.7L12 20.6l-3.8 1.1V20l2.3-1.8v-4.6l-8 2.5v-2.2l8-5V4.8c0-1.9.6-3.2 1.5-3.2Z" /><text x="20" y="5">Vela 552</text></g>
-                <g class="ac amber" data-from="-310,113" data-to="299,26" transform="translate(-6 70)"><path transform="rotate(82) scale(1.25) translate(-12 -12)" d="M12 1.6c.9 0 1.5 1.3 1.5 3.2v4.1l8 5v2.2l-8-2.5v4.6l2.3 1.8v1.7L12 20.6l-3.8 1.1V20l2.3-1.8v-4.6l-8 2.5v-2.2l8-5V4.8c0-1.9.6-3.2 1.5-3.2Z" /><text x="20" y="5">Vela 907</text></g>
-                <g class="ac violet" data-from="-89,-244" data-to="-295,52" transform="translate(-192 -96)"><path transform="rotate(-145) scale(1.25) translate(-12 -12)" d="M12 1.6c.9 0 1.5 1.3 1.5 3.2v4.1l8 5v2.2l-8-2.5v4.6l2.3 1.8v1.7L12 20.6l-3.8 1.1V20l2.3-1.8v-4.6l-8 2.5v-2.2l8-5V4.8c0-1.9.6-3.2 1.5-3.2Z" /><text x="20" y="5">Vela 61</text></g>
-                <g class="ac sky" data-from="-20,300" data-to="-210,5" transform="translate(-115 152)"><path transform="rotate(-33) scale(1.25) translate(-12 -12)" d="M12 1.6c.9 0 1.5 1.3 1.5 3.2v4.1l8 5v2.2l-8-2.5v4.6l2.3 1.8v1.7L12 20.6l-3.8 1.1V20l2.3-1.8v-4.6l-8 2.5v-2.2l8-5V4.8c0-1.9.6-3.2 1.5-3.2Z" /><text x="20" y="5">Light plane</text></g>
-                <g class="ac amber" data-from="160,-58" data-to="-140,-242" transform="translate(10 -150)"><path transform="rotate(-58) scale(1.25) translate(-12 -12)" d="M12 1.6c.9 0 1.5 1.3 1.5 3.2v4.1l8 5v2.2l-8-2.5v4.6l2.3 1.8v1.7L12 20.6l-3.8 1.1V20l2.3-1.8v-4.6l-8 2.5v-2.2l8-5V4.8c0-1.9.6-3.2 1.5-3.2Z" /><text x="20" y="5">Vela 9</text></g>
-            <circle r="7" class="you" /><text class="you-word" y="30">You</text>
-          </svg>
-          <div class="wrap say"><h2>What's that plane?</h2><p class="lead">Look up, then look here. Point the phone's camera at the sky and Contrail names what's crossing it.</p><p class="soon">Coming with live positions. These planes are samples.</p></div>
+          <div class="earth" id="earth" aria-hidden="true"><img src="/early/globe-still.webp" alt="" width="1000" height="1000" loading="lazy" decoding="async" /></div>
+          <canvas class="sky" id="globe" aria-hidden="true"></canvas><canvas class="sky" id="routes" aria-hidden="true"></canvas>
+          <div class="wrap book">
+            <div class="say"><h2>Every flight, kept</h2><p class="lead">Add a flight and its line joins the globe. The logbook keeps the aircraft, the seat, the distance and the hours.</p></div>
+            <dl class="totals"><div><dt>Flights</dt><dd id="t-flights">9</dd></div><div><dt>Distance</dt><dd><span id="t-km">34,479</span> km</dd></div><div><dt>In the air</dt><dd id="t-hours">48 h 55 m</dd></div><div><dt>Countries</dt><dd id="t-countries">6</dd></div></dl>
+            <table class="log">
+              <caption class="sr">A sample year in the logbook: nine flights</caption>
+              <thead><tr><th scope="col" class="when">Date</th><th scope="col">Flight</th><th scope="col">Route</th><th scope="col" class="type">Aircraft</th><th scope="col" class="seat">Seat</th><th scope="col" class="num">Distance</th><th scope="col" class="num">Time</th></tr></thead>
+              <tbody id="log">
+              <tr data-from="BLR" data-to="BOM" data-km="834" data-min="110"><td class="when">12 Jan</td><th scope="row">Vela 204</th><td class="way">BLR <span aria-hidden="true">→</span><span class="sr">to</span> BOM</td><td class="type">A320neo</td><td class="seat">12A</td><td class="num">834 km</td><td class="num">1:50</td></tr>
+              <tr data-from="BOM" data-to="DXB" data-km="1926" data-min="190"><td class="when">3 Feb</td><th scope="row">Vela 61</th><td class="way">BOM <span aria-hidden="true">→</span><span class="sr">to</span> DXB</td><td class="type">A320neo</td><td class="seat">9F</td><td class="num">1,926 km</td><td class="num">3:10</td></tr>
+              <tr data-from="DXB" data-to="LHR" data-km="5497" data-min="455"><td class="when">11 Feb</td><th scope="row">Vela 12</th><td class="way">DXB <span aria-hidden="true">→</span><span class="sr">to</span> LHR</td><td class="type">787-9</td><td class="seat">31K</td><td class="num">5,497 km</td><td class="num">7:35</td></tr>
+              <tr data-from="LHR" data-to="BLR" data-km="8046" data-min="600"><td class="when">19 Feb</td><th scope="row">Vela 88</th><td class="way">LHR <span aria-hidden="true">→</span><span class="sr">to</span> BLR</td><td class="type">787-9</td><td class="seat">27A</td><td class="num">8,046 km</td><td class="num">10:00</td></tr>
+              <tr data-from="BLR" data-to="SIN" data-km="3179" data-min="270"><td class="when">7 May</td><th scope="row">Vela 515</th><td class="way">BLR <span aria-hidden="true">→</span><span class="sr">to</span> SIN</td><td class="type">A350-900</td><td class="seat">14K</td><td class="num">3,179 km</td><td class="num">4:30</td></tr>
+              <tr data-from="SIN" data-to="HND" data-km="5299" data-min="415"><td class="when">16 May</td><th scope="row">Vela 3</th><td class="way">SIN <span aria-hidden="true">→</span><span class="sr">to</span> HND</td><td class="type">A350-900</td><td class="seat">22A</td><td class="num">5,299 km</td><td class="num">6:55</td></tr>
+              <tr data-from="HND" data-to="DEL" data-km="5861" data-min="530"><td class="when">25 May</td><th scope="row">Vela 214</th><td class="way">HND <span aria-hidden="true">→</span><span class="sr">to</span> DEL</td><td class="type">787-9</td><td class="seat">36K</td><td class="num">5,861 km</td><td class="num">8:50</td></tr>
+              <tr data-from="DEL" data-to="MLE" data-km="2735" data-min="250"><td class="when">22 Oct</td><th scope="row">Vela 499</th><td class="way">DEL <span aria-hidden="true">→</span><span class="sr">to</span> MLE</td><td class="type">A320neo</td><td class="seat">7A</td><td class="num">2,735 km</td><td class="num">4:10</td></tr>
+              <tr data-from="MLE" data-to="BLR" data-km="1102" data-min="115"><td class="when">30 Oct</td><th scope="row">Vela 907</th><td class="way">MLE <span aria-hidden="true">→</span><span class="sr">to</span> BLR</td><td class="type">A320neo</td><td class="seat">18F</td><td class="num">1,102 km</td><td class="num">1:55</td></tr>
+              </tbody>
+            </table>
+            <p class="fine">A made-up year. The logbook and globe work in the web preview today. Earth imagery: NASA.</p>
+          </div>
         </div>
       </section>
 
-      <section class="scene s-aisle" data-scene="aisle">
-        <div class="pin">
-          <div class="wrap say"><h2>Somewhere to put the view</h2><p class="lead">Post what you saw from your seat, tagged with its flight, and see what everyone else saw from theirs. It works in the preview today.</p></div>
-          <ul class="windows" id="windows" tabindex="0" aria-label="Views from six sample flights">
-            <li class="window"><div class="glass"><img src="/early/view-sunriseWing.webp" alt="A sunrise over the wing, with a sea of pink cloud." width="640" height="900" loading="lazy" decoding="async" /></div><p><b>Vela 12</b> LHR to JFK</p></li>
-            <li class="window"><div class="glass"><img src="/early/view-nightCity.webp" alt="A city at night from above, its roads lit in orange." width="640" height="900" loading="lazy" decoding="async" /></div><p><b>Vela 907</b> SIN to SYD</p></li>
-            <li class="window"><div class="glass"><img src="/early/view-cloudTops.webp" alt="Towering white clouds under a deep blue sky." width="640" height="900" loading="lazy" decoding="async" /></div><p><b>Vela 88</b> ORD to FRA</p></li>
-            <li class="window"><div class="glass"><img src="/early/view-snowPeaks.webp" alt="Snow on a mountain range below the wing." width="640" height="900" loading="lazy" decoding="async" /></div><p><b>Vela 214</b> ZRH to VIE</p></li>
-            <li class="window"><div class="glass"><img src="/early/view-coastline.webp" alt="A coastline with shallow turquoise water." width="640" height="900" loading="lazy" decoding="async" /></div><p><b>Vela 499</b> BOM to SIN</p></li>
-            <li class="window"><div class="glass"><img src="/early/view-tailAtGate.webp" alt="An aircraft tail at the gate at dusk." width="640" height="900" loading="lazy" decoding="async" /></div><p><b>Vela 3</b> JFK to HND</p></li>
-          </ul>
-          <p class="wrap foot note">The flights and pictures are made up.</p>
-        </div>
-      </section>
-
-      <section class="scene s-pocket" data-scene="pocket">
-        <div class="pin"><div class="wrap pocket-grid">
-          <div class="say"><h2>The rest of the trip, in your pocket</h2><p class="lead">All of this is built in the iPhone app, which isn't in a store yet. <span class="sample">Sample</span> flights shown.</p></div>
-          <div class="handset"><div class="screen" id="screens">
-              <img src="/early/app/guide.webp" alt="The way to your gate in the iPhone app, with a sample flight." width="520" height="1131" loading="lazy" decoding="async" />
-              <img src="/early/app/weather.webp" alt="Weather at both ends in the iPhone app, with a sample flight." width="520" height="1131" loading="lazy" decoding="async" />
-              <img src="/early/app/window-side.webp" alt="The right side of the plane in the iPhone app, with a sample flight." width="520" height="1131" loading="lazy" decoding="async" />
-              <img src="/early/app/delay.webp" alt="A delay forecast that shows its reasons in the iPhone app, with a sample flight." width="520" height="1131" loading="lazy" decoding="async" />
-              <img src="/early/app/rights.webp" alt="What the airline may owe you in the iPhone app, with a sample flight." width="520" height="1131" loading="lazy" decoding="async" />
-              <img src="/early/app/replay.webp" alt="Fly it again in the iPhone app, with a sample flight." width="520" height="1131" loading="lazy" decoding="async" />
-              <img src="/early/app/phrasebook.webp" alt="Six phrases for when you land in the iPhone app, with a sample flight." width="520" height="1131" loading="lazy" decoding="async" />
-              <img src="/early/app/lock-screen.webp" alt="One glance is enough in the iPhone app, with a sample flight." width="520" height="1131" loading="lazy" decoding="async" />
-          </div></div>
-          <ol class="feats" id="feats">
-              <li><button type="button"><b>The way to your gate</b><span>How long the walk is, and the lounges, food and charging along it.</span></button></li>
-              <li><button type="button"><b>Weather at both ends</b><span>The airport's own forecast, turned into plain language and a timeline.</span></button></li>
-              <li><button type="button"><b>The right side of the plane</b><span>Which side gets the sunrise, and whether your seat is on it.</span></button></li>
-              <li><button type="button"><b>A delay forecast that shows its reasons</b><span>How likely it is, how long, and why: the plane coming in, the weather, the airport. <em>Needs live flight data</em></span></button></li>
-              <li><button type="button"><b>What the airline may owe you</b><span>India's rules, the EU's, the UK's and the US refund rule, in plain words, with a claim summary to share. <em>Needs live flight data</em></span></button></li>
-              <li><button type="button"><b>Fly it again</b><span>Play a flight back with its height and speed. <em>Needs live flight data</em></span></button></li>
-              <li><button type="button"><b>Six phrases for when you land</b><span>Baggage, a taxi, the train into town. Tap one to show it full screen.</span></button></li>
-              <li><button type="button"><b>One glance is enough</b><span>Countdowns and gates on your Lock Screen, Home Screen and Apple Watch, and answers from Siri.</span></button></li>
+      <section class="scene s-close" data-scene="close">
+        <div class="pin"><div class="wrap close">
+          <div class="say"><h2>One connection, up close</h2><p class="lead">San Francisco to Frankfurt through Chicago, on the iPhone app's own screens. The flights are samples.</p></div>
+          <ol class="beats" id="beats">
+            <li>
+              <figure class="shot"><img src="/early/close-weather.webp" width="1118" height="1468" loading="lazy" decoding="async" alt="The app's weather outlook. San Francisco: dense fog until 8:21 PM, major delays likely. Chicago: thunderstorms at times around the landing." /></figure>
+              <div class="tell"><h3>Fog at one end, storms at the other</h3>
+              <p>Both airports' own forecasts, drawn on a timeline. The pink mark is your flight.</p>
+              <dl class="facts"><div><dt>SFO, dense fog</dt><dd>5:51 to 8:21 PM</dd></div><div><dt>You take off</dt><dd>6:55 PM</dd></div><div><dt>ORD, thunderstorms at times</dt><dd>10:21 PM to 3:21 AM</dd></div><div><dt>You land</dt><dd>12:48 AM</dd></div></dl>
+              <p class="fine">Built in the iPhone app.</p></div>
+            </li>
+            <li>
+              <figure class="shot"><img src="/early/close-plane-day.webp" width="1118" height="1184" loading="lazy" decoding="async" alt="The app's card for the plane coming in: it lands from Bangkok at 6:10 PM, 50 minutes late, and has run later on each of its three flights today." /></figure>
+              <div class="tell"><h3>Why it will leave late</h3>
+              <p>The plane that will fly you is still on its way from Bangkok, and it has lost more time on every leg.</p>
+              <dl class="facts"><div><dt>Hyderabad to Doha</dt><dd>26 min late</dd></div><div><dt>Doha to Bangkok</dt><dd>38 min late</dd></div><div><dt>Bangkok to San Francisco</dt><dd>50 min late</dd></div><div><dt>Ready to board by</dt><dd>6:45 PM</dd></div></dl>
+              <p class="fine">Built in the iPhone app. Needs live flight data, which isn't on yet.</p></div>
+            </li>
+            <li>
+              <figure class="shot"><img src="/early/close-walk.webp" width="1118" height="1600" loading="lazy" decoding="async" alt="The app's airport guide for Chicago O'Hare: about 18 minutes from gate C18 to gate M11, a map of the way, and lounges, food and charging with walking times." /></figure>
+              <div class="tell"><h3>Eighteen minutes between gates</h3>
+              <p>The way from one terminal to the other, and what's near your next gate.</p>
+              <dl class="facts"><div><dt>You arrive</dt><dd>Terminal 1, gate C18</dd></div><div><dt>You leave from</dt><dd>Terminal 5, gate M11</dd></div><div><dt>Near the gate</dt><dd>1 lounge, 3 places to eat</dd></div><div><dt>Between flights</dt><dd>1 h 18 min</dd></div></dl>
+              <p class="fine">Built in the iPhone app.</p></div>
+            </li>
           </ol>
-        </div></div>
-      </section>
-
-      <section class="scene s-ways" data-scene="ways">
-        <div class="pin"><div class="wrap">
-          <div class="say"><h2>One logbook, three ways in</h2></div>
-          <ul class="ways">
-            <li class="way-iphone"><img src="/early/app/iphone.webp" alt="Contrail on an iPhone: a sample flight that has landed, and the picture made from it." width="520" height="1131" loading="lazy" /><h3>iPhone</h3><p>Built, with iPad, Mac and Apple Watch. Not in a store yet.</p></li>
-            <li class="way-web"><img src="/early/computer.webp" alt="Contrail in a browser on a computer: trips, one flight's details and its route on a globe." width="1440" height="900" loading="lazy" /><h3>Web</h3><p><b class="open">Open now as a preview.</b> Any browser, nothing to install. <a href="/">Take a look</a></p></li>
-            <li class="way-android"><img src="/early/app/android.webp" alt="Contrail on an Android phone: a map with routes above a list of flights." width="520" height="1126" loading="lazy" /><h3>Android</h3><p>Running in testing. Not in a store yet.</p></li>
-          </ul>
         </div></div>
       </section>
 
@@ -227,17 +187,8 @@
             <li><b>Premium</b><span>There will always be a free version. Nothing is for sale yet, and no price is set.</span></li>
           </ul>
         </section>
-      </div>
 
-      <section class="scene s-landing" data-scene="landing">
-        <div class="pin"><div class="wrap landing">
-          <h2>Be there when it lands</h2>
-          <ol class="route"><li><b>Join the list</b><span>Your email is all it takes.</span></li><li><b>Get in first</b><span>Before it opens to everyone.</span></li><li><b>Keep a founder discount</b><span>For Premium, if you want it.</span></li></ol>
-          <a class="btn btn-primary big" href="#join" data-join>I want early access</a>
-        </div></div>
-      </section>
-
-      <div class="calm"><section class="wrap block split" id="your-email">
+        <section class="wrap block split" id="your-email">
         <div>
           <h2>Your email</h2>
           <p>We use it to tell you when Contrail is ready and to send your founder discount. If you answer the price question, we keep that with it.</p>
@@ -252,9 +203,10 @@
           <p class="error-text" id="remove-error" role="alert"></p>
           <p class="hint" id="remove-done" role="status"></p>
         </form>
-      </section></div>
+      </section>
+      </div>
     </main>
-    <footer class="wrap foot muted"><p>Contrail is made by a student. No ads and no trackers on this page.</p><button type="button" id="motion" data-motion class="btn btn-quiet btn-small" hidden>Turn motion off</button></footer>
+    <footer class="wrap foot muted"><p>Contrail is made by a student. No ads and no trackers on this page. Sunrise photo by Stefan Stefancik on Pexels. Earth imagery from NASA, which doesn't endorse Contrail.</p><button type="button" id="motion" data-motion class="btn btn-quiet btn-small" hidden>Turn motion off</button></footer>
     <dialog id="join-dialog" aria-label="Get early access"><button type="button" class="icon-btn filled" id="join-close" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button><p class="dialog-title">Early access to Contrail</p></dialog>
     <script type="module" src="/src/early/join.ts"></script>
     <script type="module" src="/src/early/launch.ts"></script>

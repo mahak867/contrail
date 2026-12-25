@@ -12,9 +12,9 @@ test("how heavy and how smooth", async ({ browser, browserName }, info) => {
     await page.goto("/early-access", { waitUntil: "networkidle" }); first = all;
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: slower });
     const r = await page.evaluate(async () => {
-      const w = window as unknown as { launch: { frames: number[]; world: { cost: number } } }, draws: number[] = [], end = document.documentElement.scrollHeight - innerHeight;
+      const w = window as unknown as { launch: { frames: number[]; globe: { cost: number } } }, draws: number[] = [], end = document.documentElement.scrollHeight - innerHeight;
       w.launch.frames.length = 0;
-      await new Promise<void>((done) => { let y = 0; const go = () => { y += innerHeight * 0.05; scrollTo(0, y); draws.push(w.launch.world.cost); if (y < end) requestAnimationFrame(go); else done(); }; go(); });
+      await new Promise<void>((done) => { let y = 0; const go = () => { y += innerHeight * 0.05; scrollTo(0, y); draws.push(w.launch.globe.cost); if (y < end) requestAnimationFrame(go); else done(); }; go(); });
       const sort = (a: number[]) => [...a].sort((x, z) => x - z), f = sort(w.launch.frames), d = sort(draws), at = (a: number[], q: number) => Math.round((a[Math.floor(a.length * q)] ?? 0) * 10) / 10;
       return { frames: f.length, median: at(f, 0.5), p95: at(f, 0.95), over50: f.filter((x) => x > 50).length, drawMedian: at(d, 0.5), drawP95: at(d, 0.95) };
     });

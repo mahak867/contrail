@@ -14,28 +14,29 @@ test("scenes stick to the screen and scrolling plays them", async ({ page }) => 
   await expect(page.locator("html")).toHaveClass(/moving/);
   // Also on a phone with its browser bars showing (393 by 659).
   expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".scene.flat")].map((e) => e.dataset.scene))).toEqual([]);
-  // The view fills the cabin window from the first moment.
-  const box = (q: string) => page.evaluate((x) => { const r = document.querySelector(x)!.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, q);
-  const [glass, sight] = [await box(".pane"), await box(".outside img")];
-  expect(sight[0]! <= glass[0]! + 1 && sight[1]! <= glass[1]! + 1 && sight[2]! >= glass[2]! - 1 && sight[3]! >= glass[3]! - 1).toBe(true);
-  expect(sight[3]! - sight[1]!, "the whole wing, not a corner of it").toBeLessThan((glass[3]! - glass[1]!) * 1.5);
-  for (const name of ["window", "gate", "logbook", "sky", "aisle", "pocket", "ways", "landing"]) { await through(page, name, 0.5); expect(await pinTop(page, name), name).toBe(0); }
+  // The photograph fills the first screen, and the sign-up is on it.
+  const box = (q: string) => page.evaluate((x) => { const r = document.querySelector(x)!.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, innerWidth, innerHeight]; }, q);
+  const photo = await box(".photo img"); expect(photo[0]! <= 0 && photo[1]! <= 0 && photo[2]! >= photo[4]! && photo[3]! >= photo[5]!).toBe(true);
+  expect((await box("#join"))[3]!).toBeLessThanOrEqual(photo[5]!);
+  for (const name of ["window", "logbook", "close"]) { await through(page, name, 0.5); expect(await pinTop(page, name), name).toBe(0); }
   // It keeps up from the very first scroll.
   await page.reload(); await through(page, "window", 0.4);
   await page.waitForTimeout(1000);
   const where = await page.evaluate(async () => ({ p: document.querySelector<HTMLElement>(".s-window .pin")!.style.getPropertyValue("--p"), at: Math.round((scrollY / innerHeight) * 100), alive: await Promise.race([new Promise((r) => requestAnimationFrame(() => r(true))), new Promise((r) => setTimeout(() => r(false), 500))]) }));
   expect(Number(where.p), JSON.stringify(where)).toBeCloseTo(0.4, 1);
-  await through(page, "gate", 0.05); await expect(page.locator("#status")).toHaveText("Check-in open");
-  await through(page, "gate", 0.95); await expect(page.locator("#status")).toHaveText("Arrived");
-  await through(page, "logbook", 0.98); await expect(page.locator("#t-flights")).toHaveText("9"); await expect(page.locator("#t-airports")).toHaveText("9");
-  await through(page, "pocket", 0.97); await expect(page.locator("#feats li").last()).toHaveClass(/on/);
+  await through(page, "window", 0.7); await expect(page.locator(".second")).toHaveCSS("opacity", "1");
+  await through(page, "logbook", 0.3); expect(Number(await page.locator("#t-flights").textContent())).toBeLessThan(5);
+  await through(page, "logbook", 0.98); await expect(page.locator("#t-flights")).toHaveText("9"); await expect(page.locator("#t-km")).toHaveText("34,479"); await expect(page.locator("#t-hours")).toHaveText("48 h 55 m"); await expect(page.locator("#t-countries")).toHaveText("6");
+  // The Earth's own pictures are in place wherever the browser can draw them.
+  if (await page.evaluate(() => (window as unknown as { launch: { globe: { works: boolean } } }).launch.globe.works)) await expect(page.locator("#earth")).toHaveClass(/live/);
+  for (const [at, n] of [[0.1, 0], [0.5, 1], [0.95, 2]] as const) { await through(page, "close", at); await expect(page.locator("#beats li").nth(n)).toHaveClass(/on/); await expect(page.locator("#beats li.on")).toHaveCount(1); }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
 });
 
 test("the sign-up opens from anywhere and gives the keyboard back", async ({ page }) => {
   await page.goto("/early-access");
-  await through(page, "sky", 0.5);
+  await through(page, "close", 0.5);
   const open = page.getByRole("banner").getByRole("link", { name: "Early access" });
   await open.focus(); await page.keyboard.press("Enter");
   await expect(page.getByLabel(/Leave your email/)).toBeFocused();
@@ -51,13 +52,13 @@ test("with motion off, and where the words don't fit, it is an ordinary page", a
   const tall = await page.evaluate(() => document.documentElement.scrollHeight);
   await page.getByRole("button", { name: "Turn motion off" }).first().click();
   await expect(page.locator("html")).not.toHaveClass(/moving/);
-  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(tall * 0.75);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(tall);
   await page.reload(); await expect(page.locator("html")).not.toHaveClass(/moving/);
   const still = await (await browser.newContext({ baseURL: "http://localhost:8787", reducedMotion: "reduce" })).newPage();
   await still.goto("/early-access"); await expect(still.locator("#t-flights")).toHaveText("9"); await expect(still.locator("html")).not.toHaveClass(/moving/);
   const small = await (await browser.newContext({ baseURL: "http://localhost:8787", viewport: { width: 740, height: 340 } })).newPage();
   await small.goto("/early-access"); await expect(small.locator("html")).toHaveClass(/moving/);
-  await expect(small.locator(".s-gate, .s-pocket").first()).toHaveClass(/flat/);
+  await expect(small.locator(".s-close")).toHaveClass(/flat/);
   expect(await small.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
@@ -67,7 +68,7 @@ test("a window that gets a little shorter doesn't leave the scenes behind", asyn
   const size = page.viewportSize()!; await page.setViewportSize({ width: size.width, height: size.height - 100 });
   await page.waitForTimeout(400);
   await through(page, "logbook", 0.98); await expect(page.locator("#t-flights")).toHaveText("9");
-  await through(page, "pocket", 0.97); await expect(page.locator("#feats li").last()).toHaveClass(/on/);
+  await through(page, "close", 0.97); await expect(page.locator("#beats li").last()).toHaveClass(/on/);
 });
 
 test("joining on the first screen asks the next question in the dialog, and closing it keeps your place", async ({ page }) => {

@@ -1,6 +1,5 @@
 // Pictures of every screen at phone and computer size, light and dark, into web/screens. Sample trips and made-up posts.
 import { expect, test, type Page } from "@playwright/test";
-import { SCENES } from "./fixtures/scenes";
 import { stubFeed } from "./stub";
 
 const only = process.env.SHOTS ? new RegExp(process.env.SHOTS) : /./;
@@ -47,16 +46,8 @@ for (const [size, s] of Object.entries(SIZES)) for (const scheme of ["light", "d
   });
 }
 
-// The views through the launch page's cabin windows (public/early/view-*.webp), drawn from the made-up posts' pictures.
-for (const [name, s] of Object.entries(SCENES)) if (only.test(`20-view-${name}`)) test(`20-view-${name}`, async ({ browser }) => {
-  const p = await (await browser.newContext({ viewport: { width: 640, height: 900 } })).newPage();
-  await p.setContent(`<body style="margin:0"><img style="width:640px;height:900px;object-fit:cover;display:block" src="data:image/svg+xml;base64,${Buffer.from(s.svg).toString("base64")}">`);
-  await p.waitForTimeout(500);
-  await p.screenshot({ path: `screens/20-view-${name}.jpg`, type: "jpeg", quality: 92 });
-});
-
 // The launch page's scenes at the moments that matter, with motion on.
-const MOMENTS: [string, number][] = [["window", 0], ["window", 0.36], ["window", 0.66], ["window", 1], ["gate", 0.12], ["gate", 0.3], ["gate", 0.6], ["gate", 0.96], ["logbook", 0.2], ["logbook", 0.55], ["logbook", 0.95], ["sky", 0.5], ["aisle", 0.06], ["aisle", 0.6], ["pocket", 0.1], ["pocket", 0.5], ["pocket", 0.95], ["ways", 0.15], ["ways", 0.9], ["landing", 0.35], ["landing", 0.95]];
+const MOMENTS: [string, number][] = [["window", 0], ["window", 0.75], ["logbook", 0.12], ["logbook", 0.5], ["logbook", 0.95], ["close", 0.06], ["close", 0.22], ["close", 0.4], ["close", 0.6], ["close", 0.74], ["close", 0.95]];
 const LAUNCH = { ...SIZES, small: { width: 393, height: 659, scale: 2, touch: true }, laptop: { width: 1366, height: 641, scale: 1, touch: false } };
 for (const [size, s] of Object.entries(LAUNCH)) if (only.test(`21-launch-${size}`)) test(`21-launch-${size}`, async ({ browser }) => {
   test.setTimeout(120_000);
@@ -76,7 +67,7 @@ for (const [size, s] of Object.entries({ computer: { width: 1280, height: 720, t
   test.setTimeout(400_000);
   const p = await (await browser.newContext({ baseURL: "http://localhost:8787", viewport: { width: s.width, height: s.height }, deviceScaleFactor: 1, hasTouch: s.touch, isMobile: s.touch, locale: "en-GB", timezoneId: "Asia/Kolkata", serviceWorkers: "block" })).newPage();
   await p.goto("/early-access"); await p.waitForTimeout(2000);
-  const end = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight), frames = 480;
+  const end = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight), frames = 420;
   for (let i = 0; i <= frames; i++) {
     await p.evaluate((y) => new Promise((done) => { scrollTo(0, y); requestAnimationFrame(() => requestAnimationFrame(done)); }), (end * i) / frames);
     await p.screenshot({ path: `screens/22-film-${size}-${String(i).padStart(3, "0")}.jpg`, type: "jpeg", quality: 60 });
