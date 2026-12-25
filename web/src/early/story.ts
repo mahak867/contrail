@@ -50,7 +50,7 @@ function settle(lenis: Lenis, stops: () => number[]): { forget(): void } {
   gsap.ticker.add(() => {
     const y = scrollY, t = now();
     if (Math.abs(y - was) > 0.5) { way = Math.sign(y - was); was = y; moved = t; return; }
-    if (by && !touching && t - Math.max(last, moved) > 1000) by = ""; // a tap that moved nothing doesn't count later
+    if (by && !touching && moved < began && t - last > 1000) by = ""; // a tap that moved nothing doesn't count later
     if (going || touching || !by || (visualViewport?.scale ?? 1) > 1.05 || moved < began || t - last < 170 || t - moved < 130 || lenis.isScrolling || document.hidden || document.querySelector("dialog[open]")) return;
     const reach = innerHeight * (by === "touch" ? 0.1 : 0.2);
     by = ""; // once for each time you scroll
@@ -139,7 +139,7 @@ function run(phone: Phone): void {
   for (const e of $$("[data-count]")) { const n = { v: 0 }, end = Number(e.dataset.count); gsap.to(n, { v: end, duration: end > 10 ? 1.6 : 0.8, ease: "power3.out", onStart: () => { e.textContent = "0"; }, onUpdate: () => { e.textContent = Math.round(n.v).toLocaleString("en"); }, scrollTrigger: { trigger: e, start: "top 90%", once: true } }); }
   gsap.fromTo(".sky img", { y: 0 }, { y: -60, ease: "none", scrollTrigger: { trigger: ".hold", start: "top bottom", end: "bottom bottom", scrub: 0.5 } });
   // The closing words and the header's note make room for the footer.
-  gsap.to(".closing", { opacity: 0, ease: "none", scrollTrigger: { trigger: "footer", start: "top 62%", end: "top 38%", scrub: true } });
+  gsap.to(".closing", { opacity: 0, ease: "none", scrollTrigger: { trigger: "footer", start: "top 85%", end: "bottom bottom+=60", scrub: true } });
   ScrollTrigger.create({ trigger: "footer", start: "top 80%", onEnter: () => { $("#head").classList.add("late"); }, onLeaveBack: () => { $("#head").classList.remove("late"); } });
   addEventListener("resize", () => { phone.size(); phone.draw(); });
   // An opened question or a shorter list moves everything below it.
