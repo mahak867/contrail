@@ -97,7 +97,7 @@ function settle(lenis, stops) {
   gsap.ticker.add(() => {
     const y = scrollY, t = now();
     if (Math.abs(y - seen) > 0.5) { way = Math.sign(y - seen); seen = y; moved = t; return; }
-    if (going || touching || !by || t - last < 170 || t - moved < 130 || document.hidden) return;
+    if (going || touching || !by || moved < last - 400 || t - last < 170 || t - moved < 130 || lenis.isScrolling || document.hidden) return;
     const reach = innerHeight * (by === 'touch' ? 0.1 : 0.2);
     by = ''; // once for each time you scroll
     const stop = stops().map((s) => s - y).filter((d) => Math.abs(d) <= (Math.sign(d) === way ? reach : reach * 0.5)).sort((a, b) => Math.abs(a) - Math.abs(b))[0];

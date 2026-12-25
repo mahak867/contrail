@@ -63,8 +63,9 @@ test("on a phone the hold is lighter", async ({ page, browserName, isMobile }) =
   test.skip(!isMobile || browserName !== "chromium", "touches are sent through Chromium"); test.setTimeout(120_000);
   await open(page); test.skip(await page.locator("html.still").count() > 0, "no WebGL here");
   const [, one, two] = await stops(page) as [number, number, number], h = page.viewportSize()!.height, cdp = await page.context().newCDPSession(page);
-  const swipe = (d: number, speed = 900) => cdp.send("Input.synthesizeScrollGesture", { x: 150, y: Math.round(h * 0.6), yDistance: -d, speed, preventFling: true });
+  // A finger: down, across in small moves, and a short rest before it lifts, unless it's a flick.
+  const swipe = async (d: number, flick = false) => { const x = 150, from = Math.round(h * 0.8), at = (yy: number) => ({ touchPoints: [{ x, y: yy }] }); await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", ...at(from) }); const n = flick ? 5 : 20; for (let i = 1; i <= n; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", ...at(Math.round(from - (d * i) / n)) }); await page.waitForTimeout(flick ? 8 : 16); } if (!flick) await page.waitForTimeout(200); await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); };
   await put(page, one - h * 0.3); await swipe(Math.round(h * 0.24)); expect(Math.abs(await rest(page) - one), "close: eases in").toBeLessThan(6);
   await put(page, one - h * 0.5); await swipe(Math.round(h * 0.3)); expect(await rest(page), "not close: stays").toBeLessThan(one - h * 0.12);
-  await put(page, one - h * 0.3); await swipe(Math.round(h * 0.4), 4000); await swipe(Math.round(h * 0.4), 4000); expect(await rest(page), "a firm swipe goes through").toBeGreaterThan(one + h * 0.3); expect(two).toBeGreaterThan(one + h);
+  await put(page, one - h * 0.3); await swipe(Math.round(h * 0.5), true); await swipe(Math.round(h * 0.5), true); expect(await rest(page), "a firm swipe goes through").toBeGreaterThan(one + h * 0.3); expect(two).toBeGreaterThan(one + h);
 });
