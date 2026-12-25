@@ -44,7 +44,7 @@ export default function SettingsPage() {
       <LiveData live={live} />
       <FeedAccount />
       <Card title="What this site keeps" icon="lock">
-        <p className="foot">Your flights and settings stay in this browser. If you sync, they're encrypted here first, and the server can't read them. There are no trackers, ads or other companies' scripts on this site.</p>
+        <p className="foot">Your flights and settings stay in this browser. If you sync, they're encrypted here first, and the server can't read them. If you show where you are on the satellite globe, your position stays in this browser until you close the page; it's never saved or sent. There are no trackers, ads or other companies' scripts on this site.</p>
         {safari && !installed && !on && <Notice icon="info" tone="warn">Safari can clear a site's saved data after a week without a visit. Connect your phone, or add Contrail to your Home Screen or Dock, to keep your flights safe.</Notice>}
         <Button kind="danger" small style={{ justifySelf: "start" }} onClick={() => setWipe(true)}>Erase flights from this browser</Button>
         {wipe && <Confirm title="Erase flights here?" body={on ? "This browser stops syncing and forgets its flights. Your phone and other devices keep theirs." : "The flights saved here are gone for good. They aren't on any other device."} yes="Erase flights" onYes={() => { disconnect(); setOwn([], true); flights.set({ unsaved: false }); toast("Flights erased from this browser"); }} onClose={() => setWipe(false)} />}
@@ -52,6 +52,7 @@ export default function SettingsPage() {
       <Card title="Credits" icon="info">
         <ul className="set-credits foot muted">
           <li>Globe and detailed map: <a href="https://www.naturalearthdata.com" target="_blank" rel="noreferrer">Natural Earth</a>, public domain</li>
+          <li>Satellite pictures: Blue Marble, <a href="https://visibleearth.nasa.gov/collection/1484/blue-marble" target="_blank" rel="noreferrer">NASA Earth Observatory</a>. NASA doesn't endorse Contrail</li>
           <li>Airports: <a href="https://ourairports.com/data/" target="_blank" rel="noreferrer">OurAirports</a>, with time zones from <a href="https://openflights.org/data" target="_blank" rel="noreferrer">OpenFlights</a> (ODbL)</li>
           {live?.flights && <li>Flight data: <a href={live.flights.credit} target="_blank" rel="noreferrer">{live.flights.name}</a></li>}{live?.planes && <li>Live positions: <a href={live.planes.credit} target="_blank" rel="noreferrer">{live.planes.name}</a></li>}
           <li>Typefaces: Inter and Nunito (SIL Open Font License)</li>

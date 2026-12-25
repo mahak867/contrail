@@ -54,7 +54,7 @@ async function json<T>(path: string): Promise<T> {
 }
 let naming = false;
 /** Tries again by itself, less and less often, until the names are here. */
-function loadNames(drawn: () => void, wait = 5_000): void {
+export function loadNames(drawn: () => void, wait = 5_000): void {
   if (names || (naming && wait === 5_000)) return;
   naming = true;
   json<Omit<Names, "big">>("names.json").then((n) => { names = { ...n, big: n.city.filter((c) => c[4] <= 1 || c[5]), city: n.city.filter((c) => c[4] > 1 && !c[5]) }; naming = false; drawn(); }, () => { setTimeout(() => loadNames(drawn, Math.min(wait * 2, 60_000)), wait); });

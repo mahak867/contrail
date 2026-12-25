@@ -18,10 +18,11 @@ import { ConnectionRow, FlightRow, NextUp } from "./parts";
 /** My flights, and one of them open: beside each other on a computer, one at a time on a phone. */
 export function FlightsPage({ id }: { id?: string }) {
   const t = useNow(20), wide = useWide(), online = useOnline();
-  const state = useStore(flights, (s) => s), hidden = useStore(settings, (s) => s.samplesHidden), link = useStore(sync, (s) => s);
+  const state = useStore(flights, (s) => s), hidden = useStore(settings, (s) => s.samplesHidden), satellite = useStore(settings, (s) => s.map === "satellite"), link = useStore(sync, (s) => s);
   const [query, setQuery] = useState(""), [older, setOlder] = useState(false);
   const all = visible(state, hidden), top = featured(all, t);
-  const open = id ? all.find((f) => f.id === id) : wide ? top : undefined;
+  // Beside the list the next flight opens by itself, except on satellite, where the whole Earth comes first.
+  const open = id ? all.find((f) => f.id === id) : wide && !satellite ? top : undefined;
   useScreen(id && open ? `${open.number} to ${open.arrival.airport.city}` : "Flights");
 
   const list = all.filter((f) => matches(f, query)), g = group(list, t);
@@ -36,7 +37,7 @@ export function FlightsPage({ id }: { id?: string }) {
   if (!state.ready) return <div className="page" aria-busy="true"><div className="page-inner"><h1>Flights</h1><span className="vh" role="status">Loading your flights</span><Skeleton h={220} r={18} /><Skeleton h={92} r={18} /><Skeleton h={92} r={18} /></div></div>;
   if (id && !open) return <div className="page"><div className="page-inner"><h1 className="vh">Flight not found</h1><Empty icon="flights" title="This flight isn't on this browser" actions={<><Button onClick={() => go("/")}>See your flights</Button><Button kind="quiet" onClick={() => go("/link")}>Connect your phone</Button></>}>It may have been removed, or it's saved on another device.</Empty></div></div>;
 
-  const map = <RouteMap className="fl-map" routes={routes} focus={open?.id} controls={wide} switcher label={open ? `Map of ${open.number}, ${open.departure.airport.city} to ${open.arrival.airport.city}` : "Map of your flights"}
+  const map = <RouteMap className="fl-map" routes={routes} focus={open?.id} controls={wide} switcher home={!id} label={open ? `Map of ${open.number}, ${open.departure.airport.city} to ${open.arrival.airport.city}` : "Map of your flights"}
     insets={wide ? { top: 24, right: 72, bottom: 24, left: open ? 448 : 24 } : { top: id ? 64 : 20, right: 16, bottom: 44, left: 16 }} onPick={(x) => go(`/flights/${x}`)} />;
 
   if (id && open && !wide) return (

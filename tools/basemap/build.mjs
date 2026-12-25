@@ -1,7 +1,7 @@
 // Makes the files behind the web app's detailed map from Natural Earth (public domain, no credit required).
 //   cd tools/basemap && npm install && node build.mjs [folder with the downloads]
 // Writes web/basemap/map.pack.br (the tiles and place names, unpacked by web/scripts/build-data.mjs) and
-// web/basemap/globe.json (borders and names for the globe). Both are committed, so building the site downloads nothing.
+// web/basemap/globe.json (borders and names for the globe) and countries.json (which country a place is in). All are committed, so building the site downloads nothing.
 //
 // A tile holds lines and shapes in whole numbers on a 4096 grid, each point written as the step from the last one.
 // The coastline isn't stored: the page draws it along the land's edge, leaving out where a tile cuts the land.
@@ -122,6 +122,30 @@ files["index.json"] = { from: `Natural Earth ${VERSION}, public domain`, extent:
 const lines = (features, step) => features.flatMap((f) => (f.geometry.type === "LineString" ? [f.geometry.coordinates] : f.geometry.coordinates)).map((l) => steps(l.map(([x, y]) => [x / step, y / step]))).filter((l) => l.length >= 4);
 const set = (b, step) => ({ step, both: lines(b.both, step), general: lines(b.general, step), india: lines(b.india, step) });
 const globe = { low: set(b110, 0.05), high: set(b50, 0.01), names: { country: names.country.filter((c) => c[3] <= 5), sea: names.sea.filter((c) => c[3] <= 3), city: names.city.filter((c) => c[3] <= 4.7) } };
+
+// --- Countries, for "Show where I am" --------------------------------------------------------------------------
+// The page finds the country itself, so a position never leaves the device. India's own view of India, Pakistan and
+// China goes with its borders above.
+/** Douglas and Peucker: keeps the points that matter. A closed ring is split at its far side first. */
+function thin(ring, tolerance) {
+  const keep = new Uint8Array(ring.length), last = ring.length - 1;
+  let far = 0, best = -1;
+  ring.forEach(([x, y], i) => { const d = Math.hypot(x - ring[0][0], y - ring[0][1]); if (d > best) { best = d; far = i; } });
+  keep[0] = keep[far] = keep[last] = 1;
+  const stack = [[0, far], [far, last]];
+  while (stack.length) {
+    const [a, b] = stack.pop(), [ax, ay] = ring[a], [bx, by] = ring[b], dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy;
+    let worst = tolerance, at = -1;
+    for (let i = a + 1; i < b; i++) { const [x, y] = ring[i], t = len ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len)) : 0, d = Math.hypot(x - ax - t * dx, y - ay - t * dy); if (d > worst) { worst = d; at = i; } }
+    if (at > 0) { keep[at] = 1; stack.push([a, at], [at, b]); }
+  }
+  return ring.filter((_, i) => keep[i]);
+}
+const outline = (f) => ({ name: /\./.test(f.properties.name) ? f.properties.name_long : f.properties.name, parts: (f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates).map((rings) => rings.map((r) => steps(thin(r, 0.02).map(([x, y]) => [x / 0.01, y / 0.01]))).filter((r) => r.length >= 8)).filter((rings) => rings.length) });
+const [world, seenFromIndia] = await Promise.all(["ne_50m_admin_0_countries", "ne_10m_admin_0_countries_ind"].map(get));
+const land = { step: 0.01, countries: world.filter((f) => !/Siachen/.test(f.properties.name)).map(outline), india: seenFromIndia.filter((f) => /^(India|Pakistan|China)$/.test(f.properties.name)).map(outline) };
+writeFileSync(new URL("countries.json", out), JSON.stringify(land));
+console.log(`countries ${land.countries.length}, ${JSON.stringify(land).length}, gz ${gzipSync(JSON.stringify(land)).length}`);
 
 const text = Buffer.from(JSON.stringify(files)), pack = brotliCompressSync(text, { params: { [constants.BROTLI_PARAM_QUALITY]: 11, [constants.BROTLI_PARAM_LGWIN]: 24, [constants.BROTLI_PARAM_SIZE_HINT]: text.length } });
 writeFileSync(new URL("map.pack.br", out), pack);

@@ -5,6 +5,7 @@ import { code } from "../core/models";
 import { PLANE_PATH } from "../ui/icons";
 import { EXTENT, getTile, hasTile, names, widerTile, type Tile } from "./basemap";
 import * as flat from "./flat";
+import type { Me } from "./where";
 import { groupLabels, labelWidth, onGlobe, splitRoute, starField, LABEL_DY, type Camera, type Dot, type Size } from "./logic";
 import { writer, type Box } from "./names";
 import type { MapRoute } from "./RouteMap";
@@ -13,12 +14,12 @@ import type { Name } from "./basemap";
 export interface Borders { both: GeoPermissibleObjects; general: GeoPermissibleObjects; india: GeoPermissibleObjects }
 export interface Land { land: GeoPermissibleObjects; borders: Borders | null }
 /** Names of the colours in map.css and tokens.css that the canvas needs, resolved for the current appearance. */
-export const COLOURS = ["route", "sky", "ink", "muted", "rmap-sea", "rmap-sea-lit", "rmap-sea-flat", "rmap-land", "rmap-land-flat", "rmap-coast", "rmap-border", "rmap-grid", "rmap-air", "rmap-air-mid", "rmap-air-end", "rmap-night", "rmap-rim", "rmap-star", "rmap-halo", "rmap-dot", "rmap-ice", "rmap-lake", "rmap-urban", "rmap-road", "rmap-state", "rmap-name", "rmap-sea-name", "rmap-state-name", "rmap-city-name", "rmap-airport-name"] as const;
+export const COLOURS = ["route", "sky", "ink", "muted", "rmap-sea", "rmap-sea-lit", "rmap-sea-flat", "rmap-land", "rmap-land-flat", "rmap-coast", "rmap-border", "rmap-grid", "rmap-air", "rmap-air-mid", "rmap-air-end", "rmap-night", "rmap-rim", "rmap-star", "rmap-halo", "rmap-dot", "rmap-ice", "rmap-lake", "rmap-urban", "rmap-road", "rmap-state", "rmap-name", "rmap-sea-name", "rmap-state-name", "rmap-city-name", "rmap-airport-name", "rmap-name-photo", "rmap-sea-photo", "rmap-border-photo", "rmap-me", "rmap-me-ring"] as const;
 export type Colours = Record<(typeof COLOURS)[number], string>;
-export interface View { size: Size; /** Middle of the globe on the canvas. */ cx: number; cy: number; cam: Camera; colours: Colours; dark: boolean; font: string; /** The flat, detailed map instead of the globe. */ flat?: boolean }
+export interface View { size: Size; /** Middle of the globe on the canvas. */ cx: number; cy: number; cam: Camera; colours: Colours; dark: boolean; font: string; /** The flat, detailed map instead of the globe. */ flat?: boolean; /** Where the person is, once they have asked. */ me?: Me | null }
 
 /** Maps shown in India have to draw its borders as India does. Elsewhere, lines in dispute are dashed. */
-const INDIA = /^Asia\/(Kolkata|Calcutta)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone);
+export const INDIA = /^Asia\/(Kolkata|Calcutta)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone);
 
 const GRID = geoGraticule10(), STARS = starField(170), TWO_PI = Math.PI * 2;
 
@@ -30,17 +31,22 @@ export function projectionFor(v: View): GeoProjection {
 const covers = (v: View) => [[0, 0], [v.size.w, 0], [0, v.size.h], [v.size.w, v.size.h]].every(([x, y]) => Math.hypot(x! - v.cx, y! - v.cy) < v.cam.k);
 const disc = (g: CanvasRenderingContext2D, x: number, y: number, r: number) => { g.beginPath(); g.arc(x, y, r, 0, TWO_PI); };
 
+function stars(g: CanvasRenderingContext2D, v: View): void {
+  const { w, h } = v.size;
+  g.fillStyle = v.colours["rmap-star"];
+  // Stars slide a little as the globe turns, so space feels far behind it.
+  const slide = (((v.cam.lon * 0.8) % w) + w) % w;
+  for (const s of STARS) { const x = (((s.x * w - slide) % w) + w) % w, y = s.y * h; if (Math.hypot(x - v.cx, y - v.cy) < v.cam.k + 3) continue; g.globalAlpha = s.a; disc(g, x, y, s.r); g.fill(); }
+  g.globalAlpha = 1;
+}
+
 /** Space, the globe, land and the night side. */
 export function paintGlobe(g: CanvasRenderingContext2D, v: View, land: Land | null, secs: number): void {
   const { size: { w, h }, cx, cy, cam: { k }, colours: c } = v, full = covers(v);
   g.clearRect(0, 0, w, h);
   if (!full) {
     if (v.dark) {
-      g.fillStyle = c["rmap-star"];
-      // Stars slide a little as the globe turns, so space feels far behind it.
-      const slide = (((v.cam.lon * 0.8) % w) + w) % w;
-      for (const s of STARS) { g.globalAlpha = s.a; disc(g, (((s.x * w - slide) % w) + w) % w, s.y * h, s.r); g.fill(); }
-      g.globalAlpha = 1;
+      stars(g, v);
     }
     const air = Math.min(56, 12 + k * 0.1), glow = g.createRadialGradient(cx, cy + (v.dark ? 0 : air * 0.25), k * 0.96, cx, cy + (v.dark ? 0 : air * 0.25), k + air);
     glow.addColorStop(0, c["rmap-air"]); glow.addColorStop(0.45, c["rmap-air-mid"]); glow.addColorStop(1, c["rmap-air-end"]);
@@ -80,6 +86,25 @@ export function paintGlobe(g: CanvasRenderingContext2D, v: View, land: Land | nu
 function routeBoxes(v: View, routes: MapRoute[]): Box[] {
   const at = placer(v), copies = v.flat ? flat.copies(v.cam.k, v.cx, v.size.w) : [0];
   return routes.flatMap((r) => [r.from, r.to]).flatMap((a) => copies.map((dx): [number, number] | null => { const p = at(a); return p && [p[0] + dx, p[1]]; })).flatMap((p) => { return p ? [{ x0: p[0] - 24, y0: p[1] - 9, x1: p[0] + 24, y1: p[1] + LABEL_DY + 10 }] : []; });
+}
+/** What goes over the satellite pictures: stars behind, borders and names in front. Names wait until it stands still. */
+export function paintOver(g: CanvasRenderingContext2D, v: View, land: Land | null, list: { country: Name[]; sea: Name[]; city: Name[] } | null, routes: MapRoute[], still: boolean): void {
+  const { size: { w, h }, cx, cy, cam: { k }, colours: c } = v;
+  g.clearRect(0, 0, w, h);
+  if (!covers(v)) stars(g, v);
+  if (land?.borders) {
+    const path = geoPath(projectionFor(v), g), line = (o: GeoPermissibleObjects) => { g.beginPath(); path(o); g.stroke(); };
+    g.lineJoin = "round"; g.lineWidth = 1; g.strokeStyle = c["rmap-border-photo"]; line(land.borders.both);
+    if (INDIA) line(land.borders.india); else { g.setLineDash([3, 3]); line(land.borders.general); g.setLineDash([]); }
+  }
+  if (!still || !list) return;
+  const zoom = flat.zoomOf(k), t = writer(g, v.size, zoom, v.font, c, routeBoxes(v, routes), true);
+  const at = (lon: number, lat: number): [number, number] | null => { const p = onGlobe({ lat, lon }, v.cam); return p.z > 0.42 ? [cx + p.x * k, cy - p.y * k] : null; };
+  t.write("sea", list.sea.slice(0, zoom > 3.4 ? undefined : 7), at); t.write("country", list.country, at);
+  if (!names) { t.write("city", list.city, at, zoom - 0.6); return; }
+  t.write("city", names.big, at, zoom - 0.6);
+  if (zoom > 4.8) t.write("airport", names.airport, at, zoom);
+  t.write("city", names.city, at, zoom - 0.6);
 }
 /** Countries, seas and, closer in, the largest cities. */
 export function nameGlobe(g: CanvasRenderingContext2D, v: View, list: { country: Name[]; sea: Name[]; city: Name[] }, routes: MapRoute[]): void {
@@ -235,5 +260,13 @@ export function paintRoutes(g: CanvasRenderingContext2D, v: View, routes: MapRou
     }
   }
   g.globalAlpha = 1;
+  const here = v.me && spot(v.me);
+  if (v.me && here) {
+    // The ring is how sure the browser is; it only shows when that is wider than the dot.
+    const [x, y] = here, ring = Math.min(600, (v.me.within / 6_371_000) * v.cam.k / (v.flat ? Math.cos((v.me.lat * Math.PI) / 180) : 1));
+    g.fillStyle = c["rmap-me-ring"]; disc(g, x, y, Math.max(16, ring)); g.fill();
+    if (ring > 16) { g.lineWidth = 1.5; g.strokeStyle = c["rmap-me"]; g.stroke(); }
+    disc(g, x, y, 8); g.fillStyle = "#fff"; g.fill(); disc(g, x, y, 5.8); g.fillStyle = c["rmap-me"]; g.fill();
+  }
   return out;
 }

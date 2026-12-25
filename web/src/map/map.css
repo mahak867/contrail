@@ -9,6 +9,7 @@
   --rmap-grid: light-dark(#ffffff80, #4f7fb01f);
   --rmap-air: light-dark(#5c7d9e4d, #6cbcff66); --rmap-air-mid: light-dark(#5c7d9e1f, #4aa8ff1c); --rmap-air-end: light-dark(#5c7d9e00, #4aa8ff00); --rmap-rim: light-dark(#7fa0bf4d, #58b4ff40);
   --rmap-night: light-dark(#1b2f5003, #01040907); --rmap-star: light-dark(#ffffff00, #dfeaff);
+  --rmap-name-photo: #ffffff; --rmap-sea-photo: #cfe6ff; --rmap-border-photo: #ffffff80; --rmap-me: #1f8bff; --rmap-me-ring: #1f8bff40;
   --rmap-halo: light-dark(#ffffffe6, #050a13e6); --rmap-dot: light-dark(#ffffff, #0b1220);
   position: relative; overflow: hidden; min-height: 180px; isolation: isolate;
   background: radial-gradient(120% 100% at 50% 0%, var(--rmap-space-2), var(--rmap-space));
@@ -30,3 +31,18 @@
 .rmap-pulse[hidden] { display: none; }
 @keyframes rmap-pulse { from { transform: scale(0.3); opacity: 0.9; } to { transform: scale(1); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .rmap-pulse::before { animation: none; opacity: 0.5; transform: scale(0.8); } }
+
+/* Satellite pictures are dark, so everything on them uses the dark colours, whatever the appearance. */
+.rmap-sat { color-scheme: dark; }
+.rmap-views, .rmap-here { position: absolute; z-index: 1; }
+.rmap-views .segmented { background: var(--glass); backdrop-filter: blur(16px) saturate(1.4); border: 1px solid var(--hairline); box-shadow: 0 2px 10px #0003; }
+.rmap-views .segmented button { min-height: 38px; padding: 0 14px; color: var(--ink); }
+.rmap-views .segmented button[aria-checked="true"] { background: var(--ink); color: var(--sheet); }
+.rmap-here { display: grid; justify-items: center; gap: 8px; width: max-content; max-width: min(340px, calc(100% - 28px)); }
+.rmap-here .btn { background: var(--glass); backdrop-filter: blur(16px) saturate(1.4); border: 1px solid var(--hairline); color: var(--ink); min-height: 40px; }
+.rmap-here p { margin: 0; padding: 6px 12px; border-radius: 14px; background: var(--glass); backdrop-filter: blur(16px); font: 500 var(--t-caption)/1.4 var(--font); color: var(--ink); text-align: center; text-wrap: balance; }
+.rmap-under { left: var(--mid, 50%); transform: translateX(-50%); }
+/* On a phone the choice of map sits at the top, beside Back, and the buttons under it. */
+.rmap-phone .rmap-views { top: calc(12px + env(safe-area-inset-top)); right: 14px; }
+.rmap-phone .rmap-views .segmented button { padding: 0 11px; min-height: 40px; }
+.rmap-phone .rmap-corner { top: calc(66px + env(safe-area-inset-top)); }

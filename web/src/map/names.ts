@@ -22,13 +22,32 @@ export function wrapName(s: string): string[] {
   return [s.slice(0, best), s.slice(best + 1)];
 }
 const widths = new Map<string, number>();
-/** Forgets measurements made before a typeface had loaded. */
-export const measureAgain = (): void => widths.clear();
+/** Each name is written once on a small canvas of its own and copied from there: writing text with an outline is the
+ *  slowest part of a map without a graphics card, and copying is quick with one too. */
+const written = new Map<string, HTMLCanvasElement>();
+const EDGE = 4, LINE = 14;
+/** Forgets what was measured and written before a typeface had loaded. */
+export const measureAgain = (): void => { widths.clear(); written.clear(); };
+function write(key: string, rows: string[], w: number, font: string, align: CanvasTextAlign, ink: string, halo: number, edge: string, dpr: number): HTMLCanvasElement {
+  const old = written.get(key);
+  if (old) return old;
+  const c = document.createElement("canvas"), h = rows.length * LINE + 6;
+  c.width = Math.ceil((w + EDGE * 2) * dpr); c.height = Math.ceil((h + EDGE * 2) * dpr);
+  const g = c.getContext("2d");
+  if (g) {
+    g.scale(dpr, dpr); g.font = font; g.textAlign = align; g.textBaseline = "middle"; g.lineJoin = "round";
+    const x = align === "center" ? EDGE + w / 2 : EDGE;
+    rows.forEach((row, i) => { const y = EDGE + h / 2 + (i - (rows.length - 1) / 2) * LINE; if (halo) { g.lineWidth = halo; g.strokeStyle = edge; g.strokeText(row, x, y); } g.fillStyle = ink; g.fillText(row, x, y); });
+  }
+  if (written.size > 900) written.clear();
+  written.set(key, c);
+  return c;
+}
 
 export interface Writer { write(kind: Kind, list: Name[], at: (lon: number, lat: number) => [number, number] | null, upTo?: number): void }
 /** `taken` holds what is already on the map: the routes' airports and their codes. */
-export function writer(g: CanvasRenderingContext2D, size: { w: number; h: number }, zoom: number, family: string, colours: Colours, taken: Box[]): Writer {
-  g.textBaseline = "middle"; g.lineJoin = "round";
+export function writer(g: CanvasRenderingContext2D, size: { w: number; h: number }, zoom: number, family: string, colours: Colours, taken: Box[], onPhoto = false): Writer {
+  const dpr = g.getTransform?.().a || 1;
   return {
     write(kind, list, at, upTo = zoom) {
       const look = LOOKS[kind];
@@ -40,22 +59,22 @@ export function writer(g: CanvasRenderingContext2D, size: { w: number; h: number
         const font = `${look.font(zoom, n)} ${family}`, text = look.upper ? n[0].toUpperCase() : n[0], rows = look.dot ? [text] : wrapName(text);
         g.font = font;
         const w = Math.max(...rows.map((r) => { const key = font + r; let m = widths.get(key); if (m === undefined) { m = g.measureText(r).width || r.length * 6.5; if (widths.size > 6000) widths.clear(); widths.set(key, m); } return m; }));
-        const line = 14, half = (rows.length * line) / 2, [x, y] = xy;
+        const half = (rows.length * LINE) / 2, [x, y] = xy;
         // A town's name sits right of its dot, or left when that side is taken.
         const spots: [number, CanvasTextAlign][] = look.dot ? [[x + 7, "left"], [x - 7, "right"]] : [[x, "center"]];
         const spot = spots.find(([sx, align]) => { const left = align === "left" ? sx : align === "right" ? sx - w : sx - w / 2, box = { x0: left - look.pad, y0: y - half, x1: left + w + look.pad, y1: y + half }; if (taken.some((t) => meets(t, box))) return false; taken.push(box); return true; });
         if (!spot) continue;
-        g.textAlign = spot[1];
-        rows.forEach((r, i) => {
-          const ry = y + (i - (rows.length - 1) / 2) * line;
-          if (look.halo) { g.lineWidth = look.halo; g.strokeStyle = colours["rmap-halo"]; g.strokeText(r, spot[0], ry); }
-          g.fillStyle = colours[look.colour]; g.fillText(r, spot[0], ry);
-        });
+        // On a photo every name needs an outline, and a colour that stands off ground and sea alike.
+        const ink = colours[onPhoto ? (kind === "sea" ? "rmap-sea-photo" : "rmap-name-photo") : look.colour], halo = onPhoto ? 3 : look.halo, edge = colours["rmap-halo"];
+        const pic = write(`${font}|${text}|${ink}|${halo}|${edge}|${dpr}`, rows, w, font, look.dot ? "left" : "center", ink, halo, edge, dpr);
+        const left = spot[1] === "right" ? spot[0] - w : spot[1] === "center" ? spot[0] - w / 2 : spot[0];
+        // On whole pixels, so the letters stay crisp.
+        g.drawImage(pic, Math.round((left - EDGE) * dpr) / dpr, Math.round((y - pic.height / dpr / 2) * dpr) / dpr, pic.width / dpr, pic.height / dpr);
         if (look.dot) {
           taken.push({ x0: x - 4, y0: y - 4, x1: x + 4, y1: y + 4 });
           g.beginPath();
           if (kind === "airport" || n[5]) g.rect(x - 2.6, y - 2.6, 5.2, 5.2); else g.arc(x, y, 2.4, 0, Math.PI * 2);
-          g.fillStyle = colours["rmap-dot"]; g.fill(); g.lineWidth = 1.5; g.strokeStyle = colours[look.colour]; g.stroke();
+          g.fillStyle = colours["rmap-dot"]; g.fill(); g.lineWidth = 1.5; g.strokeStyle = ink; g.stroke();
         }
       }
     },
