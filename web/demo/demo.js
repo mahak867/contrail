@@ -15,7 +15,7 @@ const CARDS = [
   { img: 'radar', alt: 'A map of nine sample planes around San Francisco, inside range rings', name: "What's that plane?", bio: 'The planes around you, by height and size.', facts: [['In this sample', '9 planes'], ['Within', '46 km'], ['Colour shows', 'Height']], on: "Needs live flight data, which isn't on yet" },
   { img: 'recap', alt: 'The year in review: nine flights, 36,081 km, 13 airports and 10 countries', name: 'Your year in the air', bio: 'One card to keep, or to send to a friend.', facts: [['Hours', '46'], ['Countries', '10'], ['Longest flight', 'LHR to SFO']], on: 'Built in the iPhone app' },
 ];
-const VIEWS = [['Himalaya', 'himalaya'], ['Nile delta', 'nile'], ['Andes', 'andes'], ['Red Sea', 'redsea'], ['Greenland', 'greenland'], ['Bahamas', 'bahamas']];
+const VIEWS = [['Himalaya', 'himalaya'], ['Nile delta', 'nile'], ['Andes', 'andes'], ['Red Sea', 'redsea'], ['Alps', 'alps'], ['Bahamas', 'bahamas']];
 const FAQS = [
   ['What works today?', 'The web preview: flights you add by hand, the globe, the logbook, the feed and linked devices. The iPhone app is built and the Android app runs in testing, but neither is in a store yet.'],
   ['Can it follow my flight live?', "Not yet. Live positions and finding a flight by its number need a paid flight data source, and that isn't switched on."],
@@ -101,30 +101,33 @@ function run(phone) {
   const pose = phone.pose, wide = () => innerWidth > 700, P = (a, b) => (wide() ? a : b);
   const tl = gsap.timeline({ defaults: { ease: 'power2.inOut' } });
   const at = (t, d, a, b) => tl.to(pose, { ...Object.fromEntries(Object.keys(a).map((k) => [k, () => P(a, b)[k]])), duration: d }, t);
-  Object.assign(pose, P({ x: 1.08, y: -0.02, s: 1.42, rx: 0.06, ry: -0.44, rz: 0.05 }, { x: 0.04, y: -0.03, s: 0.94, rx: 0.05, ry: -0.36, rz: 0.04 }), { lift: 0, mix: 0 });
+  Object.assign(pose, P({ x: 1.04, y: -0.04, s: 1.52, rx: 0.06, ry: -0.44, rz: 0.05 }, { x: 0.04, y: -0.03, s: 0.94, rx: 0.05, ry: -0.36, rz: 0.04 }), { lift: 0 });
   if (top) gsap.from(phone.enter, { y: -0.5, ry: -0.7, o: 0, duration: 1.7, delay: 0.5, ease: 'expo.out', onUpdate: phone.draw });
   tl.to(hero, { opacity: 0, duration: 0.55, ease: 'none' }, 0.35);
   at(0.5, 1.1, { x: 0.86, y: 0.12, s: 1.5, rx: 0.02, ry: 0.3, rz: -0.03 }, { x: 0, y: 0.33, s: 1.06, rx: 0.02, ry: 0.26, rz: -0.02 });
   tl.to(pose, { lift: 1, duration: 0.7 }, 1.75).to(pose, { lift: 0, duration: 0.5 }, 3.0);
-  at(3.1, 1.1, { x: 1.0, y: 0.05, s: 1.72, rx: -0.02, ry: -0.27, rz: 0.03 }, { x: 0, y: 0.32, s: 1.12, rx: 0, ry: -0.24, rz: 0.02 });
-  tl.to(pose, { mix: 1, duration: 0.5, ease: 'none' }, 3.4).to(pose, { lift: 1, duration: 0.6 }, 4.1).to(pose, { lift: 0, duration: 0.4 }, 4.85).to(pose, { mix: 2, duration: 0.4, ease: 'none' }, 5.1);
+  at(3.1, 1.1, { x: 0.84, y: -0.02, s: 1.62, rx: -0.02, ry: -0.27, rz: 0.03 }, { x: 0, y: 0.32, s: 1.12, rx: 0, ry: -0.24, rz: 0.02 });
+  tl.to(pose, { lift: 1, duration: 0.45 }, 3.85).to(pose, { lift: 0, duration: 0.3 }, 4.5).to(pose, { lift: 1, duration: 0.45 }, 4.95).to(pose, { lift: 0, duration: 0.3 }, 5.5);
   at(5.5, 1.1, { x: 0.28, y: 0.33, s: 1.34, rx: 0.03, ry: 0.24, rz: -0.03 }, { x: 0, y: 0.36, s: 1.04, rx: 0.02, ry: 0.22, rz: -0.02 });
-  tl.to(pose, { mix: 3, duration: 0.5, ease: 'none' }, 5.7).to(pose, { lift: 1, duration: 0.7 }, 6.4).to(pose, { lift: 0, duration: 0.5 }, 7.6);
+  tl.to(pose, { lift: 1, duration: 0.7 }, 6.4).to(pose, { lift: 0, duration: 0.5 }, 7.6);
   at(7.8, 1.2, { x: 0, y: -0.05, s: 1.6, rx: 0, ry: 0, rz: 0 }, { x: 0, y: 0.02, s: 1.16, rx: 0, ry: 0, rz: 0 });
-  tl.to(pose, { mix: 4, duration: 0.5, ease: 'none' }, 8.0).to({}, { duration: 0.01 }, 9.99);
+  tl.to({}, { duration: 0.01 }, 9.99);
 
   const steps = $$('.step'), pills = $$('#pills li'), marks = $$('#marks i'), aside = $('#aside'), BEAT = [[1.15, 3.2], [3.45, 5.55], [5.8, 7.9]];
+  // Screens change on their own clock, so a stop halfway never leaves two on top of each other.
+  const screenAt = (t) => (t < 3.3 ? 'flights' : t < 4.8 ? 'weather' : t < 5.8 ? 'guide' : t < 7.95 ? 'passport' : 'recap'), turn = (to) => { const v = phone.view; if (v.to === to) return; v.from = v.to; v.to = to; v.t = 0; gsap.to(v, { t: 1, duration: 0.45, ease: 'power1.inOut', overwrite: true, onUpdate: phone.draw }); };
   let state = -2;
   const beat = (p) => {
     const t = p * 10, n = t < 1.05 ? -1 : t < 3.3 ? 0 : t < 5.7 ? 1 : t < 7.95 ? 2 : 3;
     if (n >= 0 && n < 3) pills[n].style.setProperty('--f', gsap.utils.clamp(0, 1, (t - BEAT[n][0]) / (BEAT[n][1] - BEAT[n][0])).toFixed(3));
-    aside.classList.toggle('in', n === 2 && t > 6.7);
+    turn(screenAt(t));
+    const back = n === 2 && t > 6.7; aside.classList.toggle('in', back); steps[2].classList.toggle('gone', back);
     if (n === state) return;
     state = n; steps.forEach((s, i) => { s.classList.toggle('in', i === n); $('h2', s).classList.toggle('in', i === n); }); pills.forEach((s, i) => s.classList.toggle('on', i === n)); $('#pills').classList.toggle('on', n >= 0 && n < 3); marks.forEach((m, i) => m.classList.toggle('on', i === n + 1)); hero.style.pointerEvents = n < 0 ? '' : 'none'; hero.inert = n >= 0;
   };
   ScrollTrigger.create({ trigger: '#dark', start: 'top top', end: 'bottom bottom', scrub: 0.5, animation: tl, invalidateOnRefresh: true, onUpdate: (s) => beat(s.progress), onRefresh: (s) => beat(s.progress) });
   tl.eventCallback('onUpdate', phone.draw);
-  gsap.from('#band', { y: 90, opacity: 0, ease: 'power2.out', scrollTrigger: { trigger: '#dark', start: 'bottom-=60% bottom', end: 'bottom bottom', scrub: 0.4 } });
+  gsap.from('#band', { y: 90, opacity: 0, ease: 'power2.out', scrollTrigger: { trigger: '#dark', start: 'bottom-=75% bottom', end: 'bottom bottom', scrub: 0.4 } });
   // Only a slight turn towards the pointer, and only where there is one.
   if (matchMedia('(hover: hover)').matches) { const tx = gsap.quickTo(phone.lean, 'x', { duration: 0.9, ease: 'power3', onUpdate: phone.draw }), ty = gsap.quickTo(phone.lean, 'y', { duration: 0.9, ease: 'power3' }); addEventListener('pointermove', (e) => { if (scrollY < $('#dark').offsetHeight) { tx((e.clientX / innerWidth - 0.5) * 0.09); ty((e.clientY / innerHeight - 0.5) * 0.06); } }); }
 

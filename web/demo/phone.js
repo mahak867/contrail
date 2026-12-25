@@ -3,7 +3,7 @@ import { AdditiveBlending, Color, ExtrudeGeometry, Group, LinearFilter, LinearMi
 
 const W = 1, H = 2.092, D = 0.108, SW = 0.944, SH = (SW * 2868) / 1320, PX = SW / 1320;
 /** The card that lifts off each screen, in the picture's own pixels: x, y, width, height, corner. */
-const CARDS = { flights: [48, 1782, 1140, 850, 84], guide: [48, 1093, 1222, 720, 70], weather: [48, 1433, 1222, 730, 62], passport: [48, 2118, 1222, 700, 70], recap: [0, 0, 1320, 100, 1] };
+const CARDS = { flights: [52, 1782, 1140, 785, 84], guide: [48, 1093, 1222, 720, 70], weather: [48, 1433, 1222, 730, 62], passport: [52, 2112, 1220, 455, 74], recap: [0, 0, 1320, 100, 1] };
 
 function rounded(w, h, r) {
   const s = new Shape(), x = -w / 2, y = -h / 2, k = r * 0.35; // a little fuller than a quarter circle, like the real thing
@@ -33,17 +33,18 @@ export function createPhone(canvas, bitmaps) {
   flat(W - 0.022, H - 0.022, 0.205, 0.0006, new MeshPhysicalMaterial({ color: 0x030304, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05 }));
 
   const maps = Object.fromEntries(Object.entries(bitmaps).map(([k, b]) => { const t = new Texture(b); t.colorSpace = NoColorSpace; t.flipY = false; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = gl.capabilities.getMaxAnisotropy(); t.needsUpdate = true; gl.initTexture(t); return [k, t]; }));
-  const ORDER = ['flights', 'guide', 'weather', 'passport', 'recap'];
+  const ORDER = ['flights', 'weather', 'guide', 'passport', 'recap'];
   const make = (w, h, r, z) => flat(w, h, r, z, new ShaderMaterial({ ...SCREEN, transparent: true, uniforms: { a: { value: maps.flights }, b: { value: maps.flights }, t: { value: 0 }, o: { value: 1 }, size: { value: new Vector2(w, h) }, at: { value: new Vector4(0, 0, 1, 1) } } }));
   const screen = make(SW, SH, 0.18, 0.0012);
   flat(0.3, 0.088, 0.044, 0.0018, new MeshBasicMaterial({ color: 0x000000 })).position.y = SH / 2 - 0.088;
-  const glass = flat(W - 0.022, H - 0.022, 0.205, 0.0024, new MeshPhysicalMaterial({ color: 0x000000, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.55, blending: AdditiveBlending, transparent: true, depthWrite: false }));
+  const glass = flat(W - 0.022, H - 0.022, 0.205, 0.0024, new MeshPhysicalMaterial({ color: 0x000000, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.26, blending: AdditiveBlending, transparent: true, depthWrite: false }));
 
   // Each screen's card, and the shade it casts when it comes up.
   const shade = flat(1, 1, 0.01, 0.003, new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { half_: { value: new Vector2() }, o: { value: 0 } }, vertexShader: 'varying vec2 p; void main() { p = position.xy * 3.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy * 3.0, position.z, 1.0); }', fragmentShader: 'uniform vec2 half_; uniform float o; varying vec2 p; void main() { vec2 q = abs(p) - half_ + 0.05; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.05; gl_FragColor = vec4(0.0, 0.0, 0.0, o * (1.0 - smoothstep(-0.12, 0.16, d))); }' }));
   const lifts = Object.fromEntries(ORDER.map((k) => { const [x, y, w, h, r] = CARDS[k], m = make(w * PX, h * PX, r * PX, 0.004), u = m.material.uniforms; u.a.value = u.b.value = maps[k]; u.at.value.set(x / 1320, 1 - (y + h) / 2868, w / 1320, h / 2868); m.position.x = (x + w / 2 - 660) * PX; m.position.y = SH / 2 - (y + h / 2) * PX; m.visible = false; m.userData = { x: m.position.x, y: m.position.y, w: w * PX, h: h * PX }; return [k, m]; }));
 
-  const pose = { x: 0, y: 0, s: 1, rx: 0, ry: 0, rz: 0, lift: 0, mix: 0 }, enter = { y: 0, ry: 0, o: 1 }, lean = { x: 0, y: 0 };
+  const pose = { x: 0, y: 0, s: 1, rx: 0, ry: 0, rz: 0, lift: 0 }, enter = { y: 0, ry: 0, o: 1 }, lean = { x: 0, y: 0 };
+  const view = { from: 'flights', to: 'flights', t: 1 };
   let asked = false;
   function size() { const w = canvas.clientWidth, h = canvas.clientHeight; gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); gl.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   function paint() {
@@ -52,13 +53,13 @@ export function createPhone(canvas, bitmaps) {
     const fit = Math.min(1, camera.aspect / 1.45), px = innerWidth > 700 ? fit : 1;
     phone.position.set(pose.x * (innerWidth > 700 ? camera.aspect / 1.6 : 1), pose.y + enter.y, 0); phone.scale.setScalar(pose.s * px);
     phone.rotation.set(pose.rx + lean.y, pose.ry + enter.ry + lean.x, pose.rz); canvas.style.opacity = enter.o;
-    const n = Math.min(ORDER.length - 1, Math.floor(pose.mix)), u = screen.material.uniforms; u.a.value = maps[ORDER[n]]; u.b.value = maps[ORDER[Math.min(ORDER.length - 1, n + 1)]]; u.t.value = pose.mix - n;
-    const now = ORDER[Math.round(pose.mix)], up = pose.lift;
+    const u = screen.material.uniforms; u.a.value = maps[view.from]; u.b.value = maps[view.to]; u.t.value = view.t;
+    const now = view.to, up = pose.lift * view.t;
     for (const k of ORDER) { const m = lifts[k]; m.visible = k === now && up > 0.002; if (!m.visible) continue; const { x, y, w, h } = m.userData; m.position.set(x * (1 - up) + 0.02 * up, y + 0.05 * up, D / 2 + 0.004 + 0.3 * up); m.scale.setScalar(1 + 0.13 * up); shade.position.set(x, y - 0.03 * up, D / 2 + 0.003); shade.material.uniforms.half_.value.set(w / 2, h / 2); shade.material.uniforms.o.value = up * 0.75; }
     shade.visible = up > 0.002; glass.material.opacity = 1;
     gl.render(scene, camera);
   }
   const draw = () => { if (!asked) { asked = true; requestAnimationFrame(paint); } };
   size();
-  return { pose, enter, lean, draw, size, gl };
+  return { pose, view, enter, lean, draw, size, gl };
 }
