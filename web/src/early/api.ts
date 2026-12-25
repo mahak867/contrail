@@ -1,7 +1,7 @@
 export class ApiError extends Error { constructor(public status: number, public code: string, public wait = 0) { super(code); } }
 
 export async function call(path: string, init: RequestInit): Promise<unknown> {
-  const r = await fetch(path, init), body = (await r.json().catch(() => null)) as { error?: string } | null;
+  const r = await fetch(path, { ...init, signal: AbortSignal.timeout(20_000) }), body = (await r.json().catch(() => null)) as { error?: string } | null;
   if (!r.ok) throw new ApiError(r.status, body?.error ?? "error", Number(r.headers.get("retry-after")) || 0);
   return body;
 }

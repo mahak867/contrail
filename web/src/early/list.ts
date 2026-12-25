@@ -6,6 +6,7 @@ import "../styles/base.css";
 import "../styles/ui.css";
 import "./early.css";
 import { ApiError, call, sayWhy } from "./api";
+import { NAME } from "./brand";
 import { priceLabel } from "./prices";
 
 interface Person { email: string; price: string | null; currency: string | null; joinedAt: number }
@@ -45,6 +46,6 @@ $("save").addEventListener("click", () => {
   // The server only takes emails that a spreadsheet can't mistake for a formula, and the answers are our own words.
   const csv = ["Email,Would pay a month,Joined", ...people.map((p) => `${p.email},"${priceLabel(p.price, p.currency)}",${new Date(p.joinedAt * 1000).toISOString()}`)].join("\r\n");
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob(["\ufeff", csv], { type: "text/csv" })); a.download = "keepsky-early-access.csv"; a.click();
+  a.href = URL.createObjectURL(new Blob(["\ufeff", csv], { type: "text/csv" })); a.download = `${NAME.toLowerCase()}-early-access.csv`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 });
