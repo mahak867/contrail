@@ -36,7 +36,7 @@ export function FlightsPage({ id }: { id?: string }) {
   if (!state.ready) return <div className="page" aria-busy="true"><div className="page-inner"><h1>Flights</h1><span className="vh" role="status">Loading your flights</span><Skeleton h={220} r={18} /><Skeleton h={92} r={18} /><Skeleton h={92} r={18} /></div></div>;
   if (id && !open) return <div className="page"><div className="page-inner"><h1 className="vh">Flight not found</h1><Empty icon="flights" title="This flight isn't on this browser" actions={<><Button onClick={() => go("/")}>See your flights</Button><Button kind="quiet" onClick={() => go("/link")}>Connect your phone</Button></>}>It may have been removed, or it's saved on another device.</Empty></div></div>;
 
-  const map = <RouteMap className="fl-map" routes={routes} focus={open?.id} controls={wide} label={open ? `Map of ${open.number}, ${open.departure.airport.city} to ${open.arrival.airport.city}` : "Map of your flights"}
+  const map = <RouteMap className="fl-map" routes={routes} focus={open?.id} controls={wide} switcher label={open ? `Map of ${open.number}, ${open.departure.airport.city} to ${open.arrival.airport.city}` : "Map of your flights"}
     insets={wide ? { top: 24, right: 72, bottom: 24, left: open ? 448 : 24 } : { top: id ? 64 : 20, right: 16, bottom: 44, left: 16 }} onPick={(x) => go(`/flights/${x}`)} />;
 
   if (id && open && !wide) return (

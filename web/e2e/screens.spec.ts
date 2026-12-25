@@ -20,6 +20,9 @@ const SHOTS: Shot[] = [
     await p.route("**/v1/early/list", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ count: 41, answers: [{ price: "mid", currency: "INR", people: 14 }, { price: "mid", currency: "USD", people: 5 }, { price: "low", currency: "INR", people: 9 }, { price: "free", currency: null, people: 7 }, { price: null, currency: null, people: 6 }], people }) }));
     await p.getByLabel("Your list key").fill("x"); await p.getByRole("button", { name: "Open the list" }).click(); await p.getByText("want early access").waitFor();
   }],
+  ["20-map", "/", async (p) => { await p.getByRole("button", { name: "Show the detailed map" }).click(); await p.waitForTimeout(1500); }],
+  ["21-map-flight", "/", async (p) => { await p.getByRole("link", { name: /VL 12/ }).first().click(); await p.getByRole("button", { name: "Show the detailed map" }).click(); await p.waitForTimeout(1800); }],
+  ["22-map-close", "/", async (p) => { await p.getByRole("link", { name: /HY 702/ }).first().click(); await p.getByRole("button", { name: "Show the detailed map" }).click(); await p.locator(".rmap-top").focus(); await p.keyboard.press("+"); await p.keyboard.press("+"); await p.waitForTimeout(2200); }],
   // The picture that shows beside a shared link: saved as web/public/early/share.jpg.
   ["19-early-share", "/early-access", async (p) => { await p.setViewportSize({ width: 1200, height: 630 }); }],
   ["15-empty", "/", async (p) => { await p.evaluate(() => localStorage.setItem("contrail.settings", JSON.stringify({ samplesHidden: true }))); await p.reload(); await p.waitForTimeout(600); }],

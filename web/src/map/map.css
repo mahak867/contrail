@@ -2,10 +2,13 @@
 .rmap {
   --rmap-space: light-dark(#e4eaf2, #04070d); --rmap-space-2: light-dark(#f4f7fb, #0a1220);
   --rmap-sea: light-dark(#c3d9ea, #071222); --rmap-sea-lit: light-dark(#e2eef7, #0e2440);
-  --rmap-land: light-dark(#ffffff, #1b2f4b); --rmap-coast: light-dark(#a9c0d4, #35557f); --rmap-border: light-dark(#cfdae6, #2a4263);
+  --rmap-land: light-dark(#ffffff, #243b5a); --rmap-coast: light-dark(#8fabc4, #55799f); --rmap-border: light-dark(#a3b4c7, #6785a8);
+  --rmap-sea-flat: light-dark(#c9deed, #0b1a2e); --rmap-land-flat: light-dark(#fbfaf6, #1f3049); --rmap-ice: light-dark(#eef5fa, #33475f); --rmap-lake: light-dark(#a8cbe3, #10253f);
+  --rmap-urban: light-dark(#ece4d8, #2c4059); --rmap-road: light-dark(#e6c79a, #42566f); --rmap-state: light-dark(#b9c3cf, #46607f);
+  --rmap-name: light-dark(#26384c, #dbe6f3); --rmap-sea-name: light-dark(#4d7ea6, #7fa6cc); --rmap-state-name: light-dark(#66788c, #93a9c2); --rmap-city-name: light-dark(#1c2a3a, #eef3f9); --rmap-airport-name: light-dark(#0f5f86, #7fc8ee);
   --rmap-grid: light-dark(#ffffff80, #4f7fb01f);
-  --rmap-air: light-dark(#5c7d9e4d, #6cbcff8c); --rmap-air-mid: light-dark(#5c7d9e1f, #4aa8ff29); --rmap-air-end: light-dark(#5c7d9e00, #4aa8ff00); --rmap-rim: light-dark(#7fa0bf4d, #58b4ff40);
-  --rmap-night: light-dark(#1b2f5005, #0104090a); --rmap-star: light-dark(#ffffff00, #dfeaff);
+  --rmap-air: light-dark(#5c7d9e4d, #6cbcff66); --rmap-air-mid: light-dark(#5c7d9e1f, #4aa8ff1c); --rmap-air-end: light-dark(#5c7d9e00, #4aa8ff00); --rmap-rim: light-dark(#7fa0bf4d, #58b4ff40);
+  --rmap-night: light-dark(#1b2f5005, #01040907); --rmap-star: light-dark(#ffffff00, #dfeaff);
   --rmap-halo: light-dark(#ffffffe6, #050a13e6); --rmap-dot: light-dark(#ffffff, #0b1220);
   position: relative; overflow: hidden; min-height: 180px; isolation: isolate;
   background: radial-gradient(120% 100% at 50% 0%, var(--rmap-space-2), var(--rmap-space));
@@ -19,6 +22,8 @@
 /* No transition: with "reduce motion" on, a colour read right after it is set would still be the last one. */
 .rmap-probe { transition: none !important; position: absolute; visibility: hidden; font-family: var(--round); }
 .rmap-buttons { position: absolute; display: grid; gap: 8px; }
+/* On a phone the map has no zoom buttons, only the choice of map, clear of the notch. */
+.rmap-corner { top: calc(12px + env(safe-area-inset-top)); right: 14px; }
 .rmap-buttons .icon-btn { width: 44px; height: 44px; }
 .rmap-pulse { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
 .rmap-pulse::before { content: ""; position: absolute; width: 56px; height: 56px; margin: -28px; border-radius: 50%; border: 2px solid var(--sky); opacity: 0; animation: rmap-pulse 2.4s ease-out infinite; }

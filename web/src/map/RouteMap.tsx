@@ -1,12 +1,18 @@
-// An interactive globe with routes on it, drawn here from public-domain outlines: no tiles, no map service.
+// An interactive map with routes on it: a globe, or a flat map with borders, towns and roads. Both are drawn here from
+// public-domain data served with the app: no map service.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type KeyboardEvent, type PointerEvent, type ReactElement } from "react";
 import { greatCircle, type Coord } from "../core/geo";
 import { code, now, type AirportRef } from "../core/models";
-import { cx, IconButton, useCalm, useNow, useScheme } from "../ui";
+import { cx, IconButton, toast, useCalm, useNow, useScheme } from "../ui";
+import { changeSettings, settings } from "../store/settings";
+import { useStore } from "../store/store";
+import { startMap } from "./basemap";
+import * as flat from "./flat";
 import { land, loadLand } from "./land";
-import { between, clampCamera, distanceToLine, drag, ease, fit, frame, moveTime, routeWords, zoomAt, type Camera, type Insets, type Size } from "./logic";
+import * as round from "./logic";
+import { distanceToLine, ease, frame, moveTime, routeWords, type Camera, type Insets, type Size } from "./logic";
 import "./map.css";
-import { COLOURS, paintGlobe, paintRoutes, type Colours, type Painted, type View } from "./paint";
+import { COLOURS, nameGlobe, paintFlat, paintGlobe, paintRoutes, type Colours, type Painted, type View } from "./paint";
 export { prefetchMap } from "./land";
 
 export interface MapRoute {
@@ -30,6 +36,8 @@ interface Props {
   /** True for a map that is the screen: the wheel zooms and touches turn it at once. Left out, the page keeps
    *  scrolling until the map is clicked. False also hides the buttons. */
   controls?: boolean;
+  /** Offers the detailed map beside the globe, and follows the person's choice. Left out, only a map with buttons does. */
+  switcher?: boolean;
 }
 
 /** Reads the CSS colours as the canvas can use them (it can't resolve light-dark() or variables itself). */
@@ -48,22 +56,26 @@ interface Live {
   frame: number; globeStale: boolean; moving: boolean; settle: ReturnType<typeof setTimeout> | undefined;
   flight: { from: Camera; to: Camera; start: number; time: number } | null;
   /** The person has moved the map, so new data no longer moves it. */
-  touched: boolean; framedFor: string; focus: string | undefined;
+  touched: boolean; framedFor: string; focus: string | undefined; flat: boolean;
   pointers: Map<number, { x: number; y: number }>; travelled: number; lastTap: { t: number; x: number; y: number };
 }
 
 export function RouteMap(p: Props): ReactElement {
   const root = useRef<HTMLDivElement>(null), globe = useRef<HTMLCanvasElement>(null), top = useRef<HTMLCanvasElement>(null), pulses = useRef<HTMLDivElement>(null);
   const scheme = useScheme(), calm = useCalm(), minute = useNow(120);
+  const offered = p.switcher ?? p.controls !== false, detailed = useStore(settings, (x) => x.map === "detailed") && offered;
   const insets: Insets = useMemo(() => ({ top: 0, right: 0, bottom: 0, left: 0, ...p.insets }), [p.insets?.top, p.insets?.right, p.insets?.bottom, p.insets?.left]);
-  const cur = useRef({ p, insets, scheme, calm });
-  cur.current = { p, insets, scheme, calm };
+  const cur = useRef({ p, insets, scheme, calm, detailed });
+  cur.current = { p, insets, scheme, calm, detailed };
   const live = useRef<Live>({
     cam: null, size: { w: 0, h: 0 }, look: null, painted: { lines: [], planes: [] }, frame: 0, globeStale: true, moving: false, settle: undefined, flight: null,
-    touched: false, framedFor: "", focus: undefined, pointers: new Map(), travelled: 0, lastTap: { t: 0, x: 0, y: 0 },
+    touched: false, framedFor: "", focus: undefined, flat: detailed, pointers: new Map(), travelled: 0, lastTap: { t: 0, x: 0, y: 0 },
   });
 
   const middle = useCallback(() => { const f = frame(live.current.size, cur.current.insets); return { x: f.x + f.w / 2, y: f.y + f.h / 2 }; }, []);
+  /** The camera's moves for the map on show. */
+  const by = () => (live.current.flat ? flat : round);
+  const clamp = useCallback((c: Camera): Camera => (live.current.flat ? flat.clampCamera(c, live.current.size, middle().y) : round.clampCamera(c, live.current.size)), [middle]);
 
   const paint = useCallback(() => {
     const s = live.current, el = root.current;
@@ -72,12 +84,16 @@ export function RouteMap(p: Props): ReactElement {
     if (!el || !under || !over || !s.cam || !s.size.w) return;
     if (s.flight) {
       const f = s.flight, t = Math.min(1, (performance.now() - f.start) / f.time);
-      s.cam = between(f.from, f.to, ease(t)); s.globeStale = true;
+      s.cam = by().between(f.from, f.to, ease(t)); s.globeStale = true;
       if (t >= 1) { s.flight = null; s.moving = false; }
     }
     s.look ??= readColours(el);
-    const m = middle(), v: View = { size: s.size, cx: m.x, cy: m.y, cam: s.cam, colours: s.look.colours, font: s.look.font, dark: cur.current.scheme === "dark" };
-    if (s.globeStale) { paintGlobe(under, v, s.moving ? (land.low ?? land.high) : (land.high ?? land.low), now()); s.globeStale = false; }
+    const m = middle(), v: View = { size: s.size, cx: m.x, cy: m.y, cam: s.cam, colours: s.look.colours, font: s.look.font, dark: cur.current.scheme === "dark", flat: s.flat };
+    if (s.globeStale) {
+      s.globeStale = false;
+      if (s.flat) paintFlat(under, v, cur.current.p.routes, () => { s.globeStale = true; s.frame ||= requestAnimationFrame(paint); });
+      else { paintGlobe(under, v, s.moving ? (land.low ?? land.high) : (land.high ?? land.low), now()); if (land.names && cur.current.p.controls !== false) nameGlobe(under, v, land.names, cur.current.p.routes); }
+    }
     s.painted = paintRoutes(over, v, cur.current.p.routes, cur.current.p.focus);
     for (const ring of pulses.current?.children ?? []) {
       const at = s.painted.planes.find((x) => x.id === (ring as HTMLElement).dataset.id);
@@ -95,19 +111,19 @@ export function RouteMap(p: Props): ReactElement {
 
   const moveTo = useCallback((to: Camera, quick = false) => {
     const s = live.current;
-    to = clampCamera(to, s.size);
+    to = clamp(to);
     if (!s.cam || cur.current.calm || document.hidden) { s.cam = to; s.flight = null; s.moving = false; ask(true); return; }
     s.flight = { from: s.cam, to, start: performance.now(), time: quick ? 200 : moveTime(s.cam, to) };
     s.moving = true; ask(true);
-  }, [ask]);
+  }, [ask, clamp]);
   /** Moves by hand: the light outlines while it moves, the detailed ones a moment after it stops. */
   const nudge = useCallback((cam: Camera) => {
     const s = live.current;
-    s.cam = clampCamera(cam, s.size); s.flight = null; s.touched = true; s.moving = true;
+    s.cam = clamp(cam); s.flight = null; s.touched = true; s.moving = true;
     clearTimeout(s.settle);
     s.settle = setTimeout(() => { s.moving = false; ask(true); }, 180);
     ask(true);
-  }, [ask]);
+  }, [ask, clamp]);
 
   const framing = useCallback((): Camera => {
     const { p: { routes, focus }, insets: i } = cur.current, f = frame(live.current.size, i);
@@ -115,11 +131,11 @@ export function RouteMap(p: Props): ReactElement {
     const places = (chosen.length ? chosen : routes).flatMap((r) => greatCircle(r.from, r.to, 12));
     // Room for the airport names, less of it on a small map.
     const side = Math.min(44, f.w * 0.12), end = Math.min(40, f.h * 0.14);
-    return clampCamera(fit(places, { w: f.w - side * 2, h: f.h - end * 2 }), live.current.size);
-  }, []);
+    return clamp(by().fit(places, { w: f.w - side * 2, h: f.h - end * 2 }));
+  }, [clamp]);
   const refit = useCallback(() => { live.current.touched = false; moveTo(framing()); }, [framing, moveTo]);
 
-  // Size, outlines and fonts.
+  // Size and fonts.
   useLayoutEffect(() => {
     const el = root.current!, s = live.current;
     const size = () => {
@@ -130,7 +146,7 @@ export function RouteMap(p: Props): ReactElement {
         c.getContext("2d")?.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       s.size = { w, h };
-      if (!s.cam || !s.touched) { s.cam = framing(); s.flight = null; s.moving = false; } else s.cam = clampCamera(s.cam, s.size);
+      if (!s.cam || !s.touched) { s.cam = framing(); s.flight = null; s.moving = false; } else s.cam = clamp(s.cam);
       // Painted now, not next frame, because sizing a canvas clears it.
       s.globeStale = true; cancelAnimationFrame(s.frame); paint();
     };
@@ -138,19 +154,33 @@ export function RouteMap(p: Props): ReactElement {
     const watch = typeof ResizeObserver === "function" ? new ResizeObserver(size) : null;
     watch?.observe(el);
     let here = true;
-    void loadLand(() => { if (here) ask(true); });
     void document.fonts?.ready.then(() => { if (here) ask(false); });
     const wheel = (e: WheelEvent) => {
       const focused = document.activeElement === top.current;
       if (!s.cam || !(cur.current.p.controls || focused || e.ctrlKey || e.metaKey)) return;
       e.preventDefault();
       const box = el.getBoundingClientRect(), m = middle(), step = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1);
-      nudge(zoomAt(s.cam, Math.exp(-Math.max(-240, Math.min(240, step)) * (e.ctrlKey ? 0.008 : 0.0022)), e.clientX - box.left - m.x, e.clientY - box.top - m.y, s.size));
+      nudge(by().zoomAt(s.cam, Math.exp(-Math.max(-240, Math.min(240, step)) * (e.ctrlKey ? 0.008 : 0.0022)), e.clientX - box.left - m.x, e.clientY - box.top - m.y, s.size));
     };
     el.addEventListener("wheel", wheel, { passive: false });
     return () => { here = false; watch?.disconnect(); el.removeEventListener("wheel", wheel); cancelAnimationFrame(s.frame); s.frame = 0; clearTimeout(s.settle); };
-  }, [ask, framing, middle, nudge, paint]);
+  }, [ask, clamp, framing, middle, nudge, paint]);
 
+  // The other map opens on the same place, at the same size, when the person has moved this one.
+  useLayoutEffect(() => {
+    const s = live.current;
+    let here = true;
+    if (s.flat !== detailed) {
+      const was = s.flight?.to ?? s.cam;
+      s.flat = detailed; s.flight = null; s.moving = false;
+      if (s.size.w) s.cam = was && s.touched ? clamp(detailed ? flat.fromGlobe(was) : flat.toGlobe(was)) : framing();
+      s.globeStale = true; cancelAnimationFrame(s.frame); paint();
+      if (!cur.current.calm) globe.current?.animate?.([{ opacity: 0.2 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
+    }
+    if (!detailed) void loadLand(() => { if (here) ask(true); });
+    else startMap(() => { if (here) ask(true); }).catch(() => { if (here) { changeSettings({ map: "globe" }); toast("The detailed map couldn't load. Try again when you're online."); } });
+    return () => { here = false; };
+  }, [detailed, ask, clamp, framing, paint]);
   useEffect(() => { live.current.look = null; ask(true); }, [scheme, ask]);
   useEffect(() => { ask(true); }, [minute, ask]);
   // New routes or a new focus move the camera; a plane's progress only redraws.
@@ -183,29 +213,29 @@ export function RouteMap(p: Props): ReactElement {
     const other = [...s.pointers].find(([id]) => id !== e.pointerId)?.[1];
     s.pointers.set(e.pointerId, at);
     if (s.travelled < 5) return;
-    if (!other) { nudge(drag(s.cam, at.x - was.x, at.y - was.y)); return; }
+    if (!other) { nudge(by().drag(s.cam, at.x - was.x, at.y - was.y)); return; }
     const m = middle(), before = Math.hypot(was.x - other.x, was.y - other.y), after = Math.hypot(at.x - other.x, at.y - other.y);
     const mid = { x: (at.x + other.x) / 2 - m.x, y: (at.y + other.y) / 2 - m.y };
-    nudge(drag(zoomAt(s.cam, after / Math.max(1, before), mid.x, mid.y, s.size), (at.x - was.x) / 2, (at.y - was.y) / 2));
+    nudge(by().drag(by().zoomAt(s.cam, after / Math.max(1, before), mid.x, mid.y, s.size), (at.x - was.x) / 2, (at.y - was.y) / 2));
   };
   const up = (e: PointerEvent<HTMLCanvasElement>) => {
     const s = live.current, tap = s.pointers.delete(e.pointerId) && s.travelled < 5 && e.type === "pointerup";
     if (!tap || !s.cam) return;
     const at = local(e), t = performance.now(), again = t - s.lastTap.t < 320 && Math.hypot(at.x - s.lastTap.x, at.y - s.lastTap.y) < 28;
     s.lastTap = again ? { t: 0, x: 0, y: 0 } : { t, ...at };
-    if (again) { const m = middle(); s.touched = true; moveTo(zoomAt(s.cam, 2.2, at.x - m.x, at.y - m.y, s.size)); return; }
+    if (again) { const m = middle(); s.touched = true; moveTo(by().zoomAt(s.cam, 2.2, at.x - m.x, at.y - m.y, s.size)); return; }
     const id = p.onPick && routeAt(at, e.pointerType === "mouse" ? 9 : 20);
     if (id) p.onPick!(id);
   };
-  const zoom = (by: number) => {
+  const zoom = (times: number) => {
     const s = live.current, from = s.flight?.to ?? s.cam;
-    if (from) { s.touched = true; moveTo({ ...from, k: from.k * by }); }
+    if (from) { s.touched = true; moveTo({ ...from, k: from.k * times }); }
   };
   const keys = (e: KeyboardEvent) => {
     const s = live.current, from = s.flight?.to ?? s.cam;
     if (!from || e.metaKey || e.ctrlKey || e.altKey) return;
     const turn: Record<string, [number, number]> = { ArrowLeft: [70, 0], ArrowRight: [-70, 0], ArrowUp: [0, 70], ArrowDown: [0, -70] };
-    if (turn[e.key]) { s.touched = true; moveTo(drag(from, ...turn[e.key]!), true); }
+    if (turn[e.key]) { s.touched = true; moveTo(by().drag(from, ...turn[e.key]!), true); }
     else if (e.key === "+" || e.key === "=") zoom(1.5);
     else if (e.key === "-" || e.key === "_") zoom(1 / 1.5);
     else if (e.key === "0") refit();
@@ -217,14 +247,17 @@ export function RouteMap(p: Props): ReactElement {
     <div ref={root} className={cx("rmap", p.controls && "rmap-free", p.className)} role="group" aria-label={p.label}>
       <canvas ref={globe} aria-hidden="true" />
       <div ref={pulses} aria-hidden="true">{p.routes.filter((r) => r.plane?.live).map((r) => <span key={r.id} data-id={r.id} className="rmap-pulse" hidden />)}</div>
-      <canvas ref={top} className="rmap-top" role="application" aria-label="Globe. Arrow keys turn it, plus and minus zoom, zero shows the whole route." tabIndex={0}
+      <canvas ref={top} className="rmap-top" role="application" aria-label={`${detailed ? "Detailed map. Arrow keys move it" : "Globe. Arrow keys turn it"}, plus and minus zoom, zero shows the whole route.`} tabIndex={0}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={keys} />
       <ul className="vh">{p.routes.map((r) => <li key={r.id}>{routeWords(r)}</li>)}</ul>
-      {p.controls !== false && (
-        <div className="rmap-buttons" style={{ top: insets.top + 12, right: insets.right + 12 }}>
-          <IconButton icon="plus" label="Zoom in" look="glass" size={20} onClick={() => zoom(1.8)} />
-          <IconButton icon="minus" label="Zoom out" look="glass" size={20} onClick={() => zoom(1 / 1.8)} />
-          <IconButton icon="target" label={p.focus ? "Show the whole route" : "Show all routes"} look="glass" size={20} onClick={refit} />
+      {(p.controls !== false || offered) && (
+        <div className={cx("rmap-buttons", p.controls === false && "rmap-corner")} style={p.controls === false ? undefined : { top: insets.top + 12, right: insets.right + 12 }}>
+          {p.controls !== false && <>
+            <IconButton icon="plus" label="Zoom in" look="glass" size={20} onClick={() => zoom(1.8)} />
+            <IconButton icon="minus" label="Zoom out" look="glass" size={20} onClick={() => zoom(1 / 1.8)} />
+            <IconButton icon="target" label={p.focus ? "Show the whole route" : "Show all routes"} look="glass" size={20} onClick={refit} />
+          </>}
+          {offered && <IconButton icon={detailed ? "globe" : "map"} label={detailed ? "Show the globe" : "Show the detailed map"} look="glass" size={20} onClick={() => changeSettings({ map: detailed ? "globe" : "detailed" })} />}
         </div>
       )}
     </div>

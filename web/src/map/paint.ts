@@ -1,16 +1,24 @@
 // Draws the globe and the routes on a canvas. The page decides when; nothing here keeps state.
-import { geoCircle, geoGraticule10, geoOrthographic, geoPath, type GeoPermissibleObjects, type GeoProjection } from "d3-geo";
+import { geoCircle, geoGraticule10, geoOrthographic, geoPath, type GeoContext, type GeoPermissibleObjects, type GeoProjection } from "d3-geo";
 import { destination, subsolarPoint, type Coord } from "../core/geo";
 import { code } from "../core/models";
 import { PLANE_PATH } from "../ui/icons";
-import { groupLabels, labelWidth, splitRoute, starField, type Camera, type Dot, type Size } from "./logic";
+import { EXTENT, getTile, hasTile, names, widerTile, type Tile } from "./basemap";
+import * as flat from "./flat";
+import { groupLabels, labelWidth, onGlobe, splitRoute, starField, LABEL_DY, type Camera, type Dot, type Size } from "./logic";
+import { writer, type Box } from "./names";
 import type { MapRoute } from "./RouteMap";
+import type { Name } from "./basemap";
 
-export interface Land { land: GeoPermissibleObjects; borders: GeoPermissibleObjects }
+export interface Borders { both: GeoPermissibleObjects; general: GeoPermissibleObjects; india: GeoPermissibleObjects }
+export interface Land { land: GeoPermissibleObjects; borders: Borders | null }
 /** Names of the colours in map.css and tokens.css that the canvas needs, resolved for the current appearance. */
-export const COLOURS = ["route", "sky", "ink", "muted", "rmap-sea", "rmap-sea-lit", "rmap-land", "rmap-coast", "rmap-border", "rmap-grid", "rmap-air", "rmap-air-mid", "rmap-air-end", "rmap-night", "rmap-rim", "rmap-star", "rmap-halo", "rmap-dot"] as const;
+export const COLOURS = ["route", "sky", "ink", "muted", "rmap-sea", "rmap-sea-lit", "rmap-sea-flat", "rmap-land", "rmap-land-flat", "rmap-coast", "rmap-border", "rmap-grid", "rmap-air", "rmap-air-mid", "rmap-air-end", "rmap-night", "rmap-rim", "rmap-star", "rmap-halo", "rmap-dot", "rmap-ice", "rmap-lake", "rmap-urban", "rmap-road", "rmap-state", "rmap-name", "rmap-sea-name", "rmap-state-name", "rmap-city-name", "rmap-airport-name"] as const;
 export type Colours = Record<(typeof COLOURS)[number], string>;
-export interface View { size: Size; /** Middle of the globe on the canvas. */ cx: number; cy: number; cam: Camera; colours: Colours; dark: boolean; font: string }
+export interface View { size: Size; /** Middle of the globe on the canvas. */ cx: number; cy: number; cam: Camera; colours: Colours; dark: boolean; font: string; /** The flat, detailed map instead of the globe. */ flat?: boolean }
+
+/** Maps shown in India have to draw its borders as India does. Elsewhere, lines in dispute are dashed. */
+const INDIA = /^Asia\/(Kolkata|Calcutta)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone);
 
 const GRID = geoGraticule10(), STARS = starField(170), TWO_PI = Math.PI * 2;
 
@@ -43,22 +51,101 @@ export function paintGlobe(g: CanvasRenderingContext2D, v: View, land: Land | nu
   g.fillStyle = lit;
   if (full) g.fillRect(0, 0, w, h); else { disc(g, cx, cy, k); g.fill(); }
 
-  const path = geoPath(projectionFor(v), g);
+  const proj = projectionFor(v), path = geoPath(proj, g), shore = new Path2D();
   const trace = (o: GeoPermissibleObjects) => { g.beginPath(); path(o); };
   g.lineJoin = "round"; g.lineWidth = 0.6; g.strokeStyle = c["rmap-grid"]; trace(GRID); g.stroke();
   if (land) {
-    trace(land.land); g.fillStyle = c["rmap-land"]; g.fill(); g.lineWidth = 0.8; g.strokeStyle = c["rmap-coast"]; g.stroke();
-    trace(land.borders); g.lineWidth = 0.7; g.strokeStyle = c["rmap-border"]; g.stroke();
+    geoPath(proj, shore as unknown as GeoContext)(land.land); g.fillStyle = c["rmap-land"]; g.fill(shore);
   }
   // Small steps from sunset to full night give a soft edge without a filter.
   const sun = subsolarPoint(secs), night = geoCircle().center([sun.lon + 180, -sun.lat]);
   g.fillStyle = c["rmap-night"];
   for (let r = 91; r > 74; r -= 0.9) { trace(night.radius(r)()); g.fill(); }
+  // Shores and borders go over the night, so the dark side can be read too.
+  if (land) {
+    g.lineWidth = 0.8; g.strokeStyle = c["rmap-coast"]; g.stroke(shore);
+    if (land.borders) {
+      g.lineWidth = 0.9; g.strokeStyle = c["rmap-border"]; trace(land.borders.both); g.stroke();
+      if (INDIA) { trace(land.borders.india); g.stroke(); } else { g.setLineDash([3, 3]); trace(land.borders.general); g.stroke(); g.setLineDash([]); }
+    }
+  }
   if (!full) {
     const shade = g.createRadialGradient(cx, cy, k * 0.82, cx, cy, k);
     shade.addColorStop(0, c["rmap-air-end"]); shade.addColorStop(1, c["rmap-rim"]);
     g.fillStyle = shade; disc(g, cx, cy, k); g.fill();
   }
+}
+
+/** Room kept for the routes' own airports and codes, which are drawn above the names. */
+function routeBoxes(v: View, routes: MapRoute[]): Box[] {
+  const at = placer(v);
+  return routes.flatMap((r) => [r.from, r.to]).flatMap((a) => { const p = at(a); return p ? [{ x0: p[0] - 24, y0: p[1] - 9, x1: p[0] + 24, y1: p[1] + LABEL_DY + 10 }] : []; });
+}
+/** Countries, seas and, closer in, the largest cities. */
+export function nameGlobe(g: CanvasRenderingContext2D, v: View, list: { country: Name[]; sea: Name[]; city: Name[] }, routes: MapRoute[]): void {
+  const zoom = flat.zoomOf(v.cam.k), w = writer(g, v.size, zoom, v.font, v.colours, routeBoxes(v, routes));
+  // Names near the rim would lie across it.
+  const at = (lon: number, lat: number): [number, number] | null => { const p = onGlobe({ lat, lon }, v.cam); return p.z > 0.42 ? [v.cx + p.x * v.cam.k, v.cy - p.y * v.cam.k] : null; };
+  g.globalAlpha = 0.9;
+  w.write("sea", list.sea.slice(0, zoom > 3.4 ? undefined : 7), at); w.write("country", list.country, at); w.write("city", list.city, at, zoom - 0.9);
+  g.globalAlpha = 1;
+}
+
+const LINES: { layer: keyof Tile; colour: (typeof COLOURS)[number]; width: (z: number) => number; dash?: number[] }[] = [
+  { layer: "river", colour: "rmap-lake", width: (z) => (z > 6 ? 1.3 : 0.9) },
+  { layer: "road", colour: "rmap-road", width: (z) => (z > 7 ? 1.6 : 0.9) },
+  { layer: "state", colour: "rmap-state", width: () => 0.9, dash: [5, 3] },
+  { layer: "coast", colour: "rmap-coast", width: (z) => (z < 2 ? 0.7 : 0.9) },
+  { layer: "border", colour: "rmap-border", width: (z) => (z > 5 ? 1.7 : z < 2 ? 0.8 : 1.2) },
+  INDIA ? { layer: "india", colour: "rmap-border", width: (z) => (z > 5 ? 1.7 : z < 2 ? 0.8 : 1.2) } : { layer: "general", colour: "rmap-border", width: (z) => (z > 5 ? 1.5 : 1.1), dash: [4, 3] },
+];
+function paintTile(g: CanvasRenderingContext2D, v: View, t: Tile | null, left: number, top: number, side: number, zoom: number): void {
+  const c = v.colours, x0 = Math.floor(left), y0 = Math.floor(top);
+  g.fillStyle = c["rmap-sea-flat"]; g.fillRect(x0, y0, Math.ceil(left + side) - x0, Math.ceil(top + side) - y0);
+  if (!t) return;
+  const s = side / EXTENT;
+  g.save(); g.translate(left, top); g.scale(s, s);
+  for (const [layer, colour] of [["land", "rmap-land-flat"], ["ice", "rmap-ice"], ["urban", "rmap-urban"], ["lake", "rmap-lake"]] as const) if (t[layer]) { g.fillStyle = c[colour]; g.fill(t[layer]); }
+  for (const l of LINES) { const path = t[l.layer]; if (!path) continue; g.lineWidth = l.width(zoom) / s; g.strokeStyle = c[l.colour]; g.setLineDash(l.dash ? l.dash.map((d) => d / s) : []); g.stroke(path); }
+  g.restore();
+}
+/** The detailed map. Asks for the tiles it lacks and calls `again` when one arrives. */
+export function paintFlat(g: CanvasRenderingContext2D, v: View, routes: MapRoute[], again: () => void): void {
+  const { size: { w, h }, cam, colours: c, cx, cy } = v, zoom = flat.zoomOf(cam.k);
+  g.fillStyle = c["rmap-sea-flat"]; g.fillRect(0, 0, w, h);
+  g.lineJoin = "round"; g.lineCap = "butt";
+  const ready: (() => void)[] = [], wider = new Map<string, () => void>();
+  for (const at of flat.tilesIn(cam, v.size, cx, cy)) {
+    const tile = hasTile(at.z, at.x, at.y) ? getTile(at.z, at.x, at.y, again) : null;
+    if (tile || !hasTile(at.z, at.x, at.y)) { ready.push(() => paintTile(g, v, tile, at.left, at.top, at.side, zoom)); continue; }
+    const from = widerTile(at.z, at.x, at.y);
+    if (!from) { if (at.z) getTile(0, 0, 0, again); continue; }
+    const n = 2 ** (at.z - from.z), side = at.side * n, left = at.left - (at.x - from.x * n) * at.side, top = at.top - (at.y - from.y * n) * at.side;
+    wider.set(`${from.z}/${Math.round(left)}/${Math.round(top)}`, () => paintTile(g, v, from.tile, left, top, side, zoom));
+  }
+  for (const f of wider.values()) f();
+  for (const f of ready) f();
+  if (!names) return;
+  const y0 = flat.up(cam.lat), per = Math.PI / 180;
+  const at = (lon: number, lat: number): [number, number] => { let d = lon - cam.lon; if (d > 180) d -= 360; else if (d < -180) d += 360; return [cx + d * per * cam.k, cy - (flat.up(lat) - y0) * cam.k]; };
+  const text = writer(g, v.size, zoom, v.font, c, routeBoxes(v, routes));
+  if (zoom < 7.2) text.write("country", names.country, at);
+  text.write("sea", names.sea, at);
+  text.write("city", names.big, at);
+  text.write("state", names.state, at);
+  if (zoom >= 5.5) text.write("airport", names.airport, at);
+  text.write("city", names.city, at);
+}
+
+/** Where a place is on the canvas; null behind the globe. */
+function placer(v: View, proj?: GeoProjection): (p: Coord) => [number, number] | null {
+  if (v.flat) return (p) => flat.place(p, v.cam, v.cx, v.cy);
+  const project = proj ?? projectionFor(v);
+  return (p) => {
+    // Without an extent the projection still answers for places behind the globe, so ask the camera first.
+    const f0 = (v.cam.lat * Math.PI) / 180, f = (p.lat * Math.PI) / 180, l = ((p.lon - v.cam.lon) * Math.PI) / 180;
+    return Math.sin(f0) * Math.sin(f) + Math.cos(f0) * Math.cos(f) * Math.cos(l) > 0.01 ? (project([p.lon, p.lat]) as [number, number] | null) : null;
+  };
 }
 
 export interface Painted {
@@ -74,11 +161,7 @@ export function paintRoutes(g: CanvasRenderingContext2D, v: View, routes: MapRou
   const { size: { w, h }, colours: c } = v, proj = projectionFor(v), path = geoPath(proj, g);
   g.clearRect(0, 0, w, h);
   g.lineCap = "round"; g.lineJoin = "round";
-  const at = (p: Coord): [number, number] | null => {
-    // Without an extent the projection still answers for places behind the globe, so ask the camera first.
-    const f0 = (v.cam.lat * Math.PI) / 180, f = (p.lat * Math.PI) / 180, l = ((p.lon - v.cam.lon) * Math.PI) / 180;
-    return Math.sin(f0) * Math.sin(f) + Math.cos(f0) * Math.cos(f) * Math.cos(l) > 0.01 ? (proj([p.lon, p.lat]) as [number, number] | null) : null;
-  };
+  const at = placer(v, proj);
   const out: Painted = { lines: [], planes: [] };
   const focused = focus !== undefined && routes.some((r) => r.id === focus);
   const dim = (r: MapRoute) => (focused && r.id !== focus ? 0.38 : 1);
@@ -86,17 +169,20 @@ export function paintRoutes(g: CanvasRenderingContext2D, v: View, routes: MapRou
   const ordered = [...routes].sort((a, b) => rank(a) - rank(b));
 
   for (const r of ordered) {
-    const { behind, ahead } = splitRoute(r.from, r.to, r.style, r.progress, r.plane?.at), look = LOOK[r.style];
+    const { behind, ahead } = splitRoute(r.from, r.to, r.style, r.progress, r.plane?.at, v.flat ? 0.75 : 3), look = LOOK[r.style];
     const stroke = (pts: Coord[], width: number, alpha: number, dash: number[] = []) => {
       if (pts.length < 2) return;
-      g.beginPath(); path({ type: "LineString", coordinates: pts.map((p) => [p.lon, p.lat]) });
+      g.beginPath();
+      if (v.flat) for (const line of flat.unrolled(pts, v.cam, v.cx, v.cy, w)) line.forEach(([x, y], i) => { if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+      else path({ type: "LineString", coordinates: pts.map((p) => [p.lon, p.lat]) });
       g.setLineDash(dash); g.lineWidth = width; g.globalAlpha = alpha * dim(r); g.stroke();
     };
     g.strokeStyle = r.style === "quiet" ? c.muted : c.route;
     if (look.glow) { stroke(behind, look.glow, 0.2); stroke(ahead, look.glow, 0.09); }
     stroke(ahead, look.width, r.style === "quiet" ? 0.6 : 0.95, [look.width * 2.2, look.width * 2.6]);
     stroke(behind, look.width, r.style === "quiet" ? 0.6 : 1);
-    out.lines.push({ id: r.id, pts: [...behind, ...ahead].map(at) });
+    if (v.flat) for (const pts of flat.unrolled([...behind, ...ahead], v.cam, v.cx, v.cy, w)) out.lines.push({ id: r.id, pts });
+    else out.lines.push({ id: r.id, pts: [...behind, ...ahead].map(at) });
   }
   g.setLineDash([]);
 

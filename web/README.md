@@ -14,7 +14,7 @@ browser ──HTTPS──▶ contrail-web (this folder) ──service binding─
 - **One address.** The browser only ever talks to `contrail-web`. The server keeps refusing requests from every other website, and needed no change for this.
 - **The feed key stays out of reach.** Like each phone, each browser has its own random key. The Worker makes it and keeps it in an `HttpOnly`, `SameSite=Strict` cookie, so no script on the page can read it.
 - **Flights are private.** They live in the browser. If you sync, they are encrypted there with the same key and format as the phone app (`src/sync`), and the server stores only ciphertext.
-- **A strict page.** `public/_headers` allows only this site's own scripts, styles and requests. No trackers, ads, map tiles or outside fonts. The map is drawn from public-domain outlines.
+- **A strict page.** `public/_headers` allows only this site's own scripts, styles and requests. No trackers, ads, map tiles or outside fonts. The globe and the detailed map are drawn here from public-domain data (Natural Earth) served with the app; `tools/basemap` makes those files, and its README says how.
 
 ## Connecting a phone
 

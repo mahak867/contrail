@@ -3,6 +3,8 @@
 // as new. scripts/build-sw.mjs fills in the version and the list of files after each build.
 const CACHE = "contrail-__VERSION__";
 const FILES = __FILES__;
+/** Close-up map tiles: too many to save ahead, so each is kept when it is first seen. */
+const TILE = /^\/data\/map\//;
 const LIVE = /^\/(v1|ph|s|session|data\/live)(\/|$)/;
 
 self.addEventListener("install", (e) => {
@@ -19,5 +21,8 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(fetch(e.request).catch(() => caches.match("/")));
     return;
   }
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request)));
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request).then((r) => {
+    if (r.ok && TILE.test(url.pathname)) { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => undefined)); }
+    return r;
+  })));
 });
