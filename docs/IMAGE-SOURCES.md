@@ -4,12 +4,19 @@ Files are in `web/public/early`. None of these are Contrail's own artwork, so Co
 
 | File | What it is | Source | Licence |
 | --- | --- | --- | --- |
-| `sunrise-*.webp` | Sunrise from a window seat | Photo by Stefan Stefancik on [Pexels](https://www.pexels.com/photo/aerial-view-of-white-clouds-during-sunset-91217/) | [Pexels licence](https://www.pexels.com/license/): free for commercial use, credit not required. It bars implying that people or brands in a picture endorse you. |
-| `earth-*.webp`, `lights-2048.webp`, `globe-still.webp` | The Earth by day, and city lights at night | `earth-blue-marble.jpg` and `earth-night.jpg` from the npm package [three-globe](https://www.npmjs.com/package/three-globe) 2.45.7 (MIT) | NASA's Blue Marble and Black Marble pictures by the look of them; the package doesn't say. NASA pictures are generally free of copyright: [NASA's rules](https://www.nasa.gov/nasa-brand-center/images-and-media/) ask for credit and no implied endorsement. |
-| `close-*.webp` | Contrail's iPhone app, sample flights | Our own simulator pictures | Contrail's. The map in `close-walk.webp` is Apple Maps, with its credit left in the picture. |
+| `sunrise.webp` | Sunrise from a window seat | Photo by Stefan Stefancik on [Pexels](https://www.pexels.com/photo/aerial-view-of-white-clouds-during-sunset-91217/) | [Pexels licence](https://www.pexels.com/license/): free for commercial use, credit not required. It bars implying that people or brands in a picture endorse you. |
+| `himalaya`, `nile`, `andes`, `redsea`, `alps`, `bahamas` (`.webp`) | Places seen from above | Crops of `earth-blue-marble.jpg` from the npm package [three-globe](https://www.npmjs.com/package/three-globe) 2.45.7 (MIT) | NASA's Blue Marble by the look of it; the package doesn't say. NASA pictures are generally free of copyright: [NASA's rules](https://www.nasa.gov/nasa-brand-center/images-and-media/) ask for credit and no implied endorsement. |
+| `flights`, `guide`, `weather`, `passport`, `recap`, `radar`, `light`, `card` (`.webp`) | The iPhone app, sample flights | Our own simulator pictures | Contrail's. The maps in them are Apple Maps, with its credit left in the pictures. |
+| `share.jpg` | The page's opening, for shared links | Our own picture of the page | Contrail's. |
 
-Changes made: the airline's web address was painted out of the photograph, which was then cropped and resized. The Earth by day has calmer land colours and a darker sea; the night picture keeps only the lights.
+Changes made: the airline's web address was painted out of the photograph, which was then cropped and resized. The places have calmer colours.
 
-The globe shows no borders on purpose. The free border files draw disputed borders in ways that some countries reject.
+## The type and the libraries
 
-Not used: `clouds.png` from the same package, because nothing says where it came from.
+Their notices are in `web/public/early/licences.txt`, beside the page.
+
+| What | Licence |
+| --- | --- |
+| [Host Grotesk](https://github.com/Element-Type/HostGrotesk), the page's typeface (`host-grotesk.woff2`) | SIL Open Font License 1.1 |
+| [GSAP](https://gsap.com) and ScrollTrigger | GreenSock's [standard licence](https://gsap.com/standard-license): free, commercial sites included. It bars using it in a tool that competes with Webflow. |
+| [Lenis](https://lenis.dev) and [three.js](https://threejs.org) | MIT |

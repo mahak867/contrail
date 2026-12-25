@@ -14,7 +14,7 @@ const SHOTS: Shot[] = [
   ["09-new-post", "/feed?compose=1"],
   ["10-sky", "/sky"], ["11-passport", "/passport"], ["12-settings", "/settings"], ["13-connect", "/link"], ["14-premium", "/premium"],
   ["16-early", "/early-access"],
-  ["17-early-joined", "/early-access", async (p) => { await p.getByLabel(/Leave your email/).fill("asha@example.com"); await p.getByRole("button", { name: "I want early access" }).click(); await p.getByLabel(/100 to/).check(); }],
+  ["17-early-joined", "/early-access", async (p) => { await p.getByRole("banner").getByRole("button", { name: "Early access" }).click(); await p.getByLabel(/Leave your email/).fill("asha@example.com"); await p.getByRole("button", { name: "I want early access" }).click(); await p.getByLabel(/100 to/).check(); }],
   ["18-early-list", "/early-access-list", async (p) => {
     const people = Array.from({ length: 8 }, (_, i) => ({ email: `person${i + 1}@example.com`, price: ["mid", "low", null, "free"][i % 4], currency: i % 4 < 2 ? (i % 3 ? "INR" : "USD") : null, joinedAt: 1798000000 - i * 5400 }));
     await p.route("**/v1/early/list", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ count: 41, answers: [{ price: "mid", currency: "INR", people: 14 }, { price: "mid", currency: "USD", people: 5 }, { price: "low", currency: "INR", people: 9 }, { price: "free", currency: null, people: 7 }, { price: null, currency: null, people: 6 }], people }) }));
@@ -30,8 +30,6 @@ const SHOTS: Shot[] = [
   ["27-turning-a", "/", async (p) => { await p.emulateMedia({ reducedMotion: "no-preference" }); await p.getByRole("radio", { name: "Satellite" }).click(); await p.waitForTimeout(1500); }],
   ["28-turning-b", "/", async (p) => { await p.emulateMedia({ reducedMotion: "no-preference" }); await p.getByRole("radio", { name: "Satellite" }).click(); await p.waitForTimeout(16_000); }],
   ["26-satellite-flight", "/", async (p) => { await p.getByRole("link", { name: /CB 515/ }).first().click(); await p.getByRole("radio", { name: "Satellite" }).click(); await p.waitForTimeout(5000); }],
-  // The picture that shows beside a shared link: saved as web/public/early/share.jpg.
-  ["19-early-share", "/early-access", async (p) => { await p.setViewportSize({ width: 1200, height: 630 }); }],
   ["15-empty", "/", async (p) => { await p.evaluate(() => localStorage.setItem("contrail.settings", JSON.stringify({ samplesHidden: true }))); await p.reload(); await p.waitForTimeout(600); }],
 ];
 const SIZES = { phone: { width: 390, height: 844, scale: 2, touch: true }, computer: { width: 1440, height: 900, scale: 1, touch: false } } as const;
@@ -56,48 +54,26 @@ for (const [size, s] of Object.entries(SIZES)) for (const scheme of ["light", "d
   });
 }
 
-// The launch page's scenes at the moments that matter, with motion on.
-const MOMENTS: [string, number][] = [["window", 0], ["window", 0.75], ["logbook", 0.12], ["logbook", 0.5], ["logbook", 0.95], ["close", 0.06], ["close", 0.22], ["close", 0.4], ["close", 0.6], ["close", 0.74], ["close", 0.95]];
-const LAUNCH = { ...SIZES, small: { width: 393, height: 659, scale: 2, touch: true }, laptop: { width: 1366, height: 641, scale: 1, touch: false } };
-for (const [size, s] of Object.entries(LAUNCH)) if (only.test(`21-launch-${size}`)) test(`21-launch-${size}`, async ({ browser }) => {
-  test.setTimeout(120_000);
-  const p = await (await browser.newContext({ baseURL: "http://localhost:8787", viewport: { width: s.width, height: s.height }, deviceScaleFactor: s.touch ? 1.5 : 1, hasTouch: s.touch, isMobile: s.touch, locale: "en-GB", timezoneId: "Asia/Kolkata", serviceWorkers: "block" })).newPage();
-  await p.goto("/early-access"); await p.waitForTimeout(2000);
-  for (const [i, [name, at]] of MOMENTS.entries()) {
-    await p.evaluate(([n, q]) => { const e = document.querySelector<HTMLElement>(`[data-scene="${n}"]`)!; scrollTo(0, e.getBoundingClientRect().top + scrollY + (e.offsetHeight - innerHeight) * (q as number)); }, [name, at] as const);
-    await p.waitForTimeout(1100);
-    await p.screenshot({ path: `screens/21-launch-${size}-${String(i).padStart(2, "0")}-${name}.jpg`, type: "jpeg", quality: 72 });
-  }
-  for (const id of ["everything", "your-email"]) { await p.evaluate((q) => document.getElementById(q)!.scrollIntoView(), id); await p.waitForTimeout(500); await p.screenshot({ path: `screens/21-launch-${size}-3-${id}.jpg`, type: "jpeg", quality: 72 }); }
-  console.log(`FLAT ${size}: ${await p.evaluate(() => [...document.querySelectorAll<HTMLElement>(".scene.flat")].map((e) => e.dataset.scene).join(",") || "none")}`);
-});
-
-// The launch page from top to bottom, frame by frame, for a short recording. Only when asked for: SHOTS=22-film.
-for (const [size, s] of Object.entries({ computer: { width: 1280, height: 720, touch: false }, phone: { width: 390, height: 844, touch: true } })) if (process.env.SHOTS?.includes("22-film")) test(`22-film-${size}`, async ({ browser }) => {
-  test.setTimeout(400_000);
-  const p = await (await browser.newContext({ baseURL: "http://localhost:8787", viewport: { width: s.width, height: s.height }, deviceScaleFactor: 1, hasTouch: s.touch, isMobile: s.touch, locale: "en-GB", timezoneId: "Asia/Kolkata", serviceWorkers: "block" })).newPage();
-  await p.goto("/early-access"); await p.waitForTimeout(2000);
-  const end = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight), frames = 420;
-  for (let i = 0; i <= frames; i++) {
-    await p.evaluate((y) => new Promise((done) => { scrollTo(0, y); requestAnimationFrame(() => requestAnimationFrame(done)); }), (end * i) / frames);
-    await p.screenshot({ path: `screens/22-film-${size}-${String(i).padStart(3, "0")}.jpg`, type: "jpeg", quality: 60 });
-  }
-});
-
-// The demo of the next launch page (web/demo): not part of the site, served to the test from its folder.
-const DEMO: [string, number | string][] = [["load", -1], ["open", 0], ["one", 0.2], ["two-a", 0.45], ["two-b", 0.54], ["three", 0.7], ["front", 0.9], ["band", 1], ["claims", ".claims"], ["inside", ".cards"], ["figures", ".figures"], ["views", ".views"], ["faq", ".faq"], ["end", ".closing"], ["foot", "bottom"]];
-for (const [size, s] of Object.entries({ computer: { width: 1440, height: 900, scale: 1, touch: false }, laptop: { width: 1366, height: 641, scale: 1, touch: false }, phone: { width: 390, height: 844, scale: 1.5, touch: true }, narrow: { width: 360, height: 640, scale: 1.5, touch: true }, still: { width: 1440, height: 900, scale: 1, touch: false } })) if (only.test(`30-demo-${size}`)) test(`30-demo-${size}`, async ({ browser }) => {
+// The launch page from top to bottom, at the sizes people have. "share" is the picture that shows beside a shared link:
+// saved as web/public/early/share.jpg.
+const SCENES: [string, number | string][] = [["load", -1], ["open", 0], ["one", 0.2], ["two-a", 0.45], ["two-b", 0.54], ["three", 0.7], ["front", 0.9], ["band", 1], ["claims", ".claims"], ["inside", ".cards"], ["figures", ".figures"], ["views", ".views"], ["everything", "#everything"], ["soon", "#not-yet"], ["faq", ".faq"], ["mail", "#your-email"], ["end", ".closing"], ["foot", "bottom"], ["join", "join"], ["error", "error"], ["joined", "joined"]];
+const LAUNCH = { computer: { width: 1440, height: 900, scale: 1, touch: false }, laptop: { width: 1366, height: 641, scale: 1, touch: false }, tablet: { width: 768, height: 1024, scale: 1, touch: true }, phone: { width: 390, height: 844, scale: 1.5, touch: true }, narrow: { width: 360, height: 640, scale: 1.5, touch: true }, still: { width: 1440, height: 900, scale: 1, touch: false }, stillphone: { width: 390, height: 844, scale: 1.5, touch: true }, share: { width: 1200, height: 630, scale: 1, touch: false } };
+for (const [size, s] of Object.entries(LAUNCH)) if (only.test(`30-launch-${size}`)) test(`30-launch-${size}`, async ({ browser }) => {
   test.setTimeout(240_000);
-  const c = await browser.newContext({ viewport: { width: s.width, height: s.height }, deviceScaleFactor: s.scale, hasTouch: s.touch, isMobile: s.touch, reducedMotion: size === "still" ? "reduce" : "no-preference" }), p = await c.newPage();
-  p.on("console", (m) => { if (m.type() !== "log") console.log(`DEMO ${size} ${m.type()}: ${m.text()}`); }); p.on("pageerror", (e) => console.log(`DEMO ${size} error: ${e.message}`));
-  await p.route("http://demo.localhost/**", (r) => r.fulfill({ path: `demo/${new URL(r.request().url()).pathname.slice(1) || "index.html"}` }));
-  await p.goto("http://demo.localhost/", { waitUntil: "commit" });
-  const shot = (n: string, i: number) => p.screenshot({ path: `screens/30-demo-${size}-${String(i).padStart(2, "0")}-${n}.jpg`, type: "jpeg", quality: 76, timeout: 60_000 });
-  for (const [i, [n, at]] of DEMO.entries()) {
-    if (at === -1) { await p.waitForTimeout(900); await shot(n, i); await p.waitForFunction(() => !document.documentElement.classList.contains("loading"), undefined, { timeout: 90_000 }); await p.waitForTimeout(3500); continue; }
-    if (size === "still" && typeof at === "number" && at > 0 && at < 1) continue;
-    await p.evaluate((q) => { const d = document.querySelector<HTMLElement>("#dark")!, y = typeof q === "number" ? q * (d.offsetHeight - innerHeight) : q === "bottom" ? document.body.scrollHeight : document.querySelector(q as string)!.getBoundingClientRect().top + scrollY - (q === ".cards" ? innerHeight * 0.1 : 0); const w = window as unknown as { demo?: { lenis: { scrollTo(y: number, o: object): void } } }; if (w.demo) w.demo.lenis.scrollTo(y, { immediate: true }); else scrollTo(0, y); }, at);
-    await p.waitForTimeout(3000); await shot(n, i);
+  const c = await browser.newContext({ baseURL: "http://localhost:8787", viewport: { width: s.width, height: s.height }, deviceScaleFactor: s.scale, hasTouch: s.touch, isMobile: s.touch, locale: "en-GB", timezoneId: "Asia/Kolkata", serviceWorkers: "block", reducedMotion: size.startsWith("still") ? "reduce" : "no-preference" }), p = await c.newPage();
+  p.on("console", (m) => { if (m.type() !== "log") console.log(`LAUNCH ${size} ${m.type()}: ${m.text()}`); }); p.on("pageerror", (e) => console.log(`LAUNCH ${size} error: ${e.message}`));
+  await p.route("**/v1/early", (r) => r.fulfill({ json: { ok: true } }));
+  await p.goto("/early-access", { waitUntil: "commit" });
+  const shot = (n: string, i: number) => p.screenshot({ path: `screens/30-launch-${size}-${String(i).padStart(2, "0")}-${n}.jpg`, type: "jpeg", quality: 76, timeout: 60_000 });
+  for (const [i, [n, at]] of SCENES.entries()) {
+    if (at === -1) { await p.waitForTimeout(900); if (size !== "share") await shot(n, i); await p.waitForFunction(() => !document.documentElement.classList.contains("loading"), undefined, { timeout: 90_000 }); await p.waitForTimeout(3500); continue; }
+    if (size.startsWith("still") && typeof at === "number" && at > 0 && at < 1) continue;
+    if (at === "join") { await p.getByRole("banner").getByRole("button", { name: "Early access" }).click(); await p.waitForTimeout(900); await shot(n, i); continue; }
+    if (at === "error") { await p.getByLabel(/Leave your email/).fill("asha@"); await p.getByRole("button", { name: "I want early access" }).click(); await p.waitForTimeout(400); await shot(n, i); continue; }
+    if (at === "joined") { await p.getByLabel(/Leave your email/).fill("asha@example.com"); await p.getByRole("button", { name: "I want early access" }).click(); await p.getByLabel(/100 to/).check(); await p.waitForTimeout(500); await shot(n, i); continue; }
+    await p.evaluate((q) => { const d = document.querySelector<HTMLElement>("#dark")!, y = typeof q === "number" ? q * (d.offsetHeight - innerHeight) : q === "bottom" ? document.body.scrollHeight : document.querySelector(q as string)!.getBoundingClientRect().top + scrollY - (q === ".cards" ? innerHeight * 0.1 : 0); const w = window as unknown as { launch?: { lenis: { scrollTo(y: number, o: object): void } } }; if (w.launch) w.launch.lenis.scrollTo(y, { immediate: true }); else scrollTo(0, y); }, at);
+    await p.waitForTimeout(size === "share" ? 1500 : 2600); await shot(n, i);
+    if (size === "share") break;
   }
-  console.log(`DEMO ${size}: ${await p.evaluate(() => `${document.documentElement.scrollWidth - innerWidth} px too wide, ${document.documentElement.className}`)}`);
+  console.log(`LAUNCH ${size}: ${await p.evaluate(() => `${document.documentElement.scrollWidth - innerWidth} px too wide, ${document.documentElement.className}`)}`);
 });

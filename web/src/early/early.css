@@ -1,58 +1,21 @@
-/* What the launch page and the owner's list share: the night palette, the forms and the quiet sections. The scenes are in
-   launch.css. */
+/* The owner's list of sign-ups (early-access-list.html), in the app's own night palette. The launch page has its own
+   styles in launch.css. */
 .early { overflow-x: clip; }
 .early [hidden] { display: none !important; }
 .early .wrap { width: min(100% - 40px, 1120px); margin-inline: auto; }
 .early h1 { font-size: clamp(2.25rem, 1.4rem + 3.6vw, 3.75rem); line-height: 1.04; letter-spacing: -0.03em; text-wrap: balance; }
 .early h2 { font: 800 clamp(1.5rem, 1.2rem + 1.2vw, 2rem)/1.15 var(--round); letter-spacing: -0.02em; text-wrap: balance; }
-.early .lead { font-size: 1.0625rem; line-height: 1.5; color: #b9c4d3; max-width: 54ch; text-wrap: pretty; }
 .early p { text-wrap: pretty; }
 
 
-.pitch { display: grid; gap: 20px; align-content: center; }
-#join { margin-top: 12px; }
-#join-form, .remove { display: grid; gap: 10px; align-content: start; }
-#join-form > label, .remove > label { font-weight: 650; text-wrap: balance; }
+.remove { display: grid; gap: 10px; align-content: start; }
+.remove > label { font-weight: 650; text-wrap: balance; }
 .join-row { display: grid; gap: 10px; }
 .join-row .input { min-height: 52px; background: #0b1320; border-color: #7f90a8; }
 .join-row .btn { min-height: 52px; }
-.early .error-text:empty, #remove-done:empty { display: none; }
+.early .error-text:empty { display: none; }
 .early .hint { max-width: 60ch; color: #a9b5c6; }
-.early .hint a { color: inherit; }
-/* Out of sight for people and screen readers; programs that fill in every field still find it. */
-.trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-
-.joined { display: grid; gap: 14px; padding: 22px; border-radius: 22px; background: #0d1624f2; border: 1px solid var(--line); }
-.joined h2:focus, .thanks:focus, .total b:focus { outline: none; }
-#price-form { display: grid; gap: 16px; justify-items: start; padding-top: 16px; border-top: 1px solid var(--line); }
-#price-form fieldset { display: grid; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
-#price-form legend { padding: 0; margin-bottom: 8px; font-weight: 650; }
-.currency { display: flex; gap: 4px; }
-.currency button { min-height: 44px; padding: 0 12px; border-radius: 10px; font: 600 var(--t-foot)/1 var(--font); color: #a9b5c6; }
-.currency button[aria-pressed="true"] { color: var(--ink); background: #ffffff14; }
-.prices { display: grid; gap: 8px; }
-.prices label { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; }
-.prices label:has(:checked) { border-color: var(--route); background: var(--route-soft); }
-.prices label:has(:focus-visible) { outline: 2.5px solid var(--sky); outline-offset: 2px; }
-.prices input { width: 18px; height: 18px; margin: 0; accent-color: var(--route); outline: none; }
-
-
-.block { display: grid; gap: 20px; padding-block: 56px; justify-items: start; }
-.split > * { width: 100%; }
-.split > div { display: grid; gap: 14px; align-content: start; }
-.later { display: grid; width: 100%; }
-.later li { display: grid; gap: 4px; padding: 18px 0; border-top: 1px solid var(--line); }
-.later li:last-child { border-bottom: 1px solid var(--line); }
-
-/* The route: flown up to where you are now, dotted from there. */
-.route { display: grid; gap: 0; width: 100%; margin-bottom: 4px; }
-.route li { position: relative; display: grid; gap: 4px; align-content: start; padding: 0 0 28px 34px; }
-.route li::before { content: ""; position: absolute; left: 2px; top: 3px; width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid var(--muted); background: var(--ground); z-index: 1; }
-.route li:first-child::before { border-color: var(--route); background: var(--route); }
-.route li:not(:last-child)::after { content: ""; position: absolute; left: 8px; top: 12px; bottom: -4px; border-left: 2.5px dotted var(--muted); }
-.route li:first-child::after { border-left: 2.5px solid var(--route); }
-.early footer { padding-block: 32px 48px; border-top: 1px solid var(--line); }
-#your-email, #join, #email { scroll-margin-top: 32px; }
+.total b:focus { outline: none; }
 
 .owner { display: grid; gap: 24px; padding-block: 48px; max-width: 760px; }
 .owner h1 { font-size: 2rem; }
@@ -71,17 +34,4 @@
 .table th, .table td { padding: 12px 12px 12px 0; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .table th { color: #a9b5c6; font-weight: 600; font-size: var(--t-foot); }
 
-@media (min-width: 560px) {
-  .join-row { grid-template-columns: 1fr auto; }
-  .prices { grid-template-columns: 1fr 1fr; }
-}
-@media (min-width: 940px) {
-  .block { padding-block: 64px; gap: 26px; }
-  .split { grid-template-columns: 0.8fr 1.2fr; gap: 64px; }
-  #your-email.split { grid-template-columns: 1fr 1fr; }
-  .route { grid-template-columns: repeat(3, 1fr); }
-  .route li { padding: 34px 32px 8px 0; }
-  .route li::before { left: 0; top: 0; }
-  .route li:not(:last-child)::after { left: 14px; right: 0; top: 6px; bottom: auto; border-left: 0; border-top: 2.5px dotted var(--muted); }
-  .route li:first-child::after { border-left: 0; border-top: 2.5px solid var(--route); }
-}
+@media (min-width: 560px) { .join-row { grid-template-columns: 1fr auto; } }

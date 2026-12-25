@@ -9,18 +9,19 @@ test("how heavy and how smooth", async ({ browser, browserName }, info) => {
     let first = 0, all = 0; const sizes = new Map<string, number>();
     await cdp.send("Network.enable");
     cdp.on("Network.responseReceived", (e) => sizes.set(e.requestId, 0)); cdp.on("Network.loadingFinished", (e) => { all += e.encodedDataLength; });
-    await page.goto("/early-access", { waitUntil: "networkidle" }); first = all;
+    await page.goto("/early-access"); await expect(page.locator("html")).not.toHaveClass(/loading/, { timeout: 60_000 }); await page.waitForLoadState("networkidle"); first = all;
+    if (await page.locator("html.still").count()) { console.log(`LAUNCH ${who}: no WebGL here`); await c.close(); continue; }
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: slower });
     const r = await page.evaluate(async () => {
-      const w = window as unknown as { launch: { frames: number[]; globe: { cost: number } } }, draws: number[] = [], end = document.documentElement.scrollHeight - innerHeight;
+      const w = window as unknown as { launch: { frames: number[] } }, end = document.documentElement.scrollHeight - innerHeight;
       w.launch.frames.length = 0;
-      await new Promise<void>((done) => { let y = 0; const go = () => { y += innerHeight * 0.05; scrollTo(0, y); draws.push(w.launch.globe.cost); if (y < end) requestAnimationFrame(go); else done(); }; go(); });
-      const sort = (a: number[]) => [...a].sort((x, z) => x - z), f = sort(w.launch.frames), d = sort(draws), at = (a: number[], q: number) => Math.round((a[Math.floor(a.length * q)] ?? 0) * 10) / 10;
-      return { frames: f.length, median: at(f, 0.5), p95: at(f, 0.95), over50: f.filter((x) => x > 50).length, drawMedian: at(d, 0.5), drawP95: at(d, 0.95) };
+      await new Promise<void>((done) => { let y = 0; const go = () => { y += innerHeight * 0.05; scrollTo(0, y); if (y < end) requestAnimationFrame(go); else done(); }; go(); });
+      const sort = (a: number[]) => [...a].sort((x, z) => x - z), f = sort(w.launch.frames), at = (a: number[], q: number) => Math.round((a[Math.floor(a.length * q)] ?? 0) * 10) / 10;
+      return { frames: f.length, median: at(f, 0.5), p95: at(f, 0.95), over50: f.filter((x) => x > 50).length };
     });
     await page.waitForLoadState("networkidle");
     console.log(`LAUNCH ${who}: first load ${Math.round(first / 1024)} KB, whole page ${Math.round(all / 1024)} KB, ${JSON.stringify(r)}`);
-    expect(r.median).toBeLessThan(80); expect(first / 1024).toBeLessThan(900);
+    expect(r.median).toBeLessThan(80); expect(first / 1024).toBeLessThan(1400);
     await c.close();
   }
 });

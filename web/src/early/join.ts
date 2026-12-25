@@ -1,11 +1,5 @@
-// The coming-soon page (early-access.html): joining the list, the price question and removing an email. Plain
+// The launch page (early-access.html): joining the list, the price question and removing an email. Plain
 // scripts, so the page stays small for someone arriving from a post. The server side is backend/src/early.ts.
-import "@fontsource-variable/inter/wght.css";
-import "@fontsource-variable/nunito/wght.css";
-import "../styles/tokens.css";
-import "../styles/base.css";
-import "../styles/ui.css";
-import "./early.css";
 import { ApiError, post, sayWhy } from "./api";
 import { PRICES, type Currency } from "./prices";
 
@@ -39,7 +33,6 @@ joinForm.addEventListener("submit", (e) => {
     await post("/v1/early", { email, nickname: (joinForm.elements.namedItem("nickname") as HTMLInputElement).value });
     joinedAs = email;
     joinForm.hidden = true; $("joined").hidden = false; $("joined-title").focus();
-    document.dispatchEvent(new Event("contrail:joined"));
   });
 });
 
