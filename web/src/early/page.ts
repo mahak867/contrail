@@ -31,6 +31,11 @@ if (!still()) {
 // The two strips that roll need a second copy to roll into; a page without motion shows each picture once.
 if (!still()) for (const strip of $$("[data-twice]")) for (const n of [...strip.children]) { const again = n.cloneNode(true) as HTMLElement; again.setAttribute("aria-hidden", "true"); strip.append(again); }
 
+// The name is as large as its place allows, whatever its length.
+const name = $("h1"), fit = () => { name.style.fontSize = ""; const r = document.createRange(); r.selectNodeContents(name.lastElementChild ?? name); const wide = r.getBoundingClientRect().width, room = name.parentElement!.clientWidth; if (wide > room) name.style.fontSize = `${Math.floor((parseFloat(getComputedStyle(name).fontSize) * room) / wide)}px`; };
+void document.fonts.ready.then(fit); addEventListener("resize", fit);
+$("#load-skip").addEventListener("click", () => root.classList.replace("loading", "still"));
+
 // ---- The sign-up window ----
 const dialog = $<HTMLDialogElement>("#join"), email = $<HTMLInputElement>("#email");
 const openJoin = () => { if (dialog.open) return; dialog.showModal(); if (!$("#join-form").hidden) email.focus(); };
@@ -79,8 +84,11 @@ only("all"); $("#filter").hidden = false;
 // ---- Motion on or off, kept for next time ----
 const quiet = matchMedia("(prefers-reduced-motion: reduce)"), KEY = "early.motion";
 const wanted = () => { try { return localStorage.getItem(KEY) !== "off"; } catch { return true; } };
+const kept = (() => { try { localStorage.setItem("early.try", "1"); localStorage.removeItem("early.try"); return true; } catch { return false; } })();
 for (const b of $$("[data-motion]")) {
-  b.hidden = quiet.matches; b.textContent = wanted() ? "Turn motion off" : "Turn motion on";
+  // Nothing to switch where the system asks for less motion, or where this browser couldn't run it.
+  const label = () => { b.hidden = !kept || quiet.matches || (still() && wanted()); }; label(); new MutationObserver(label).observe(root, { attributes: true, attributeFilter: ["class"] });
+  b.textContent = wanted() ? "Turn motion off" : "Turn motion on";
   b.addEventListener("click", () => { try { localStorage.setItem(KEY, wanted() ? "off" : "on"); } catch { return; } history.replaceState(null, "", location.pathname); scrollTo(0, 0); location.reload(); });
 }
 

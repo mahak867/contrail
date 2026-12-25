@@ -1,4 +1,5 @@
 // The launch page: its story runs, holds gently and never traps anyone; without motion it is an ordinary page.
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 type Site = { launch: { lenis: { scrollTo(y: number, o: object): void }; stops(): number[] } };
@@ -7,7 +8,8 @@ async function open(page: Page): Promise<string[]> {
   await page.goto("/early-access"); await expect(page.locator("html")).not.toHaveClass(/loading/, { timeout: 60_000 });
   return errors;
 }
-const isStill = async (page: Page) => (await page.locator("html.still").count()) > 0;
+/** Whether this browser fell back to the ordinary page. The Chromium ones can always draw the phone, so there it is a failure. */
+const isStill = async (page: Page) => { const s = (await page.locator("html.still").count()) > 0; if (s && page.context().browser()!.browserType().name() === "chromium") throw new Error("the moving page didn't start"); return s; };
 const to = (page: Page, p: number) => page.evaluate((q) => { const d = document.querySelector<HTMLElement>("#dark")!; (window as unknown as Site).launch.lenis.scrollTo(q * (d.offsetHeight - innerHeight), { immediate: true }); }, p);
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -44,6 +46,23 @@ test("when the server can't be reached the sign-up says so and keeps the email",
   await page.getByLabel(/Leave your email/).fill("asha@example.com"); await page.getByRole("button", { name: "I want early access" }).click();
   await expect(page.getByText("Check your connection and try again")).toBeVisible(); await expect(page.getByLabel(/Leave your email/)).toHaveValue("asha@example.com");
   await expect(page.getByRole("button", { name: "I want early access" })).toBeEnabled();
+});
+
+test("removing your email also closes the question that could bring it back", async ({ page }) => {
+  const sent: string[] = []; await page.route("**/v1/early**", (r) => { sent.push(`${new URL(r.request().url()).pathname} ${r.request().postData()}`); return r.fulfill({ json: { ok: true } }); });
+  await open(page); const button = page.getByRole("banner").getByRole("button", { name: "Early access" });
+  await button.click(); await page.getByLabel(/Leave your email/).fill("asha@example.com"); await page.getByRole("button", { name: "I want early access" }).click();
+  await expect(page.getByRole("heading", { name: "You're on the list" })).toBeFocused(); await page.keyboard.press("Escape");
+  await page.getByLabel("Remove my email").fill("Asha@example.com"); await page.getByRole("button", { name: "Remove it" }).click(); await expect(page.getByText("it's gone now")).toBeVisible();
+  await button.click(); await expect(page.getByLabel(/Leave your email/)).toBeVisible(); await expect(page.getByLabel(/Leave your email/)).toHaveValue(""); await expect(page.getByRole("button", { name: "Send my answer" })).toBeHidden();
+  expect(sent.map((x) => x.split(" ")[0])).toEqual(["/v1/early", "/v1/early/remove"]);
+});
+
+test("the moving page and the sign-up window pass the accessibility rules", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "one engine is enough for these rules"); test.setTimeout(120_000);
+  await open(page); const check = async () => (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze()).violations.map((v) => `${v.id}: ${v.nodes.slice(0, 4).map((n) => n.target.join(" ")).join(" | ")}`);
+  await to(page, 0.2); await page.waitForTimeout(2500); expect(await check(), "a step").toEqual([]);
+  await page.getByRole("banner").getByRole("button", { name: "Early access" }).click(); await page.waitForTimeout(900); expect(await check(), "the window").toEqual([]);
 });
 
 test("the full list can be narrowed to one version", async ({ page }) => {

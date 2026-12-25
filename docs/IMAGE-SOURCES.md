@@ -9,7 +9,7 @@ Files are in `web/public/early`. None of these are Contrail's own artwork, so Co
 | `flights`, `guide`, `weather`, `passport`, `recap`, `radar`, `light`, `card` (`.webp`) | The iPhone app, sample flights | Our own simulator pictures | Contrail's. The maps in them are Apple Maps, with its credit left in the pictures. |
 | `share.jpg` | The page's opening, for shared links | Our own picture of the page | Contrail's. |
 
-Changes made: the airline's web address was painted out of the photograph, which was then cropped and resized. The places have calmer colours.
+Changes made: the airline's web address was painted out of the photograph, which was then cropped and resized. The places have calmer colours. In `flights.webp` and `light.webp` the hint beside the DEMO badge, about adding a data key, was painted out, because the page says what isn't on yet.
 
 ## The type and the libraries
 

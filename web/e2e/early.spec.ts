@@ -1,5 +1,6 @@
 // The launch page's sign-up against the real server: joining, the price question, the owner's list and removing an email.
 import { expect, test, type Page } from "@playwright/test";
+import { NAME } from "../src/early/brand";
 
 const KEY = "browser-tests-only-browser-tests-only";
 async function openForm(page: Page): Promise<void> {
@@ -34,7 +35,7 @@ test("someone joins, says what they'd pay, shows up in the owner's list and remo
   await expect(owner.getByRole("row", { name: email })).toContainText("₹100 to ₹250");
   const saved = owner.waitForEvent("download");
   await owner.getByRole("button", { name: "Download for a spreadsheet" }).click();
-  expect((await saved).suggestedFilename()).toBe("contrail-early-access.csv");
+  expect((await saved).suggestedFilename()).toBe(`${NAME.toLowerCase()}-early-access.csv`);
 
   await page.getByLabel("Remove my email").fill(email);
   await page.getByRole("button", { name: "Remove it" }).click();

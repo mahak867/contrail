@@ -18,7 +18,9 @@ const seen = () => { try { const s = sessionStorage.getItem("early.seen"); sessi
 
 export async function start(): Promise<void> {
   let done = 0, shown = 0; const need = SCREENS.length + 1, ring = document.querySelector<SVGPathElement>("#load-ring")!, pct = $("#load-pct"), began = performance.now(), least = seen() ? 500 : 1700;
-  const count = setInterval(() => { shown += (Math.min(100, (done / need) * 100) - shown) * 0.14; ring.style.strokeDashoffset = String(100 - shown); pct.textContent = `${Math.round(shown)}%`; }, 16);
+  let tick = began;
+  const count = setInterval(() => { const t = performance.now(), full = (done / need) * 100; shown += (full - shown) * (1 - 0.86 ** ((t - tick) / 16)); tick = t; // by the clock: a tab in the background ticks rarely
+    ring.style.strokeDashoffset = String(100 - shown); pct.textContent = `${Math.round(shown)}%`; }, 16);
   let phone: Phone;
   try {
     const maps = await Promise.all(SCREENS.map(async (f) => {
@@ -31,13 +33,16 @@ export async function start(): Promise<void> {
     await document.fonts.ready; done++;
     await wait(Math.max(0, least - (performance.now() - began))); while (shown < 99.4) await wait(16);
   } finally { clearInterval(count); }
+  if (!root.classList.contains("loading")) return;
+  // The opening is for someone who is looking.
+  while (document.hidden) await wait(200);
   if (root.classList.contains("loading")) run(phone);
 }
 
 /** The gentle hold, second half: once you've stopped, and only if a scene is already almost in place, it eases in. */
 function settle(lenis: Lenis, stops: () => number[]): { forget(): void } {
   let by = "", touching = false, going = false, last = 0, was = scrollY, way = 1, moved = 0, began = 0;
-  const now = () => performance.now(), input = (kind: string) => (e?: Event) => { if ((e as WheelEvent | undefined)?.ctrlKey) return; const t = now(); if (t - last > 400) began = t; by = kind; last = t; going = false; };
+  const now = () => performance.now(), input = (kind: string) => (e?: Event) => { if ((e as WheelEvent | undefined)?.ctrlKey) return; const t = now(); if (t - last > 400) began = t; by = kind; last = t; if (going) { going = false; if (kind !== "wheel") lenis.scrollTo(scrollY, { immediate: true, force: true }); } };
   addEventListener("wheel", input("wheel"), { passive: true }); addEventListener("touchstart", () => { touching = true; input("touch")(); }, { passive: true });
   for (const n of ["touchend", "touchcancel"]) addEventListener(n, () => { touching = false; last = now(); }, { passive: true });
   // Keys, the scroll bar, the menu and the markers go exactly where they were sent.
@@ -45,7 +50,8 @@ function settle(lenis: Lenis, stops: () => number[]): { forget(): void } {
   gsap.ticker.add(() => {
     const y = scrollY, t = now();
     if (Math.abs(y - was) > 0.5) { way = Math.sign(y - was); was = y; moved = t; return; }
-    if (going || touching || !by || moved < began || t - last < 170 || t - moved < 130 || lenis.isScrolling || document.hidden || document.querySelector("dialog[open]")) return;
+    if (by && !touching && t - Math.max(last, moved) > 1000) by = ""; // a tap that moved nothing doesn't count later
+    if (going || touching || !by || (visualViewport?.scale ?? 1) > 1.05 || moved < began || t - last < 170 || t - moved < 130 || lenis.isScrolling || document.hidden || document.querySelector("dialog[open]")) return;
     const reach = innerHeight * (by === "touch" ? 0.1 : 0.2);
     by = ""; // once for each time you scroll
     const stop = stops().map((s) => s - y).filter((d) => Math.abs(d) <= (Math.sign(d) === way ? reach : reach * 0.5)).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
@@ -56,7 +62,7 @@ function settle(lenis: Lenis, stops: () => number[]): { forget(): void } {
 }
 
 function run(phone: Phone): void {
-  gsap.registerPlugin(ScrollTrigger); gsap.ticker.lagSmoothing(0);
+  gsap.registerPlugin(ScrollTrigger); gsap.ticker.lagSmoothing(0); root.classList.add("opening");
   // Sign-up opens in a window of its own; the page behind it stays where it is.
   const lenis = new Lenis({ lerp: 0.12, prevent: (n) => Boolean(n.closest("dialog")) }); lenis.on("scroll", ScrollTrigger.update); gsap.ticker.add((t) => lenis.raf(t * 1000));
 
@@ -68,7 +74,7 @@ function run(phone: Phone): void {
     .to(".loader .mark, .loader .pct, .loader .word", { opacity: 0, duration: 0.5, ease: "power2.out" })
     .to("#load-tag", top ? { x: to.left - from.left, y: to.top - from.top, yPercent: 0, duration: 1.1, ease: "expo.inOut" } : { opacity: 0, duration: 0.4 }, 0.15)
     .to(".loader", { backgroundColor: "#0b0b0c00", duration: 0.6 }, 0.55)
-    .set("#tag", { opacity: 1 }).add(() => { root.classList.remove("loading"); });
+    .set("#tag", { opacity: 1 }).add(() => { root.classList.remove("loading", "opening", "slow"); });
   if (top) gsap.from(".hero .sub, .hero .ticker, .name .pill", { opacity: 0, y: 14, duration: 0.8, delay: 0.95, stagger: 0.08, clearProps: "transform" });
   gsap.delayedCall(0.6, () => $("h1").classList.add("in"));
   gsap.from(".head", { opacity: 0, duration: 0.8, delay: 0.8 });
@@ -132,6 +138,9 @@ function run(phone: Phone): void {
   gsap.fromTo("#lift", { y: 190 }, { y: -70, ease: "none", scrollTrigger: { trigger: ".panel", start: "top bottom", end: "bottom top", scrub: 0.5 } });
   for (const e of $$("[data-count]")) { const n = { v: 0 }, end = Number(e.dataset.count); gsap.to(n, { v: end, duration: end > 10 ? 1.6 : 0.8, ease: "power3.out", onStart: () => { e.textContent = "0"; }, onUpdate: () => { e.textContent = Math.round(n.v).toLocaleString("en"); }, scrollTrigger: { trigger: e, start: "top 90%", once: true } }); }
   gsap.fromTo(".sky img", { y: 0 }, { y: -60, ease: "none", scrollTrigger: { trigger: ".hold", start: "top bottom", end: "bottom bottom", scrub: 0.5 } });
+  // The closing words and the header's note make room for the footer.
+  gsap.to(".closing", { opacity: 0, ease: "none", scrollTrigger: { trigger: "footer", start: "top 62%", end: "top 38%", scrub: true } });
+  ScrollTrigger.create({ trigger: "footer", start: "top 80%", onEnter: () => { $("#head").classList.add("late"); }, onLeaveBack: () => { $("#head").classList.remove("late"); } });
   addEventListener("resize", () => { phone.size(); phone.draw(); });
   // An opened question or a shorter list moves everything below it.
   let height = 0; new ResizeObserver(() => { const h = $("#light").offsetHeight; if (h !== height) { height = h; ScrollTrigger.refresh(); } }).observe($("#light"));

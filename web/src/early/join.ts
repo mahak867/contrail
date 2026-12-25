@@ -12,12 +12,12 @@ function send(form: HTMLFormElement, error: HTMLElement, field: HTMLInputElement
   const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
   if (button.disabled) return;
   error.textContent = ""; field?.removeAttribute("aria-invalid");
-  button.disabled = true;
+  const says = button.textContent; button.disabled = true; button.textContent = "Sending…"; form.setAttribute("aria-busy", "true");
   work().catch((e: unknown) => {
     error.textContent = sayWhy(e);
     if (field && e instanceof ApiError && e.code === "bad_email") field.setAttribute("aria-invalid", "true");
     field?.focus();
-  }).finally(() => { button.disabled = false; });
+  }).finally(() => { button.disabled = false; button.textContent = says; form.removeAttribute("aria-busy"); });
 }
 function emailIn(input: HTMLInputElement): string {
   const v = input.value.trim();
@@ -30,7 +30,7 @@ joinForm.addEventListener("submit", (e) => {
   const input = $<HTMLInputElement>("email");
   send(joinForm, $("join-error"), input, async () => {
     const email = emailIn(input);
-    await post("/v1/early", { email, nickname: (joinForm.elements.namedItem("nickname") as HTMLInputElement).value });
+    await post("/v1/early", { email, nickname: (joinForm.elements.namedItem("zq") as HTMLInputElement).value });
     joinedAs = email;
     joinForm.hidden = true; $("joined").hidden = false; $("joined-title").focus();
   });
@@ -63,8 +63,12 @@ removeForm.addEventListener("submit", (e) => {
   const input = $<HTMLInputElement>("remove-email");
   $("remove-done").textContent = "";
   send(removeForm, $("remove-error"), input, async () => {
-    await post("/v1/early/remove", { email: emailIn(input) });
+    const email = emailIn(input);
+    await post("/v1/early/remove", { email });
     input.value = "";
+    // Removed means removed: the window behind "Early access" goes back to its start, so a late answer to the price
+    // question can't put the email back.
+    if (joinedAs.toLowerCase() === email.toLowerCase()) { joinedAs = ""; joinForm.reset(); priceForm.reset(); joinForm.hidden = priceForm.hidden = false; $("joined").hidden = $("price-thanks").hidden = true; }
     $("remove-done").textContent = "Done. If that email was on the list, it's gone now.";
   });
 });

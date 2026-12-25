@@ -17,11 +17,12 @@
   <body>
     <a class="skip" href="#steps">Skip to the page</a>
 
-    <div class="loader" id="loader" aria-hidden="true">
-      <p class="tag" id="load-tag">Every flight,<br />worth remembering.</p>
-      <div class="mark"><svg viewBox="0 0 132 132"><path class="track" d="M66 2C116 2 130 16 130 66s-14 64-64 64S2 116 2 66 16 2 66 2Z" /><path id="load-ring" pathLength="100" d="M66 2C116 2 130 16 130 66s-14 64-64 64S2 116 2 66 16 2 66 2Z" /></svg><svg class="glyph" viewBox="172 70 680 884"><defs><linearGradient id="s" gradientUnits="userSpaceOnUse" x1="0" y1="97" x2="0" y2="927"><stop offset="0" stop-color="#1A4CA8"/><stop offset="0.6" stop-color="#6AA0DD"/><stop offset="0.85" stop-color="#C3D3E2"/><stop offset="1" stop-color="#F7DCBE"/></linearGradient></defs><path fill="url(#s)" d="M817 512C817 518.8 817 525.8 817 533C817.3 635 817.7 767.9 759.2 848.4C700.9 927.2 609.2 927.1 520.6 927C517.7 927 514.9 927 512 927C509.1 927 506.3 927 503.4 927C414.8 927.1 323.1 927.2 264.8 848.4C206.3 767.9 206.7 635 207 533C207 525.8 207 518.8 207 512C207 505.2 207 498.2 207 491C206.7 389 206.3 256.1 264.8 175.6C323.1 96.8 414.8 96.9 503.4 97C506.3 97 509.1 97 512 97C514.9 97 517.7 97 520.6 97C609.2 96.9 700.9 96.8 759.2 175.6C817.7 256.1 817.3 389 817 491C817 498.2 817 505.2 817 512Z"/><path fill="#fff" d="M215.3 709.5C294.3 687.1 368.2 650 436.7 602.8C555.2 521.1 654.7 412 739.1 296.2L750.9 303.8C677 432.5 589 555.3 479.9 656.5C408.3 722.7 331.5 776.2 245.6 816.1C230.2 784.4 220.9 747.7 215.3 709.5Z"/></svg></div>
-      <p class="word">{{name}}</p>
-      <p class="pct" id="load-pct">0%</p>
+    <div class="loader" id="loader">
+      <p class="tag" id="load-tag" aria-hidden="true">Every flight,<br />worth remembering.</p>
+      <div class="mark" aria-hidden="true"><svg viewBox="0 0 132 132"><path class="track" d="M66 2C116 2 130 16 130 66s-14 64-64 64S2 116 2 66 16 2 66 2Z" /><path id="load-ring" pathLength="100" d="M66 2C116 2 130 16 130 66s-14 64-64 64S2 116 2 66 16 2 66 2Z" /></svg><svg class="glyph" viewBox="172 70 680 884"><defs><linearGradient id="s" gradientUnits="userSpaceOnUse" x1="0" y1="97" x2="0" y2="927"><stop offset="0" stop-color="#1A4CA8"/><stop offset="0.6" stop-color="#6AA0DD"/><stop offset="0.85" stop-color="#C3D3E2"/><stop offset="1" stop-color="#F7DCBE"/></linearGradient></defs><path fill="url(#s)" d="M817 512C817 518.8 817 525.8 817 533C817.3 635 817.7 767.9 759.2 848.4C700.9 927.2 609.2 927.1 520.6 927C517.7 927 514.9 927 512 927C509.1 927 506.3 927 503.4 927C414.8 927.1 323.1 927.2 264.8 848.4C206.3 767.9 206.7 635 207 533C207 525.8 207 518.8 207 512C207 505.2 207 498.2 207 491C206.7 389 206.3 256.1 264.8 175.6C323.1 96.8 414.8 96.9 503.4 97C506.3 97 509.1 97 512 97C514.9 97 517.7 97 520.6 97C609.2 96.9 700.9 96.8 759.2 175.6C817.7 256.1 817.3 389 817 491C817 498.2 817 505.2 817 512Z"/><path fill="#fff" d="M215.3 709.5C294.3 687.1 368.2 650 436.7 602.8C555.2 521.1 654.7 412 739.1 296.2L750.9 303.8C677 432.5 589 555.3 479.9 656.5C408.3 722.7 331.5 776.2 245.6 816.1C230.2 784.4 220.9 747.7 215.3 709.5Z"/></svg></div>
+      <p class="word" aria-hidden="true">{{name}}</p>
+      <p class="pct" id="load-pct" aria-hidden="true">0%</p>
+      <button type="button" class="chip" id="load-skip">Open the page now</button>
     </div>
 
     <!-- The symbol, drawn once here and used by every #glyph below. The loader above has its colour version. -->
@@ -56,7 +57,7 @@
 
           <section class="steps" id="steps" aria-label="How it works">
             <ol class="pills" id="pills" aria-hidden="true"><li><b>Step </b>01<i></i></li><li><b>Step </b>02<i></i></li><li><b>Step </b>03<i></i></li></ol>
-            <article class="step"><h2 data-split>Add your flight.</h2><p>Type it in by hand on the web, iPhone or Android. Finding it by number comes with live data.</p><img class="still-phone" src="/early/flights.webp" alt="A flight from London to New York, with the time left until it lands" width="780" height="1695" loading="lazy" /></article>
+            <article class="step"><h2 data-split>Add your flight.</h2><p>Type it in by hand: on the web today, on iPhone and Android later. Finding it by number comes with live data.</p><img class="still-phone" src="/early/flights.webp" alt="A flight from London to New York, with the time left until it lands" width="780" height="1695" loading="lazy" /></article>
             <article class="step"><h2 data-split>Follow it gate to gate.</h2><p>Weather at both ends, your gate, and the walk to the next one. Built in the iPhone app.</p><img class="still-phone" src="/early/guide.webp" alt="The airport guide for a connection in Chicago: 18 minutes from gate C18 to gate M11" width="780" height="1695" loading="lazy" /></article>
             <article class="step"><h2 data-split>Keep all of it.</h2><p>Each flight adds its line to your globe and its page to your logbook.</p><img class="still-phone" src="/early/passport.webp" alt="The Passport screen: a globe with nine sample routes, and the logbook's totals" width="780" height="1695" loading="lazy" /></article>
             <p class="aside" id="aside" data-split>Then look back<br />at the year.</p>
@@ -76,7 +77,7 @@
           <p class="label" data-lines>Inside the app</p>
           <h2 data-split>Every part of the trip,<br />up close.</h2>
           <div class="cards" id="cards" tabindex="0" role="region" aria-label="Screens of the app">
-          <article class="card"><div class="reelbox"><img src="/early/weather.webp" alt="Airport conditions and the weather outlook for a flight from San Francisco to Chicago" width="780" height="1695" loading="lazy" /></div><button class="play" type="button" aria-label="Pause: Weather at both ends"></button><div class="side"><h3>Weather at both ends</h3><p>Each airport's own forecast, on one timeline.</p><dl><div><dt>Dense fog in San Francisco</dt><dd>4:25 to 7:25 PM</dd></div><div><dt>You take off</dt><dd>5:45 PM</dd></div><div><dt>Departures there</dt><dd>24 min late</dd></div></dl><small>Built in the iPhone app</small></div></article>
+          <article class="card"><div class="reelbox"><img src="/early/weather.webp" alt="Airport conditions and the weather outlook for a flight from San Francisco to Chicago" width="780" height="1695" loading="lazy" /></div><button class="play" type="button" aria-label="Pause: Weather at both ends"></button><div class="side"><h3>Weather at both ends</h3><p>Each airport's own forecast, on one timeline.</p><dl><div><dt>Dense fog in San Francisco</dt><dd>4:25 to 7:25 PM</dd></div><div><dt>You take off</dt><dd>5:45 PM</dd></div><div><dt>You land in Chicago</dt><dd>11:46 PM</dd></div></dl><small>Built in the iPhone app. Airport delays need live flight data</small></div></article>
           <article class="card"><div class="reelbox"><img src="/early/guide.webp" alt="The airport guide for Chicago O'Hare, with a map of the way between two gates" width="780" height="1695" loading="lazy" /></div><button class="play" type="button" aria-label="Pause: The walk between gates"></button><div class="side"><h3>The walk between gates</h3><p>And what is close to the next one.</p><dl><div><dt>From C18 to M11</dt><dd>About 18 min</dd></div><div><dt>Close to the gate</dt><dd>1 lounge, 3 to eat</dd></div><div><dt>Phone charging</dt><dd>2 min away</dd></div></dl><small>Built in the iPhone app</small></div></article>
           <article class="card"><div class="reelbox"><img src="/early/passport.webp" alt="The Passport screen with a globe of sample routes and the logbook's totals" width="780" height="1695" loading="lazy" /></div><button class="play" type="button" aria-label="Pause: A globe of your own"></button><div class="side"><h3>A globe of your own</h3><p>Every line on it is a flight you took.</p><dl><div><dt>Flights</dt><dd>9</dd></div><div><dt>Distance</dt><dd>36,081 km</dd></div><div><dt>Airports</dt><dd>13</dd></div></dl><small>Works in the web preview today</small></div></article>
           <article class="card"><div class="reelbox"><img src="/early/radar.webp" alt="A chart of the sky over San Francisco with nine sample planes on it" width="780" height="1695" loading="lazy" /></div><button class="play" type="button" aria-label="Pause: What's that plane?"></button><div class="side"><h3>What's that plane?</h3><p>The planes around you, by height and size.</p><dl><div><dt>In this sample</dt><dd>9 planes</dd></div><div><dt>Within</dt><dd>46 km</dd></div><div><dt>Colour shows</dt><dd>Height</dd></div></dl><small>Needs live flight data, which isn't on yet</small></div></article>
@@ -88,7 +89,7 @@
         <section class="figures rule">
           <div><p class="label" data-lines>Airports it knows</p><strong data-count="5460">5,460</strong></div>
           <div><p class="label" data-lines>Countries and territories</p><strong data-count="236">236</strong></div>
-          <div><p class="label" data-lines>Web, iPhone and Android</p><strong data-count="3">3</strong></div>
+          <div><p class="label" data-lines>Versions, the web one open today</p><strong data-count="3">3</strong></div>
         </section>
 
         <section class="views rule">
@@ -101,7 +102,7 @@
           <h3>Alps,</h3><img src="/early/alps.webp" alt="" width="352" height="284" loading="lazy" />
           <h3>Bahamas,</h3><img src="/early/bahamas.webp" alt="" width="352" height="284" loading="lazy" />
           </div></div>
-          <p class="lead">{{name}} works out which side of the plane gets the sun, from your route, the date and your seat.</p>
+          <p class="lead">{{name}} works out which side of the plane gets the sun, from your route, the date and your seat. It's built in the iPhone app.</p>
           <a class="pill" href="/">Try the preview<svg aria-hidden="true"><use href="#go" /></svg></a>
         </section>
 
@@ -124,6 +125,7 @@
             <li class="live" data-on="iphone android"><span>Alerts for gates, delays and boarding</span><small>iPhone, Android <i>· needs live flight data</i></small></li>
             <li data-on="iphone"><span>When to leave for the airport</span><small>iPhone</small></li>
             <li class="live" data-on="iphone android"><span>Where your plane is coming from</span><small>iPhone, Android <i>· needs live flight data</i></small></li>
+            <li data-on="iphone"><span>Which side of the plane gets the sun</span><small>iPhone</small></li>
             <li data-on="iphone"><span>Weather outlook for both airports</span><small>iPhone</small></li>
             <li data-on="iphone"><span>Turbulence and hazard map</span><small>iPhone</small></li>
           </ul></section>
@@ -162,7 +164,7 @@
         <section class="soon rule" id="not-yet">
           <h2 data-split>Not on yet.</h2>
           <ul>
-            <li><h3>Live tracking</h3><p>Real plane positions need a data source that allows it. We're asking them now, so the planes in the preview's sky view are samples.</p></li>
+            <li><h3>Live tracking</h3><p>Real plane positions need a paid flight data source, and it isn't switched on. The planes in the preview's sky view are samples.</p></li>
             <li><h3>Finding a flight by its number</h3><p>For now you type the times yourself. Check with your airline before you travel.</p></li>
             <li><h3>The iPhone and Android apps</h3><p>Neither is in a store. People on the list hear first when that changes.</p></li>
             <li><h3>Premium</h3><p>There will always be a free version. Nothing is for sale yet, and no price is set.</p></li>
@@ -173,7 +175,7 @@
           <h2 data-split>Good questions.</h2>
           <div><p class="count">Short answers, and what happens to your email</p><div id="faqs">
           <details name="faq"><summary>What works today?</summary><p>The web preview: flights you add by hand, the globe and map, the logbook, the feed and linked devices. The iPhone app is built and the Android app runs in testing, but neither is in a store yet.</p></details>
-          <details name="faq"><summary>Can it follow my flight live?</summary><p>Not yet. Live positions and finding a flight by its number need a paid flight data source, and that isn't switched on. Check with your airline before you travel.</p></details>
+          <details name="faq"><summary>Can it follow my flight live?</summary><p>Not yet. Live positions and finding a flight by its number need a paid flight data source, and it isn't switched on. Check with your airline before you travel.</p></details>
           <details name="faq"><summary>What does it cost?</summary><p>The web preview is free, and there will always be a free version. A Premium plan is planned. Nothing is on sale yet and no price is set. People who join early get a founder discount.</p></details>
           <details name="faq"><summary>What happens to my email?</summary><p>We only write about first access and the discount. It goes no further than the person who makes {{name}}, and you can <a href="#your-email">remove it on this page</a> at any time.</p></details>
           <details name="faq"><summary>Who makes {{name}}?</summary><p>One student. This page has no ads and no trackers.</p></details>
@@ -224,7 +226,7 @@
         <h2 id="join-title">Early access to {{name}}</h2>
         <label for="email">It isn't finished yet. Leave your email to be first in.</label>
         <input class="input" id="email" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" maxlength="254" required aria-describedby="join-hint join-error" />
-        <div class="trap" aria-hidden="true"><label>Leave this empty<input name="nickname" type="text" tabindex="-1" autocomplete="off" /></label></div>
+        <div class="trap" aria-hidden="true"><label>Leave this empty<input name="zq" type="text" tabindex="-1" autocomplete="off" /></label></div>
         <p class="error-text" id="join-error" role="alert"></p>
         <button class="send" type="submit" disabled>I want early access</button>
         <p class="hint" id="join-hint">First access and a founder discount when it's ready. We only write about that, and <a href="#your-email">you can remove your email any time</a>.</p>
