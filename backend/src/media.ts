@@ -3,7 +3,7 @@
 //   PUT /v1/social/uploads/<id>/thumb?exp&sig   the thumbnail (image/jpeg), with the same signature as the photo's
 //                                               upload URL; POST /v1/social/uploads returns it as thumbUploadURL
 //
-// The app resizes, turns upright and strips every photo before it leaves the phone (Contrail/Services/
+// The app resizes, turns upright and strips every photo before it leaves the phone (Keepsky/Services/
 // FeedMediaPipeline.swift), so it can make the feed-sized thumbnail at the same time for almost nothing. A thumbnail sent this
 // way is stored as the photo's existing "thumb" variant (has_thumb = 1), in R2 or D1 like the photo, and any queued
 // thumbnail job for the optional background helper is closed, so the helper never does the same work twice. It is

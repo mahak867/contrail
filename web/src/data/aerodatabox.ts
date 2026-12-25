@@ -1,5 +1,5 @@
 // Reads AeroDataBox answers into flights, the same way the app does (AeroDataBoxProvider.swift). Used both for the
-// web app's own lookups and for the copies the Contrail server keeps for a phone's watched flights.
+// web app's own lookups and for the copies the Keepsky server keeps for a phone's watched flights.
 import type { Airports } from "../core/airports";
 import { distanceKm, typicalBlockMinutes } from "../core/geo";
 import { compactNumber, displayNumber, parseNumber } from "../core/number";

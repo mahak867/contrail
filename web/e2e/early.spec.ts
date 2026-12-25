@@ -29,7 +29,7 @@ test("someone joins, says what they'd pay, shows up in the owner's list and remo
   await expect(owner.getByRole("row", { name: email })).toContainText("₹100 to ₹250");
   const saved = owner.waitForEvent("download");
   await owner.getByRole("button", { name: "Download for a spreadsheet" }).click();
-  expect((await saved).suggestedFilename()).toBe("contrail-early-access.csv");
+  expect((await saved).suggestedFilename()).toBe("keepsky-early-access.csv");
 
   await page.getByLabel("Remove my email").fill(email);
   await page.getByRole("button", { name: "Remove it" }).click();

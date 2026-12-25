@@ -44,7 +44,7 @@ enum TodayTrip {
         var leaveTimeZone: TimeZone { legs.first?.departure.airport.timeZone ?? .current }
     }
 
-    /// Minutes to the airport when Contrail hasn't worked a leave time out (the same figure the wake-up alarm uses).
+    /// Minutes to the airport when Keepsky hasn't worked a leave time out (the same figure the wake-up alarm uses).
     static let assumedTravelMinutes = 45
     static let defaultBuffers = (domestic: 90, international: 150)
 

@@ -7,7 +7,7 @@ import { brotliDecompressSync } from "node:zlib";
 const here = (p) => new URL(p, import.meta.url);
 rmSync(here("../public/data"), { recursive: true, force: true });
 mkdirSync(here("../public/data"), { recursive: true });
-copyFileSync(here("../../Contrail/Resources/airports.json"), here("../public/data/airports.json"));
+copyFileSync(here("../../Keepsky/Resources/airports.json"), here("../public/data/airports.json"));
 for (const f of ["land-110m", "land-50m"]) copyFileSync(here(`../node_modules/world-atlas/${f}.json`), here(`../public/data/${f}.json`));
 copyFileSync(here("../basemap/globe.json"), here("../public/data/globe.json"));
 copyFileSync(here("../basemap/countries.json"), here("../public/data/countries.json"));

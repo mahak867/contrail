@@ -1,5 +1,5 @@
 {
-  "name": "contrail-basemap",
+  "name": "keepsky-basemap",
   "private": true,
   "type": "module",
   "description": "Makes the web app's map files from Natural Earth. Run by hand; its output is committed in web/basemap.",

@@ -1,6 +1,6 @@
-# Contrail helper (optional)
+# Keepsky helper (optional)
 
-A small background service for the [Contrail server](../backend/README.md). It runs on a free Oracle Cloud VM and does the work that doesn't fit a Cloudflare Worker's 10 ms of CPU:
+A small background service for the [Keepsky server](../backend/README.md). It runs on a free Oracle Cloud VM and does the work that doesn't fit a Cloudflare Worker's 10 ms of CPU:
 
 - **Feed thumbnails.** Shrinks each new feed photo to a 640-pixel JPEG without metadata, so the feed scrolls fast and uses less data.
 - **Post checks.** Looks at each new post for spam patterns (contact details, "DM me", shouting, repetition) and checks the photo decodes. A flagged post is held for you to review in the moderation queue; nothing is ever deleted by the helper.
@@ -24,9 +24,9 @@ iPhone app ──HTTPS──▶ Cloudflare Worker (backend/) ◀──HTTPS, pol
 | `INSTALL.md` | Step-by-step setup on an Oracle Cloud Always Free ARM VM. |
 | `deploy.sh` | One command from your computer: copies this folder to the VM, installs Docker the first time, starts the helper. |
 | `docker-compose.yml` | The service: read-only container, no ports, no extra privileges, 1 GB memory cap. |
-| `.env.example` | `CONTRAIL_URL` and `JOBS_TOKEN`. Copy to `.env`. |
+| `.env.example` | `KEEPSKY_URL` and `JOBS_TOKEN`. Copy to `.env`. |
 | `helper/` | The Node.js 22 service (`sharp` for images). `npm test` runs its unit tests. |
 
 ## Run it on your own computer instead
 
-Any machine with Docker works the same way: fill in `.env`, then `docker compose up -d --build`. With Node 22: `cd helper && npm ci && CONTRAIL_URL=... JOBS_TOKEN=... npm start`.
+Any machine with Docker works the same way: fill in `.env`, then `docker compose up -d --build`. With Node 22: `cd helper && npm ci && KEEPSKY_URL=... JOBS_TOKEN=... npm start`.

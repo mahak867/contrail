@@ -1,0 +1,413 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky"
+          }
+        }
+      }
+    },
+    "NSCalendarsFullAccessUsageDescription" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky busca vuelos en tu calendario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky parcourt votre calendrier pour trouver des vols."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky durchsucht Ihren Kalender nach Flügen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepskyはカレンダーを調べてフライトを見つけます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky उड़ानें खोजने के लिए आपका कैलेंडर देखता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky 会查看你的日历以查找航班。"
+          }
+        }
+      },
+      "comment" : "English: Keepsky looks through your calendar to find flights."
+    },
+    "NSCalendarsUsageDescription" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky busca vuelos en tu calendario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky parcourt votre calendrier pour trouver des vols."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky durchsucht Ihren Kalender nach Flügen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepskyはカレンダーを調べてフライトを見つけます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky उड़ानें खोजने के लिए आपका कैलेंडर देखता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky 会查看你的日历以查找航班。"
+          }
+        }
+      },
+      "comment" : "English: Keepsky looks through your calendar to find flights."
+    },
+    "NSCalendarsWriteOnlyAccessUsageDescription" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky añade tus vuelos a tu calendario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky ajoute vos vols à votre calendrier."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky fügt Ihre Flüge zu Ihrem Kalender hinzu."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepskyはフライトをカレンダーに追加します。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky आपकी उड़ानें आपके कैलेंडर में जोड़ता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky 会将你的航班添加到日历。"
+          }
+        }
+      },
+      "comment" : "English: Keepsky adds your flights to your calendar."
+    },
+    "NSCameraUsageDescription" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky usa la cámara para leer el código de barras de tu tarjeta de embarque y para etiquetar los aviones en la vista del cielo. No se graba ni se sube nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky utilise l'appareil photo pour lire le code-barres de votre carte d'embarquement et pour étiqueter les avions dans la vue du ciel. Rien n'est enregistré ni envoyé."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky verwendet die Kamera, um den Barcode auf Ihrem Boardingpass zu lesen und die Flugzeuge in der Himmelsansicht zu beschriften. Es wird nichts aufgenommen oder hochgeladen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepskyはカメラを搭乗券のバーコードの読み取りと、空のビューで飛行機にラベルを付けるために使用します。録画やアップロードは一切行いません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky कैमरे का उपयोग आपके बोर्डिंग पास का बारकोड पढ़ने और आकाश दृश्य में विमानों पर लेबल लगाने के लिए करता है। कुछ भी रिकॉर्ड या अपलोड नहीं किया जाता।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky 使用相机读取登机牌上的条形码，并在天空视图中标注飞机。不会录制或上传任何内容。"
+          }
+        }
+      },
+      "comment" : "English: Keepsky uses the camera to scan boarding passes."
+    },
+    "NSLocationWhenInUseUsageDescription" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky usa tu ubicación para calcular cuándo salir hacia el aeropuerto y mostrar los aviones que pasan sobre ti."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky utilise votre position pour calculer l'heure à laquelle partir pour l'aéroport et montrer les avions qui volent au-dessus de vous."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky verwendet Ihren Standort, um zu berechnen, wann Sie zum Flughafen aufbrechen sollten, und um die Flugzeuge über Ihnen zu zeigen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepskyは位置情報を使って、空港へ出発するタイミングを算出し、頭上を飛ぶ飛行機を表示します。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky आपके स्थान का उपयोग यह निकालने के लिए करता है कि हवाई अड्डे के लिए कब निकलना है, और आपके ऊपर से उड़ते विमान दिखाने के लिए।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky 使用你的位置来计算何时出发前往机场，并显示从你头顶飞过的飞机。"
+          }
+        }
+      },
+      "comment" : "English: Keepsky uses your location to work out when to leave for the airport and to show the planes flying over you."
+    },
+    "NSPhotoLibraryUsageDescription" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky lee una captura de pantalla de tu tarjeta de embarque desde tus fotos para añadir el vuelo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky lit une capture d'écran de carte d'embarquement dans vos photos pour ajouter le vol."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky liest einen Boardingpass-Screenshot aus Ihren Fotos, um den Flug hinzuzufügen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepskyは、フライトを追加するために、写真に保存された搭乗券のスクリーンショットを読み取ります。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky उड़ान जोड़ने के लिए आपकी फ़ोटो से बोर्डिंग पास का स्क्रीनशॉट पढ़ता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky 会读取你照片中的登机牌截图以添加航班。"
+          }
+        }
+      },
+      "comment" : "English: Keepsky reads a boarding-pass screenshot from your photos to add the flight."
+    },
+    "NSPhotoLibraryAddUsageDescription" : {
+      "comment" : "English: Keepsky saves your flight prints to Photos when you ask. It never reads your library.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky guarda tus láminas de vuelo en Fotos cuando se lo pides. Nunca lee tu fototeca."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky enregistre vos tirages de vol dans Photos quand vous le demandez. Il ne lit jamais votre photothèque."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky sichert Ihre Flug-Prints in Fotos, wenn Sie es möchten. Ihre Mediathek wird nie gelesen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepskyは、依頼されたときにフライトのプリントを写真に保存します。ライブラリを読み取ることはありません。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky आपके कहने पर आपके उड़ान प्रिंट फ़ोटो में सहेजता है। यह आपकी फ़ोटो लाइब्रेरी कभी नहीं पढ़ता।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky 会在你要求时将航班印记存储到照片。它绝不会读取你的照片图库。"
+          }
+        }
+      }
+    },
+    "NSAlarmKitUsageDescription" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky pone una alarma para despertarte antes de un vuelo temprano y la mueve si el vuelo se retrasa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky règle un réveil avant un vol matinal et le décale si le vol est retardé."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky stellt vor einem frühen Flug einen Weckalarm und verschiebt ihn, wenn der Flug verspätet ist."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepskyは早朝便の前に目覚ましアラームを設定し、遅延すると時刻を変更します。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky सुबह की उड़ान से पहले जगाने का अलार्म लगाता है और उड़ान लेट होने पर उसे खिसका देता है।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky 会在早班航班前设置叫醒闹钟，并在航班延误时调整时间。"
+          }
+        }
+      }
+    },
+    "NSMotionUsageDescription" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky usa los sensores de movimiento para saber hacia dónde apunta tu teléfono y así etiquetar los aviones en la vista del cielo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky utilise les capteurs de mouvement pour savoir où pointe votre téléphone et étiqueter les avions dans la vue du ciel."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky verwendet die Bewegungssensoren, um zu erkennen, wohin Ihr Telefon zeigt, und so die Flugzeuge in der Himmelsansicht zu beschriften."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepskyはモーションセンサーでスマートフォンの向きを判断し、空のビューで飛行機にラベルを付けます。"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky मोशन सेंसर का उपयोग यह जानने के लिए करता है कि आपका फ़ोन किस दिशा में है, ताकि आकाश दृश्य में विमानों पर लेबल लगा सके।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keepsky 使用运动传感器判断手机的朝向，以便在天空视图中标注飞机。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

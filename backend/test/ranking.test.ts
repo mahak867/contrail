@@ -34,7 +34,7 @@ import {
   trendingQuery,
 } from "../src/ranking";
 
-const BASE = "https://contrail.example.workers.dev";
+const BASE = "https://keepsky.example.workers.dev";
 const E = env as unknown as Env;
 const CACHED: Env = { ...E, FORYOU_CACHE_SECONDS: "60" } as Env;
 /** Paging through a whole feed a post at a time takes more than the default 60 requests a minute. */

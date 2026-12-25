@@ -1,8 +1,8 @@
-# Put the Contrail helper on Oracle Cloud's Always Free tier
+# Put the Keepsky helper on Oracle Cloud's Always Free tier
 
 About 30 minutes, once. Everything here stays inside Oracle's **Always Free** resources and Cloudflare's free plan. Nothing in this repository deploys by itself: you run each step.
 
-You need: the Contrail server already deployed with the flight feed on (`../backend/README.md`, "Flight feed"), and a computer with a terminal. On Windows, use **Git Bash** (it comes with Git for Windows and has `ssh`, `tar` and `curl`) or WSL.
+You need: the Keepsky server already deployed with the flight feed on (`../backend/README.md`, "Flight feed"), and a computer with a terminal. On Windows, use **Git Bash** (it comes with Git for Windows and has `ssh`, `tar` and `curl`) or WSL.
 
 ## 1. Make an Oracle Cloud account
 
@@ -14,7 +14,7 @@ You need: the Contrail server already deployed with the flight feed on (`../back
 
 In the Oracle Cloud console: **☰ > Compute > Instances > Create instance**.
 
-1. **Name:** `contrail-helper`.
+1. **Name:** `keepsky-helper`.
 2. **Image and shape > Edit:**
    - Image: **Canonical Ubuntu 24.04** (the plain one, not "Minimal").
    - Shape: **Ampere > VM.Standard.A1.Flex**, **1 OCPU and 6 GB memory** is plenty (Always Free allows up to 4 OCPUs and 24 GB in total). Check the **Always Free-eligible** label is shown.
@@ -52,7 +52,7 @@ cd oracle
 cp .env.example .env
 ```
 
-Open `.env` and set `CONTRAIL_URL` to your Worker's address and `JOBS_TOKEN` to the same value as in step 4. `.env` is never committed.
+Open `.env` and set `KEEPSKY_URL` to your Worker's address and `JOBS_TOKEN` to the same value as in step 4. `.env` is never committed.
 
 ## 6. Deploy
 
@@ -60,13 +60,13 @@ Open `.env` and set `CONTRAIL_URL` to your Worker's address and `JOBS_TOKEN` to 
 ./deploy.sh ubuntu@<public IP> ~/Downloads/ssh-key-XXXX.key
 ```
 
-It checks the Worker accepts the key, copies this folder to the VM, installs Docker from Ubuntu's packages the first time, builds the image on the VM (native ARM64) and starts it. The last lines show the helper's log, starting with `contrail-helper: polling https://...`.
+It checks the Worker accepts the key, copies this folder to the VM, installs Docker from Ubuntu's packages the first time, builds the image on the VM (native ARM64) and starts it. The last lines show the helper's log, starting with `keepsky-helper: polling https://...`.
 
 ## Day to day
 
-- **Logs:** `ssh -i <key> ubuntu@<ip> 'cd ~/contrail-helper && sudo docker compose logs -f'`
+- **Logs:** `ssh -i <key> ubuntu@<ip> 'cd ~/keepsky-helper && sudo docker compose logs -f'`
 - **Update** after `git pull`: run `./deploy.sh ...` again.
-- **Stop:** `ssh -i <key> ubuntu@<ip> 'cd ~/contrail-helper && sudo docker compose down'`. The feed keeps working; jobs wait for up to 3 days.
+- **Stop:** `ssh -i <key> ubuntu@<ip> 'cd ~/keepsky-helper && sudo docker compose down'`. The feed keeps working; jobs wait for up to 3 days.
 - **Remove everything:** stop it, then in the console **Terminate** the instance (tick **Permanently delete the attached boot volume**), and `npx wrangler secret delete JOBS_TOKEN`.
 - **Security updates:** Ubuntu installs security fixes by itself (unattended-upgrades is on by default). Reboot now and then: `sudo reboot`; Docker starts the helper again.
 

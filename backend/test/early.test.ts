@@ -7,7 +7,7 @@ import type { Env } from "../src/env";
 import { cleanup } from "../src/poller";
 
 const E = env as unknown as Env;
-const BASE = "https://contrail.example.workers.dev";
+const BASE = "https://keepsky.example.workers.dev";
 let address = 0;
 async function call(method: string, path: string, body?: unknown, opts: { key?: string; ip?: string; e?: Env } = {}): Promise<{ status: number; body: any; headers: Headers }> {
   address++;

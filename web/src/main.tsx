@@ -9,12 +9,14 @@ import "./styles/shell.css";
 import "./store/settings";
 import { App } from "./app/App";
 import { checkUnread } from "./feed/unread";
+import { bringOver } from "./move/bring";
 import { refresh, start } from "./store/flights";
 import { loadPlan } from "./premium/plan";
 import { syncNow } from "./sync/sync";
 
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
 
+void bringOver();
 void start().then(() => { void syncNow(); void refresh(); });
 void loadPlan();
 void checkUnread();

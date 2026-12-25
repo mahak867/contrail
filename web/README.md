@@ -1,6 +1,6 @@
-# Contrail on the web
+# Keepsky on the web
 
-Contrail in Safari, Chrome, Edge and Firefox, on phones and computers: flights with a live map, What's that plane?, Passport, the flight feed with profiles and activity, and Premium. It installs to a Home Screen or Dock and opens without a connection.
+Keepsky in Safari, Chrome, Edge and Firefox, on phones and computers: flights with a live map, What's that plane?, Passport, the flight feed with profiles and activity, and Premium. It installs to a Home Screen or Dock and opens without a connection.
 
 It uses the same server as the phone app ([../backend](../backend/README.md)), so one person can have the same feed account, flights and plan on both.
 
@@ -29,7 +29,7 @@ Two steps, because public posts and private flights are kept apart on purpose:
 
 ## The coming-soon page
 
-`/early-access` (`early-access.html`, `src/early`) says what Contrail is, what works in the preview and what doesn't yet, and collects emails for first access and a founder discount. It loads none of the app, sets no cookie and works without the app being signed in to anything. The server keeps the email, the answer to what they'd pay, and when; an email is deleted after a year, or at once when its owner asks on the page.
+`/early-access` (`early-access.html`, `src/early`) says what Keepsky is, what works in the preview and what doesn't yet, and collects emails for first access and a founder discount. It loads none of the app, sets no cookie and works without the app being signed in to anything. The server keeps the email, the answer to what they'd pay, and when; an email is deleted after a year, or at once when its owner asks on the page.
 
 1. Apply `../backend/migrations/0013_early_access.sql` and deploy the server. Until then the form says something went wrong.
 2. Give the server a list key of your own, 32 characters or more: in the Cloudflare dashboard, **contrail-backend > Settings > Variables and Secrets > Add**, type Secret, name `EARLY_LIST_KEY`. A password manager can make one and keep it.
@@ -38,6 +38,16 @@ Two steps, because public posts and private flights are kept apart on purpose:
 5. Tell the build your address so shared links show a picture: in Cloudflare, **contrail-web > Settings > Build > Variables**, add `SITE_URL` as `https://<your address>` and deploy again. From a terminal: `SITE_URL=https://<your address> npm run deploy`.
 
 Emails aren't confirmed, because nothing here sends mail, so expect a few with typing mistakes.
+
+## The old address
+
+The site was called Contrail and lived at `contrail.mahakf.xyz`. That address stays on the same Worker as `keepsky.mahakf.xyz`, for good:
+
+- `public/address.js` opens the same page, search and `#` part at the new address. Live pages (`/s/`), photos and the server's own routes answer at both, so shared links and installed apps keep working.
+- A browser keeps its data per address, so on the first visit the new one opens a hidden page from the old one (`move.html`, `src/move`) and takes over its flights, settings, sync key and feed account. It adds and never replaces, goes from page to page inside the browser, and leaves the old copy where it was. The account comes over with an ordinary five-minute device code. For 90 days it asks again on each visit, for flights an old copy of the app saved meanwhile.
+- Some names stay as they were on purpose, because changing them would lose data or need a new setup: what the browser saves (`contrail.flights` and so on), the cookie, the labels inside the encryption (`contrail-sync-v1` and so on), the Workers `contrail-web` and `contrail-backend`, the database and the photo store.
+
+Add the new address in Cloudflare before publishing this, or the old one would send people to a page that isn't there. `e2e/move.spec.ts` tests it with both real addresses. A copy of the site at any other address never moves anyone.
 
 ## Live data
 

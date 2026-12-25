@@ -10,7 +10,7 @@ on:
       - 'web/**'
       - 'backend/src/**'
       - 'backend/migrations/**'
-      - 'Contrail/Resources/airports.json'
+      - 'Keepsky/Resources/airports.json'
       - '.github/workflows/web-tests.yml'
   push:
     branches: [main]
