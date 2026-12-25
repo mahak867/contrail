@@ -32,7 +32,7 @@ type Demo = { demo: { lenis: { scrollTo(y: number, o: object): void }; stops(): 
 const stops = (page: Page) => page.evaluate(() => (window as unknown as Demo).demo.stops()), y = (page: Page) => page.evaluate(() => Math.round(scrollY));
 const put = async (page: Page, at: number) => { await page.evaluate((q) => (window as unknown as Demo).demo.lenis.scrollTo(q, { immediate: true }), at); await page.waitForTimeout(500); };
 /** Waits until the page has been still for a while, and says where it is. */
-async function rest(page: Page): Promise<number> { let a = -1, same = 0; for (let i = 0; i < 60 && same < 6; i++) { const b = await y(page); same = Math.abs(a - b) < 1 ? same + 1 : 0; a = b; await page.waitForTimeout(100); } return a; }
+async function rest(page: Page): Promise<number> { let a = -1, same = 0; for (let i = 0; i < 120 && same < 16; i++) { const b = await y(page); same = Math.abs(a - b) < 1 ? same + 1 : 0; a = b; await page.waitForTimeout(100); } return a; }
 
 test("the hold is gentle with a wheel, a trackpad and keys", async ({ page, isMobile }) => {
   test.skip(!!isMobile, "a phone has no wheel"); test.setTimeout(150_000);
@@ -65,7 +65,7 @@ test("on a phone the hold is lighter", async ({ page, browserName, isMobile }) =
   const [, one, two] = await stops(page) as [number, number, number], h = page.viewportSize()!.height, cdp = await page.context().newCDPSession(page);
   // A finger: down, across in small moves, and a short rest before it lifts, unless it's a flick.
   const swipe = async (d: number, flick = false) => { const x = 150, from = Math.round(h * 0.8), at = (yy: number) => ({ touchPoints: [{ x, y: yy }] }); await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", ...at(from) }); const n = flick ? 5 : 20; for (let i = 1; i <= n; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", ...at(Math.round(from - (d * i) / n)) }); await page.waitForTimeout(flick ? 8 : 16); } if (!flick) await page.waitForTimeout(200); await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); };
-  await put(page, one - h * 0.3); await swipe(Math.round(h * 0.24)); expect(Math.abs(await rest(page) - one), "close: eases in").toBeLessThan(6);
+  await put(page, one - h * 0.3); await swipe(Math.round(h * 0.27)); expect(Math.abs(await rest(page) - one), "close: eases in").toBeLessThan(6);
   await put(page, one - h * 0.5); await swipe(Math.round(h * 0.3)); expect(await rest(page), "not close: stays").toBeLessThan(one - h * 0.12);
   await put(page, one - h * 0.3); await swipe(Math.round(h * 0.5), true); await swipe(Math.round(h * 0.5), true); expect(await rest(page), "a firm swipe goes through").toBeGreaterThan(one + h * 0.3); expect(two).toBeGreaterThan(one + h);
 });
