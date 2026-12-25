@@ -99,14 +99,18 @@ final class PhoneFlowUITests: KeepskyUITestCase {
         if app.buttons["Close"].exists { app.buttons["Close"].tap() }
     }
 
-    func testFlightActionsMenu() {
-        launchWithDemoFlights(["-keepsky.shot.flight", "HY 431"])
+    /// Opens the open flight's actions menu. Tapped while the flight's sheet is still finishing its entrance, it sometimes
+    /// doesn't open; tap it again once if its first item hasn't shown.
+    private func openFlightActions() {
         tap(element("detail.actions"), "Flight actions", timeout: launchTimeout)
-        // A menu tapped while the flight's sheet is still finishing its entrance sometimes doesn't open; tap it again
-        // once if its first item hasn't shown.
         if !button("Add to Calendar").waitForExistence(timeout: 5) {
             tap(element("detail.actions"), "Flight actions again")
         }
+    }
+
+    func testFlightActionsMenu() {
+        launchWithDemoFlights(["-keepsky.shot.flight", "HY 431"])
+        openFlightActions()
         for item in ["Add to Calendar", "Edit seat, notes and times", "Refresh now", "Delete flight"] {
             waitFor(button(item), "\(item) in the actions menu", timeout: 10)
         }
@@ -123,7 +127,7 @@ final class PhoneFlowUITests: KeepskyUITestCase {
     /// so nothing is sent. Skipped when this build doesn't have live pages.
     func testLivePageSheetWithAServer() throws {
         launchWithDemoFlights(["-keepsky.shot.flight", "HY 431", "-keepsky.uitest.server", "https://keepsky.invalid"])
-        tap(element("detail.actions"), "Flight actions", timeout: launchTimeout)
+        openFlightActions()
         waitFor(button("Refresh now"), "the actions menu", timeout: 10)
         let live = button("Share live page")
         guard live.exists else {
