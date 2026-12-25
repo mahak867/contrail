@@ -193,3 +193,7 @@ else
   echo "warning: no iPad simulator on this runner; skipping the iPad screenshots"
 fi
 ls -l "$OUT"
+# The launch page's close-ups (web/public/early/close-*.webp): one connection, all three cards dark.
+shot close-1-weather dark -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card outlook -contrail.shot.weather YES
+shot close-2-plane-day dark -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card inbound
+shot close-3-guide dark -contrail.shot.tab flights -contrail.shot.flight "HY 431" -contrail.shot.detent full -contrail.shot.card airportGuide -contrail.shot.guide YES
