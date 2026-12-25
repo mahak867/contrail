@@ -14,10 +14,10 @@ test("how heavy and how smooth", async ({ browser, browserName }, info) => {
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: slower });
     const r = await page.evaluate(async () => {
       const w = window as unknown as { launch: { frames: number[] } }, end = document.documentElement.scrollHeight - innerHeight;
-      w.launch.frames.length = 0;
-      await new Promise<void>((done) => { let y = 0; const go = () => { y += innerHeight * 0.05; scrollTo(0, y); if (y < end) requestAnimationFrame(go); else done(); }; go(); });
+      w.launch.frames.length = 0; const by: Record<string, number[]> = {}; let was = performance.now();
+      await new Promise<void>((done) => { let y = 0; const go = () => { y += innerHeight * 0.05; scrollTo(0, y); const t = performance.now(); const part = document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest("#dark, .claims, .inside, .figures, .views, .everything, .soon, .faq, .mail, #end, footer"); const k = part ? part.id || part.className.split(" ")[0]! : "?"; (by[k] ??= []).push(t - was); was = t; if (y < end) requestAnimationFrame(go); else done(); }; go(); });
       const sort = (a: number[]) => [...a].sort((x, z) => x - z), f = sort(w.launch.frames), at = (a: number[], q: number) => Math.round((a[Math.floor(a.length * q)] ?? 0) * 10) / 10;
-      return { frames: f.length, median: at(f, 0.5), p95: at(f, 0.95), over50: f.filter((x) => x > 50).length };
+      return { frames: f.length, median: at(f, 0.5), p95: at(f, 0.95), over50: f.filter((x) => x > 50).length, parts: Object.fromEntries(Object.entries(by).map(([k, v]) => [k, `${v.length} frames, ${at(sort(v), 0.5)} / ${at(sort(v), 0.95)} ms`])) };
     });
     await page.waitForLoadState("networkidle");
     console.log(`LAUNCH ${who}: first load ${Math.round(first / 1024)} KB, whole page ${Math.round(all / 1024)} KB, ${JSON.stringify(r)}`);
