@@ -6,8 +6,8 @@ export interface Problem { kind: ProblemKind; text: string; /** For "busy": when
 
 const WORDS: Record<string, string> = {
   too_many_uploads: "Too many photos are waiting to be posted. Try again tomorrow.",
-  too_many_follows: "You follow as many people as Contrail allows. Unfollow someone first.",
-  too_many_blocks: "You've blocked as many people as Contrail allows.",
+  too_many_follows: "You follow as many people as Keepsky allows. Unfollow someone first.",
+  too_many_blocks: "You've blocked as many people as Keepsky allows.",
   post_not_found: "This post isn't here any more.",
   comment_not_found: "This comment isn't here any more.",
   profile_not_found: "This profile isn't here any more.",
@@ -32,13 +32,13 @@ export const waitText = (until: number, now: number): string => (until <= now ? 
 
 export function problem(e: unknown, now = Date.now()): Problem {
   if (!(e instanceof ApiError)) return { kind: "other", text: explain(e) };
-  if (e.offline) return { kind: "offline", text: navigator.onLine ? "Contrail can't be reached right now. Check your connection and try again." : "You're offline. Try again when you're connected." };
+  if (e.offline) return { kind: "offline", text: navigator.onLine ? "Keepsky can't be reached right now. Check your connection and try again." : "You're offline. Try again when you're connected." };
   if (e.code === "social_disabled") return { kind: "off", text: "The flight feed isn't switched on." };
   if (e.status === 429 && !WORDS[e.code]) {
     const until = now + (e.retryAfter ?? 60) * 1000;
     return { kind: "busy", text: `That's a lot at once. ${waitText(until, now)}`, until };
   }
   if (e.status === 404) return { kind: "gone", text: WORDS[e.code] ?? "This isn't here any more." };
-  if (e.status >= 500) return { kind: "server", text: "Contrail's server had a problem. Try again in a minute." };
+  if (e.status >= 500) return { kind: "server", text: "Keepsky's server had a problem. Try again in a minute." };
   return { kind: "other", text: WORDS[e.code] ?? explain(e) };
 }

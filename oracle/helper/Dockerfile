@@ -1,4 +1,4 @@
-# Contrail helper. Multi-arch base image: builds natively on the Oracle Ampere (ARM64) VM, and on x86 too.
+# Keepsky helper. Multi-arch base image: builds natively on the Oracle Ampere (ARM64) VM, and on x86 too.
 FROM node:22-bookworm-slim
 
 ENV NODE_ENV=production

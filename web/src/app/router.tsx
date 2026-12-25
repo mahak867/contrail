@@ -50,7 +50,7 @@ export function Link({ to, onClick, ...p }: AnchorHTMLAttributes<HTMLAnchorEleme
 /** The tab's title for a screen, and focus on its heading after moving there from another one. */
 export function useScreen(title: string): void {
   const n = useStore(route, (s) => s.n);
-  useEffect(() => { document.title = title === "Contrail" ? title : `${title} · Contrail${PREVIEW ? " preview" : ""}`; }, [title]);
+  useEffect(() => { document.title = title === "Keepsky" ? title : `${title} · Keepsky${PREVIEW ? " preview" : ""}`; }, [title]);
   useEffect(() => {
     if (n === 0 || document.querySelector("dialog[open]")) return;
     const h = document.querySelector<HTMLElement>("main h1");

@@ -1,6 +1,6 @@
-# The Contrail symbol
+# The Keepsky symbol
 
-A trail rising past a plane window. Drawn for Contrail; no stock art and no font.
+A trail rising past a plane window. Drawn for Keepsky; no stock art and no font.
 
 | File | Use |
 |---|---|
@@ -14,4 +14,4 @@ A trail rising past a plane window. Drawn for Contrail; no stock art and no font
 - Ink `#0C0D0F`. Day sky, top to bottom: `#1A4CA8`, `#6AA0DD` at 60%, `#C3D3E2` at 85%, `#F7DCBE`. The trail is white.
 - Keep clear space of a quarter of the window's width on every side.
 - Don't stretch it, tilt it, outline it or put a plane in it.
-- Ready sizes: iPhone and iPad in `Contrail/Assets.xcassets`, Watch in `ContrailWatch/Assets.xcassets`, Mac in `ContrailMac/Assets.xcassets`, web in `web/public/icons`.
+- Ready sizes: iPhone and iPad in `Keepsky/Assets.xcassets`, Watch in `KeepskyWatch/Assets.xcassets`, Mac in `KeepskyMac/Assets.xcassets`, web in `web/public/icons`.

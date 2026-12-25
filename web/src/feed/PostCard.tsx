@@ -15,7 +15,7 @@ export async function share(p: Post): Promise<void> {
   const url = `${location.origin}/feed/${p.id}`;
   // The system's share sheet belongs on phones and tablets; on a computer a copied link is quicker.
   if (typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches) {
-    try { await navigator.share({ title: `${p.author.displayName} on Contrail`, url }); return; } catch (e) { if ((e as DOMException).name === "AbortError") return; }
+    try { await navigator.share({ title: `${p.author.displayName} on Keepsky`, url }); return; } catch (e) { if ((e as DOMException).name === "AbortError") return; }
   }
   try { await navigator.clipboard.writeText(url); toast("Link copied."); } catch { toast(`Copy this link: ${url}`); }
 }

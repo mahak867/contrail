@@ -1,5 +1,5 @@
 // The sync key a person's devices share, and everything derived from it. The same as SyncIdentity and SyncCrypto in
-// Contrail/Services/BackendClient.swift; test/sync.test.ts checks the vectors both sides use. Flights are sealed
+// Keepsky/Services/BackendClient.swift; test/sync.test.ts checks the vectors both sides use. Flights are sealed
 // here before they leave the browser: the server stores ciphertext and never sees the key.
 
 const enc = new TextEncoder();

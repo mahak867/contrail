@@ -2,7 +2,7 @@
   "name": "contrail-web",
   "version": "1.0.0",
   "private": true,
-  "description": "Contrail in the browser: flights, live sky, passport and the flight feed.",
+  "description": "Keepsky in the browser: flights, live sky, passport and the flight feed.",
   "type": "module",
   "scripts": {
     "dev": "vite",

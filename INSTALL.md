@@ -1,4 +1,4 @@
-# Installing Contrail on your iPhone without a paid developer account
+# Installing Keepsky on your iPhone without a paid developer account
 
 There are three ways in. None of them needs the $99/year Apple Developer Program.
 
@@ -30,8 +30,8 @@ This needs about an hour the first time, most of it downloading Xcode.
    python3 tools/gen_xcodeproj.py --free-apple-id
    ```
 
-   This signs the app with `Config/Contrail.free.entitlements`, which leaves out Time Sensitive notifications (a free account can't sign that).
-6. Open `Contrail.xcodeproj`. For the **Contrail** and **ContrailWidgets** targets, open **Signing & Capabilities**, tick **Automatically manage signing** and pick your Personal Team.
+   This signs the app with `Config/Keepsky.free.entitlements`, which leaves out Time Sensitive notifications (a free account can't sign that).
+6. Open `Keepsky.xcodeproj`. For the **Keepsky** and **KeepskyWidgets** targets, open **Signing & Capabilities**, tick **Automatically manage signing** and pick your Personal Team.
 
 ### On the iPhone (once)
 
@@ -61,7 +61,7 @@ Apps signed by a free account stop opening after 7 days. Your data stays on the 
 
 Optional. Install the watchOS platform in Xcode › Settings › Components, then run `python3 tools/gen_xcodeproj.py --free-apple-id --with-watch`. The Watch app and its complications are extra app IDs, which count toward the free account limits below.
 
-## What a free Apple ID can and can't do in Contrail
+## What a free Apple ID can and can't do in Keepsky
 
 | Feature | Free Apple ID with Xcode | Free Apple ID with xtool (Windows) |
 |---|---|---|
@@ -75,9 +75,9 @@ Optional. Install the watchOS platform in Xcode › Settings › Components, the
 | Siri, Shortcuts, Control Center controls, Focus filter | Should work; not tested on a free account | Probably not (needs an Xcode-only step) |
 | Apple Watch app and Watch taps | Works, uses extra app IDs | Not built |
 | Mac app and desktop widget | Works on the Mac you build on (see [docs/MAC.md](docs/MAC.md)) | Not built |
-| iCloud and Apple push | Not used by Contrail, so nothing is lost | Same |
+| iCloud and Apple push | Not used by Keepsky, so nothing is lost | Same |
 
-Free account limits set by Apple: at most **3 sideloaded apps** on the phone at once, at most **10 app IDs per 7 days** (Contrail uses 2, or 4 with the Watch), and a **7-day** signature.
+Free account limits set by Apple: at most **3 sideloaded apps** on the phone at once, at most **10 app IDs per 7 days** (Keepsky uses 2, or 4 with the Watch), and a **7-day** signature.
 
 ## 3. Web app (coming)
 

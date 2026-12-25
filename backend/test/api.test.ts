@@ -4,7 +4,7 @@ import { MAX_BLOB, handleFetch } from "../src/api";
 import { idForToken, toBase64 } from "../src/crypto";
 import type { Env } from "../src/env";
 
-const BASE = "https://contrail.example.workers.dev";
+const BASE = "https://keepsky.example.workers.dev";
 const TOKEN = "a".repeat(64);
 const OTHER = "b".repeat(64);
 const blob = toBase64(crypto.getRandomValues(new Uint8Array(64)));

@@ -1,4 +1,4 @@
--- The early access list (src/early.ts): people who asked to hear when Contrail is ready. Additive only: one small
+-- The early access list (src/early.ts): people who asked to hear when Keepsky is ready. Additive only: one small
 -- table, tied to nothing else. (0010 and 0012 are other changes' files; none of them depend on each other.)
 --
 -- The email in lower case is the key, so signing up twice is one row. price and currency are the answer to "what would

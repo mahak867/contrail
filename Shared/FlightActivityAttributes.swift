@@ -130,7 +130,7 @@ enum ActivityPhaseGroup: String, CaseIterable, Codable {
 #if canImport(AlarmKit) && os(iOS)
 import AlarmKit
 
-/// What a Contrail wake-up alarm carries to its Lock Screen presentation (the widget extension draws it).
+/// What a Keepsky wake-up alarm carries to its Lock Screen presentation (the widget extension draws it).
 @available(iOS 26.0, *)
 struct WakeAlarmMetadata: AlarmMetadata {
     var flightID: UUID

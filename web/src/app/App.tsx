@@ -65,7 +65,7 @@ export function App() {
     <div className="app">
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); const m = document.getElementById("main")!; m.focus(); m.scrollIntoView(); }}>Skip to content</a>
       <nav className="rail" aria-label="Main">
-        <Link to="/" className="brand"><img src="/icons/icon-180.png" alt="" width={32} height={32} style={{ borderRadius: 9 }} />Contrail{PREVIEW && <span className="preview-tag">Preview</span>}</Link>
+        <Link to="/" className="brand"><img src="/icons/icon-180.png" alt="" width={32} height={32} style={{ borderRadius: 9 }} />Keepsky{PREVIEW && <span className="preview-tag">Preview</span>}</Link>
         {TABS.map((x) => <Link key={x.to} to={x.to} className="rail-link" aria-current={here === x.to ? "page" : undefined}><Icon name={x.icon} />{x.label}{x.to === "/feed" && badge}</Link>)}
         <Button icon="plus" className="rail-add" onClick={() => setAdding(true)}>Add a flight</Button>
         <div className="rail-foot">

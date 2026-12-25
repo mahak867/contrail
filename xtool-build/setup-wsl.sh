@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time setup inside WSL (Ubuntu 22.04/24.04) for building Contrail with xtool.
+# One-time setup inside WSL (Ubuntu 22.04/24.04) for building Keepsky with xtool.
 # Safe to re-run: it skips anything already installed.
 set -euo pipefail
 

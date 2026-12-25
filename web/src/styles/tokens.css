@@ -1,4 +1,4 @@
-/* Contrail's palette and scale (docs/DESIGN.md): a navigation display. The active route is magenta, live data is
+/* Keepsky's palette and scale (docs/DESIGN.md): a navigation display. The active route is magenta, live data is
    cyan, cautions are amber and red, everything else is quiet. In light, words are a shade deeper than the fills so
    they read at 4.5:1 on their own tint. */
 :root {

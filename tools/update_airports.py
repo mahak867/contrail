@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild Contrail/Resources/airports.json from OurAirports open data.
+"""Rebuild Keepsky/Resources/airports.json from OurAirports open data.
 
     pip install timezonefinder        # free, offline time zone lookup by coordinates
     python3 tools/update_airports.py  # downloads airports.csv and countries.csv, writes the JSON
@@ -53,7 +53,7 @@ import urllib.request
 from collections import Counter, defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_JSON = os.path.join(HERE, "..", "Contrail", "Resources", "airports.json")
+DEFAULT_JSON = os.path.join(HERE, "..", "Keepsky", "Resources", "airports.json")
 URLS = {
     "airports.csv": ["https://davidmegginson.github.io/ourairports-data/airports.csv",
                      "https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv"],

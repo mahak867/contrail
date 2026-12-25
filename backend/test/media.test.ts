@@ -4,7 +4,7 @@ import { handleFetch } from "../src/api";
 import type { Env } from "../src/env";
 import { MAX_CLIENT_THUMB_BYTES, declaredSizeProblem, etagMatches, jpegSize, photoETag, photoShapeProblem, photoTint, thumbProblem } from "../src/media";
 
-const BASE = "https://contrail.example.workers.dev";
+const BASE = "https://keepsky.example.workers.dev";
 const E = env as unknown as Env;
 const D1_ONLY: Env = { ...E, PHOTOS: undefined };
 

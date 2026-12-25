@@ -1,8 +1,8 @@
 version: 1
-bundleID: app.contrail.Contrail
-product: Contrail
-infoPath: Contrail-Info.plist
-entitlementsPath: Contrail.entitlements
+bundleID: app.keepsky.Keepsky
+product: Keepsky
+infoPath: Keepsky-Info.plist
+entitlementsPath: Keepsky.entitlements
 iconPath: AppIcon.png
 resources:
   - airports.json
@@ -14,9 +14,9 @@ resources:
   - loc/app/hi.lproj
   - loc/app/zh-Hans.lproj
 extensions:
-  - product: ContrailWidgets
-    infoPath: ContrailWidgets-Info.plist
-    entitlementsPath: ContrailWidgets.entitlements
+  - product: KeepskyWidgets
+    infoPath: KeepskyWidgets-Info.plist
+    entitlementsPath: KeepskyWidgets.entitlements
     resources:
       - loc/widgets/en.lproj
       - loc/widgets/es.lproj
