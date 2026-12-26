@@ -104,8 +104,8 @@ export function FailureLine({ problem: p, retry, before }: { problem: Problem; r
 
 export const PostSkeleton = ({ ratio = 0.8 }: { ratio?: number }) => (
   <div className="feed-card" aria-hidden="true">
-    <div className="feed-head"><Skeleton h={40} w={40} r="50%" /><div className="feed-skeleton-lines"><Skeleton h={12} w={132} /><Skeleton h={10} w={88} /></div></div>
     <div className="skeleton feed-skeleton-photo" style={{ aspectRatio: String(ratio) }} />
+    <div className="feed-head"><Skeleton h={40} w={40} r="50%" /><div className="feed-skeleton-lines"><Skeleton h={12} w={132} /><Skeleton h={10} w={88} /></div></div>
     <div className="feed-body"><Skeleton h={12} w="80%" /><Skeleton h={12} w="46%" /></div>
   </div>
 );
@@ -142,7 +142,7 @@ export function Clamp({ text, lines = 4, className }: { text: string; lines?: nu
   }, [text, open]);
   return (
     <div className={className}>
-      <p ref={ref} className={cx("feed-caption", !open && "cut")} style={{ WebkitLineClamp: open ? undefined : lines }}>{text}</p>
+      <p ref={ref} className={cx("feed-caption", !open && "cut")} style={{ WebkitLineClamp: open ? undefined : lines }}>{/* Empty lines wait until it's open: a cut-off post never ends on one. */ open ? text : text.replace(/\n\s*\n/g, "\n")}</p>
       {(cut || open) && <button type="button" className="feed-text-btn muted" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Less" : "More"}</button>}
     </div>
   );
