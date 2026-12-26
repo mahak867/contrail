@@ -1,6 +1,6 @@
 // "What's that plane?": the sky over a place, with every plane in it. While live positions are switched off on the
 // server the planes are made up and say so.
-import { useEffect, useMemo, useState, type ReactElement } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactElement } from "react";
 import { SettingsButton } from "../app/App";
 import { useScreen } from "../app/router";
 import { airports, loadAirports } from "../core/airports";
@@ -17,7 +17,10 @@ import { findMe, mayHaveCompass, SPOT_PROBLEM, useCompass, usePlanes, type SpotP
 import { BAND_LABEL, kindChips, KIND_LABEL, LIGHT_LABEL, lightAt, overhead, passingSoon, RANGE_KM, relative, SAMPLE_AIRLINES, sampleSky, SIZE_LABEL, type Band, type Kind, type Sighting, type Size } from "./logic";
 import { feet, near, PlaneDetails, speed } from "./PlaneDetails";
 import { BandMark, PlaneShape, SkyChart } from "./SkyChart";
+import { landNear, trialWeather } from "./scene/packs";
 import "./sky.css";
+
+const SkyScene = lazy(() => import("./scene/SkyScene"));
 
 interface Spot extends Coord { name: string; here?: boolean }
 const KEY = "contrail.sky.airport";
@@ -52,6 +55,8 @@ export default function SkyPage(): ReactElement {
   const open = all.find((s) => s.id === chosen);
   const heading = compass.heading ?? 0, facing = compass.heading !== null, light = lightAt(spot, t);
   const soon = passingSoon(spot, all), soonPlane = soon && all.find((s) => s.id === soon.id);
+  const pack = useMemo(() => landNear(spot), [spot]), [flat, setFlat] = useState(false), weather = useMemo(trialWeather, []);
+  const scene = pack !== null && !flat;
   const waiting = live && feed.answeredAt === null && !feed.problem, stale = live && feed.problem !== null && feed.answeredAt !== null && t - feed.answeredAt > 15;
 
   const here = async () => {
@@ -63,7 +68,7 @@ export default function SkyPage(): ReactElement {
 
   const details = open && <PlaneDetails s={open} from={spot} t={t} miles={miles} sample={!live} heading={wide} />;
   return (
-    <div className="page sky"><div className="page-inner">
+    <div className={cx("page sky", scene && "sky-first")}><div className="page-inner">
       <header className="page-head"><h1>What's that plane?</h1><SettingsButton /></header>
       {!ready ? <div className="sky-grid" aria-busy="true"><span className="vh" role="status">Loading the sky</span><Skeleton h={360} r="50%" /><div className="stack"><Skeleton h={80} r={18} /><Skeleton h={80} r={18} /><Skeleton h={80} r={18} /></div></div> : <>
         {!live && <Notice icon={online ? "info" : "offline"}><p><SampleTag /> <b>{online ? "Live positions aren't switched on yet." : "You're offline."}</b> {online ? "The planes here are made up, to show how it works." : "Live positions need a connection. The planes here are made up."}{all.some((s) => s.own && s.own.source !== "demo") && " Your own flights are real, placed from their times."}</p></Notice>}
@@ -89,19 +94,27 @@ export default function SkyPage(): ReactElement {
 
         <div className="sky-grid">
           <section className="sky-left" aria-label="Sky chart">
-            <div className="sky-caption"><span><Icon name={light === "night" || light === "twilight" ? "moon" : "sun"} size={16} />{LIGHT_LABEL[light]}</span>{!live && <SampleTag />}<span><Icon name="target" size={16} />Within {fmt.distance(RANGE_KM, miles)}</span></div>
+            {pack && scene ? (
+              <Suspense fallback={<div className="sky3" aria-busy="true" />}>
+                <SkyScene at={spot} pack={pack} list={list} t={t} heading={heading} facing={facing} weather={weather} selected={chosen} onPick={setChosen} onTrouble={() => setFlat(true)}
+                  label={`${live ? "" : "Sample. "}The sky from above, ${facing ? "facing the way you face" : "facing north"}. ${fmt.plural(list.length, "plane")}, also in the list.`}>
+                  <div className="sky3-top"><span><Icon name={weather.rain ? "rain" : light === "night" || light === "twilight" ? "moon" : "sun"} size={15} />{weather.rain ? "Rain" : LIGHT_LABEL[light]}</span>{!live && <SampleTag />}<span className="sky3-right">Within {fmt.distance(RANGE_KM, miles)}</span></div>
+                </SkyScene>
+                <p className="muted caption sky3-credit">Land: contains modified Copernicus Sentinel data 2026. Heights: Mapzen terrain tiles.</p>
+              </Suspense>
+            ) : <><div className="sky-caption"><span><Icon name={light === "night" || light === "twilight" ? "moon" : "sun"} size={16} />{LIGHT_LABEL[light]}</span>{!live && <SampleTag />}<span><Icon name="target" size={16} />Within {fmt.distance(RANGE_KM, miles)}</span></div>
             <SkyChart at={spot} list={list} t={t} heading={heading} facing={facing} wide={wide} selected={chosen} onPick={setChosen}
-              label={`${live ? "" : "Sample. "}Round chart of the sky with ${facing ? "the way you face" : "north"} at the top. ${fmt.plural(list.length, "plane")}, also in the list.`} />
+              label={`${live ? "" : "Sample. "}Round chart of the sky with ${facing ? "the way you face" : "north"} at the top. ${fmt.plural(list.length, "plane")}, also in the list.`} /></>}
             {mayHaveCompass() && (
               <div className="sky-compass">
                 <Button kind={facing ? "tint" : "quiet"} small icon="locate" aria-pressed={facing} busy={compass.state === "waiting"} onClick={facing ? compass.stop : compass.start}>{facing ? "Turning with your phone" : "Turn with my phone"}</Button>
                 <p className="muted caption" role="status">{compass.state === "denied" ? "Your phone said no to motion access, so north stays at the top." : compass.state === "none" ? "No compass reading arrived, so north stays at the top." : facing ? `Facing ${compassWords(heading)}. Hold the phone flat.` : ""}</p>
               </div>
             )}
-            <Key />
+            {!scene && <Key />}
           </section>
           <div className="stack">
-            {wide && open && <section className={cx("card sky-panel", open.own && "own")} aria-label={`Details of ${open.name}`}><IconButton icon="close" label="Close details" look="filled" size={18} className="sky-shut" onClick={() => setChosen(undefined)} />{details}</section>}
+            {(wide || scene) && open && <section className={cx("card sky-panel", open.own && "own")} aria-label={`Details of ${open.name}`}><IconButton icon="close" label="Close details" look="filled" size={18} className="sky-shut" onClick={() => setChosen(undefined)} />{details}</section>}
             <section className="card sky-list" aria-label="Planes, nearest first">
               <h2 className="card-title">Nearest first {!live && <SampleTag />}</h2>
               {waiting ? <div className="stack" aria-busy="true"><span className="vh" role="status">Looking for planes</span><Skeleton h={56} /><Skeleton h={56} /><Skeleton h={56} /></div>
@@ -113,7 +126,7 @@ export default function SkyPage(): ReactElement {
           </div>
         </div>
       </>}
-      {!wide && open && <Dialog title={open.name} onClose={() => setChosen(undefined)}>{details}</Dialog>}
+      {!wide && !scene && open && <Dialog title={open.name} onClose={() => setChosen(undefined)}>{details}</Dialog>}
       {picking && <AirportPicker onPick={pickAirport} onClose={() => setPicking(false)} />}
     </div></div>
   );
