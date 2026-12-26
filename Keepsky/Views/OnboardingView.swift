@@ -86,8 +86,8 @@ struct OnboardingView: View {
                 .accessibilityAddTraits(.isHeader)
             Text("Keepsky watches each flight you add and tells you when the gate, time or aircraft changes, and where every fact came from.")
                 .font(.title3).foregroundStyle(Theme.muted)
-            PromiseRow(symbol: "person.crop.circle.badge.checkmark", title: "No account",
-                       detail: "Nothing to sign up for. Your flights stay on this iPhone.")
+            PromiseRow(symbol: "person.crop.circle.badge.checkmark", title: "No sign-up for your flights",
+                       detail: "Your flights stay on this iPhone. The feed is optional: posting there makes a profile with just a name, tied to this device.")
             PromiseRow(symbol: "clock.badge.checkmark", title: "Source and age on every time",
                        detail: "If we don't know, we say so. Never shown as on time.")
             PromiseRow(symbol: "key", title: "Live times with a free key",

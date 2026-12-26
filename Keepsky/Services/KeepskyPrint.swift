@@ -57,6 +57,33 @@ enum PrintSky: String, CaseIterable, Hashable {
 
     /// Marks and text drawn over this band (the trail, the seal). At least 4.5:1 against `color`.
     var ink: PrintRGB { self == .day ? PrintRGB.mat : PrintRGB.white }
+
+    /// The sky's colour at a sun height, blended smoothly, so a 9 AM flight, a 4 PM flight and a dusk flight each get
+    /// their own light rather than one of four flat colours.
+    static func tint(elevation e: Double) -> PrintRGB {
+        let stops: [(Double, PrintRGB)] = [
+            (-18, PrintRGB(hex: 0x070D22)),  // deep night
+            (-12, PrintRGB(hex: 0x0B1530)),  // instrument navy
+            (-6, PrintRGB(hex: 0x3A1650)),   // blue hour
+            (-2, PrintRGB(hex: 0x7A1E52)),   // magenta dusk
+            (1, PrintRGB(hex: 0xB4530F)),    // ember amber
+            (5, PrintRGB(hex: 0xE39A55)),    // golden hour
+            (12, PrintRGB(hex: 0xEED9C0)),   // low morning or evening sun
+            (25, PrintRGB(hex: 0xDCE8F5)),   // pale day
+            (55, PrintRGB(hex: 0xA9CBEB)),   // high noon blue
+        ]
+        if e <= stops[0].0 { return stops[0].1 }
+        for (a, b) in zip(stops, stops.dropFirst()) where e <= b.0 {
+            let t = (e - a.0) / (b.0 - a.0)
+            return PrintRGB(r: a.1.r + (b.1.r - a.1.r) * t, g: a.1.g + (b.1.g - a.1.g) * t, b: a.1.b + (b.1.b - a.1.b) * t)
+        }
+        return stops.last!.1
+    }
+
+    /// White or navy, whichever reads better on `c`.
+    static func ink(on c: PrintRGB) -> PrintRGB {
+        PrintRGB.contrast(.white, c) >= PrintRGB.contrast(.mat, c) ? .white : .mat
+    }
 }
 
 // MARK: - Weather texture
@@ -181,12 +208,16 @@ struct KeepskyPrint: Hashable, Identifiable {
     var seed: UInt64
 
     var timeZone: TimeZone { TimeZone(identifier: timeZoneID) ?? .current }
+    /// How much of the picture the trail fills, from its real length: a hop stays small, a long haul spans the print.
+    var trailScale: Double { Self.trailScale(km: distanceKm) }
+    /// The sun's height at landing, in degrees. It sets the sun's place on the print and how warm the light is.
+    var landingSunElevation: Double { samples.last?.sunElevation ?? -30 }
     /// Skies from takeoff to landing, for the background gradient.
     var skies: [PrintSky] { samples.map(\.sky) }
     /// The sky at the arrival end.
     var landingSky: PrintSky { samples.last?.sky ?? .night }
     /// Changes whenever the picture would change, for the image cache.
-    var cacheKey: String { "\(flightID.uuidString)-\(sealNumber)-\(weather.rawValue)-\(traits.map(\.rawValue).joined(separator: "."))-v1" }
+    var cacheKey: String { "\(flightID.uuidString)-\(sealNumber)-\(weather.rawValue)-\(traits.map(\.rawValue).joined(separator: "."))-v2" }
 
     static let sampleCount = 24
     static let pathSegments = 96
@@ -289,23 +320,12 @@ struct KeepskyPrint: Hashable, Identifiable {
 
     // MARK: Projection
 
-    /// Azimuthal equidistant projection centred on the middle of the route, turned so the departure is on the left and
-    /// the arrival on the right, with the great circle's bow pointing up, then scaled into the unit square.
+    /// Azimuthal equidistant projection centred on the middle of the route, north up, then scaled into the unit square.
+    /// The route keeps its real compass direction, so a flight east, west, north or south each draws its own shape.
     static func project(_ path: [Coord]) -> [PrintPoint] {
         guard let a = path.first, let b = path.last else { return [] }
         let center = GeoMath.interpolate(a, b, 0.5)
-        var pts = path.map { raw(project: $0, center: center) }
-        // Departure left, arrival right.
-        let dx = pts.last!.x - pts.first!.x, dy = pts.last!.y - pts.first!.y
-        if hypot(dx, dy) > 1e-12 {
-            let ang = -atan2(dy, dx)
-            pts = pts.map { PrintPoint(x: $0.x * cos(ang) - $0.y * sin(ang), y: $0.x * sin(ang) + $0.y * cos(ang)) }
-        }
-        // Bow up (screen y grows downwards).
-        let base = pts.first!.y
-        let bow = pts.reduce(0) { $0 + ($1.y - base) }
-        if bow > 0 { pts = pts.map { PrintPoint(x: $0.x, y: 2 * base - $0.y) } }
-        return normalize(pts)
+        return normalize(path.map { raw(project: $0, center: center) })
     }
 
     /// Every path of a year on one shared projection (not turned), for the Year in Review slide.
@@ -352,6 +372,9 @@ struct KeepskyPrint: Hashable, Identifiable {
     }
 
     // MARK: Decoration
+
+    /// 0.42 for a short hop, up to 1 from about 9,000 km.
+    static func trailScale(km: Double) -> Double { 0.42 + 0.58 * min(max(km, 0) / 9000, 1) }
 
     static func loops(delayMinutes: Int) -> [Double] {
         let n = min(maxLoops, max(0, delayMinutes) / 30)

@@ -779,7 +779,7 @@ struct SettingsView: View {
                 }
                 NavigationLink("What's new") { WhatsNewView() }
             } header: { Text("Data").accessibilityAddTraits(.isHeader) } footer: {
-                Text(backend.isConfigured ? String(localized: "No account. Flights live on this device (and your Apple Watch) and, encrypted, on your own sync server. Requests go only to the services listed in Flight data and that server.") : String(localized: "No account. Flights live on this device (and your Apple Watch). Requests go only to the services listed in Flight data."))
+                Text(backend.isConfigured ? String(localized: "No sign-up for your flights. They live on this device (and your Apple Watch) and, encrypted, on your sync server. Feed posts and your feed profile are kept on the Keepsky server. Requests go only to the services listed in Flight data and that server.") : String(localized: "No sign-up for your flights. They live on this device (and your Apple Watch). Requests go only to the services listed in Flight data."))
             }
 
             Section {
