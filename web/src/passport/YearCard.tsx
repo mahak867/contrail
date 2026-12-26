@@ -8,7 +8,7 @@ import { land, loadLand } from "../map/land";
 import { isSample } from "../store/flights";
 import { Button, Dialog, Segmented, toast, useScheme } from "../ui";
 import { flownRoutes, yearOf, yearRecap, type FlownRoute, type YearRecap } from "./stats";
-import { CARD, cardFonts, drawYear, type Look } from "./yearcard";
+import { CARD, cardFonts, drawYear, type Look } from "./draw";
 
 const LOOKS = [{ id: "dark", label: "Dark" }, { id: "light", label: "Light" }] as const;
 let icon: HTMLImageElement | null = null;
