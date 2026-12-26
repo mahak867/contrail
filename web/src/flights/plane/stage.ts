@@ -5,11 +5,14 @@ import { loadModel, modelFor, paintedCopy } from "../../sky/scene/planes";
 
 const LOOKS = {
   dark: { ground: 0x0d1626, studio: 0x070b14, key: 11, fill: 3.2, floor: 0.8, shadow: 0.55, sun: 1.5 },
-  light: { ground: 0xdfe6ef, studio: 0x9fb0c6, key: 8, fill: 4.5, floor: 0.86, shadow: 0.24, sun: 1.9 },
+  light: { ground: 0xcbd6e4, studio: 0x6d809b, key: 7, fill: 2.6, floor: 0.8, shadow: 0.34, sun: 1.7 },
 } as const;
 const LONG = 10, rad = Math.PI / 180;
 /** Where it comes to rest: nose towards you, a little to the left. */
 export const REST = 38;
+
+/** The airline's colour, for the tail and engines. Three reads hsl() only with commas in it. */
+const tint = (css: string): number => new Color(css.replace(/^hsl\((\S+) (\S+) (\S+)\)$/, "hsl($1, $2, $3)")).getHex();
 
 export interface Stage { turn(by: number): void; tip(by: number): void; let(speed: number): void; readonly yaw: number; end(): void }
 
@@ -25,7 +28,7 @@ export async function createStage(canvas: HTMLCanvasElement, type: string, o: { 
   box(0, 7, 1, 13, 0.2, 2.2, look.key); box(-7.5, 2.5, 3, 0.2, 5, 5, look.fill, [0.72, 0.86, 1]); box(7.5, 1.5, 1, 0.2, 3, 6, look.fill, [1, 0.82, 0.62]); box(0, 1.6, 8, 12, 0.5, 0.2, look.fill); box(0, -5, 0, 14, 0.2, 14, o.look === "dark" ? 0.05 : 0.7);
   const pm = new PMREMGenerator(gl), light = pm.fromScene(studio, 0.03); scene.environment = light.texture; pm.dispose();
 
-  const size = LONG / model.length, plane = new Group(), body = paintedCopy(model, new Color(o.tail).getHex());
+  const size = LONG / model.length, plane = new Group(), body = paintedCopy(model, tint(o.tail));
   body.scale.multiplyScalar(size); plane.add(body);
   const low = new Box3().setFromObject(body).min.y, floor = low - 0.55;
   const mirror = new Group(), image: Object3D = body.clone(true); mirror.add(image); mirror.scale.y = -1; mirror.position.y = floor * 2;
