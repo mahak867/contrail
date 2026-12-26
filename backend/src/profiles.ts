@@ -120,7 +120,7 @@ export async function handleProfiles(
 }
 
 /** What signing a photo URL needs: the feed secret, the Worker's origin and the time in seconds. */
-interface Signer {
+export interface Signer {
   secret: string;
   origin: string;
   now: number;
@@ -181,7 +181,7 @@ const RELATION_SELECT = `SELECT
   EXISTS (SELECT 1 FROM blocks WHERE blocker = ?2 AND blocked = ?1) AS blocks_me`;
 
 /** The avatar photo's signed URLs, or null for the initial on a colour (drawn by the app). */
-async function avatarJSON(s: Signer, photoId: string | null, hasThumb: number | null) {
+export async function avatarJSON(s: Signer, photoId: string | null, hasThumb: number | null) {
   if (!photoId) return null;
   return {
     url: s.origin + (await readPath(s.secret, photoId, "full", s.now)),
