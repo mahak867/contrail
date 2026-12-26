@@ -34,7 +34,7 @@ export function CabinWindow({ flight: f, t, count }: { flight: Flight; t: Secs; 
             <span className="win-shade"><img src={shadePicture} alt="" draggable={false} /></span>
           </span>
           <span className="win-rim" />
-          <span className="win-sunlight" style={{ opacity: o.glow }} />
+          {o.glow > 0.02 && <span className="win-sunlight" style={{ opacity: o.glow }} />}
         </span>
       ))}
     </button>

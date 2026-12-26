@@ -157,7 +157,7 @@ struct WindowUnit: View, Animatable {
                 .frame(width: pane.width, height: pane.height)
                 .clipShape(WindowOutline())
                 Image("WindowRim").resizable().opacity(rim)
-                Image("WindowSunlight").resizable().blendMode(.screen).opacity(light.glow * rim)
+                Image("WindowSunlight").resizable().opacity(light.glow * rim)
             }
             .frame(width: w, height: h)
         }

@@ -240,7 +240,7 @@ export function RouteMap(p: Props): ReactElement {
     const s = live.current, old = before.current;
     let on = true;
     const again = () => { if (on) ask(true); };
-    const back = (why: string) => { {
+    const back = (why: string) => {
       if (!on) return;
       // Someone who never chose satellite only gets the drawn globe, with no word about what they didn't ask for.
       if (settings.get().mapPicked) { changeSettings({ map: "globe" }); toast(why); } else settings.set({ map: "globe" });

@@ -2,13 +2,13 @@
    behind it, clipped to the opening. Its proportions and shape are the Keepsky mark's. */
 .win {
   --wall-hi: light-dark(#d3d5d7, #374860); --wall: light-dark(#c9cbcd, #2b3a50); --wall-lo: light-dark(#c0c3c6, #1e2939);
-  position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border-radius: inherit;
+  position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; contain: strict;
 }
 .win-wall { position: absolute; inset: 0; background: linear-gradient(180deg, var(--wall-hi), var(--wall) 45%, var(--wall-lo)); }
 .win:focus-visible { outline-offset: -4px; }
 .win-unit { position: relative; display: block; flex: none; aspect-ratio: 750 / 920; height: min(100%, 470px); will-change: transform; }
 .win-rim, .win-sunlight { position: absolute; inset: 0; background: url("./rim-light.webp") center / 100% 100% no-repeat; pointer-events: none; }
-.win-sunlight { background-image: url("./sunlight.webp"); mix-blend-mode: screen; transition: opacity 1.2s linear; }
+.win-sunlight { background-image: url("./sunlight.webp"); transition: opacity 1.2s linear; }
 .win-pane { position: absolute; left: 20.4%; top: 16.8%; width: 59.2%; height: 66.4%; overflow: hidden; mask: url("./pane.svg") center / 100% 100% no-repeat; background: #6aa0dd; }
 .win-sky { position: absolute; height: 128%; width: auto; max-width: none; top: -14%; left: 50%; transform: translateX(-66%); }
 /* Two soft panes of light on the glass, and the shadow the surround throws on it. */
