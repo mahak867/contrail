@@ -15,7 +15,9 @@
   position: relative; overflow: hidden; min-height: 180px; isolation: isolate;
   background: radial-gradient(120% 100% at 50% 0%, var(--rmap-space-2), var(--rmap-space));
 }
-.rmap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rmap canvas { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 600ms ease-out; }
+.rmap[data-wait] canvas { opacity: 0; transition: none; }
+@media (prefers-reduced-motion: reduce) { .rmap canvas { transition: none; } }
 /* A finger moving up or down scrolls the page past a map that is only part of it; sideways turns the globe. */
 .rmap-top { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .rmap-top:active { cursor: grabbing; }

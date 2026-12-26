@@ -80,6 +80,19 @@ const asked = (page: Page) => page.evaluate(() => (window as unknown as { asked:
 /** Whether this test browser can draw the satellite globe at all: some run without WebGL. */
 const canDraw = (page: Page) => page.evaluate(() => Boolean(document.createElement("canvas").getContext("webgl2")));
 
+test.describe("a first visit", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+  test("opens on the satellite Earth, or quietly on the drawn globe where the browser can't show it", async ({ page, browserName }) => {
+    test.slow(browserName !== "chromium", "drawn in software here");
+    await page.goto("/");
+    const map = page.getByRole("application", { name: (await canDraw(page)) ? /^Satellite globe/ : /^Globe/ });
+    await expect(map).toBeVisible();
+    // Never an Earth with nothing on it.
+    await expect(page.locator(".rmap").first()).not.toHaveAttribute("data-wait", { timeout: 25_000 });
+    await expect(page.getByText(/can't show the satellite view/)).toHaveCount(0);
+  });
+});
+
 test("satellite loads its pictures only when opened, turns, and stops when someone takes hold of it", async ({ page, browserName }) => {
   test.slow(browserName === "webkit", "WebKit draws in software here");
   const pictures: string[] = [];

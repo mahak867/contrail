@@ -30,6 +30,8 @@ enum WindowStage {
     private(set) var arriving: UUID?
     private var hurried = false
     static let markHeight: CGFloat = 126
+    /// The list pales this far behind the mark, and the flight comes up from the same: neither is ever blank.
+    static let veil = 0.68
 
     func open(_ id: UUID, still: Bool, push: @escaping (UUID) -> Void) {
         guard stage == .idle else { return }
@@ -74,7 +76,7 @@ struct FlightOpeningOverlay: View {
             GeometryReader { g in
                 let h = FlightOpener.markHeight
                 ZStack {
-                    Theme.sheet.opacity(there ? 1 : 0).animation(.easeIn(duration: 0.28).delay(0.04), value: there)
+                    Theme.sheet.opacity(there ? FlightOpener.veil : 0).animation(.easeIn(duration: 0.28).delay(0.04), value: there)
                     ShadeFace()
                         .clipShape(WindowOutline())
                         .shadow(color: WindowColour.hex(0x0E1C3C).opacity(0.35), radius: 18, y: 10)
@@ -115,7 +117,7 @@ struct WindowBackdrop: View {
         let centre = FlightOpeningOverlay.centre(size), small = FlightOpener.markHeight / pane.height
         ZStack(alignment: .topLeading) {
             Theme.sheet
-            WindowColour.wall(scheme).frame(height: area.height).opacity(grown ? 1 : 0)
+            WindowColour.wall(scheme).frame(height: area.height).opacity(grown ? 1 : 1 - FlightOpener.veil)
             WindowPane(flight: flight, now: now, arriving: arriving, rim: grown ? 1 : 0)
                 .frame(width: unit.width, height: unit.height)
                 .scaleEffect(grown ? 1 : small, anchor: .center)

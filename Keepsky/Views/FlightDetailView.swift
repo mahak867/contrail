@@ -242,8 +242,8 @@ struct FlightDetailView: View {
                     cardList(f, now: now, ph: ph, bottomInset: bottom)
                 }
                 // The details come up under the window as it settles.
-                .opacity(opening == .waiting ? 0 : 1)
-                .offset(y: opening == .waiting ? 60 : 0)
+                .opacity(opening == .waiting ? 1 - FlightOpener.veil : 1)
+                .offset(y: opening == .waiting ? 14 : 0)
                 .padding(.top, wide ? sidebarTop(safeTop: top) : 0)
                 .padding(.bottom, wide ? bottom + 8 : 0)
                 .padding(.leading, wide ? 12 : 0)

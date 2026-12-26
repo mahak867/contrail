@@ -5,6 +5,8 @@
 import { go } from "../../app/router";
 import markPicture from "./shade.svg";
 
+/** The list pales this far behind the mark, and the flight comes up from the same: neither is ever blank. */
+const VEIL = 0.68;
 const OUT = "cubic-bezier(0.16, 1, 0.3, 1)", THROUGH = "cubic-bezier(0.65, 0, 0.2, 1)";
 let busy: { hurry: () => void } | null = null;
 
@@ -32,9 +34,9 @@ async function find<T extends Element>(selector: string): Promise<T | null> {
 /** One at a time. A press or key while it plays hurries it, and isn't passed on to what lies under it. */
 async function play(work: (p: ReturnType<typeof player>) => Promise<void>): Promise<void> {
   const p = player(), hurry = (e: Event) => { if (e.type === "pointerdown" || !["Tab", "Shift"].includes((e as KeyboardEvent).key)) p.hurry(); };
-  busy = p;
+  busy = p; document.documentElement.toggleAttribute("data-opening", true);
   addEventListener("pointerdown", hurry, true); addEventListener("keydown", hurry, true);
-  try { await work(p); } finally { p.done(); removeEventListener("pointerdown", hurry, true); removeEventListener("keydown", hurry, true); busy = null; }
+  try { await work(p); } finally { p.done(); removeEventListener("pointerdown", hurry, true); removeEventListener("keydown", hurry, true); busy = null; document.documentElement.removeAttribute("data-opening"); }
 }
 
 export async function openFlight(id: string, from?: Element | null): Promise<void> {
@@ -55,7 +57,7 @@ export async function openFlight(id: string, from?: Element | null): Promise<voi
     const start = row && !panel ? { x: row.left + row.width / 2, y: row.top + row.height / 2 } : { x, y: y + 40 };
     try {
       await p.run(
-        [scrim, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 50, easing: "ease-in" }],
+        [scrim, [{ opacity: 0 }, { opacity: VEIL }], { duration: 300, delay: 50, easing: "ease-in" }],
         [mark, [{ opacity: 0, transform: place(start.x, Math.max(80, Math.min(box.height - 80, start.y)), small * 0.5) }, { opacity: 1, offset: 0.35 }, { opacity: 1, transform: place(x, y, small) }], { duration: 330, easing: OUT }],
       );
       go(to);
@@ -66,10 +68,10 @@ export async function openFlight(id: string, from?: Element | null): Promise<voi
       const from0 = `translate(${at.left + x - (pane.left + pane.width / 2)}px, ${at.top + y - (pane.top + pane.height / 2)}px) scale(${s})`;
       const grow = p.run(
         [unit, [{ transform: from0 }, { transform: "none" }], { duration: 380, easing: THROUGH }],
-        [win.querySelector(".win-wall"), [{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 160, easing: "ease-out" }],
+        [win.querySelector(".win-wall"), [{ opacity: 1 - VEIL }, { opacity: 1 }], { duration: 300, easing: "ease-out" }],
         ...[...win.querySelectorAll(".win-rim")].map((r): [Element, Keyframe[], KeyframeAnimationOptions] => [r, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 50, easing: "ease-out" }]),
         ...[...win.querySelectorAll('[data-window="side"]')].map((r): [Element, Keyframe[], KeyframeAnimationOptions] => [r, [{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 190 }]),
-        ...[...text].map((r, i): [Element, Keyframe[], KeyframeAnimationOptions] => [r, [{ opacity: 0, transform: "translateY(22px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: 110 + i * 60, easing: OUT }]),
+        ...[...text].map((r, i): [Element, Keyframe[], KeyframeAnimationOptions] => [r, [{ opacity: 1 - VEIL, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: i * 50, easing: OUT }]),
       );
       // The mark is now the window's own shade, in the same place and size, so the one that floated here can go.
       host.remove();

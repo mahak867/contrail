@@ -9,6 +9,7 @@ type Shot = [name: string, path: string, act?: (p: Page) => Promise<unknown>];
 const toMap = async (p: Page) => { const b = p.getByRole("button", { name: "Show the map" }); if (await b.isVisible()) await b.click(); };
 const SHOTS: Shot[] = [
   ["01-flights", "/"],
+  ["01-globe", "/", async (p) => { await p.getByRole("radio", { name: "Globe" }).click(); await p.waitForTimeout(1200); }],
   ["02-flight", "/", async (p) => { await p.getByRole("link", { name: /VL 12/ }).first().click(); await p.waitForTimeout(1600); }],
   ["02-flight-map", "/", async (p) => { await p.getByRole("link", { name: /VL 12/ }).first().click(); await toMap(p); await p.waitForTimeout(1600); }],
   ["02-flight-shade", "/", async (p) => { await p.getByRole("link", { name: /VL 12/ }).first().click(); await p.getByRole("button", { name: /^Window shade/ }).click(); await p.waitForTimeout(900); }],
@@ -46,7 +47,7 @@ for (const [size, s] of Object.entries(SIZES)) for (const scheme of ["light", "d
   const file = `${name}-${size}-${scheme}`;
   if (!only.test(file)) continue;
   test(file, async ({ browser }) => {
-    const c = await browser.newContext({ baseURL: "http://localhost:8787", viewport: { width: s.width, height: s.height }, deviceScaleFactor: s.scale, hasTouch: s.touch, isMobile: s.touch, colorScheme: scheme, reducedMotion: "reduce", locale: "en-GB", timezoneId: "Asia/Kolkata", serviceWorkers: "block", permissions: ["geolocation"], geolocation: { latitude: 13.05, longitude: 80.2, accuracy: 900 } });
+    const c = await browser.newContext({ baseURL: "http://localhost:8787", storageState: { cookies: [], origins: [] }, viewport: { width: s.width, height: s.height }, deviceScaleFactor: s.scale, hasTouch: s.touch, isMobile: s.touch, colorScheme: scheme, reducedMotion: "reduce", locale: "en-GB", timezoneId: "Asia/Kolkata", serviceWorkers: "block", permissions: ["geolocation"], geolocation: { latitude: 13.05, longitude: 80.2, accuracy: 900 } });
     const p = await c.newPage(), ids = await stubFeed(p, true, name === "14-premium" ? PLAN : undefined);
     p.on("pageerror", (e) => console.log(`SHOT ${file}: ${e.message}`)); p.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") console.log(`SHOT ${file}: ${m.text().slice(0, 300)}`); }); p.on("framenavigated", (f) => console.log(`SHOT ${file}: at ${f.url()}`));
     await p.addInitScript(() => { if (!localStorage.getItem("contrail.settings")) localStorage.setItem("contrail.settings", JSON.stringify({ feedRules: 1 })); });
@@ -54,6 +55,7 @@ for (const [size, s] of Object.entries(SIZES)) for (const scheme of ["light", "d
     await expect(p.locator("main h1").first()).toBeAttached();
     await p.waitForTimeout(1500);
     if (act) await act(p);
+    await p.waitForFunction(() => ![...document.querySelectorAll(".rmap[data-wait]")].some((e) => e.checkVisibility()), undefined, { timeout: 20_000 });
     await p.waitForFunction(() => [...document.images].filter((i) => { const b = i.getBoundingClientRect(); return b.width > 1 && b.top < innerHeight && b.bottom > 0; }).every((i) => i.complete && i.naturalWidth > 0));
     await p.waitForTimeout(900);
     // What a person sees; SHOTS_FULL=1 takes the whole page.
@@ -69,7 +71,7 @@ const SCENES: [string, number | string][] = [["load", -1], ["open", 0], ["one", 
 const LAUNCH = { computer: { width: 1440, height: 900, scale: 1, touch: false }, laptop: { width: 1366, height: 641, scale: 1, touch: false }, tablet: { width: 768, height: 1024, scale: 1, touch: true }, phone: { width: 390, height: 844, scale: 1.5, touch: true }, narrow: { width: 360, height: 640, scale: 1.5, touch: true }, still: { width: 1440, height: 900, scale: 1, touch: false }, stillphone: { width: 390, height: 844, scale: 1.5, touch: true }, share: { width: 1200, height: 630, scale: 1, touch: false } };
 for (const [size, s] of Object.entries(LAUNCH)) if (only.test(`30-launch-${size}`)) test(`30-launch-${size}`, async ({ browser }) => {
   test.setTimeout(240_000);
-  const c = await browser.newContext({ baseURL: "http://localhost:8787", viewport: { width: s.width, height: s.height }, deviceScaleFactor: s.scale, hasTouch: s.touch, isMobile: s.touch, locale: "en-GB", timezoneId: "Asia/Kolkata", serviceWorkers: "block", reducedMotion: size.startsWith("still") ? "reduce" : "no-preference" }), p = await c.newPage();
+  const c = await browser.newContext({ baseURL: "http://localhost:8787", storageState: { cookies: [], origins: [] }, viewport: { width: s.width, height: s.height }, deviceScaleFactor: s.scale, hasTouch: s.touch, isMobile: s.touch, locale: "en-GB", timezoneId: "Asia/Kolkata", serviceWorkers: "block", reducedMotion: size.startsWith("still") ? "reduce" : "no-preference" }), p = await c.newPage();
   p.on("console", (m) => { if (m.type() !== "log") console.log(`LAUNCH ${size} ${m.type()}: ${m.text()}`); }); p.on("pageerror", (e) => console.log(`LAUNCH ${size} error: ${e.message}`));
   await p.route("**/v1/early", (r) => r.fulfill({ json: { ok: true } }));
   await p.goto("/early-access", { waitUntil: "commit" });
@@ -92,9 +94,9 @@ for (const [size, s] of Object.entries(LAUNCH)) if (only.test(`30-launch-${size}
 // and says nothing about how smooth it is on a phone.
 for (const [size, s] of Object.entries(SIZES)) for (const scheme of ["light", "dark"] as const) if (only.test(`40-open-${size}-${scheme}`)) test(`40-open-${size}-${scheme}`, async ({ browser }) => {
   test.setTimeout(240_000);
-  const c = await browser.newContext({ baseURL: "http://localhost:8787", viewport: { width: s.width, height: s.height }, deviceScaleFactor: s.touch ? 2 : 1, hasTouch: s.touch, isMobile: s.touch, colorScheme: scheme, locale: "en-GB", timezoneId: "Asia/Kolkata", serviceWorkers: "block" });
+  const c = await browser.newContext({ baseURL: "http://localhost:8787", storageState: { cookies: [], origins: [] }, viewport: { width: s.width, height: s.height }, deviceScaleFactor: s.touch ? 2 : 1, hasTouch: s.touch, isMobile: s.touch, colorScheme: scheme, locale: "en-GB", timezoneId: "Asia/Kolkata", serviceWorkers: "block" });
   const p = await c.newPage(); await stubFeed(p, true);
-  await p.goto("/"); await expect(p.locator(".fl-hero")).toBeVisible(); await p.waitForTimeout(3000);
+  await p.goto("/"); await expect(p.locator(".fl-hero")).toBeVisible(); await p.locator(".rmap:not([data-wait])").first().waitFor({ timeout: 40_000 }); await p.waitForTimeout(2500);
   await p.evaluate(() => {
     const held = new WeakSet<Animation>(), w = window as unknown as { step: (ms: number) => void };
     const hold = () => { for (const a of document.getAnimations()) if (!held.has(a) && a.playState !== "finished") { held.add(a); a.pause(); a.currentTime = 0; } };
