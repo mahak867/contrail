@@ -12,6 +12,7 @@ import { settings } from "../store/settings";
 import { useStore } from "../store/store";
 import { AirlineTile, Button, Card, Chip, cx, Empty, Icon, SampleTag, Skeleton, useNow } from "../ui";
 import "./passport.css";
+import { YearCard } from "./YearCard";
 import { delays, endOf, flownRoutes, hoursOf, kmOf, lapsWords, overTime, pastFlights, records, tops, totals, yearOf, yearsOf, type Count } from "./stats";
 
 const MONTHS = new Intl.DateTimeFormat(undefined, { month: "narrow", timeZone: "UTC" }), LONG = new Intl.DateTimeFormat(undefined, { month: "long", timeZone: "UTC" });
@@ -57,6 +58,7 @@ export default function PassportPage(): ReactElement {
           </p>
         </section>
       </div>
+      <YearCard all={all} year={year ?? years[0]!} miles={miles} />
       {open ? <Detailed past={past} year={year} miles={miles} /> : <Locked feature="detailed_stats" title="See what your flights say about you">Delays, records, your busiest months, and your top routes, airports, airlines and aircraft.</Locked>}
       <section className="pass-past" aria-labelledby="pass-past"><h2 id="pass-past">{year === null ? "Past flights" : `Flights in ${year}`}</h2><PastList key={String(year)} list={past} miles={miles} split={year === null && years.length > 1} /></section>
     </>

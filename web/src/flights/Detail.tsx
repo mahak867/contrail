@@ -10,6 +10,7 @@ import { isSample, removeFlight, restoreFlight, updateFlight } from "../store/fl
 import { settings } from "../store/settings";
 import { useStore } from "../store/store";
 import { AirlineTile, Button, Card, Countdown, cx, Dialog, Field, GateTile, Icon, MenuButton, Notice, SampleTag, StatusPill, toast, type MenuItem } from "../ui";
+import { SunSide } from "./SunSide";
 import { connectionAfter, shareText, steps } from "./logic";
 import { Arc, ConnectionRow, Fact, Facts } from "./parts";
 
@@ -72,6 +73,7 @@ export function Detail({ flight: f, all, t }: { flight: Flight; all: Flight[]; t
       {join && <Card title="Your connection" icon="clock"><ConnectionRow c={join} /><p className="foot muted">Changing planes at {join.from.arrival.airport.name} usually takes at least {join.minimum} minutes.{join.changeTerminal ? ` You land at terminal ${join.from.arrival.terminal} and leave from terminal ${join.to.departure.terminal}.` : ""}</p><Link to={`/flights/${join.to.id}`} className="foot">Open {join.to.number} to {join.to.arrival.airport.city}</Link></Card>}
       <Airports f={f} />
       <Aircraft f={f} />
+      {p !== "cancelled" && <SunSide f={f} />}
       {!sample && !f.friendName && <Card title="Your details" icon="user">
         <Facts><Fact name="Seat">{f.seat || "Not added"}</Fact><Fact name="Cabin">{f.cabin || "Not added"}</Fact><Fact name="Booking code">{f.bookingCode || "Not added"}</Fact>{f.notes && <Fact name="Notes" wide><span style={{ whiteSpace: "pre-line" }}>{f.notes}</span></Fact>}</Facts>
         <Button kind="quiet" small icon="edit" onClick={() => setEditing(true)} style={{ justifySelf: "start" }}>Edit</Button>
