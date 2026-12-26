@@ -23,7 +23,7 @@ export function paintedCopy(m: Model, accent: number): Object3D {
   o.traverse((x) => {
     if (!(x instanceof Mesh)) return;
     const mat = x.material as MeshStandardMaterial;
-    if (mat.name === "accent") { const own = mat.clone(); own.color.setHex(accent); x.material = own; }
+    if (mat.name === "livery") { const own = mat.clone(); own.color.setHex(accent); x.material = own; }
   });
   return o;
 }

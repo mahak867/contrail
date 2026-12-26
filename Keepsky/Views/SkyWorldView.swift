@@ -39,7 +39,7 @@ enum SkyPlaneModel {
         copy.enumerateHierarchy { n, _ in
             guard let g = n.geometry?.copy() as? SCNGeometry else { return }
             g.materials = g.materials.map { m in
-                guard (m.name ?? "").contains("accent"), let own = m.copy() as? SCNMaterial else { return m }
+                guard (m.name ?? "").contains("livery"), let own = m.copy() as? SCNMaterial else { return m }
                 own.diffuse.contents = accent
                 return own
             }

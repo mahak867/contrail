@@ -1,7 +1,7 @@
 """Builds the small 3D planes: `python3 tools/planes/build.py B789 out/` (needs `pip install bpy pillow`).
 
 Every shape is drawn here from the maker's published measurements (airport planning documents). Nothing is copied from
-another model, and there are no airline names or logos: the tail and engine colour ("accent") is set by the app.
+another model, and there are no airline names or logos: the tail and engine colour ("livery") is set by the app.
 Metres. x runs from the nose to the tail, y to the right wing, z up from the middle of the fuselage.
 """
 import math, os, sys
@@ -167,7 +167,7 @@ def engine(s, side, M):
     e = s["engine"]; r, L, y = e["r"], e["length"], e["y"] * side
     # Inside of the intake, round the metal lip, along the cowl to the back edge.
     cowl = [(1.25, r * .775), (.55, r * .79), (.16, r * .83), (0, r * .885), (.06, r * .945), (.3, r * .985), (1.0, r * 1.0), (2.3, r * 1.0), (3.9, r * .93), (L, r * .765), (L - .02, r * .745), (3.6, r * .74)]
-    ring("cowl", e["x"], y, e["z"], cowl, [M["accent"], M["metal"], M["dark"]], 48, lambda i: 2 if i < 1 else 1 if i < 5 else 0 if i < 9 else 2)
+    ring("cowl", e["x"], y, e["z"], cowl, [M["livery"], M["metal"], M["dark"]], 48, lambda i: 2 if i < 1 else 1 if i < 5 else 0 if i < 9 else 2)
     ring("core", e["x"], y, e["z"], [(3.4, r * .6), (L, r * .5), (L + e["core"] * .45, r * .36), (L + e["core"] * .43, r * .33), (L + e["core"] * .4, r * .2), (L + e["core"], .02)], [M["hot"]], 32)
     # Fan: twisted blades in front of a dark disc, and the spinner with its white swirl left out.
     ring("disc", e["x"], y, e["z"], [(1.3, r * .8), (1.32, .01)], [M["dark"]], 24)
@@ -299,12 +299,12 @@ def build(code, out):
     a, b, c = (os.path.join(out, f"{code}-{n}.png") for n in ("body", "wing", "stab"))
     paint_fuselage(s, a); paint_wing(s, s["wing"], b); paint_wing(s, s["stab"], c, 256, False)
     M = dict(body=material("paint", rough=.28, image=a, coat=.6), wing=material("wing", rough=.42, metal=.15, image=b), stab=material("stab", rough=.38, image=c),
-             accent=material("accent", (.012, .06, .32), .25, coat=.6), metal=material("metal", (.86, .87, .89), .16, 1), dark=material("dark", (.012, .013, .016), .55),
+             livery=material("livery", (.012, .06, .32), .25, coat=.6), metal=material("metal", (.86, .87, .89), .16, 1), dark=material("dark", (.012, .013, .016), .55),
              fan=material("fan", (.09, .095, .105), .3, .8), hot=material("hot", (.23, .21, .19), .34, .9), grey=material("grey", (.52, .55, .59), .4), belly=material("belly", (.61, .64, .67), .34, coat=.4))
     fuselage(s, [M["body"]]); fairing(s, M)
     for side, n in ((1, "right"), (-1, "left")):
         surface(f"wing-{n}", s["wing"], [M["wing"]], side, twist=.035); surface(f"stab-{n}", s["stab"], [M["stab"]], side); engine(s, side, M)
-    surface("fin", s["fin"], [M["accent"]], upright=True)
+    surface("fin", s["fin"], [M["livery"]], upright=True)
     # Same middle and the way glTF expects it: the app turns the plane about its centre.
     root = bpy.data.objects.new(code, None); bpy.context.collection.objects.link(root)
     for o in list(bpy.context.collection.objects):
