@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { Airports } from "../src/core/airports";
 import type { Flight } from "../src/core/models";
 import { makeFlight, sampleFlights } from "../src/data/sample";
-import { delays, flownRoutes, hoursOf, kmOf, lapsWords, overTime, pastFlights, records, tops, totals, yearOf, yearsOf } from "../src/passport/stats";
+import { delays, flownRoutes, hoursOf, kmOf, lapsWords, overTime, pastFlights, records, tops, totals, yearOf, yearRecap, yearsOf } from "../src/passport/stats";
 
 const db = new Airports(JSON.parse(rows));
 const NOW = Date.UTC(2026, 11, 24, 12) / 1000;
@@ -74,4 +74,19 @@ describe("detail", () => {
     expect(overTime([], null, String)).toEqual([]);
   });
   it("works on the sample trips", () => expect(totals(pastFlights(sampleFlights(db, NOW), NOW)).flights).toBeGreaterThan(6));
+});
+
+describe("yearRecap", () => {
+  const say = { km: (n: number) => `${Math.round(n)} km`, number: String, delay: (m: number) => `${m} late`, plural: (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}` };
+  const all = [fly("VL 1", "LHR", "JFK", at(2025, 3, 1)), fly("VL 2", "LHR", "CDG", at(2026, 4, 1), 50), fly("VL 3", "CDG", "LHR", at(2026, 4, 5)), fly("HY 4", "LHR", "SIN", at(2026, 5, 1), 0, { airlineName: "Halcyon" })];
+  it("sums a year up as the phone app does", () => {
+    const r = yearRecap(all, 2026, say)!;
+    expect(r.flights).toBe(3);
+    expect(r.totals.map((x) => x.label)).toEqual(["Distance", "Hours", "Airports", "Countries", "Airlines", "On time"]);
+    expect(r.totals.at(-1)!.value).toBe("67%");
+    expect(r.records[0]!.value).toMatch(/^LHR to SIN, 108\d\d km$/); expect(r.records[1]!.value).toMatch(/^LHR to CDG, \d+ late$/); expect(r.records[2]!.value).toBe("CDG and LHR, 2 flights");
+    expect(r.fresh).toBe("2 new airports, 2 new countries, 1 new airline");
+    expect(r.words).toContain("New this year: 2 new airports");
+  });
+  it("calls nothing new in the first year, and has no card for an empty one", () => { expect(yearRecap(all, 2025, say)!.fresh).toBeUndefined(); expect(yearRecap(all, 2024, say)).toBeNull(); });
 });
