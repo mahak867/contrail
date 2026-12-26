@@ -1,4 +1,4 @@
-// The early access list (src/early.ts, migrations/0013_early_access.sql).
+// The early access list (src/early.ts, migrations/0013_early_access.sql and 0015_early_plan.sql).
 import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { handleFetch } from "../src/api";
@@ -28,8 +28,8 @@ describe("joining", () => {
     expect(await join({ email: "asha@example.com" })).toMatchObject({ status: 200, body: { ok: true } });
     const all = await rows();
     expect(all).toHaveLength(1);
-    expect(Object.keys(all[0]).sort()).toEqual(["created_at", "currency", "email", "price"]);
-    expect(all[0]).toMatchObject({ email: "asha@example.com", price: null, currency: null });
+    expect(Object.keys(all[0]).sort()).toEqual(["created_at", "currency", "email", "plan", "price"]);
+    expect(all[0]).toMatchObject({ email: "asha@example.com", plan: "free", price: null, currency: null });
   });
   it("takes the price answer afterwards, once", async () => {
     await join({ email: "asha@example.com" });
@@ -39,6 +39,20 @@ describe("joining", () => {
     expect(await rows()).toMatchObject([{ price: "mid", currency: "INR" }]);
     await join({ email: "ben@example.com", price: "free", currency: "USD" });
     expect((await rows())[1]).toMatchObject({ price: "free", currency: null });
+  });
+  it("keeps the version someone picked, and lets free move to premium but never back", async () => {
+    await join({ email: "asha@example.com", plan: "free", price: "low", currency: "INR" });
+    await join({ email: "ben@example.com", plan: "premium" });
+    expect(await rows()).toMatchObject([{ plan: "free" }, { plan: "premium", price: null }]);
+    await join({ email: "ASHA@example.com", plan: "premium" });
+    await join({ email: "ben@example.com", plan: "free" }); await join({ email: "ben@example.com" });
+    await join({ email: "ben@example.com", price: "mid", currency: "USD" });
+    expect(await rows()).toMatchObject([{ plan: "premium", price: "low", currency: "INR" }, { plan: "premium", price: "mid", currency: "USD" }]);
+    // Going back is leaving and joining again.
+    await call("POST", "/v1/early/remove", { email: "ben@example.com" }); await join({ email: "ben@example.com", plan: "free" });
+    expect((await rows())[1]).toMatchObject({ plan: "free", price: null });
+    for (const plan of ["gold", "", 1, {}]) expect((await join({ email: "cy@example.com", plan })).body).toEqual({ error: "bad_plan" });
+    expect(await rows()).toHaveLength(2);
   });
   it("refuses what isn't an email or an answer", async () => {
     for (const email of ["", "asha", "asha@", "@example.com", "a b@example.com", "a@example", "a..b@example.com", "a.@example.com", "=1+1@example.com", "+a@example.com", 'a"b@example.com', "a,b@example.com", "a@exa_mple.com", "a@-x.com", `${"a".repeat(65)}@example.com`, 7, null]) expect((await join({ email })).body, String(email)).toEqual({ error: "bad_email" });
@@ -83,11 +97,13 @@ describe("the owner's list", () => {
     expect((await call("GET", "/v1/early/list", undefined, { key: "short", e: { ...E, EARLY_LIST_KEY: "short" } })).status).toBe(401);
   });
   it("counts people and answers, newest first", async () => {
-    await env.DB.batch([["a", "mid", "INR", 10], ["b", "mid", "INR", 30], ["c", "free", null, 20], ["d", null, null, 40]].map(([n, p, c, t]) => env.DB.prepare("INSERT INTO early_access VALUES (?1, ?2, ?3, ?4)").bind(`${n}@example.com`, p, c, t)));
+    await env.DB.batch([["a", "mid", "INR", 10], ["b", "mid", "INR", 30], ["c", "free", null, 20], ["d", null, null, 40]].map(([n, p, c, t]) => env.DB.prepare("INSERT INTO early_access (email, price, currency, created_at) VALUES (?1, ?2, ?3, ?4)").bind(`${n}@example.com`, p, c, t)));
+    await join({ email: "a@example.com", plan: "premium" });
     const { body } = await call("GET", "/v1/early/list", undefined, { key: E.EARLY_LIST_KEY });
+    expect(body.plans).toEqual({ free: 3, premium: 1 });
     expect(body.count).toBe(4);
     expect(body.people.map((p: any) => p.email[0])).toEqual(["d", "b", "c", "a"]);
-    expect(body.people[1]).toEqual({ email: "b@example.com", price: "mid", currency: "INR", joinedAt: 30 });
+    expect(body.people[1]).toEqual({ email: "b@example.com", plan: "free", price: "mid", currency: "INR", joinedAt: 30 });
     expect(body.answers).toContainEqual({ price: "mid", currency: "INR", people: 2 });
   });
 });
@@ -95,7 +111,7 @@ describe("the owner's list", () => {
 describe("clean-up", () => {
   it("deletes an email after its year, in the hourly run", async () => {
     const now = 2_000_000_000;
-    await env.DB.batch([["old", now - EARLY_TTL - 1], ["new", now - EARLY_TTL + 60]].map(([n, t]) => env.DB.prepare("INSERT INTO early_access VALUES (?1, NULL, NULL, ?2)").bind(`${n}@example.com`, t)));
+    await env.DB.batch([["old", now - EARLY_TTL - 1], ["new", now - EARLY_TTL + 60]].map(([n, t]) => env.DB.prepare("INSERT INTO early_access (email, created_at) VALUES (?1, ?2)").bind(`${n}@example.com`, t)));
     await cleanup(E, now, true);
     expect(await rows()).toMatchObject([{ email: "new@example.com" }]);
   });

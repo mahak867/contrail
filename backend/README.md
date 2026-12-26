@@ -168,9 +168,9 @@ All need the device's `Authorization: Bearer <64 hex>` except `/ph/`.
 | `GET /v1/social/profiles/<account>/places` | Airports and routes in the account's flight posts, for the routes map (300 of each at most). |
 | `GET /v1/social/profiles/suggested` | Up to 12 accounts to follow, each with `reason` (`home`, `airport`, `route`, `popular`) and `reasonCode`: active people based at your home airport, active people posting from it, people on your routes, then the most followed. |
 | `GET /ph/<photo>/<full\|thumb>?exp&sig` | A photo, by the signed URL in a post. |
-| `POST /v1/early` | Joins the early access list: `{email, price?, currency?}`. No key needed. |
+| `POST /v1/early` | Joins the early access list: `{email, plan?, price?, currency?}`; `plan` is `free` (the default) or `premium` at the early price, and only goes up. Nobody pays here. No key needed. |
 | `POST /v1/early/remove` | Takes an email off it: `{email}`. Always the same answer, on the list or not. |
-| `GET /v1/early/list` | The count, the price answers and the newest 5,000 emails, for the owner (`EARLY_LIST_KEY`). |
+| `GET /v1/early/list` | The count, how many chose free and Premium, the price answers and the newest 5,000 emails, for the owner (`EARLY_LIST_KEY`). |
 | `/v1/mod/...` | Moderation (`MOD_TOKEN`), above. |
 | `/v1/jobs/...` | The background helper (`JOBS_TOKEN`), see `../oracle/README.md`. |
 

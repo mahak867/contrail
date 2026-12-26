@@ -38,8 +38,8 @@ $("#load-skip").addEventListener("click", () => root.classList.replace("loading"
 
 // ---- The sign-up window ----
 const dialog = $<HTMLDialogElement>("#join"), email = $<HTMLInputElement>("#email");
-const openJoin = () => { if (dialog.open) return; dialog.showModal(); if (!$("#join-form").hidden) email.focus(); };
-for (const b of $$("[data-join]")) b.addEventListener("click", openJoin);
+const openJoin = (plan = "") => { if (dialog.open) return; if (plan) $<HTMLInputElement>(`#join-form [value="${plan}"]`).checked = true; dialog.showModal(); if (!$("#join-form").hidden) email.focus(); };
+for (const b of $$("[data-join]")) b.addEventListener("click", () => openJoin((b as HTMLElement).dataset.join));
 $("#join-close").addEventListener("click", () => dialog.close());
 // Only a press that starts and ends outside closes it: selecting text in the field and letting go outside doesn't.
 let outside = false;

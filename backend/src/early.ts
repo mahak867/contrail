@@ -1,7 +1,9 @@
 // The early access list behind the coming-soon page (web/early-access.html). These routes take no device key: whoever
 // signs up has no account.
 //
-//   POST /v1/early          {email, price?, currency?}   joins the list; a second call can add the price answer
+//   POST /v1/early          {email, plan?, price?, currency?}   joins the list for "free" or "premium" (the early price;
+//                                                        nobody pays here). A second call can add the price answer or
+//                                                        move someone from free to premium
 //   POST /v1/early/remove   {email}                      takes an email off the list
 //   GET  /v1/early/list                                  the count, the answers and the emails, for the owner only
 //                                                        ("Authorization: Bearer <EARLY_LIST_KEY>")
@@ -27,6 +29,7 @@ export const EARLY_TTL = 365 * 86400;
 /** The most emails one answer of the owner's list holds. The count is always the full one. */
 export const EARLY_LIST_MAX = 5_000;
 
+const PLANS = ["free", "premium"];
 const PRICES = ["free", "low", "mid", "high"];
 const CURRENCIES = ["INR", "USD"];
 const HOUR = 3600;
@@ -61,19 +64,24 @@ async function join(req: Request, env: Env, now: number): Promise<Response> {
   const price = body.price ?? null, currency = body.currency ?? null;
   if (price !== null && !PRICES.includes(price as string)) throw new HttpError(400, "bad_price");
   if (price !== null && price !== "free" && !CURRENCIES.includes(currency as string)) throw new HttpError(400, "bad_price");
+  const plan = body.plan ?? null;
+  if (plan !== null && !PLANS.includes(plan as string)) throw new HttpError(400, "bad_plan");
   const lim = configured(env, EARLY_LIMITS), network = linkNetwork(clientIP(req));
   await enforce(env.DB, now, [
     [`early:ip:${network}`, lim.earlyJoinsPerHourPerIp, HOUR],
     [`early:day:${network}`, lim.earlyJoinsPerDayPerIp, 24 * HOUR],
     ["early:all", lim.earlyJoinsPerHour, HOUR],
   ]);
-  // The first answer stays: someone who only knows an email can't change what its owner said.
+  // The first price answer stays, and the plan only ever goes from free to premium: someone who only knows an email
+  // can't change what its owner said or lose them the early price. Going back is removing the email and joining again.
   await env.DB.prepare(
-    `INSERT INTO early_access (email, price, currency, created_at) VALUES (?1, ?2, ?3, ?4)
-     ON CONFLICT (email) DO UPDATE SET price = excluded.price, currency = excluded.currency
-     WHERE early_access.price IS NULL AND excluded.price IS NOT NULL`,
+    `INSERT INTO early_access (email, price, currency, created_at, plan) VALUES (?1, ?2, ?3, ?4, ?5)
+     ON CONFLICT (email) DO UPDATE SET price = COALESCE(early_access.price, excluded.price),
+       currency = CASE WHEN early_access.price IS NULL THEN excluded.currency ELSE early_access.currency END,
+       plan = CASE WHEN excluded.plan = 'premium' THEN 'premium' ELSE early_access.plan END
+     WHERE (early_access.price IS NULL AND excluded.price IS NOT NULL) OR (early_access.plan = 'free' AND excluded.plan = 'premium')`,
   )
-    .bind(email, price, price === null || price === "free" ? null : currency, now)
+    .bind(email, price, price === null || price === "free" ? null : currency, now, plan ?? "free")
     .run();
   return json({ ok: true });
 }
@@ -89,12 +97,14 @@ async function remove(req: Request, env: Env, now: number): Promise<Response> {
 async function list(req: Request, env: Env): Promise<Response> {
   if (!env.EARLY_LIST_KEY) throw new HttpError(404, "not_found");
   if (!(await bearerMatches(req, env.EARLY_LIST_KEY))) throw new HttpError(401, "unauthorized");
-  const [groups, people] = await env.DB.batch([
+  const [groups, people, plans] = await env.DB.batch([
     env.DB.prepare("SELECT price, currency, COUNT(*) AS people FROM early_access GROUP BY price, currency"),
-    env.DB.prepare("SELECT email, price, currency, created_at AS joinedAt FROM early_access ORDER BY created_at DESC, email LIMIT ?1").bind(EARLY_LIST_MAX),
+    env.DB.prepare("SELECT email, plan, price, currency, created_at AS joinedAt FROM early_access ORDER BY created_at DESC, email LIMIT ?1").bind(EARLY_LIST_MAX),
+    env.DB.prepare("SELECT plan, COUNT(*) AS people FROM early_access GROUP BY plan"),
   ]);
   const answers = groups.results as { price: string | null; currency: string | null; people: number }[];
-  return json({ count: answers.reduce((n, a) => n + a.people, 0), answers, people: people.results });
+  const on = (plan: string) => (plans.results as { plan: string; people: number }[]).find((p) => p.plan === plan)?.people ?? 0;
+  return json({ count: answers.reduce((n, a) => n + a.people, 0), plans: { free: on("free"), premium: on("premium") }, answers, people: people.results });
 }
 
 /**

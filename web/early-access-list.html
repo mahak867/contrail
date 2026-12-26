@@ -25,11 +25,12 @@
       </form>
       <div id="list" hidden>
         <p class="total"><b id="count" tabindex="-1"></b> <span id="count-label"></span></p>
+        <p id="plans"></p>
         <h2>What they'd pay a month</h2>
         <ul id="answers" class="answers"></ul>
         <div class="spread list-head"><h2>Emails</h2><button class="btn btn-quiet" id="save" type="button">Download for a spreadsheet</button></div>
         <p class="hint" id="more" hidden></p>
-        <div class="table" tabindex="0" role="region" aria-label="Emails"><table><thead><tr><th scope="col">Email</th><th scope="col">Would pay</th><th scope="col">Joined</th></tr></thead><tbody id="rows"></tbody></table></div>
+        <div class="table" tabindex="0" role="region" aria-label="Emails"><table><thead><tr><th scope="col">Email</th><th scope="col">Version</th><th scope="col">Would pay</th><th scope="col">Joined</th></tr></thead><tbody id="rows"></tbody></table></div>
       </div>
     </main>
     <script type="module" src="/src/early/list.ts"></script>

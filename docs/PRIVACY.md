@@ -60,7 +60,7 @@ Sync, server flight checks, email import, live pages and the flight feed need a 
 
 To keep the feed safe, new posts may be checked automatically for spam and offensive words, and reported posts are reviewed by us. If we run the optional background helper, new feed photos are also processed on a server we rent from Oracle Cloud to make small thumbnails and check the post.
 
-**Early access list.** If you leave your email on the early access page, the server stores the email, what you said you would pay a month if you answered that, and when you joined. We use it only to tell you when Keepsky is ready and to send your founder discount. We don't share or sell it. It isn't linked to a feed account or to synced flights.
+**Early access list.** If you leave your email on the early access page, the server stores the email, whether you chose the free version or Premium, what you said you would pay a month if you answered that, and when you joined. We use it only to tell you when Keepsky and Premium are ready and to give you your early discount. Joining costs nothing and takes no payment details. We don't share or sell it. It isn't linked to a feed account or to synced flights.
 
 **Technical data.** To stop abuse, the server counts requests per IP address. These counters are kept for at most 2 days. The server's code does not log request contents. Cloudflare, our hosting provider, processes requests under [its own privacy policy](https://www.cloudflare.com/privacypolicy/).
 
