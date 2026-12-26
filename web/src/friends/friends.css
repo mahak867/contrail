@@ -73,7 +73,7 @@
 .fr-agree { display: grid; gap: var(--s4); }
 .fr-agree h3 { font: 650 var(--t-body)/1.3 var(--font); margin-bottom: var(--s2); }
 .fr-agree ul { display: grid; gap: var(--s2); }
-.fr-agree li { display: flex; align-items: center; gap: 10px; }
+.fr-agree li { display: flex; align-items: flex-start; gap: 10px; line-height: 1.35; } .fr-agree li svg { flex: none; margin-top: 1px; }
 .fr-agree .yes svg { color: var(--ok); } .fr-agree .no svg { color: var(--muted); }
 .fr-agree-act { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
 @media (min-width: 560px) { .fr-agree { grid-template-columns: 1fr 1fr; } }
