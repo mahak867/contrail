@@ -103,12 +103,12 @@ export interface YearRecap { year: number; flights: number; totals: { label: str
 export function yearRecap(all: Flight[], year: number, say: { km: (n: number) => string; number: (n: number) => string; delay: (min: number) => string; plural: (n: number, one: string, many?: string) => string }): YearRecap | null {
   const mine = all.filter((f) => yearOf(f) === year), before = all.filter((f) => yearOf(f) < year);
   if (!mine.length) return null;
-  const t = totals(mine), late = delays(mine), rec = records(mine), route = tops(mine).routes[0], legs = (f: Flight) => `${code(f.departure.airport)} to ${code(endOf(f))}`;
-  const list = [{ label: "Distance", value: say.km(t.km) }, { label: "Hours", value: say.number(Math.round(t.hours)) }, { label: "Airports", value: say.number(t.airports) }, { label: "Countries", value: say.number(t.countries.length) }, { label: "Airlines", value: say.number(t.airlines) }];
+  const t = totals(mine), late = delays(mine), rec = records(mine), worst = [...mine].reverse().filter(timed).reduce<Flight | undefined>((w, f) => (delayMinutes(f.arrival) >= 15 && (!w || delayMinutes(f.arrival) > delayMinutes(w.arrival)) ? f : w), undefined), route = tops(mine).routes[0], legs = (f: Flight) => `${code(f.departure.airport)} to ${code(endOf(f))}`;
+  const list = [...(t.km ? [{ label: "Distance", value: say.km(t.km) }] : []), { label: "Hours", value: say.number(Math.round(t.hours)) }, { label: "Airports", value: say.number(t.airports) }, { label: "Countries", value: say.number(t.countries.length) }, { label: "Airlines", value: say.number(t.airlines) }];
   if (late) list.push({ label: "On time", value: `${Math.round(late.share * 100)}%` });
   const lines: YearRecap["records"] = [];
   if (rec.longest) lines.push({ label: "Longest flight", value: `${legs(rec.longest)}, ${say.km(kmOf(rec.longest))}` });
-  if (late?.worst) lines.push({ label: "Most delayed", value: `${legs(late.worst)}, ${say.delay(delayMinutes(late.worst.arrival))}` });
+  if (worst) lines.push({ label: "Most delayed", value: `${legs(worst)}, ${say.delay(delayMinutes(worst.arrival))}` });
   if (route) lines.push({ label: "Top route", value: `${route.name.replace(" – ", " and ")}, ${say.plural(route.count, "flight")}` });
   const was = totals(before), seen = { a: new Set(before.flatMap((f) => [code(f.departure.airport), code(endOf(f))])), c: new Set(was.countries), l: new Set(before.map(airlineOf)) };
   const news: [number, string, string][] = [

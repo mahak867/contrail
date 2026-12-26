@@ -96,7 +96,7 @@
 .sun-cabin::after { right: -8%; background: radial-gradient(closest-side at 100% 50%, var(--sun-r), transparent); opacity: calc(var(--r) * 0.5); }
 .sun-cabin > * { position: relative; z-index: 1; } .sun-cabin svg { fill: var(--ink); }
 .sun-side { display: grid; gap: 2px; } .sun-side.right { justify-items: end; text-align: right; }
-.sun-side b { font: 800 1.375rem/1.1 var(--round); letter-spacing: -0.02em; } .sun-side:not(.main) b { color: var(--muted); }
+.sun-side b { white-space: nowrap; font: 800 1.25rem/1.1 var(--round); letter-spacing: -0.02em; } .sun-side:not(.main) b { color: var(--muted); }
 .sun-flight { display: grid; gap: 6px; }
 .sun-strip { display: flex; gap: 2px; height: 14px; border-radius: 99px; overflow: hidden; } .sun-strip i { min-width: 3px; flex-basis: 0; }
 .sun .left:is(i) { background: var(--sun-l); } .sun .right:is(i) { background: var(--sun-r); } .sun .other:is(i) { background: var(--sun-o); }

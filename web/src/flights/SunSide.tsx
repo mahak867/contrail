@@ -11,7 +11,8 @@ const NAMES: Record<Light, string> = { left: "Left", right: "Right", other: "Ahe
 
 export function SunSide({ f }: { f: Flight }): ReactElement | null {
   const p = flightSun(f), off = takeoff(f), total = p.parts.reduce((n, x) => n + x.minutes, 0), main = sunnySide(p), seat = seatWords(f, p);
-  if (!total) return null;
+  // An airport whose place isn't known would give a made-up answer.
+  if (!total || [f.departure.airport, f.arrival.airport].some((a) => !a.lat && !a.lon)) return null;
   const side = (s: "left" | "right") => (
     <div className={cx("sun-side", s, main === s && "main")}>
       <span className="foot muted">{s === "left" ? "Left, A seats" : "Right side"}</span>

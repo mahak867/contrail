@@ -3,7 +3,7 @@ import { go, Link } from "../app/router";
 import { gateProgress, landing, nextMilestone, phase, positionEstimate, telemetry } from "../core/clock";
 import * as fmt from "../core/format";
 import { distanceKm, sunAltitude } from "../core/geo";
-import { best, code, delayMinutes, hasDeparted, type Flight, type FlightEndpoint, type Secs, type TrackedField } from "../core/models";
+import { best, code, delayMinutes, hasDeparted, isFinished, type Flight, type FlightEndpoint, type Secs, type TrackedField } from "../core/models";
 import { useFeature } from "../premium/plan";
 import { Locked } from "../premium/Locked";
 import { isSample, removeFlight, restoreFlight, updateFlight } from "../store/flights";
@@ -73,7 +73,7 @@ export function Detail({ flight: f, all, t }: { flight: Flight; all: Flight[]; t
       {join && <Card title="Your connection" icon="clock"><ConnectionRow c={join} /><p className="foot muted">Changing planes at {join.from.arrival.airport.name} usually takes at least {join.minimum} minutes.{join.changeTerminal ? ` You land at terminal ${join.from.arrival.terminal} and leave from terminal ${join.to.departure.terminal}.` : ""}</p><Link to={`/flights/${join.to.id}`} className="foot">Open {join.to.number} to {join.to.arrival.airport.city}</Link></Card>}
       <Airports f={f} />
       <Aircraft f={f} />
-      {p !== "cancelled" && <SunSide f={f} />}
+      {!isFinished(p) && p !== "landed" && !f.friendName && <SunSide f={f} />}
       {!sample && !f.friendName && <Card title="Your details" icon="user">
         <Facts><Fact name="Seat">{f.seat || "Not added"}</Fact><Fact name="Cabin">{f.cabin || "Not added"}</Fact><Fact name="Booking code">{f.bookingCode || "Not added"}</Fact>{f.notes && <Fact name="Notes" wide><span style={{ whiteSpace: "pre-line" }}>{f.notes}</span></Fact>}</Facts>
         <Button kind="quiet" small icon="edit" onClick={() => setEditing(true)} style={{ justifySelf: "start" }}>Edit</Button>
