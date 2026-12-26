@@ -1,6 +1,6 @@
 // The maths of the flat map: the same moves as the globe's (logic.ts), on the projection most web maps use. A camera's
 // `k` is the radius in pixels of the globe the map was unrolled from, so the world is 2πk pixels wide.
-import type { Coord } from "../core/geo";
+import { subsolarPoint, type Coord } from "../core/geo";
 import { MAX_LAT as TURN, wrapLon, type Camera, type Size } from "./logic";
 
 const rad = (d: number) => (d * Math.PI) / 180, deg = (r: number) => (r * 180) / Math.PI;
@@ -88,3 +88,22 @@ export function tilesIn(c: Camera, s: Size, cx: number, cy: number, z = levelFor
     for (let tx = Math.floor(-x0 / side); x0 + tx * side < s.w; tx++) out.push({ z, x: ((tx % n) + n) % n, y: ty, left: x0 + tx * side, top: y0 + ty * side, side });
   return out;
 }
+
+/** The sun's height, as a sine, where its upper edge touches the horizon and where the last of twilight has gone (12 degrees down). */
+const SET = Math.sin(rad(-0.833)), DARK = Math.sin(rad(-12));
+/** How deep the night is over a grid of points `step` pixels apart, 0 by day to 1 after twilight; null when it is day everywhere. */
+export function nightOver(c: Camera, cx: number, cy: number, w: number, h: number, step: number, secs: number): Float32Array | null {
+  const sun = subsolarPoint(secs), sd = Math.sin(rad(sun.lat)), cd = Math.cos(rad(sun.lat)), y0 = up(c.lat), out = new Float32Array(w * h);
+  const across = Array.from({ length: w }, (_, x) => cd * Math.cos(rad(c.lon - sun.lon) + (x * step - cx) / c.k));
+  let any = false;
+  for (let y = 0; y < h; y++) {
+    const f = rad(latAt(y0 + (cy - y * step) / c.k)), a = Math.sin(f) * sd, b = Math.cos(f);
+    for (let x = 0; x < w; x++) {
+      const t = clamp((SET - a - b * across[x]!) / (SET - DARK), 0, 1);
+      if (t > 0) { out[y * w + x] = t * t * (3 - 2 * t); any = true; }
+    }
+  }
+  return any ? out : null;
+}
+/** Fainter close in, where the whole map is on one side of the line and the streets matter more. */
+export const shadeFor = (zoom: number): number => clamp(1 - (zoom - 4) * 0.15, 0.55, 1);
