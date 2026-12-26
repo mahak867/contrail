@@ -23,6 +23,12 @@ test("the story runs through its steps with the 3D phone", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("the first screen also leads to the preview", async ({ page }) => {
+  await open(page);
+  const link = page.locator("#hero").getByRole("link", { name: "Try it" });
+  await expect(link).toBeInViewport(); await link.click(); await expect(page).toHaveURL(/\/$/);
+});
+
 test("the sign-up opens from anywhere, says what's wrong and gives the keyboard back", async ({ page }) => {
   await open(page);
   const button = page.getByRole("banner").getByRole("button", { name: "Early access" });
