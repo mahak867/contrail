@@ -14,4 +14,4 @@ node build.mjs        # downloads about 200 MB into ./downloads the first time
 
 ## Satellite pictures
 
-`satellite.py` cuts NASA's Blue Marble into the nine pictures in `web/basemap/satellite/`; its first lines say how to run it and what NASA asks for. They stay clear to about country level, so the view stops there. A sharper view needs NASA's 21600 x 10800 originals.
+`satellite.py` cuts NASA's Blue Marble into the nine pictures in `web/basemap/satellite/`; its first lines say how to run it and what NASA asks for. They stay clear to about country level, so the view stops there. A sharper view needs NASA's 21600 x 10800 originals. It also writes `lights.webp`, NASA's picture of the lights at night, which shows on the side of the Earth where the sun is down. Where that is comes from the time, worked out in the page (`subsolarPoint` in `web/src/core/geo.ts`).

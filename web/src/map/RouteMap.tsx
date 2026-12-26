@@ -122,7 +122,7 @@ export function RouteMap(p: Props): ReactElement {
     const m = middle(), v: View = { size: s.size, cx: m.x, cy: m.y, cam: s.cam, colours: s.look.colours, font: s.look.font, dark: cur.current.scheme === "dark" || cur.current.satellite, flat: s.flat, me: cur.current.satellite && cur.current.p.home ? s.me : null };
     if (s.globeStale) {
       s.globeStale = false;
-      if (s.flat) paintFlat(under, v, cur.current.p.routes, () => { s.globeStale = true; s.frame ||= requestAnimationFrame(paint); });
+      if (s.flat) paintFlat(under, v, cur.current.p.routes, now(), () => { s.globeStale = true; s.frame ||= requestAnimationFrame(paint); });
       else if (cur.current.satellite) {
         const busy = s.moving || s.spin;
         s.earth?.draw(s.size, Math.min(3, window.devicePixelRatio || 1), m.x, m.y, s.cam, now(), busy);
