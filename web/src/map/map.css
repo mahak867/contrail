@@ -8,7 +8,7 @@
   --rmap-name: light-dark(#26384c, #dbe6f3); --rmap-sea-name: light-dark(#4d7ea6, #7fa6cc); --rmap-state-name: light-dark(#66788c, #93a9c2); --rmap-city-name: light-dark(#1c2a3a, #eef3f9); --rmap-airport-name: light-dark(#0f5f86, #7fc8ee);
   --rmap-grid: light-dark(#ffffff80, #4f7fb01f);
   --rmap-air: light-dark(#5c7d9e4d, #6cbcff66); --rmap-air-mid: light-dark(#5c7d9e1f, #4aa8ff1c); --rmap-air-end: light-dark(#5c7d9e00, #4aa8ff00); --rmap-rim: light-dark(#7fa0bf4d, #58b4ff40);
-  --rmap-night: light-dark(#1b2f5003, #01040907); --rmap-star: light-dark(#ffffff00, #dfeaff);
+  --rmap-night: light-dark(#1b2f5003, #01040907); --rmap-dusk: light-dark(#1c2f5533, #01040a80); --rmap-star: light-dark(#ffffff00, #dfeaff);
   --rmap-name-photo: #ffffff; --rmap-sea-photo: #cfe6ff; --rmap-border-photo: #ffffff80; --rmap-me: #1f8bff; --rmap-me-ring: #1f8bff40;
   --rmap-halo: light-dark(#ffffffe6, #050a13e6); --rmap-dot: light-dark(#ffffff, #0b1220);
   position: relative; overflow: hidden; min-height: 180px; isolation: isolate;

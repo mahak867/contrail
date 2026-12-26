@@ -83,11 +83,42 @@ test("satellite loads its pictures only when opened, turns, and stops when someo
   expect(pictures).toEqual([]);
   await pick(page, "Satellite");
   if (!(await canDraw(page))) { await expect(page.getByText(/can't show the satellite view/)).toBeVisible(); await expect(page.getByRole("application", { name: /^Globe/ })).toBeVisible(); return; }
-  await expect.poll(() => pictures.length).toBeGreaterThan(0);
+  await expect.poll(() => pictures.some((x) => x.includes("/base."))).toBe(true);
+  // The lights at night come too, once the Earth itself is there.
+  await expect.poll(() => pictures.some((x) => x.includes("/lights."))).toBe(true);
   const map = page.getByRole("application", { name: /^Satellite globe/ });
   await expect(page.getByRole("button", { name: "Stop the globe turning" })).toBeVisible();
   await map.focus(); await page.keyboard.press("ArrowLeft");
   await expect(page.getByRole("button", { name: "Turn the globe slowly" })).toBeVisible();
+});
+
+test("the Earth has a dark side with lights and a bright side, by the clock", async ({ page, browserName }) => {
+  test.slow(browserName === "webkit", "WebKit draws in software here");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  test.skip(!(await canDraw(page)), "this test browser has no WebGL 2");
+  /** The middle of the globe as drawn on the page: how bright it is on average, and how much of it glows like a lamp. */
+  const look = async (time: string) => {
+    await page.clock.setFixedTime(`2026-12-25T${time}:00Z`);
+    const lamps = page.waitForResponse((r) => r.url().includes("/lights."));
+    await page.goto("/");
+    await page.getByRole("radio", { name: "Satellite" }).click();
+    await lamps;
+    await page.waitForTimeout(2500);
+    const box = (await page.locator(".rmap-sat canvas").first().boundingBox())!;
+    const shot = await page.screenshot({ clip: { x: box.x + box.width * 0.4, y: box.y + box.height * 0.25, width: box.width * 0.3, height: box.height * 0.3 } });
+    return page.evaluate(async (b64) => {
+      const i = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (x) => x.charCodeAt(0))])), c = document.createElement("canvas"); c.width = i.width; c.height = i.height;
+      const g = c.getContext("2d")!; g.drawImage(i, 0, 0);
+      const d = g.getImageData(0, 0, i.width, i.height).data; let sum = 0, warm = 0;
+      for (let n = 0; n < d.length; n += 4) { sum += d[n]! + d[n + 1]! + d[n + 2]!; if (d[n]! > 120 && d[n]! > d[n + 2]! * 1.35) warm++; }
+      return { light: (sum / d.length) * (4 / 3), lamps: (warm / d.length) * 4 };
+    }, shot.toString("base64"));
+  };
+  const noon = await look("06:30"), midnight = await look("18:30");
+  expect(noon.light).toBeGreaterThan(midnight.light * 1.6);
+  // Lit, but only here and there.
+  expect(midnight.lamps).toBeGreaterThan(0.002); expect(midnight.lamps).toBeLessThan(0.3);
 });
 
 test("shows where someone is only when they ask, names the country, and keeps it to itself", async ({ page, browserName }) => {

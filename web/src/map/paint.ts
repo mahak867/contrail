@@ -14,7 +14,7 @@ import type { Name } from "./basemap";
 export interface Borders { both: GeoPermissibleObjects; general: GeoPermissibleObjects; india: GeoPermissibleObjects }
 export interface Land { land: GeoPermissibleObjects; borders: Borders | null }
 /** Names of the colours in map.css and tokens.css that the canvas needs, resolved for the current appearance. */
-export const COLOURS = ["route", "sky", "ink", "muted", "rmap-sea", "rmap-sea-lit", "rmap-sea-flat", "rmap-land", "rmap-land-flat", "rmap-coast", "rmap-border", "rmap-grid", "rmap-air", "rmap-air-mid", "rmap-air-end", "rmap-night", "rmap-rim", "rmap-star", "rmap-halo", "rmap-dot", "rmap-ice", "rmap-lake", "rmap-urban", "rmap-road", "rmap-state", "rmap-name", "rmap-sea-name", "rmap-state-name", "rmap-city-name", "rmap-airport-name", "rmap-name-photo", "rmap-sea-photo", "rmap-border-photo", "rmap-me", "rmap-me-ring"] as const;
+export const COLOURS = ["route", "sky", "ink", "muted", "rmap-sea", "rmap-sea-lit", "rmap-sea-flat", "rmap-land", "rmap-land-flat", "rmap-coast", "rmap-border", "rmap-grid", "rmap-air", "rmap-air-mid", "rmap-air-end", "rmap-night", "rmap-dusk", "rmap-rim", "rmap-star", "rmap-halo", "rmap-dot", "rmap-ice", "rmap-lake", "rmap-urban", "rmap-road", "rmap-state", "rmap-name", "rmap-sea-name", "rmap-state-name", "rmap-city-name", "rmap-airport-name", "rmap-name-photo", "rmap-sea-photo", "rmap-border-photo", "rmap-me", "rmap-me-ring"] as const;
 export type Colours = Record<(typeof COLOURS)[number], string>;
 export interface View { size: Size; /** Middle of the globe on the canvas. */ cx: number; cy: number; cam: Camera; colours: Colours; dark: boolean; font: string; /** The flat, detailed map instead of the globe. */ flat?: boolean; /** Where the person is, once they have asked. */ me?: Me | null }
 
@@ -124,35 +124,68 @@ const LINES: { layer: keyof Tile; colour: (typeof COLOURS)[number]; width: (z: n
   { layer: "border", colour: "rmap-border", width: (z) => (z > 5 ? 1.7 : z < 2 ? 0.8 : 1.2) },
   INDIA ? { layer: "india", colour: "rmap-border", width: (z) => (z > 5 ? 1.7 : z < 2 ? 0.8 : 1.2) } : { layer: "general", colour: "rmap-border", width: (z) => (z > 5 ? 1.5 : 1.1), dash: [4, 3] },
 ];
-function paintTile(g: CanvasRenderingContext2D, v: View, t: Tile | null, left: number, top: number, side: number, zoom: number): void {
+function paintTile(g: CanvasRenderingContext2D, v: View, t: Tile | null, left: number, top: number, side: number): void {
   const c = v.colours, x0 = Math.floor(left), y0 = Math.floor(top);
   g.fillStyle = c["rmap-sea-flat"]; g.fillRect(x0, y0, Math.ceil(left + side) - x0, Math.ceil(top + side) - y0);
   if (!t) return;
   const s = side / EXTENT;
   g.save(); g.translate(left, top); g.scale(s, s);
   for (const [layer, colour] of [["land", "rmap-land-flat"], ["ice", "rmap-ice"], ["urban", "rmap-urban"], ["lake", "rmap-lake"]] as const) if (t[layer]) { g.fillStyle = c[colour]; g.fill(t[layer]); }
-  for (const l of LINES) { const path = t[l.layer]; if (!path) continue; g.lineWidth = l.width(zoom) / s; g.strokeStyle = c[l.colour]; g.setLineDash(l.dash ? l.dash.map((d) => d / s) : []); g.stroke(path); }
   g.restore();
 }
+/** A tile's shores, borders, rivers and roads, inside the squares `into` only: neighbours overlap a little. */
+function lineTile(g: CanvasRenderingContext2D, v: View, t: Tile, left: number, top: number, side: number, zoom: number, into: { left: number; top: number; side: number }[]): void {
+  const s = side / EXTENT;
+  g.save(); g.beginPath();
+  for (const b of into) { const x = Math.floor(b.left), y = Math.floor(b.top); g.rect(x, y, Math.ceil(b.left + b.side) - x, Math.ceil(b.top + b.side) - y); }
+  g.clip(); g.translate(left, top); g.scale(s, s);
+  for (const l of LINES) { const path = t[l.layer]; if (!path) continue; g.lineWidth = l.width(zoom) / s; g.strokeStyle = v.colours[l.colour]; g.setLineDash(l.dash ? l.dash.map((d) => d / s) : []); g.stroke(path); }
+  g.restore();
+}
+let shade: HTMLCanvasElement | null = null;
+/** Night on the flat map: a quiet shade that deepens from sunset to the end of twilight. Worked out for one point in
+ *  every eight (four where the world is small, and with it the band of twilight) and smoothed as it is stretched over the map, so it has no steps and costs little. */
+function paintNight(g: CanvasRenderingContext2D, v: View, secs: number): void {
+  const step = v.cam.k < 150 ? 4 : 8, w = Math.ceil(v.size.w / step) + 1, h = Math.ceil(v.size.h / step) + 1;
+  shade ??= document.createElement("canvas");
+  if (shade.width !== w || shade.height !== h) { shade.width = w; shade.height = h; }
+  const s = shade.getContext("2d");
+  if (!s) return;
+  const depths = flat.nightOver(v.cam, v.cx, v.cy, w, h, step, secs);
+  s.clearRect(0, 0, w, h);
+  if (!depths) return;
+  const image = s.createImageData(w, h);
+  for (let i = 0; i < depths.length; i++) image.data[i * 4 + 3] = depths[i]! * 255;
+  s.putImageData(image, 0, 0);
+  // The colour goes on after, so it comes from the page's own colours.
+  s.globalCompositeOperation = "source-in"; s.fillStyle = v.colours["rmap-dusk"]; s.fillRect(0, 0, w, h); s.globalCompositeOperation = "source-over";
+  g.save(); g.imageSmoothingEnabled = true; g.globalAlpha = flat.shadeFor(flat.zoomOf(v.cam.k));
+  g.drawImage(shade, -step / 2, -step / 2, w * step, h * step); g.restore();
+}
 /** The detailed map. Asks for the tiles it lacks and calls `again` when one arrives. */
-export function paintFlat(g: CanvasRenderingContext2D, v: View, routes: MapRoute[], again: () => void): void {
+export function paintFlat(g: CanvasRenderingContext2D, v: View, routes: MapRoute[], secs: number, again: () => void): void {
   const { size: { w, h }, cam, colours: c, cx, cy } = v, zoom = flat.zoomOf(cam.k);
   g.fillStyle = c["rmap-sea-flat"]; g.fillRect(0, 0, w, h);
   g.lineJoin = "round"; g.lineCap = "butt";
-  const ready: (() => void)[] = [], wider = new Map<string, () => void>();
+  interface Spread { tile: Tile | null; left: number; top: number; side: number; into: flat.TileAt[] }
+  const ready: Spread[] = [], wider = new Map<string, Spread>();
   for (const at of flat.tilesIn(cam, v.size, cx, cy)) {
     const tile = hasTile(at.z, at.x, at.y) ? getTile(at.z, at.x, at.y, again) : null;
-    if (tile || !hasTile(at.z, at.x, at.y)) { ready.push(() => paintTile(g, v, tile, at.left, at.top, at.side, zoom)); continue; }
+    if (tile || !hasTile(at.z, at.x, at.y)) { ready.push({ tile, left: at.left, top: at.top, side: at.side, into: [at] }); continue; }
     const from = widerTile(at.z, at.x, at.y);
     if (!from) { if (at.z) getTile(0, 0, 0, again); continue; }
     const n = 2 ** (at.z - from.z), side = at.side * n, left = at.left - (at.x - from.x * n) * at.side, top = at.top - (at.y - from.y * n) * at.side;
-    wider.set(`${from.z}/${Math.round(left)}/${Math.round(top)}`, () => paintTile(g, v, from.tile, left, top, side, zoom));
+    const id = `${from.z}/${Math.round(left)}/${Math.round(top)}`, had = wider.get(id);
+    if (had) had.into.push(at); else wider.set(id, { tile: from.tile, left, top, side, into: [at] });
   }
-  for (const f of wider.values()) f();
-  for (const f of ready) f();
+  const tiles = [...wider.values(), ...ready];
+  for (const t of tiles) paintTile(g, v, t.tile, t.left, t.top, t.side);
   // Zoomed far out, Antarctica goes on below the world's last row.
   const foot = cy + (flat.up(cam.lat) + Math.PI) * cam.k;
   if (foot < h) { g.fillStyle = c["rmap-ice"]; g.fillRect(0, Math.floor(foot) - 1, w, h - foot + 2); }
+  paintNight(g, v, secs);
+  // Shores and borders go over the night, so the dark side can be read too.
+  for (const t of tiles) if (t.tile) lineTile(g, v, t.tile, t.left, t.top, t.side, zoom, t.into);
   if (!names) return;
   const y0 = flat.up(cam.lat), per = Math.PI / 180;
   const text = writer(g, v.size, zoom, v.font, c, routeBoxes(v, routes));
