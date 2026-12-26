@@ -259,7 +259,10 @@ export function cleanCard(raw: unknown): Card {
   if (typeof y !== "number" || !Number.isInteger(y) || y < 2000 || y > 2200) throw new HttpError(400, "bad_card");
   if (KEYS.some((k) => year[k] > all[k] + 1)) throw new HttpError(400, "bad_card");
   if (!Array.isArray(o.countries) || o.countries.length > CAPS.countries || !o.countries.every((c) => typeof c === "string" && /^[\p{L}\p{M}][\p{L}\p{M} .,'’()&-]{1,59}$/u.test(c))) throw new HttpError(400, "bad_card");
-  return { all, year: { year: y, ...year }, countries: [...new Set(o.countries as string[])].sort() };
+  const countries = [...new Set(o.countries as string[])].sort();
+  // Naming every country in the world would show which of them a friend has been to. Then the friend sees that number too.
+  if (countries.length !== all.countries) throw new HttpError(400, "bad_card");
+  return { all, year: { year: y, ...year }, countries };
 }
 
 const pair = (x: string, y: string): [string, string] => (x < y ? [x, y] : [y, x]);

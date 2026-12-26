@@ -169,7 +169,7 @@ describe("comparing", () => {
   it("lets only totals and country names in", () => {
     const c = cleanCard({ ...card(), flights: [{ number: "AI 302" }], all: { ...card().all, seat: "32A" } });
     expect(JSON.stringify(c)).not.toMatch(/AI 302|32A/);
-    const bad: unknown[] = [null, {}, { ...card(), countries: ["https://x.example"] }, { ...card(), all: { ...card().all, km: -1 } }, { ...card(), all: { ...card().all, hours: "9" } }, { ...card(1), year: { ...card().year, flights: 5 } }];
+    const bad: unknown[] = [null, {}, { ...card(), countries: ["https://x.example"] }, { ...card(), all: { ...card().all, km: -1 } }, { ...card(), all: { ...card().all, hours: "9" } }, { ...card(1), year: { ...card().year, flights: 5 } }, { ...card(), countries: ["India", "Singapore", "Peru"] }];
     for (const x of bad) expect(() => cleanCard(x)).toThrow();
     expect(cleanCard(card(1, ["Côte d’Ivoire", "Cote d'Ivoire", "Congo (Kinshasa)"])).countries).toHaveLength(3);
   });
