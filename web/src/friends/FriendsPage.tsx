@@ -69,7 +69,7 @@ function Row({ f, open, onCompare }: { f: Friend; open: boolean; onCompare: () =
   return (
     <li className="fr-friend">
       <Link to={`/people/${f.id}`} className="fr-friend-who">{face}{text(f.comparing === "asked" ? `Waiting for ${first} to say yes` : f.comparing === "asks" ? "Wants to compare with you" : "Not comparing yet")}</Link>
-      {f.comparing !== "asked" && <button type="button" className={cx("feed-follow", f.comparing === "asks" && "fr-now")} aria-label={f.comparing === "asks" ? `See what ${first} asks` : `Compare with ${first}`} onClick={onCompare}>{f.comparing === "asks" ? "Look" : "Compare"}</button>}
+      {f.comparing !== "asked" && <button type="button" className={cx("feed-follow", f.comparing === "asks" && "fr-now")} aria-label={f.comparing === "asks" ? `Look at what ${first} asks` : `Compare with ${first}`} onClick={onCompare}>{f.comparing === "asks" ? "Look" : "Compare"}</button>}
     </li>
   );
 }

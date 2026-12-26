@@ -154,7 +154,7 @@ struct ConnectionsSection: View {
         case .asks:
             Button("Look") { sheet = .agree(f) }
                 .buttonStyle(.borderedProminent).tint(Theme.routeFill)
-                .accessibilityLabel(Text("See what \(f.firstName) asks"))
+                .accessibilityLabel(Text("Look at what \(f.firstName) asks"))
                 .accessibilityIdentifier("friends.look.\(f.id)")
         case .asked:
             Menu {

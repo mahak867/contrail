@@ -143,7 +143,7 @@ test("two people connect with a link, compare after both say yes, and stop", asy
   await expect(page.getByText(`Waiting for ${first(bilal)} to say yes`)).toBeVisible();
 
   await other.goto("/friends");
-  await other.getByRole("button", { name: `See what ${first(asha)} asks` }).click();
+  await other.getByRole("button", { name: `Look at what ${first(asha)} asks` }).click();
   await other.getByRole("dialog").getByRole("button", { name: "Compare" }).click();
   await other.getByRole("link", { name: /2 flights, 2 countries/ }).click();
   await expect(other.getByRole("heading", { level: 1, name: `You and ${first(asha)}` })).toBeVisible();

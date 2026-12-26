@@ -80,7 +80,7 @@ describe("the friends page", () => {
   });
   it("says what is shared before a yes, shared countries included, and sends only then", async () => {
     await show(<FriendsPage />);
-    fireEvent.click(screen.getByRole("button", { name: "See what Ana asks" }));
+    fireEvent.click(screen.getByRole("button", { name: "Look at what Ana asks" }));
     const d = screen.getByRole("dialog"); within(d).getByText("The names of countries you've both flown to"); within(d).getByText("Your flights, dates or seats");
     expect(calls("PUT", "/compare")).toHaveLength(0);
     fireEvent.click(within(d).getByRole("button", { name: "Compare" })); await settle();
@@ -88,7 +88,7 @@ describe("the friends page", () => {
   });
   it("says no to a question without sending any totals", async () => {
     await show(<FriendsPage />);
-    fireEvent.click(screen.getByRole("button", { name: "See what Ana asks" })); fireEvent.click(screen.getByRole("button", { name: "No thanks" })); await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Look at what Ana asks" })); fireEvent.click(screen.getByRole("button", { name: "No thanks" })); await settle();
     expect(calls("DELETE", "/compare")).toHaveLength(1); expect(calls("PUT", "/compare")).toHaveLength(0);
   });
   it("leads to Premium to start a comparison without it, and still lets the person answer one", async () => {
@@ -97,7 +97,7 @@ describe("the friends page", () => {
     rule = (s) => (s.method === "GET" && s.path.endsWith("/friends") ? { body: list } : undefined);
     await show(<FriendsPage />);
     fireEvent.click(screen.getByRole("button", { name: "Compare with Priya" })); expect(location.pathname + location.search).toBe("/premium?for=compare_friends");
-    fireEvent.click(screen.getByRole("button", { name: "See what Ana asks" })); expect(screen.getByRole("dialog")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Look at what Ana asks" })); expect(screen.getByRole("dialog")).toBeTruthy();
   });
   it("asks for a name first, and shows the way to connect when there is nobody yet", async () => {
     signedIn = false; account.set({ me: null, status: "none" });
