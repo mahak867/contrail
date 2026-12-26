@@ -12,7 +12,7 @@ const earlyPages = (): Plugin => ({
   transformIndexHtml(html) {
     const site = (process.env.SITE_URL || ADDRESS).replace(/\/+$/, "");
     if (!/^https:\/\/[a-z0-9.-]+$/.test(site)) throw new Error("SITE_URL must look like https://site.example");
-    const tags = [["og:type", "website"], ["og:title", `${NAME}: a flight tracker for people who pick the window`], ["og:description", "It isn't finished yet. Join the list for first access and a founder discount."], ["og:url", `${site}/early-access`], ["og:image", `${site}/early/share.jpg`]];
+    const tags = [["og:type", "website"], ["og:title", `${NAME}: a flight tracker for people who pick the window`], ["og:description", "It isn't finished yet. Join early for free, or for Premium at the early price."], ["og:url", `${site}/early-access`], ["og:image", `${site}/early/share.jpg`]];
     return fill(html).replace("<!--share-->", [...tags.map(([p, c]) => `<meta property="${p}" content="${c}" />`), '<meta name="twitter:card" content="summary_large_image" />', `<link rel="canonical" href="${site}/early-access" />`].join("\n    "));
   },
 });

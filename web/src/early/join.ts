@@ -5,7 +5,7 @@ import { PRICES, type Currency } from "./prices";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const joinForm = $<HTMLFormElement>("join-form"), priceForm = $<HTMLFormElement>("price-form"), removeForm = $<HTMLFormElement>("remove-form");
-let joinedAs = "";
+let joinedAs = "", joinedPlan: "free" | "premium" = "free";
 
 /** Runs a form's request once at a time, with the button saying so, and puts what went wrong under the field. */
 function send(form: HTMLFormElement, error: HTMLElement, field: HTMLInputElement | null, work: () => Promise<void>): void {
@@ -19,6 +19,15 @@ function send(form: HTMLFormElement, error: HTMLElement, field: HTMLInputElement
     field?.focus();
   }).finally(() => { button.disabled = false; button.textContent = says; form.removeAttribute("aria-busy"); });
 }
+/** The window after joining, for the version someone picked. */
+function showJoined(plan: "free" | "premium"): void {
+  joinedPlan = plan; const premium = plan === "premium";
+  $("joined-title").textContent = premium ? "You're on the early Premium list" : "You're on the list";
+  $("joined-text").textContent = premium ? "We'll email you when Premium opens, with your early price. You pay nothing now, and only then if you still want it." : $("joined-text").dataset.free!;
+  $("switch").hidden = premium; showPrices(priceForm.dataset.currency as Currency);
+  joinForm.hidden = true; $("joined").hidden = false; $("joined-title").focus();
+}
+$("joined-text").dataset.free = $("joined-text").textContent!;
 function emailIn(input: HTMLInputElement): string {
   const v = input.value.trim();
   if (!v || !input.validity.valid) throw new ApiError(400, "bad_email");
@@ -30,16 +39,22 @@ joinForm.addEventListener("submit", (e) => {
   const input = $<HTMLInputElement>("email");
   send(joinForm, $("join-error"), input, async () => {
     const email = emailIn(input);
-    await post("/v1/early", { email, nickname: (joinForm.elements.namedItem("zq") as HTMLInputElement).value });
-    joinedAs = email;
-    joinForm.hidden = true; $("joined").hidden = false; $("joined-title").focus();
+    const plan = new FormData(joinForm).get("plan") === "premium" ? "premium" : "free";
+    await post("/v1/early", { email, plan, nickname: (joinForm.elements.namedItem("zq") as HTMLInputElement).value });
+    joinedAs = email; showJoined(plan);
   });
+});
+$("go-premium").addEventListener("click", (e) => {
+  const button = e.currentTarget as HTMLButtonElement, email = joinedAs; if (button.disabled) return;
+  $("switch-error").textContent = ""; button.disabled = true;
+  // Closed or removed meanwhile: the answer is for someone who is no longer on the list here.
+  post("/v1/early", { email, plan: "premium" }).then(() => { if (joinedAs === email) showJoined("premium"); }, (x: unknown) => { $("switch-error").textContent = sayWhy(x); button.focus(); }).finally(() => { button.disabled = false; });
 });
 
 function showPrices(currency: Currency): void {
   for (const b of priceForm.querySelectorAll<HTMLButtonElement>("[data-currency]")) b.setAttribute("aria-pressed", String(b.dataset.currency === currency));
   const picked = priceForm.querySelector<HTMLInputElement>("input:checked")?.value;
-  $("prices").replaceChildren(...PRICES[currency].map(([value, label]) => {
+  $("prices").replaceChildren(...PRICES[currency].filter(([value]) => value !== "free" || joinedPlan === "free").map(([value, label]) => {
     const l = document.createElement("label"), i = document.createElement("input");
     i.type = "radio"; i.name = "price"; i.value = value; i.required = true; i.checked = value === picked;
     l.append(i, label);
@@ -68,7 +83,7 @@ removeForm.addEventListener("submit", (e) => {
     input.value = "";
     // Removed means removed: the window behind "Early access" goes back to its start, so a late answer to the price
     // question can't put the email back.
-    if (joinedAs.toLowerCase() === email.toLowerCase()) { joinedAs = ""; joinForm.reset(); priceForm.reset(); joinForm.hidden = priceForm.hidden = false; $("joined").hidden = $("price-thanks").hidden = true; }
+    if (joinedAs.toLowerCase() === email.toLowerCase()) { joinedAs = ""; joinedPlan = "free"; joinForm.reset(); showPrices(priceForm.dataset.currency as Currency); priceForm.reset(); joinForm.hidden = priceForm.hidden = false; $("joined").hidden = $("price-thanks").hidden = true; }
     $("remove-done").textContent = "Done. If that email was on the list, it's gone now.";
   });
 });

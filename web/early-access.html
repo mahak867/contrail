@@ -5,7 +5,7 @@
     <script src="/address.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{{name}}: get early access</title>
-    <meta name="description" content="A flight tracker and logbook for people who pick the window. It isn't finished yet. Join the list for first access and a founder discount." />
+    <meta name="description" content="A flight tracker and logbook for people who pick the window. It isn't finished yet. Join early for free, or for Premium at the early price." />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#0b0b0c" />
     <!--share-->
@@ -162,14 +162,28 @@
           </div>
         </section>
 
-        <section class="soon rule" id="not-yet">
-          <h2 data-split>Not on yet.</h2>
-          <ul>
-            <li><h3>Live tracking</h3><p>Real plane positions need a paid flight data source, and it isn't switched on. The planes in the preview's sky view are samples.</p></li>
-            <li><h3>Finding a flight by its number</h3><p>For now you type the times yourself. Check with your airline before you travel.</p></li>
-            <li><h3>The iPhone and Android apps</h3><p>Neither is in a store. People on the list hear first when that changes.</p></li>
-            <li><h3>Premium</h3><p>There will always be a free version. Nothing is for sale yet, and no price is set.</p></li>
-          </ul>
+        <section class="soon rule" id="coming-soon">
+          <h2 data-split>Coming soon.</h2>
+          <p class="lead">None of this is on yet, and we'd rather give no dates than wrong ones. The more people join, the sooner we can pay for what it needs.</p>
+          <div class="two">
+          <section><h3>In the free version</h3><ul>
+            <li><span>Live planes on the map</span><small><i>Needs live flight data</i>. The ones in the sky view today are samples</small></li>
+            <li><span>Find a flight by its number</span><small><i>Needs live flight data</i>. For now you type the times yourself</small></li>
+            <li><span>Alerts for gates, delays and boarding</span><small><i>Needs live flight data</i></small></li>
+            <li><span>iPhone, iPad, Mac and Android apps in their stores</span><small>Built or in testing, not in a store yet</small></li>
+            <li><span>Friends: connect and see their trips</span><small>Being designed</small></li>
+            <li><span>A boarding pass for each flight, and one in Apple Wallet</span><small>Being designed</small></li>
+          </ul></section>
+          <section><h3>In Premium</h3><ul>
+            <li><span>Early delay warnings, with the reasons</span><small><i>Needs live flight data</i></small></li>
+            <li><span>Your plane's earlier flights that day</span><small><i>Needs live flight data</i>, with how often your flight is on time</small></li>
+            <li><span>Replay every flight you recorded</span><small><i>Needs live flight data</i>. Your latest one stays free</small></li>
+            <li><span>Every statistic, with monthly charts</span><small>Totals, badges and the year in review stay free</small></li>
+            <li><span>Compare your flying with a friend</span><small>Being designed</small></li>
+            <li><span>A Premium mark, and more posts a day</span><small>You can hide the mark</small></li>
+          </ul></section>
+          </div>
+          <div class="offer"><p><b>Join early, pay less.</b> People on the list get Premium at the {{early}}. You pay nothing now, and only when Premium opens, if you still want it.</p><button class="pill" type="button" data-join="premium">Get the early price<svg aria-hidden="true"><use href="#go" /></svg></button></div>
         </section>
 
         <section class="faq rule" id="questions">
@@ -177,8 +191,9 @@
           <div><p class="count">Short answers, and what happens to your email</p><div id="faqs">
           <details name="faq"><summary>What works today?</summary><p>The web preview: flights you add by hand, the globe and map, the logbook, the feed and linked devices. The iPhone app is built and the Android app runs in testing, but neither is in a store yet.</p></details>
           <details name="faq"><summary>Can it follow my flight live?</summary><p>Not yet. Live positions and finding a flight by its number need a paid flight data source, and it isn't switched on. Check with your airline before you travel.</p></details>
-          <details name="faq"><summary>What does it cost?</summary><p>The web preview is free, and there will always be a free version. A Premium plan is planned. Nothing is on sale yet and no price is set. People who join early get a founder discount.</p></details>
-          <details name="faq"><summary>What happens to my email?</summary><p>We only write about first access and the discount. It goes no further than the person who makes {{name}}, and you can <a href="#your-email">remove it on this page</a> at any time.</p></details>
+          <details name="faq"><summary>What does it cost?</summary><p>The web preview is free, and there will always be a free version. A Premium plan is planned. Nothing is on sale yet and no price is set. People who join early can have Premium at the {{early}}, and joining costs nothing.</p></details>
+          <details name="faq"><summary>Can I switch from Free to Premium?</summary><p>Yes, any time before Premium opens, and you keep the {{early}}. Sign up again here with the same email and pick Premium. You only pay once Premium opens, if you still want it.</p></details>
+          <details name="faq"><summary>What happens to my email?</summary><p>We only write about early access and the early price. It goes no further than the person who makes {{name}}, and you can <a href="#your-email">remove it on this page</a> at any time.</p></details>
           <details name="faq"><summary>Who makes {{name}}?</summary><p>One student. This page has no ads and no trackers.</p></details>
           </div></div>
         </section>
@@ -186,7 +201,7 @@
         <section class="mail rule" id="your-email">
           <h2 data-split>Your email.</h2>
           <div>
-            <p>We use it to tell you when {{name}} is ready and to send your founder discount. If you answer the price question, we keep that with it.</p>
+            <p>We use it to tell you when {{name}} and Premium are ready and to send your early price. We keep it with the version you picked and your answer to the price question, if you gave one.</p>
             <p>Only the person who makes {{name}} can read the list. We don't share or sell it. It's stored on our server at Cloudflare and deleted after a year at the latest, or as soon as you ask here.</p>
             <form id="remove-form" novalidate>
               <label for="remove-email">Remove my email</label>
@@ -214,7 +229,7 @@
       </section>
     </main>
     <footer>
-      <div><h3>{{name}}</h3><a href="#steps">How it works</a><a href="#inside">Inside the app</a><a href="#everything">Everything it does</a><a href="#questions">Questions</a></div>
+      <div><h3>{{name}}</h3><a href="#steps">How it works</a><a href="#inside">Inside the app</a><a href="#everything">Everything it does</a><a href="#coming-soon">Coming soon</a><a href="#questions">Questions</a></div>
       <div><h3>Try it</h3><a href="/">Try the preview</a><button type="button" data-join>Early access</button><a href="#your-email">Remove my email</a><a href="mailto:{{email}}">Write to us</a><button type="button" data-motion hidden>Turn motion off</button></div>
       <div class="wide"><h3>Pictures</h3><p>Sunrise by Stefan Stefancik, Pexels. Earth views from NASA, which doesn't endorse {{name}}. Maps in the app by Apple.</p></div>
       <p class="sign"><svg aria-hidden="true"><use href="#glyph" /></svg>{{name}}</p>
@@ -227,18 +242,24 @@
         <h2 id="join-title">Early access to {{name}}</h2>
         <label for="email">It isn't finished yet. Leave your email to be first in.</label>
         <input class="input" id="email" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" maxlength="254" required aria-describedby="join-hint join-error" />
+        <fieldset class="plans">
+          <legend>Which version?</legend>
+          <label><input type="radio" name="plan" value="free" checked /><span><b>Free</b>First in when it's ready. You can switch to Premium later.</span></label>
+          <label><input type="radio" name="plan" value="premium" /><span><b>Premium, {{early}}</b>Everything in Free, and the Premium features. Nothing to pay now.</span></label>
+        </fieldset>
         <div class="trap" aria-hidden="true"><label>Leave this empty<input name="zq" type="text" tabindex="-1" autocomplete="off" /></label></div>
         <p class="error-text" id="join-error" role="alert"></p>
         <button class="send" type="submit" disabled>I want early access</button>
-        <p class="hint" id="join-hint">First access and a founder discount when it's ready. We only write about that, and <a href="#your-email">you can remove your email any time</a>.</p>
+        <p class="hint" id="join-hint">You pay only when Premium opens, if you still want it. We only write about early access, and <a href="#your-email">you can remove your email any time</a>.</p>
       </form>
       <div class="joined" id="joined" hidden>
         <h2 id="joined-title" tabindex="-1">You're on the list</h2>
-        <p>We'll email you when {{name}} is ready, with your founder discount.</p>
+        <p id="joined-text">We'll email you when {{name}} is ready.</p>
+        <div class="switch" id="switch"><p class="hint">Want Premium at the {{early}}? You pay nothing now, and only when it opens, if you still want it.</p><button class="send quiet" type="button" id="go-premium">Switch to early Premium</button><p class="error-text" id="switch-error" role="alert"></p></div>
         <form id="price-form">
           <fieldset>
             <legend>One question, if you have a moment. What would you pay a month for Premium?</legend>
-            <p class="hint">There will always be a free version. Premium would add earlier delay warnings, a replay of every flight and full statistics. No price is set yet.</p>
+            <p class="hint">There will always be a free version. Premium would add early delay warnings, a replay of every flight, every statistic and comparing with friends. No price is set yet.</p>
             <div class="currency" role="group" aria-label="Currency"><button type="button" data-currency="INR" aria-pressed="true">Rupees</button><button type="button" data-currency="USD" aria-pressed="false">Dollars</button></div>
             <div class="prices" id="prices"></div>
           </fieldset>
