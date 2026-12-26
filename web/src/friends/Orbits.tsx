@@ -14,8 +14,9 @@ const isFront = (deg: number) => Math.sin((deg * Math.PI) / 180) >= 0;
 const isHidden = (deg: number, r: number) => { const [x, y] = at(deg, r); return !isFront(deg) && Math.hypot(x - CX, y - CY) < R + 14; };
 
 /** Both trails start side by side, turned so neither plane ends behind the Earth. */
-export function trails(laps: [number, number]): [Trail, Trail] {
-  const most = Math.max(1, ...laps), gap = Math.min(46, (OUTER - INNER) / (most + 0.5));
+export function trails(real: [number, number]): [Trail, Trail] {
+  // More than 24 turns run into each other, so both are then drawn shorter by the same share.
+  const squeeze = Math.min(1, 24 / Math.max(1, ...real)), laps = real.map((n) => n * squeeze), most = Math.max(1, ...laps), gap = Math.min(46, (OUTER - INNER) / (most + 0.5));
   const radius = (who: number, deg: number) => INNER + (who * gap) / 2 + (gap * deg) / TAU;
   let start = 150;
   for (let i = 0; i < 36; i++) { const s = 150 + i * 10; if (laps.every((n, who) => !isHidden(s + n * TAU, radius(who, n * TAU)))) { start = s; break; } }

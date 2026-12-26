@@ -2,8 +2,9 @@ import SwiftUI
 import UserNotifications
 import UIKit
 
-/// Friends without accounts: share a link, and whoever opens it tracks that flight with their own alerts.
-/// Nothing goes through a Keepsky server, because there isn't one.
+/// Friends two ways. With a feed account, people who follow each other connect and can compare totals
+/// (ConnectionsView.swift). Without one, share a link and whoever opens it tracks that flight with their own alerts;
+/// those flights never go through a Keepsky server.
 struct FriendRoute: Hashable { var name: String }
 
 struct FriendsView: View {
@@ -12,6 +13,9 @@ struct FriendsView: View {
     /// The flight feed, opened from the row at the top (or by a screenshot run).
     @State private var showsFeed = false
     @State private var openedFeedForShot = false
+    @State private var connections: ConnectionsSheet?
+    @State private var explainsPremium = false
+    @State private var comparedForShot: CompareRoute?
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.shell) private var shell
 
@@ -76,6 +80,7 @@ struct FriendsView: View {
                         .accessibilityIdentifier("friends.feed")
                         .friendListRow(separator: false)
                 }
+                ConnectionsSection(sheet: $connections, explainsPremium: $explainsPremium)
                 Section {
                     // The section is already called You, so the rows don't say it again, and when every flight here
                     // is a demo the title says so once instead of each row.
@@ -215,9 +220,12 @@ struct FriendsView: View {
             .background(Theme.sheet)
             .modifier(SplitReadableWidth(isShell: shell.isShell, background: Theme.sheet))
         }
+        .modifier(ConnectionsPresenter(sheet: $connections, explainsPremium: $explainsPremium))
         .navigationTitle("Friends")
         .navigationDestination(for: UUID.self) { FlightDetailView(flightID: $0) }
         .navigationDestination(for: FriendRoute.self) { FriendDetailView(name: $0.name) }
+        .navigationDestination(for: CompareRoute.self) { CompareView(route: $0) }
+        .navigationDestination(item: $comparedForShot) { CompareView(route: $0) }
         .navigationDestination(isPresented: $showsFeed) { FlightFeedView() }
         .toolbar { if !shell.isShell { ToolbarItem(placement: .topBarTrailing) { EditButton() } } }
         .onAppear {
@@ -226,6 +234,10 @@ struct FriendsView: View {
             if ScreenshotScenario.feedScreen != nil, !openedFeedForShot {
                 openedFeedForShot = true
                 showsFeed = true
+            }
+            if ScreenshotScenario.friendsScreen == "compare", !openedFeedForShot {
+                openedFeedForShot = true
+                comparedForShot = CompareRoute(id: "localpriya000000000000", name: "Priya S")
             }
         }
         .onChange(of: model.friendFlights.count) { _, _ in syncPeople() }
@@ -295,7 +307,7 @@ struct FriendAvatar: View {
 }
 
 /// Section title row: bold title, optional avatar, optional Edit button.
-private struct FriendsSectionTitle: View {
+struct FriendsSectionTitle: View {
     var title: String
     var avatarName: String?
     var verbatim = false
@@ -319,7 +331,7 @@ private struct FriendsSectionTitle: View {
     }
 }
 
-private extension View {
+extension View {
     /// Transparent row with a hairline separator, like the My Flights list.
     func friendListRow(separator: Bool = true) -> some View {
         self

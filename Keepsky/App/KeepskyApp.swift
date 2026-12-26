@@ -36,6 +36,8 @@ struct KeepskyApp: App {
             if p == .active { Task { await model.refreshAll() } }
             // Likes, comments and posts made offline go out when the app comes back (only when some are waiting).
             if p == .active { Task { await FlightFeedStore.shared.resumeOutbox() } }
+            // Friends you compare with see what landed since (only when you compare with someone).
+            if p == .active { Task { await FriendsModel.shared.appBecameActive(flights: model.myFlights) } }
             if p == .background {
                 BackgroundRefresh.schedule()
                 AppModel.shared.refreshNextCheck()

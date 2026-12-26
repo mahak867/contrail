@@ -136,7 +136,7 @@ async function list(env: Env, s: Signer, me: Account): Promise<Response> {
       totals: r.card ? (JSON.parse(r.card) as Card).all : null,
     }))),
     requests: await Promise.all((requests.results as Array<PersonRow & { via: string }>).map(async (r) => ({ ...(await personJSON(s, r)), via: r.via }))),
-    invite: live ? inviteJSON(live.code, live.expires_at) : null,
+    invite: live ? inviteJSON(env, live.code, live.expires_at) : null,
     mayAsk: await mayStartComparing(env, me.account_id, s.now),
     sharing: sharing.results.length > 0,
   });
@@ -144,7 +144,11 @@ async function list(env: Env, s: Signer, me: Account): Promise<Response> {
 
 // MARK: Connecting
 
-const inviteJSON = (code: string, expiresAt: number) => ({ code: groupLinkCode(code), expiresAt });
+/** `url` opens the invite in the web app. The iPhone app needs it, as it only knows this server's address. */
+const inviteJSON = (env: Env, code: string, expiresAt: number) => {
+  const app = (env.WEB_APP_URL ?? "").replace(/\/+$/, "");
+  return { code: groupLinkCode(code), expiresAt, ...(app.startsWith("https://") ? { url: `${app}/f/${code}` } : {}) };
+};
 
 async function makeInvite(env: Env, me: Account, now: number): Promise<Response> {
   await enforce(env.DB, now, [[`friend:new:${me.account_id}`, configured(env, FRIEND_LIMITS).friendInvitesPerHour, HOUR]]);
@@ -152,7 +156,7 @@ async function makeInvite(env: Env, me: Account, now: number): Promise<Response>
   await env.DB.prepare(
     "INSERT INTO friend_invites (account_id, code, expires_at) VALUES (?1, ?2, ?3) ON CONFLICT (account_id) DO UPDATE SET code = excluded.code, expires_at = excluded.expires_at",
   ).bind(me.account_id, code, expiresAt).run();
-  return json({ invite: inviteJSON(code, expiresAt) });
+  return json({ invite: inviteJSON(env, code, expiresAt) });
 }
 
 /** The owner of a live code, or the one 404 for every other case, a block included. */

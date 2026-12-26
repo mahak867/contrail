@@ -135,6 +135,12 @@ shot social-activity-01 dark -keepsky.shot.tab friends -keepsky.shot.feed activi
 shot social-profile-01 dark -keepsky.shot.tab friends -keepsky.shot.feed profile
 # Someone else's profile with "Report this person?" open: the same reasons as posts, for their photo, name or bio.
 shot social-profile-02-report light -keepsky.shot.tab friends -keepsky.shot.feed profile-report
+# Friends (made-up people): the list, a comparison, the Connect sheet and what comparing shares.
+shot friends-01-list dark -keepsky.shot.tab friends -keepsky.shot.friends list
+shot friends-02-compare dark -keepsky.shot.tab friends -keepsky.shot.friends compare
+shot friends-03-compare-light light -keepsky.shot.tab friends -keepsky.shot.friends compare
+shot friends-04-connect light -keepsky.shot.tab friends -keepsky.shot.friends connect
+shot friends-05-agree dark -keepsky.shot.tab friends -keepsky.shot.friends agree
 # First run: the welcome, What's new and an empty My Flights (the demo flights come back on the next launch).
 shot 18-onboard-welcome dark -keepsky.shot.launch welcome
 shot 19-onboard-whats-new light -keepsky.shot.launch whatsNew

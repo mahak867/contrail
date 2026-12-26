@@ -42,6 +42,7 @@ describe("connecting", () => {
   it("adds nobody before the code's owner says yes, then both follow each other", async () => {
     const a = await person("Asha Rao"), b = await person("Bilal Khan"), code = await invite(a);
     expect(code).toMatch(/^[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/);
+    expect((await call("GET", "/friends", a.token)).body.invite.url).toMatch(new RegExp(`^https://.+/f/${code.replace("-", "")}$`));
     expect((await call("GET", `/friends/invites/${code}`, b.token)).body).toMatchObject({ person: { id: a.id, displayName: "Asha Rao" }, friends: false });
     expect((await call("POST", "/friends/requests", b.token, { code: code.toLowerCase(), via: "code" })).body).toEqual({ state: "asked" });
     expect(await list(b)).toMatchObject({ friends: [], requests: [] });
