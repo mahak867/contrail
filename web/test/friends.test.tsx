@@ -117,7 +117,7 @@ describe("one comparison", () => {
     await show(<FriendsPage id={PRIYA_ID} />);
     expect(screen.getByRole("heading", { level: 1, name: "You and Priya" })).toBeTruthy(); expect(screen.getByRole("img", { name: /You: 61,480 km, 1\.5 times around Earth\. Priya: 84,210 km, 2\.1/ })).toBeTruthy(); expect(screen.getByText(/India, Singapore/)).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "2026" })); expect(screen.getByText("27,350 km")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("button", { name: "Stop comparing" }));
+    fireEvent.click(screen.getByRole("button", { name: "More" })); fireEvent.click(screen.getByRole("menuitem", { name: "Stop comparing" }));
     expect(calls("DELETE", "/compare")).toHaveLength(0);
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Stop comparing" })); await settle(); expect(calls("DELETE", "/compare")).toHaveLength(1);
   });

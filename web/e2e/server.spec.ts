@@ -154,7 +154,7 @@ test("two people connect with a link, compare after both say yes, and stop", asy
   await page.getByRole("link", { name: /3 flights, 2 countries/ }).click();
   await expect(page.locator(".fr-row", { hasText: "Flights" })).toContainText("3");
   await page.getByRole("button", { name: "More" }).click();
-  await page.getByRole("button", { name: "Stop comparing" }).click();
+  await page.getByRole("menuitem", { name: "Stop comparing" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Stop comparing" }).click();
   await other.reload();
   await expect(other.getByText(/km/)).toHaveCount(0);
