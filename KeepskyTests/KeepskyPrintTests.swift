@@ -179,20 +179,36 @@ final class KeepskyPrintTests: XCTestCase {
         XCTAssertTrue(day.stars.isEmpty)
     }
 
-    func testProjectionFitsTheUnitSquareDepartureLeftBowUp() {
+    func testProjectionFitsTheUnitSquareNorthUp() {
         for (a, b) in [(LHR, JFK), (JFK, LHR), (SFO, SIN), (SIN, SYD), (ANC, OSL)] {
             let pts = KeepskyPrint.project(GeoMath.greatCircle(a.coordinate, b.coordinate))
             XCTAssertEqual(pts.count, 97)
             for p in pts {
                 XCTAssertTrue((-1e-9...1 + 1e-9).contains(p.x) && (-1e-9...1 + 1e-9).contains(p.y), "\(a.code)-\(b.code)")
             }
-            XCTAssertLessThan(pts.first!.x, pts.last!.x)
-            let mid = pts[pts.count / 2]
-            XCTAssertLessThanOrEqual(mid.y, (pts.first!.y + pts.last!.y) / 2 + 1e-9, "\(a.code)-\(b.code) bows down")
         }
+        // Real compass direction: westbound starts on the right, eastbound on the left, a flight south ends lower down.
+        let west = KeepskyPrint.project(GeoMath.greatCircle(LHR.coordinate, JFK.coordinate))
+        XCTAssertGreaterThan(west.first!.x, west.last!.x)
+        let east = KeepskyPrint.project(GeoMath.greatCircle(JFK.coordinate, LHR.coordinate))
+        XCTAssertLessThan(east.first!.x, east.last!.x)
+        let south = KeepskyPrint.project(GeoMath.greatCircle(SIN.coordinate, SYD.coordinate))
+        XCTAssertLessThan(south.first!.y, south.last!.y)
         // Same airport at both ends still gives something to draw.
         let same = KeepskyPrint.project([LHR.coordinate, LHR.coordinate, LHR.coordinate])
         XCTAssertLessThan(same.first!.x, same.last!.x)
+    }
+
+    func testSkyTintFollowsTheSunAndTrailScaleFollowsDistance() {
+        XCTAssertNotEqual(PrintSky.tint(elevation: 10), PrintSky.tint(elevation: 40))
+        XCTAssertNotEqual(PrintSky.tint(elevation: -4), PrintSky.tint(elevation: 3))
+        XCTAssertEqual(PrintSky.tint(elevation: -40), PrintSky.tint(elevation: -18))
+        for e in stride(from: -30.0, through: 70, by: 0.5) {
+            let c = PrintSky.tint(elevation: e)
+            XCTAssertGreaterThanOrEqual(PrintRGB.contrast(PrintSky.ink(on: c), c), 4.5, "\(e)")
+        }
+        XCTAssertLessThan(KeepskyPrint.trailScale(km: 400), KeepskyPrint.trailScale(km: 5000))
+        XCTAssertEqual(KeepskyPrint.trailScale(km: 15000), 1)
     }
 
     func testOverlayKeepsEveryPathOnOneProjection() {

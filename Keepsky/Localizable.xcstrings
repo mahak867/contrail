@@ -52719,42 +52719,42 @@
         }
       }
     },
-    "No account" : {
+    "No sign-up for your flights" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin cuenta"
+            "value" : "Sin registro para tus vuelos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sans compte"
+            "value" : "Aucune inscription pour vos vols"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kein Konto"
+            "value" : "Keine Anmeldung für deine Flüge"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アカウント不要"
+            "value" : "フライトの記録に登録は不要"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "कोई खाता नहीं"
+            "value" : "अपनी उड़ानों के लिए कोई साइन-अप नहीं"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无需账号"
+            "value" : "记录航班无需注册"
           }
         }
       }
@@ -56159,42 +56159,42 @@
         }
       }
     },
-    "Nothing to sign up for. Your flights stay on this iPhone." : {
+    "Your flights stay on this iPhone. The feed is optional: posting there makes a profile with just a name, tied to this device." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No hay que registrarse. Tus vuelos se quedan en este iPhone."
+            "value" : "Tus vuelos se quedan en este iPhone. El feed es opcional: publicar en él crea un perfil con solo un nombre, vinculado a este dispositivo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucune inscription. Vos vols restent sur cet iPhone."
+            "value" : "Vos vols restent sur cet iPhone. Le fil est facultatif : y publier crée un profil avec seulement un nom, lié à cet appareil."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keine Anmeldung nötig. Deine Flüge bleiben auf diesem iPhone."
+            "value" : "Deine Flüge bleiben auf diesem iPhone. Der Feed ist freiwillig: Wer dort postet, bekommt ein Profil mit nur einem Namen, verknüpft mit diesem Gerät."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "登録は不要。フライトはこのiPhoneに保存されます。"
+            "value" : "フライトはこのiPhoneに保存されます。フィードは任意です。投稿すると、名前だけのプロフィールがこのデバイスに結び付けて作られます。"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "कोई साइन-अप नहीं। आपकी उड़ानें इसी iPhone पर रहती हैं।"
+            "value" : "आपकी उड़ानें इसी iPhone पर रहती हैं। फ़ीड वैकल्पिक है: वहाँ पोस्ट करने पर सिर्फ़ एक नाम वाली प्रोफ़ाइल बनती है, जो इस डिवाइस से जुड़ी होती है।"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无需注册。你的航班只保存在这台 iPhone 上。"
+            "value" : "你的航班只保存在这台 iPhone 上。动态是可选的：在那里发帖会创建一个只有名字的个人资料，并与这台设备关联。"
           }
         }
       }
@@ -114054,82 +114054,82 @@
         }
       }
     },
-    "No account. Flights live on this device (and your Apple Watch) and, encrypted, on your own sync server. Requests go only to the services listed in Flight data and that server." : {
+    "No sign-up for your flights. They live on this device (and your Apple Watch) and, encrypted, on your sync server. Feed posts and your feed profile are kept on the Keepsky server. Requests go only to the services listed in Flight data and that server." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin cuenta. Los vuelos se guardan en este dispositivo (y en tu Apple Watch) y, cifrados, en tu propio servidor de sincronización. Las solicitudes solo van a los servicios de Datos del vuelo y a ese servidor."
+            "value" : "Sin registro para tus vuelos. Se guardan en este dispositivo (y en tu Apple Watch) y, cifrados, en tu servidor de sincronización. Las publicaciones del feed y tu perfil del feed se guardan en el servidor de Keepsky. Las solicitudes solo van a los servicios de Datos del vuelo y a ese servidor."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun compte. Les vols restent sur cet appareil (et votre Apple Watch) et, chiffrés, sur votre propre serveur de synchronisation. Les requêtes ne vont qu'aux services listés dans Données du vol et à ce serveur."
+            "value" : "Aucune inscription pour vos vols. Ils restent sur cet appareil (et votre Apple Watch) et, chiffrés, sur votre serveur de synchronisation. Les publications du fil et votre profil du fil sont conservés sur le serveur de Keepsky. Les requêtes ne vont qu'aux services listés dans Données du vol et à ce serveur."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kein Konto. Flüge bleiben auf diesem Gerät (und Ihrer Apple Watch) und verschlüsselt auf Ihrem eigenen Sync-Server. Anfragen gehen nur an die unter Flugdaten aufgeführten Dienste und diesen Server."
+            "value" : "Keine Anmeldung für Ihre Flüge. Sie bleiben auf diesem Gerät (und Ihrer Apple Watch) und verschlüsselt auf Ihrem Sync-Server. Feed-Beiträge und Ihr Feed-Profil liegen auf dem Keepsky-Server. Anfragen gehen nur an die unter Flugdaten aufgeführten Dienste und diesen Server."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アカウントは不要です。フライトはこのデバイス（と Apple Watch）、そして暗号化されてあなた自身の同期サーバーに保存されます。通信先はフライトデータに記載のサービスとそのサーバーだけです。"
+            "value" : "フライトの記録に登録は不要です。フライトはこのデバイス（と Apple Watch）、そして暗号化されて同期サーバーに保存されます。フィードの投稿とフィードのプロフィールは Keepsky のサーバーに保存されます。通信先はフライトデータに記載のサービスとそのサーバーだけです。"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "कोई खाता नहीं। उड़ानें इस डिवाइस (और आपकी Apple Watch) पर और, एन्क्रिप्ट होकर, आपके अपने सिंक सर्वर पर रहती हैं। अनुरोध केवल उड़ान डेटा में सूचीबद्ध सेवाओं और उसी सर्वर तक जाते हैं।"
+            "value" : "अपनी उड़ानों के लिए कोई साइन-अप नहीं। वे इस डिवाइस (और आपकी Apple Watch) पर और, एन्क्रिप्ट होकर, आपके सिंक सर्वर पर रहती हैं। फ़ीड की पोस्ट और आपकी फ़ीड प्रोफ़ाइल Keepsky के सर्वर पर रहती हैं। अनुरोध केवल उड़ान डेटा में सूचीबद्ध सेवाओं और उसी सर्वर तक जाते हैं।"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无需账户。航班保存在此设备（及你的 Apple Watch）上，并加密保存在你自己的同步服务器上。请求只发送到“航班数据”中列出的服务和该服务器。"
+            "value" : "记录航班无需注册。航班保存在此设备（及你的 Apple Watch）上，并加密保存在你的同步服务器上。动态里的帖子和你的动态资料保存在 Keepsky 的服务器上。请求只发送到“航班数据”中列出的服务和该服务器。"
           }
         }
       }
     },
-    "No account. Flights live on this device (and your Apple Watch). Requests go only to the services listed in Flight data." : {
+    "No sign-up for your flights. They live on this device (and your Apple Watch). Requests go only to the services listed in Flight data." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin cuenta. Los vuelos se guardan en este dispositivo (y en tu Apple Watch). Las solicitudes solo van a los servicios de Datos del vuelo."
+            "value" : "Sin registro para tus vuelos. Se guardan en este dispositivo (y en tu Apple Watch). Las solicitudes solo van a los servicios de Datos del vuelo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun compte. Les vols restent sur cet appareil (et votre Apple Watch). Les requêtes ne vont qu'aux services listés dans Données du vol."
+            "value" : "Aucune inscription pour vos vols. Ils restent sur cet appareil (et votre Apple Watch). Les requêtes ne vont qu'aux services listés dans Données du vol."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kein Konto. Flüge bleiben auf diesem Gerät (und Ihrer Apple Watch). Anfragen gehen nur an die unter Flugdaten aufgeführten Dienste."
+            "value" : "Keine Anmeldung für Ihre Flüge. Sie bleiben auf diesem Gerät (und Ihrer Apple Watch). Anfragen gehen nur an die unter Flugdaten aufgeführten Dienste."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アカウントは不要です。フライトはこのデバイス（と Apple Watch）に保存されます。通信先はフライトデータに記載のサービスだけです。"
+            "value" : "フライトの記録に登録は不要です。フライトはこのデバイス（と Apple Watch）に保存されます。通信先はフライトデータに記載のサービスだけです。"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "कोई खाता नहीं। उड़ानें इस डिवाइस (और आपकी Apple Watch) पर रहती हैं। अनुरोध केवल उड़ान डेटा में सूचीबद्ध सेवाओं तक जाते हैं।"
+            "value" : "अपनी उड़ानों के लिए कोई साइन-अप नहीं। वे इस डिवाइस (और आपकी Apple Watch) पर रहती हैं। अनुरोध केवल उड़ान डेटा में सूचीबद्ध सेवाओं तक जाते हैं।"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无需账户。航班保存在此设备（及你的 Apple Watch）上。请求只发送到“航班数据”中列出的服务。"
+            "value" : "记录航班无需注册。航班保存在此设备（及你的 Apple Watch）上。请求只发送到“航班数据”中列出的服务。"
           }
         }
       }

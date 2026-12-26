@@ -60,10 +60,14 @@ struct PrintArt: View, Animatable {
             let k = max(size.width / format.size.width, 0.1)
             drawSky(&ctx, full)
             drawStars(&ctx, full, k: k)
-            drawWeather(&ctx, full, k: k)
             let a = format.artRegion
-            let region = CGRect(x: full.width * a.minX, y: full.height * a.minY, width: full.width * a.width, height: full.height * a.height)
-            drawTrail(&ctx, Self.layout(print.points, in: region), k: k)
+            let art = CGRect(x: full.width * a.minX, y: full.height * a.minY, width: full.width * a.width, height: full.height * a.height)
+            let sc = CGFloat(print.trailScale)
+            let region = art.insetBy(dx: art.width * (1 - sc) / 2, dy: art.height * (1 - sc) / 2)
+            let pts = Self.layout(print.points, in: region)
+            drawSun(&ctx, full, art: art, end: pts.last, k: k)
+            drawWeather(&ctx, full, k: k)
+            drawTrail(&ctx, pts, k: k)
         }
         .accessibilityHidden(true)
     }
@@ -78,16 +82,33 @@ struct PrintArt: View, Animatable {
         return pts.map { CGPoint(x: Double(r.midX) + ($0.x - cx) * s, y: Double(r.midY) + ($0.y - cy) * s) }
     }
 
-    private func sky(at t: Double) -> PrintSky {
+    /// The ink for marks drawn where the flight was a share `t` of the way along.
+    private func ink(at t: Double) -> PrintRGB {
         let s = print.samples
-        guard !s.isEmpty else { return .night }
-        return s[min(s.count - 1, max(0, Int((t * Double(s.count)).rounded(.down))))].sky
+        guard !s.isEmpty else { return .white }
+        return PrintSky.ink(on: PrintSky.tint(elevation: s[min(s.count - 1, max(0, Int((t * Double(s.count)).rounded(.down))))].sunElevation))
+    }
+
+    /// The sun where it stood at landing: above the arrival end, higher on the print the higher it was in the sky,
+    /// larger and warmer near the horizon. Nothing once it had set more than a little.
+    private func drawSun(_ ctx: inout GraphicsContext, _ full: CGRect, art: CGRect, end: CGPoint?, k: CGFloat) {
+        let e = print.landingSunElevation
+        guard e > -3 else { return }
+        let h = min(max(e, -3), 60) / 60
+        let x = min(max(end?.x ?? full.width * 0.8, full.width * 0.12), full.width * 0.88)
+        let y = art.minY + art.height * CGFloat(0.62 - 0.55 * h)
+        let r = (26 - 10 * CGFloat(h)) * k
+        let warm = e < 8 ? Color(red: 1, green: 0.78, blue: 0.5) : Color(red: 1, green: 0.97, blue: 0.9)
+        let glow = 5.5 * r
+        ctx.fill(Path(ellipseIn: CGRect(x: x - glow, y: y - glow, width: 2 * glow, height: 2 * glow)),
+                 with: .radialGradient(Gradient(colors: [warm.opacity(e < 8 ? 0.45 : 0.3), warm.opacity(0)]), center: CGPoint(x: x, y: y), startRadius: r, endRadius: glow))
+        ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)), with: .color(warm.opacity(e < 0 ? 0.55 : 0.92)))
     }
 
     private func drawSky(_ ctx: inout GraphicsContext, _ full: CGRect) {
         let s = print.samples
         if s.count >= 2 {
-            let stops = s.enumerated().map { Gradient.Stop(color: $0.element.sky.color.color, location: CGFloat($0.offset) / CGFloat(s.count - 1)) }
+            let stops = s.enumerated().map { Gradient.Stop(color: PrintSky.tint(elevation: $0.element.sunElevation).color, location: CGFloat($0.offset) / CGFloat(s.count - 1)) }
             ctx.fill(Path(full), with: .linearGradient(Gradient(stops: stops), startPoint: CGPoint(x: full.minX, y: full.midY), endPoint: CGPoint(x: full.maxX, y: full.midY)))
         } else {
             ctx.fill(Path(full), with: .color(PrintSky.night.color.color))
@@ -171,9 +192,11 @@ struct PrintArt: View, Animatable {
         guard drawn.count > 1 else { return }
 
         // Soft diffusion: widest at the departure end, where the trail is oldest.
-        let firstX = pts.first!.x, lastX = pts.last!.x
+        // Runs from departure to arrival in whatever direction the route points.
+        let start = pts.first!, finish = pts.last!
+        let endPoint = hypot(finish.x - start.x, finish.y - start.y) < 1 ? CGPoint(x: start.x + 1, y: start.y) : finish
         let along = { (stops: [Gradient.Stop]) -> GraphicsContext.Shading in
-            .linearGradient(Gradient(stops: stops), startPoint: CGPoint(x: min(firstX, lastX), y: 0), endPoint: CGPoint(x: max(firstX, lastX) + 0.01, y: 0))
+            .linearGradient(Gradient(stops: stops), startPoint: start, endPoint: endPoint)
         }
         var centre = Path()
         centre.move(to: drawn[0].0)
@@ -189,7 +212,7 @@ struct PrintArt: View, Animatable {
         var stops: [Gradient.Stop] = []
         for (i, s) in print.samples.enumerated() {
             let t = n > 1 ? Double(i) / Double(n - 1) : 1
-            stops.append(Gradient.Stop(color: s.sky.ink.color.opacity(0.3 + 0.65 * t), location: CGFloat(t)))
+            stops.append(Gradient.Stop(color: PrintSky.ink(on: PrintSky.tint(elevation: s.sunElevation)).color.opacity(0.3 + 0.65 * t), location: CGFloat(t)))
         }
         for side in [-1.0, 1.0] {
             var line = Path()
@@ -214,16 +237,16 @@ struct PrintArt: View, Animatable {
             let r = 6.5 * k
             let c = CGPoint(x: p.x + dy / len * r, y: p.y - dx / len * r)
             ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
-                       with: .color(sky(at: f).ink.color.opacity(0.85)), lineWidth: 1.4 * k)
+                       with: .color(ink(at: f).color.opacity(0.85)), lineWidth: 1.4 * k)
         }
 
         // Ends: a ring where it started, a dot where it ended, and the plane while it is drawing.
         let o = pts[0], rr = 3.6 * k
         ctx.stroke(Path(ellipseIn: CGRect(x: o.x - rr, y: o.y - rr, width: 2 * rr, height: 2 * rr)),
-                   with: .color(sky(at: 0).ink.color.opacity(0.8)), lineWidth: 1.4 * k)
+                   with: .color(ink(at: 0).color.opacity(0.8)), lineWidth: 1.4 * k)
         let head = drawn.last!.0
         if shown >= 1 {
-            let end = print.diverted ? Color(red: 1, green: 0.71, blue: 0.28) : print.landingSky.ink.color
+            let end = print.diverted ? Color(red: 1, green: 0.71, blue: 0.28) : ink(at: 1).color
             let d = 9 * k
             ctx.fill(Path(ellipseIn: CGRect(x: head.x - d, y: head.y - d, width: 2 * d, height: 2 * d)), with: .color(end.opacity(0.18)))
             ctx.fill(Path(ellipseIn: CGRect(x: head.x - d / 2, y: head.y - d / 2, width: d, height: d)), with: .color(end))
