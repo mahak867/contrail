@@ -4,7 +4,7 @@ export const NAME = "Keepsky";
 export const ADDRESS = "https://keepsky.mahakf.xyz";
 export const EMAIL = "keepsky@mahakf.xyz";
 
-/** How much cheaper Premium is for people who join early, in percent. null until it's decided: then no number shows. */
-export const EARLY_OFF: number | null = null;
+/** How much cheaper the first year of Premium is for the early Premium list, in percent. A promise to everyone who joined. */
+export const EARLY_OFF = 50;
 
-export const fill = (html: string) => html.replaceAll("{{early}}", EARLY_OFF ? `early price, ${EARLY_OFF}% off` : "early price").replaceAll("{{name}}", NAME).replaceAll("{{email}}", EMAIL);
+export const fill = (html: string) => html.replaceAll("{{off}}", `${EARLY_OFF}%`).replaceAll("{{name}}", NAME).replaceAll("{{email}}", EMAIL);
