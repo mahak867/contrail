@@ -8,9 +8,9 @@ import UIKit
 /// Original to Keepsky; see docs/DESIGN.md.
 extension Theme {
     /// Sheet surface that sits over the full-screen map.
-    static let sheet = dyn(0xF5F7FA, 0x0B111B)
+    static let sheet = dyn(0xF4F6F8, 0x0C0D0F)
     /// Hairline separators on the sheet.
-    static let hairline = dyn(0xDCE2EA, 0x1C2635)
+    static let hairline = dyn(0xE1E6EC, 0x262A31)
     /// Premium accent for small labels and highlights.
     static let gold = dyn(0x8A6414, 0xE8C27A)
     /// Big secondary numerals (countdown gutter).
@@ -23,22 +23,22 @@ extension Theme {
 
         var colors: [Color] {
             switch self {
-            case .logbook:  return [Color(hex: 0x041422), Color(hex: 0x0A3442), Color(hex: 0x0E5A66)]
-            case .delays:   return [Color(hex: 0x2B0B04), Color(hex: 0x7A2A08), Color(hex: 0xB8530F)]
-            case .aircraft: return [Color(hex: 0x1A0820), Color(hex: 0x4E1648), Color(hex: 0x8E1F6A)]
-            case .sky:      return [Color(hex: 0xE4ECF6), Color(hex: 0xEDE6F4), Color(hex: 0xF7E9EF)]
-            case .routes:   return [Color(hex: 0x05101F), Color(hex: 0x13254A), Color(hex: 0x23407A)]
-            case .airports: return [Color(hex: 0x06180F), Color(hex: 0x0D3A25), Color(hex: 0x17613E)]
+            case .logbook:  return [Color(hex: 0x133B86), Color(hex: 0x1A4CA8), Color(hex: 0x3F7BC4)]
+            case .delays:   return [Color(hex: 0x2B2F3A), Color(hex: 0x5B3A33), Color(hex: 0xA85F36)]
+            case .aircraft: return [Color(hex: 0x0F1420), Color(hex: 0x1D2B47), Color(hex: 0x33507F)]
+            case .sky:      return [Color(hex: 0xDCE8F6), Color(hex: 0xE9EFF6), Color(hex: 0xF8E9D9)]
+            case .routes:   return [Color(hex: 0x0D1A33), Color(hex: 0x16356F), Color(hex: 0x2A5AA8)]
+            case .airports: return [Color(hex: 0x10231D), Color(hex: 0x1C4637), Color(hex: 0x33705A)]
             }
         }
 
         /// Accent used for the glow corner and the button tint.
         var glow: Color {
             switch self {
-            case .logbook:  return Color(hex: 0x4FD2FF)
+            case .logbook:  return Color(hex: 0xBFD8F8)
             case .delays:   return Color(hex: 0xFFB547)
-            case .aircraft: return Color(hex: 0xFF4FB8)
-            case .sky:      return Color(hex: 0xC2187A)
+            case .aircraft: return Color(hex: 0x8BB7F0)
+            case .sky:      return Color(hex: 0x1A4CA8)
             case .routes:   return Color(hex: 0x8FB4FF)
             case .airports: return Color(hex: 0x3CCF8E)
             }

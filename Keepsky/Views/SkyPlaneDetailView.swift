@@ -528,11 +528,11 @@ private struct SkyDetailMap: View {
         return Map(position: $camera) {
             if let r = route {
                 MapPolyline(coordinates: r.split.remaining.map(\.cl), contourStyle: .geodesic)
-                    .stroke(Theme.route.opacity(0.85), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [6, 6]))
+                    .stroke(Theme.mapLine.opacity(0.85), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [6, 6]))
                 MapPolyline(coordinates: r.split.flown.map(\.cl), contourStyle: .geodesic)
-                    .stroke(Theme.route.opacity(0.25), style: StrokeStyle(lineWidth: 10, lineCap: .round, lineJoin: .round))
+                    .stroke(Theme.mapLine.opacity(0.25), style: StrokeStyle(lineWidth: 10, lineCap: .round, lineJoin: .round))
                 MapPolyline(coordinates: r.split.flown.map(\.cl), contourStyle: .geodesic)
-                    .stroke(Theme.route, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                    .stroke(Theme.mapLine, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
                 SkyHeightRunsContent(runs: runs)
                 Annotation(r.from.code, coordinate: r.from.coordinate.cl) {
                     SkyAirportPin(code: r.from.code, city: r.from.city, isDestination: false)
@@ -634,9 +634,9 @@ private struct SkyDetailMap: View {
                 if let r = route {
                     // On the whole route, a plane just off the ground has no solid line to name yet.
                     if focus == .near || SkyRouteMath.showsFlown(r.split) {
-                        SkyLegendSwatch(color: Theme.route, dashed: false, label: String(localized: "Flown"))
+                        SkyLegendSwatch(color: Theme.mapLine, dashed: false, label: String(localized: "Flown"))
                     }
-                    SkyLegendSwatch(color: Theme.route, dashed: true, label: String(localized: "To fly"))
+                    SkyLegendSwatch(color: Theme.mapLine, dashed: true, label: String(localized: "To fly"))
                 } else {
                     SkyLegendSwatch(color: tint, dashed: false, label: String(localized: "Seen while you watched"))
                     SkyLegendSwatch(color: tint, dashed: false, arrow: true, label: String(localized: "Next 2 minutes"))
@@ -723,17 +723,17 @@ private struct SkyAirportPin: View {
             HStack(spacing: 3) {
                 Image(systemName: isDestination ? "airplane.arrival" : "airplane.departure")
                     .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(Theme.route)
+                    .foregroundStyle(Theme.mapLine)
                 Text(verbatim: code)
                     .font(.system(.caption, design: .rounded).weight(.heavy))
             }
             .padding(.horizontal, 6).padding(.vertical, 2)
             .background(Theme.card.opacity(0.94), in: Capsule())
-            .overlay(Capsule().stroke(Theme.route.opacity(0.7), lineWidth: 1))
+            .overlay(Capsule().stroke(Theme.mapLine.opacity(0.7), lineWidth: 1))
             Circle()
-                .fill(isDestination ? Theme.route : Theme.card)
+                .fill(isDestination ? Theme.mapLine : Theme.card)
                 .frame(width: 10, height: 10)
-                .overlay(Circle().stroke(isDestination ? Color.white : Theme.route, lineWidth: 2))
+                .overlay(Circle().stroke(isDestination ? Color.white : Theme.mapLine, lineWidth: 2))
         }
         // Sit the dot, not the tag, on the airport.
         .offset(y: -10)

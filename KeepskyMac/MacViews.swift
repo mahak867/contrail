@@ -4,8 +4,8 @@ import AppKit
 // MARK: - Palette (the iPhone app's Theme is in the app target, which the Mac doesn't build)
 
 enum MacTheme {
-    static let route = Color(red: 0.95, green: 0.31, blue: 0.72)
-    static let sky = Color(red: 0.31, green: 0.82, blue: 1.0)
+    static let route = Color("AccentColor")
+    static let sky = route
     static let ok = Color(red: 0.24, green: 0.81, blue: 0.56)
     static let warn = Color(red: 1.0, green: 0.71, blue: 0.28)
     static let bad = Color(red: 1.0, green: 0.42, blue: 0.42)
@@ -268,7 +268,12 @@ struct MacFlightDetail: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                CabinWindow(flight: flight, now: now, count: 3)
+                    .frame(height: 230)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .modifier(WindowArrival(id: flight.id))
                 NextFlightCard(flight: flight, now: now)
+                KeepsakePassCard(flight: flight, now: now, surface: Color(nsColor: .controlBackgroundColor))
                 HStack(alignment: .top, spacing: 24) {
                     endpointDetails(String(localized: "Departure"), flight.departure)
                     endpointDetails(String(localized: "Arrival"), flight.arrival)
@@ -277,6 +282,10 @@ struct MacFlightDetail: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Aircraft").font(.headline)
                         Text(verbatim: [a.model, a.registration].compactMap { $0 }.joined(separator: " · ")).foregroundStyle(.secondary)
+                        if let file = PlaneModel.file(for: a.typeCode) {
+                            PlaneStage(file: file, name: a.model ?? String(localized: "the aircraft"), tail: PlaneModel.tail(flight.airlineIATA))
+                                .frame(height: 260).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous)).padding(.top, 6)
+                        }
                     }
                 }
                 VStack(alignment: .leading, spacing: 4) {
@@ -325,6 +334,18 @@ struct MacFlightDetail: View {
             .font(.callout)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// On the Mac the row of windows is already there when another flight is picked, so opening one only fades it in.
+struct WindowArrival: ViewModifier {
+    var id: UUID
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.id(id).opacity(shown ? 1 : 0)
+            .onAppear { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.35)) { shown = true } }
     }
 }
 

@@ -119,14 +119,18 @@ products_group = add("group:Products", "PBXGroup",
 MAC_REUSED_SOURCES = ["Keepsky/Data/Networking.swift", "Keepsky/Data/HTTPCache.swift",
                       "Keepsky/Data/FlightDataProvider.swift", "Keepsky/Data/AeroDataBoxProvider.swift",
                       "Keepsky/Data/AirportDatabase.swift", "Keepsky/Services/PlaneDay.swift",
-                      "Keepsky/Services/Provenance.swift"]
-MAC_REUSED_RESOURCES = ["Keepsky/Resources/airports.json", "Keepsky/Localizable.xcstrings"]
+                      "Keepsky/Services/Provenance.swift", "Keepsky/Views/CabinWindow.swift",
+                      "Keepsky/Views/KeepsakePass.swift", "Keepsky/Views/PlaneStage.swift"]
+PLANES = ["B789", "A21N", "A321", "B739", "A359", "B77W", "B38M", "E75L"]
+MAC_REUSED_RESOURCES = ["Keepsky/Resources/airports.json", "Keepsky/Localizable.xcstrings", "Keepsky/Window.xcassets",
+                        *(f"Keepsky/Resources/Planes/{p}.usdz" for p in PLANES)]
 MAC_WIDGET_SOURCES = ["KeepskyWidgets/DesktopWidget.swift"]
 MAC_WIDGET_RESOURCES = ["KeepskyWidgets/Localizable.xcstrings"]
 reuse_ref = {}
 main_children = [sync[n] for n in SYNCED] + [config_group]
 if WITH_MAC:
-    rtype = {".swift": "sourcecode.swift", ".json": "text.json", ".xcstrings": "text.json.xcstrings"}
+    rtype = {".swift": "sourcecode.swift", ".json": "text.json", ".xcstrings": "text.json.xcstrings",
+             ".xcassets": "folder.assetcatalog", ".usdz": "file.usdz"}
     for path in MAC_REUSED_SOURCES + MAC_REUSED_RESOURCES + MAC_WIDGET_SOURCES + MAC_WIDGET_RESOURCES:
         reuse_ref[path] = add("reuse:" + path, "PBXFileReference",
                               {"lastKnownFileType": rtype[os.path.splitext(path)[1]], "name": path.replace("/", " › "),
@@ -269,6 +273,7 @@ mac_s = dict(VERS, **{
     "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.travel",
     "CODE_SIGN_ENTITLEMENTS": "Config/KeepskyMac.entitlements", "KEEPSKY_APP_GROUP": MAC_GROUP,
     "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+    "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
     "ENABLE_HARDENED_RUNTIME": "NO", "COMBINE_HIDPI_IMAGES": "YES", "ENABLE_PREVIEWS": "YES",
     "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/../Frameworks",
 })

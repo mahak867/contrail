@@ -212,7 +212,7 @@ struct GlowRoute: MapContent {
     var progress: Progress = .planned
     /// Fades the whole route (a diverted flight's original route).
     var dimmed = false
-    var tint: Color = Theme.route
+    var tint: Color = Theme.mapLine
 
     private func line(_ a: Coord, _ b: Coord) -> [CLLocationCoordinate2D] {
         GeoMath.greatCircle(a, b, segments: GlobeFraming.segments(forKm: GeoMath.distanceKm(a, b))).map(\.cl)
@@ -284,7 +284,7 @@ struct AltitudePlaneMarker: View {
             Image(systemName: "airplane")
                 .font(.system(size: size, weight: .bold))
                 .foregroundStyle(estimated ? Theme.muted : Color.white)
-                .shadow(color: (estimated ? Color.clear : Theme.route).opacity(0.9), radius: 3)
+                .shadow(color: (estimated ? Color.clear : Theme.mapLine).opacity(0.9), radius: 3)
                 .rotationEffect(angle)
         }
         .accessibilityHidden(true)

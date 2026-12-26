@@ -47,7 +47,7 @@ export async function openFlight(id: string, from?: Element | null): Promise<voi
     host.className = "open-host"; host.setAttribute("aria-hidden", "true"); mark.className = "open-mark";
     if (panel) Object.assign(host.style, { inset: "auto", left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`, borderRadius: "24px", overflow: "hidden" });
     // Drawn large and scaled down, so it stays sharp while it grows.
-    const W = 260, H = (W * 830) / 610, small = 92 / W, x = box.width / 2, y = Math.min(box.height * 0.4, 330);
+    const W = 260, H = (W * 830) / 610, small = 92 / W, x = box.width / 2, y = panel ? Math.min(box.height * 0.4, 330) : Math.min(box.height * 0.32, 290);
     Object.assign(mark.style, { width: `${W}px`, height: `${H}px` });
     const face = new Image(); face.src = markPicture; face.alt = ""; mark.append(face);
     host.append(scrim, mark); document.body.append(host);

@@ -52,7 +52,7 @@ struct DemoProvider: FlightDataProvider {
         let regNum = 100 + Int(seed % 899)
         f.aircraft = AircraftInfo(registration: "N\(regNum)\(["CT", "DM", "QX"][Int(seed % 3)])", icao24: nil,
                                   model: wide ? ["Boeing 787-9", "Airbus A350-900", "Boeing 777-300ER"][Int(seed % 3)] : ["Airbus A321neo", "Boeing 737 MAX 8", "Airbus A320neo"][Int(seed % 3)],
-                                  typeCode: wide ? "B789" : "A21N", ageYears: Double(1 + seed % 18) + 0.4,
+                                  typeCode: wide ? ["B789", "A359", "B77W"][Int(seed % 3)] : ["A21N", "B38M", "A20N"][Int(seed % 3)], ageYears: Double(1 + seed % 18) + 0.4,
                                   firstFlight: Calendar.current.date(byAdding: .year, value: -Int(2 + seed % 18), to: now),
                                   deliveryDate: nil, seats: wide ? 296 : 190, engines: "2 × jet", operatorName: airlineName, photoURL: nil, photoCredit: nil)
         f.callsign = "\(airline)\(f.flightNumberDigits)"

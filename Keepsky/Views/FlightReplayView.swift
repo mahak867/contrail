@@ -270,9 +270,9 @@ struct FlightReplayView: View {
             }
             if parts.flown.count >= 2 {
                 MapPolyline(coordinates: parts.flown.map(\.cl))
-                    .stroke(Theme.route.opacity(0.25), style: StrokeStyle(lineWidth: 10, lineCap: .round, lineJoin: .round))
+                    .stroke(Theme.mapLine.opacity(0.25), style: StrokeStyle(lineWidth: 10, lineCap: .round, lineJoin: .round))
                 MapPolyline(coordinates: parts.flown.map(\.cl))
-                    .stroke(Theme.route, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                    .stroke(Theme.mapLine, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
             }
             // Keyed by mapGeneration, so they are put on the map again once it has settled (see mapSettledOnce).
             ForEach(ReplayPin.pins(a, b, generation: mapGeneration), id: \.id) { pin in
@@ -613,7 +613,7 @@ private struct ReplayAirportDot: View {
         VStack(spacing: 2) {
             label.hidden()
             Circle().fill(Theme.card).frame(width: 12, height: 12)
-                .overlay(Circle().stroke(Theme.route, lineWidth: 3))
+                .overlay(Circle().stroke(Theme.mapLine, lineWidth: 3))
             label
         }
         .accessibilityHidden(true)
