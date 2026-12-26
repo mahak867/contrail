@@ -76,3 +76,11 @@
 .fr-agree .yes svg { color: var(--ok); } .fr-agree .no svg { color: var(--muted); }
 .fr-agree-act { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
 @media (min-width: 560px) { .fr-agree { grid-template-columns: 1fr 1fr; } }
+
+.fr-inline { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.fr-code { align-items: start; } .fr-code > .btn { margin-top: calc(1.3 * var(--t-foot) + 6px); }
+.fr-invited { max-width: 520px; }
+.fr-meet { display: grid; justify-items: center; gap: var(--s4); padding: var(--s8) var(--s5); border-radius: 24px; text-align: center; background: var(--hero-routes); }
+.fr-meet h2 { font: 750 1.5rem/1.2 var(--round); text-wrap: balance; overflow-wrap: anywhere; }
+.fr-meet p { max-width: 34ch; color: var(--hero-ink-2); }
+@media (max-width: 379px) { .fr-ticket { grid-template-columns: 120px minmax(0, 1fr); gap: var(--s3); } .fr-ticket-text b { font-size: 1.125rem; } .fr-hero, .fr-rows { padding-inline: var(--s4); } }

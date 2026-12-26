@@ -26,7 +26,7 @@ async function person(name = "Sky Watcher"): Promise<P> {
 }
 const card = (flights = 10, countries = ["India", "Singapore"], year = 2026) => ({
   all: { flights, km: flights * 1000, hours: flights * 2, countries: countries.length, airports: 5, longestKm: 6731 },
-  year: { year, flights: 1, km: 1000, hours: 2, countries: 1, airports: 2, longestKm: 1000 }, countries,
+  year: { year, flights: Math.min(1, flights), km: Math.min(1000, flights * 1000), hours: Math.min(2, flights * 2), countries: 1, airports: 2, longestKm: 1000 }, countries,
 });
 const invite = async (p: P): Promise<string> => (await call("POST", "/friends/invite", p.token)).body.invite.code;
 const list = async (p: P) => (await call("GET", "/friends", p.token)).body;

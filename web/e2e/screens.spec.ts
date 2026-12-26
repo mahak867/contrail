@@ -1,6 +1,6 @@
 // Pictures of every screen at phone and computer size, light and dark, into web/screens. Sample trips and made-up posts.
 import { expect, test, type Page } from "@playwright/test";
-import { friendsAnswer, iphone, PRIYA_ID } from "./fixtures/friends";
+import { friendsAnswer, PRIYA_ID } from "./fixtures/friends";
 import { stubFeed } from "./stub";
 
 const only = process.env.SHOTS ? new RegExp(process.env.SHOTS) : /./;
@@ -16,9 +16,8 @@ const SHOTS: Shot[] = [
   ["30-friends", "/friends"], ["31-compare", "/friends/PRIYA", async (p) => { await p.waitForTimeout(2500); }], ["31b-compare-further", "/friends/PRIYA", async (p) => { await p.locator(".fr-rows").scrollIntoViewIfNeeded(); await p.evaluate(() => { scrollBy(0, 480); document.querySelector(".fr-panel")?.scrollBy(0, 480); }); }],
   ["32-connect", "/friends", async (p) => { if (p.viewportSize()!.width < 1000) await p.getByRole("button", { name: "Connect" }).click(); if (p.viewportSize()!.width < 1000) await expect(p.getByRole("dialog")).toBeVisible(); await p.waitForTimeout(1500); }],
   ["33-agree", "/friends", async (p) => { await p.getByRole("button", { name: "Look" }).click(); await expect(p.getByRole("dialog")).toBeVisible(); await p.waitForTimeout(1500); }],
-  ["34-friends-none", "/friends", async (p) => { await p.route("**/v1/social/friends", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ ...friendsAnswer("/v1/social/friends", Date.now()), friends: [], requests: [] }) })); await p.reload(); }],
-  // Drawings of the iPhone app: the same content in its own frame, to look at before it is built in SwiftUI.
-  ["40-iphone-friends", "/friends", iphone], ["41-iphone-compare", "/friends/PRIYA", iphone], ["42-iphone-connect", "/friends", async (p) => { await p.getByRole("button", { name: "Connect" }).click(); await expect(p.getByRole("dialog")).toBeVisible(); await iphone(p); }],
+  ["34-friends-none", "/friends", async (p) => { await p.route("**/v1/social/friends", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ ...(friendsAnswer("/v1/social/friends", Date.now()) as object), friends: [], requests: [] }) })); await p.reload(); }],
+  ["35-invite", "/f/HR7M2QXK"],
   ["10-sky", "/sky"], ["11-passport", "/passport"], ["12-settings", "/settings"], ["13-connect", "/link"], ["14-premium", "/premium"],
   ["16-early", "/early-access"],
   ["17-early-joined", "/early-access", async (p) => { await p.getByRole("banner").getByRole("button", { name: "Early access" }).click(); await p.getByLabel(/Leave your email/).fill("asha@example.com"); await p.getByRole("button", { name: "I want early access" }).click(); await p.getByLabel(/100 to/).check(); }],
