@@ -76,7 +76,7 @@ export function toRoute(f: Flight, t: Secs): MapRoute {
   if (p !== "enRoute") return { ...r, progress: 0 };
   const e = positionEstimate(f, t);
   const flown = progressOf(f, e.coord);
-  return { ...r, style: "active", progress: flown, plane: { at: e.coord, track: (e.isLive ? f.position?.trackDeg : undefined) ?? bearing(e.coord, f.arrival.airport), live: e.isLive } };
+  return { ...r, style: "active", progress: flown, plane: { at: e.coord, track: (e.isLive ? f.position?.trackDeg : undefined) ?? bearing(e.coord, f.arrival.airport), live: e.isLive, type: f.aircraft?.typeCode } };
 }
 function progressOf(f: Flight, at: { lat: number; lon: number }): number {
   const rad = Math.PI / 180, d = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) =>

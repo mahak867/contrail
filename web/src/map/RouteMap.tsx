@@ -12,6 +12,7 @@ import { CLOSEST, Earth } from "./earth";
 import * as flat from "./flat";
 import { land, loadLand } from "./land";
 import * as round from "./logic";
+import type { Plane3D } from "./plane3d";
 import { distanceToLine, ease, frame, moveTime, routeWords, type Camera, type Insets, type Size } from "./logic";
 import "./map.css";
 import { measureAgain } from "./names";
@@ -23,7 +24,7 @@ export interface MapRoute {
   id: string; from: AirportRef; to: AirportRef; style: "active" | "planned" | "flown" | "quiet";
   /** 0..1 already flown along the great circle; solid behind, dashed ahead. */
   progress?: number;
-  plane?: { at: Coord; track: number; live: boolean };
+  plane?: { at: Coord; track: number; live: boolean; /** Type code, and the colour for its tail. */ type?: string; accent?: number };
   /** The route's name in the list screen readers get; the two cities when left out. */
   label?: string;
 }
@@ -70,6 +71,7 @@ interface Live {
   /** Turning by itself: when it last moved, and how long the last frames took. */
   spin: boolean; spunAt: number; slow: number; /** It has faced its first side, so it stays where it has turned to. */ faced: boolean;
   /** Draw now, however soon after the last frame. */ now: boolean; wait: ReturnType<typeof setTimeout> | undefined; /** How often the person has taken hold of the map. */ holds: number;
+  /** The flight's own plane as a small solid model, for the route in focus. */ solid: Plane3D | null; solidFor: string | undefined;
   pointers: Map<number, { x: number; y: number }>; travelled: number; lastTap: { t: number; x: number; y: number };
 }
 
@@ -86,7 +88,7 @@ export function RouteMap(p: Props): ReactElement {
   cur.current = { p, insets, scheme, calm, detailed, satellite, alone };
   const live = useRef<Live>({
     cam: null, size: { w: 0, h: 0 }, look: null, painted: { lines: [], planes: [] }, frame: 0, globeStale: true, moving: false, settle: undefined, flight: null,
-    touched: false, framedFor: "", focus: undefined, flat: detailed, earth: null, me: where.get().me, spin: false, spunAt: 0, slow: 0, faced: false, now: false, wait: undefined, holds: 0, pointers: new Map(), travelled: 0, lastTap: { t: 0, x: 0, y: 0 },
+    touched: false, framedFor: "", focus: undefined, flat: detailed, earth: null, me: where.get().me, spin: false, spunAt: 0, slow: 0, faced: false, now: false, wait: undefined, holds: 0, solid: null, solidFor: undefined, pointers: new Map(), travelled: 0, lastTap: { t: 0, x: 0, y: 0 },
   });
 
   const middle = useCallback(() => { const f = frame(live.current.size, cur.current.insets); return { x: f.x + f.w / 2, y: f.y + f.h / 2 }; }, []);
@@ -129,7 +131,12 @@ export function RouteMap(p: Props): ReactElement {
         paintOver(under, v, busy ? (land.low ?? land.high) : (land.high ?? land.low), land.names, cur.current.p.routes, !busy);
       } else { paintGlobe(under, v, s.moving ? (land.low ?? land.high) : (land.high ?? land.low), now()); if (land.names && cur.current.p.controls !== false) nameGlobe(under, v, land.names, cur.current.p.routes); }
     }
-    s.painted = paintRoutes(over, v, cur.current.p.routes, cur.current.p.focus);
+    s.painted = paintRoutes(over, v, cur.current.p.routes, cur.current.p.focus, s.solid?.loaded ? s.solidFor : undefined);
+    const own = s.solid && cur.current.p.routes.find((r) => r.id === s.solidFor), spot = s.painted.solid;
+    if (s.solid && own?.plane?.type) {
+      const small = Math.min(s.size.w, s.size.h) < 500;
+      s.solid.show({ x: spot?.x ?? -999, y: spot?.y ?? -999, turn: spot?.turn ?? 0, track: own.plane.track, at: own.plane.at, type: own.plane.type, accent: own.plane.accent ?? 0x12408f, px: small ? 76 : 98, secs: now() });
+    }
     for (const ring of pulses.current?.children ?? []) {
       const at = s.painted.planes.find((x) => x.id === (ring as HTMLElement).dataset.id);
       (ring as HTMLElement).hidden = !at;
@@ -289,6 +296,18 @@ export function RouteMap(p: Props): ReactElement {
   }, [key, p.focus, framing, moveTo]);
   useEffect(() => { ask(false); }, [p.routes, p.focus, ask]);
 
+  // The solid plane, once a flight in the air is picked and its type has a model. The drawn one stays until then, and wherever 3D can't run.
+  const model = useRef<HTMLCanvasElement>(null), flying = p.routes.find((r) => r.id === p.focus && r.plane?.type), solid = flying?.id;
+  useEffect(() => {
+    if (!solid || !model.current) return;
+    let on = true; const s = live.current, c = model.current;
+    void import("./plane3d").then(({ Plane3D, hasModel }) => {
+      if (!on || !hasModel(cur.current.p.routes.find((r) => r.id === solid)?.plane?.type)) return;
+      try { s.solid = new Plane3D(c, () => { ask(false); }); s.solidFor = solid; ask(false); } catch { /* the drawn plane stays */ }
+    }, () => undefined);
+    return () => { on = false; s.solid?.end(); s.solid = null; s.solidFor = undefined; };
+  }, [solid, ask]);
+
   const local = (e: { clientX: number; clientY: number }) => { const b = root.current!.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
   const routeAt = (at: { x: number; y: number }, reach: number): string | undefined => {
     let best: string | undefined, near = reach;
@@ -351,6 +370,7 @@ export function RouteMap(p: Props): ReactElement {
       <div ref={pulses} aria-hidden="true">{p.routes.filter((r) => r.plane?.live).map((r) => <span key={r.id} data-id={r.id} className="rmap-pulse" hidden />)}</div>
       <canvas ref={top} className="rmap-top" role="application" aria-label={`${detailed ? "Detailed map. Arrow keys move it" : satellite ? "Satellite globe. Arrow keys turn it" : "Globe. Arrow keys turn it"}, plus and minus zoom, zero shows the whole route.`} tabIndex={0}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={keys} />
+      {solid && <canvas key={solid} ref={model} className="rmap-solid" width={1} height={1} aria-hidden="true" />}
       <ul className="vh">{p.routes.map((r) => <li key={r.id}>{routeWords(r)}</li>)}</ul>
       {buttons && (
         <div className={cx("rmap-buttons", p.controls === false && "rmap-corner")} style={p.controls === false ? undefined : { top: insets.top + 12, right: insets.right + 12 }}>

@@ -51,3 +51,4 @@
 .rmap-phone .rmap-views { top: calc(12px + env(safe-area-inset-top)); right: 14px; }
 .rmap-phone .rmap-views .segmented button { padding: 0 11px; min-height: 40px; }
 .rmap-phone .rmap-corner { top: calc(66px + env(safe-area-inset-top)); }
+.rmap .rmap-solid { inset: auto; left: 0; top: 0; width: 260px; height: 260px; pointer-events: none; }

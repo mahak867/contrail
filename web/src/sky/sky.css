@@ -107,3 +107,26 @@
   .sky-facts { grid-template-columns: repeat(4, 1fr); }
 }
 @media (min-width: 1000px) and (max-width: 1340px) { .sky-facts { grid-template-columns: 1fr 1fr; } }
+
+/* The 3D sky. Names look like the satellite map's: white with a dark edge, no boxes. */
+.sky3 { position: relative; height: min(74vh, 118vw); margin-inline: calc(var(--s4) * -1); overflow: hidden; background: #9fb4c6; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+@media (min-width: 900px) { .sky3 { height: min(72vh, 760px); margin-inline: 0; border-radius: 22px; } }
+.sky3 canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 500ms ease-out; cursor: grab; }
+.sky3 canvas:active { cursor: grabbing; }
+.sky3.ready canvas { opacity: 1; }
+.sky3-names { position: absolute; inset: 0; pointer-events: none; color: #fff; text-shadow: 0 0 3px #000c, 0 1px 2px #000a, 0 0 10px #0006; }
+.sky3-names > * { position: absolute; left: 0; top: 0; }
+.sky3-name { display: grid; justify-items: center; margin: -16px 0 0; transform: translateX(-50%); font: 700 13px/1.2 var(--font); white-space: nowrap; transition: opacity 180ms; }
+.sky3-name i { font: 600 11px/1.25 var(--font); font-style: normal; opacity: 0.92; font-variant-numeric: tabular-nums; }
+.sky3-name.on { font-size: 15px; } .sky3-name.on i { font-size: 12.5px; }
+.sky3-name.off { opacity: 0; }
+.sky3-way { transform: translate(-50%, -50%); font: 700 13px/1 var(--font); opacity: 0.86; }
+.sky3-you { width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #1f86ff; border: 3px solid #fff; box-shadow: 0 1px 6px #0007, 0 0 0 9px #1f86ff33; }
+.sky3-top { position: absolute; inset: 12px 14px auto; display: flex; align-items: center; gap: 10px; color: #fff; font: 600 var(--t-foot)/1.3 var(--font); text-shadow: 0 0 3px #000b, 0 1px 2px #0009; pointer-events: none; }
+.sky3-top span { display: inline-flex; align-items: center; gap: 6px; } .sky3-right { margin-left: auto; }
+.sky3-credit { margin-top: calc(var(--s2) * -1); }
+@media (prefers-reduced-motion: reduce) { .sky3 canvas, .sky3-name { transition: none; } }
+/* With land to show, the picture comes first and the words about it after. */
+.sky-first .sky-grid { order: -1; } .sky-first .sky-chips { order: -2; } .sky-first .page-head { order: -3; }
+.sky3-top .tag, .sky3-top [class*="sample"] { color: #fff; border-color: #ffffffb0; background: #0b122033; text-shadow: none; }
+.sky3-name.plain::before { content: ""; width: 7px; height: 7px; margin-bottom: 3px; border-radius: 50%; background: #fff; box-shadow: 0 0 5px #000a; }
