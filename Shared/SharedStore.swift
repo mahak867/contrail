@@ -4,9 +4,9 @@ import Foundation
 /// Everything stays on the device; nothing is sent anywhere except the flight-data requests you configure.
 enum SharedStore {
     static var appGroupID: String? {
-        guard let id = Bundle.main.object(forInfoDictionaryKey: "ContrailAppGroup") as? String, !id.isEmpty else { return nil }
-        // xtool (Windows/Linux builds) signs with a per-account prefix: bundle "XTL-ABCD1234.app.contrail.Contrail"
-        // and group "group.XTL-ABCD1234.app.contrail.shared". Rebuild the group ID to match.
+        guard let id = Bundle.main.object(forInfoDictionaryKey: "KeepskyAppGroup") as? String, !id.isEmpty else { return nil }
+        // xtool (Windows/Linux builds) signs with a per-account prefix: bundle "XTL-ABCD1234.app.keepsky.Keepsky"
+        // and group "group.XTL-ABCD1234.app.keepsky.shared". Rebuild the group ID to match.
         let groupPrefix = "group."
         if let bundleID = Bundle.main.bundleIdentifier, bundleID.hasPrefix("XTL-"),
            let accountPrefix = bundleID.split(separator: ".").first,

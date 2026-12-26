@@ -94,7 +94,7 @@ function useProblemText(p: Problem): string {
 export function Failure({ problem: p, retry, busy, level }: { problem: Problem; retry: () => void; busy?: boolean; level?: 2 | 3 }) {
   const text = useProblemText(p), look = LOOK[p.kind];
   const body = p.kind === "off" ? "This server hasn't turned it on yet. Your flights, passport and sky work as usual." : p.kind === "offline" ? "Posts you've seen before show here once they've loaded. Connect to see what's new." : text;
-  return <Empty icon={look.icon} title={p.kind === "offline" && navigator.onLine ? "Contrail can't be reached" : look.title} level={level} actions={p.kind !== "gone" && <Button kind="quiet" icon="refresh" busy={busy} onClick={retry}>{p.kind === "off" ? "Check again" : "Try again"}</Button>}>{body}</Empty>;
+  return <Empty icon={look.icon} title={p.kind === "offline" && navigator.onLine ? "Keepsky can't be reached" : look.title} level={level} actions={p.kind !== "gone" && <Button kind="quiet" icon="refresh" busy={busy} onClick={retry}>{p.kind === "off" ? "Check again" : "Try again"}</Button>}>{body}</Empty>;
 }
 /** The same in one line, above or below things that did load. */
 export function FailureLine({ problem: p, retry, before }: { problem: Problem; retry: () => void; before?: string }) {

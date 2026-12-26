@@ -2,7 +2,7 @@
   "name": "contrail-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "Optional free Cloudflare Worker for Contrail: encrypted device sync, shared flight-status cache and email import.",
+  "description": "Optional free Cloudflare Worker for Keepsky: encrypted device sync, shared flight-status cache and email import.",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",

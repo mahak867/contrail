@@ -1,4 +1,4 @@
-// The helper's only connection: HTTPS calls to your Contrail Worker with the JOBS_TOKEN secret.
+// The helper's only connection: HTTPS calls to your Keepsky Worker with the JOBS_TOKEN secret.
 
 export class WorkerClient {
   /**
@@ -8,7 +8,7 @@ export class WorkerClient {
    */
   constructor(baseURL, token, fetchImpl = fetch) {
     const u = new URL(baseURL);
-    if (u.protocol !== "https:" && u.hostname !== "localhost" && u.hostname !== "127.0.0.1") throw new Error("CONTRAIL_URL must be https");
+    if (u.protocol !== "https:" && u.hostname !== "localhost" && u.hostname !== "127.0.0.1") throw new Error("KEEPSKY_URL must be https");
     if (!token || token.length < 32) throw new Error("JOBS_TOKEN must be at least 32 characters");
     this.base = u.origin + u.pathname.replace(/\/+$/, "");
     this.token = token;
@@ -16,7 +16,7 @@ export class WorkerClient {
   }
 
   async call(method, path, { json, body, type } = {}) {
-    const headers = { authorization: `Bearer ${this.token}`, "user-agent": "contrail-helper/1" };
+    const headers = { authorization: `Bearer ${this.token}`, "user-agent": "keepsky-helper/1" };
     let payload;
     if (json !== undefined) {
       headers["content-type"] = "application/json";

@@ -94,7 +94,7 @@ function Buy({ onOpened }: { onOpened: () => void }) {
       {blocked && <div role="alert"><Notice icon="warn" tone="warn"><b>Cancel your older plan first.</b> A payment for it on your phone didn't go through and may still be taken. Cancel it in the App Store or Google Play, then come back. Nothing was charged here.</Notice></div>}
       {both && <Segmented label="How often you pay" value={period} onChange={setPeriod} options={[{ id: "yearly", label: "Yearly" }, { id: "monthly", label: "Monthly" }]} />}
       {now.map((o) => <div key={o.provider} className="pr-offer"><div><b className="pr-price">{price(o)}</b> <span className="muted">a {period === "yearly" ? "year" : "month"}</span></div><Button busy={busy === o.provider} disabled={busy !== null} onClick={() => void buy(o)}>Continue with {PAYS[o.provider]}</Button></div>)}
-      <p className="foot muted">Renews every {period === "yearly" ? "year" : "month"} until you cancel, which you can do here. You pay on the payment company's own page, and Contrail never sees your card.</p>
+      <p className="foot muted">Renews every {period === "yearly" ? "year" : "month"} until you cancel, which you can do here. You pay on the payment company's own page, and Keepsky never sees your card.</p>
     </Card>
   );
 }
@@ -127,7 +127,7 @@ function Current({ plan }: { plan: Plan }) {
   };
   const badge = async (show: boolean) => { try { await api("PUT", "/v1/plan/badge", { show }); await loadPlan(true); } catch (e) { toast(explain(e)); } };
   return (
-    <Card title="Your plan"><p>{planWords(plan)}</p><p className="foot muted">{plan.period === "yearly" ? "Yearly" : plan.period === "monthly" ? "Monthly" : "Premium"}, through {STORE[plan.source ?? ""] ?? "Contrail"}.</p>
+    <Card title="Your plan"><p>{planWords(plan)}</p><p className="foot muted">{plan.period === "yearly" ? "Yearly" : plan.period === "monthly" ? "Monthly" : "Premium"}, through {STORE[plan.source ?? ""] ?? "Keepsky"}.</p>
       {stuck && <div role="alert"><Notice icon="warn" tone="warn" action={<Button kind="plain" small busy={busy} onClick={() => void cancel()}>Try again</Button>}><b>Your plan isn't cancelled yet.</b> The payment company didn't confirm it.</Notice></div>}
       <div className="row" style={{ flexWrap: "wrap" }}>{(plan.renews || unpaid) && <Button kind="quiet" small busy={busy} onClick={() => void manage()}>Manage or cancel</Button>}
         {plan.plan === "premium" && <Button kind="quiet" small onClick={() => void badge(!plan.badge)}>{plan.badge ? "Hide the mark in the feed" : "Show the mark in the feed"}</Button>}</div>

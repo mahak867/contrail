@@ -9,7 +9,7 @@ multiset of argument types per position. Positional (%1$@) and sequential (%@)
 forms are both accepted, so "%@ %lld" matches "%2$lld %1$@".
 
 Exits 1 and lists every mismatch. Usage:
-  python3 tools/check_xcstrings_placeholders.py Contrail/Localizable.xcstrings ...
+  python3 tools/check_xcstrings_placeholders.py Keepsky/Localizable.xcstrings ...
 """
 import json
 import re
@@ -115,7 +115,7 @@ def check(path):
 
 
 def main(argv):
-    paths = argv[1:] or ["Contrail/Localizable.xcstrings", "ContrailWatch/Localizable.xcstrings"]
+    paths = argv[1:] or ["Keepsky/Localizable.xcstrings", "KeepskyWatch/Localizable.xcstrings"]
     problems = []
     for p in paths:
         problems += check(p)

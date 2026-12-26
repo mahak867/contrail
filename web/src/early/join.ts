@@ -1,11 +1,5 @@
-// The coming-soon page (early-access.html): joining the list, the price question and removing an email. Plain
+// The launch page (early-access.html): joining the list, the price question and removing an email. Plain
 // scripts, so the page stays small for someone arriving from a post. The server side is backend/src/early.ts.
-import "@fontsource-variable/inter/wght.css";
-import "@fontsource-variable/nunito/wght.css";
-import "../styles/tokens.css";
-import "../styles/base.css";
-import "../styles/ui.css";
-import "./early.css";
 import { ApiError, post, sayWhy } from "./api";
 import { PRICES, type Currency } from "./prices";
 
@@ -18,12 +12,12 @@ function send(form: HTMLFormElement, error: HTMLElement, field: HTMLInputElement
   const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
   if (button.disabled) return;
   error.textContent = ""; field?.removeAttribute("aria-invalid");
-  button.disabled = true;
+  const says = button.textContent; button.disabled = true; button.textContent = "Sending…"; form.setAttribute("aria-busy", "true");
   work().catch((e: unknown) => {
     error.textContent = sayWhy(e);
     if (field && e instanceof ApiError && e.code === "bad_email") field.setAttribute("aria-invalid", "true");
     field?.focus();
-  }).finally(() => { button.disabled = false; });
+  }).finally(() => { button.disabled = false; button.textContent = says; form.removeAttribute("aria-busy"); });
 }
 function emailIn(input: HTMLInputElement): string {
   const v = input.value.trim();
@@ -36,7 +30,7 @@ joinForm.addEventListener("submit", (e) => {
   const input = $<HTMLInputElement>("email");
   send(joinForm, $("join-error"), input, async () => {
     const email = emailIn(input);
-    await post("/v1/early", { email, nickname: (joinForm.elements.namedItem("nickname") as HTMLInputElement).value });
+    await post("/v1/early", { email, nickname: (joinForm.elements.namedItem("zq") as HTMLInputElement).value });
     joinedAs = email;
     joinForm.hidden = true; $("joined").hidden = false; $("joined-title").focus();
   });
@@ -69,8 +63,15 @@ removeForm.addEventListener("submit", (e) => {
   const input = $<HTMLInputElement>("remove-email");
   $("remove-done").textContent = "";
   send(removeForm, $("remove-error"), input, async () => {
-    await post("/v1/early/remove", { email: emailIn(input) });
+    const email = emailIn(input);
+    await post("/v1/early/remove", { email });
     input.value = "";
+    // Removed means removed: the window behind "Early access" goes back to its start, so a late answer to the price
+    // question can't put the email back.
+    if (joinedAs.toLowerCase() === email.toLowerCase()) { joinedAs = ""; joinForm.reset(); priceForm.reset(); joinForm.hidden = priceForm.hidden = false; $("joined").hidden = $("price-thanks").hidden = true; }
     $("remove-done").textContent = "Done. If that email was on the list, it's gone now.";
   });
 });
+
+// Before this script is here a press would only reload the page, so the buttons wait for it.
+for (const b of document.querySelectorAll<HTMLButtonElement>("#join-form [type=submit], #remove-form [type=submit]")) b.disabled = false;

@@ -3,13 +3,13 @@ import Foundation
 /// The iPhone's alert categories (`NotificationPolicy.Category`, which only the iPhone app compiles), named again
 /// here so the watch can give each its own long-look notification. A unit test keeps the two lists identical.
 enum WatchNotificationCategory: String, CaseIterable {
-    case gate = "contrail.alert.gate"
-    case delay = "contrail.alert.delay"
-    case boarding = "contrail.alert.boarding"
-    case cancelled = "contrail.alert.cancelled"
-    case diverted = "contrail.alert.diverted"
-    case combined = "contrail.alert.combined"
-    case general = "contrail.alert.general"
+    case gate = "keepsky.alert.gate"
+    case delay = "keepsky.alert.delay"
+    case boarding = "keepsky.alert.boarding"
+    case cancelled = "keepsky.alert.cancelled"
+    case diverted = "keepsky.alert.diverted"
+    case combined = "keepsky.alert.combined"
+    case general = "keepsky.alert.general"
 }
 
 extension Flight {

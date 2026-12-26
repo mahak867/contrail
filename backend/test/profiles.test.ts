@@ -20,7 +20,7 @@ import {
   rankSuggestions,
 } from "../src/profiles";
 
-const BASE = "https://contrail.example.workers.dev";
+const BASE = "https://keepsky.example.workers.dev";
 const E = env as unknown as Env;
 const MOD = { authorization: `Bearer ${(E as unknown as { MOD_TOKEN: string }).MOD_TOKEN}` };
 

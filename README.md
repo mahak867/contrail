@@ -1,6 +1,6 @@
-# Contrail
+# Keepsky
 
-Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. There is no account, no sign-up and no server of ours: it works on any device you own. It is inspired by the category of premium flight trackers, but has its own name and design.
+Keepsky is a free, original flight tracker for iPhone, iPad and Apple Watch. There is no account, no sign-up and no server of ours: it works on any device you own. It is inspired by the category of premium flight trackers, but has its own name and design.
 
 ## Features
 
@@ -13,7 +13,7 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - ADS-B observed takeoff and landing: the first fix in the air after a takeoff roll of 60 kt or more, and the first fix on the ground within 5 km of the airport. They fill in when the schedule feed is late or silent, are labelled "ADS-B observed", and never replace a time the airline confirmed: both are shown.
 - Flight replay: any flight with a recorded track (open it from the flight's actions menu, or from Flight replays in Passport) plays back on a scrubbable timeline. The plane moves along the path it flew, with an altitude and ground-speed profile (Swift Charts, with an Audio Graph for VoiceOver) marking takeoff, top of climb, top of descent and landing, and the replay can be shared as an image. Under Reduce Motion the plane jumps to each point instead of gliding.
 - Hazard layer on the flight map: SIGMET and G-AIRMET areas near the route and recent pilot reports beside it, from the same Aviation Weather Center data as the turbulence card, from 30 hours before takeoff until landing. Severity shows as words, a three-bar mark and the outline's dash pattern and width, not colour alone; a legend explains each shape, and its own opacity slider keeps the route readable.
-- An independent landing estimate from the plane's own distance and ground speed, shown under the arrival forecast. When it and the schedule feed are more than 10 minutes apart, Contrail says "Sources disagree" and which one is newer.
+- An independent landing estimate from the plane's own distance and ground speed, shown under the arrival forecast. When it and the schedule feed are more than 10 minutes apart, Keepsky says "Sources disagree" and which one is newer.
 - Holding, go-arounds and slow stretches near the arrival, read from the recorded track: a full circle of turning near the destination (or, with sparse fixes, a long way flown without getting closer), a climb of 1,000 ft or more after a low approach, and long stretches well below cruise speed above 10,000 ft. The arrival forecast explains them in plain words, moves the landing estimate when the airline hasn't caught up, and an optional alert says so once.
 - Schedule watch: flights 3 to 120 days out are checked every 12 to 24 hours (with your own data key) against the schedule first saved. A retime of 15 minutes or more, a new number, a new airport or a cancellation gets one alert and a "Your flight changed" card with before and after, plus what the US DOT refund rule and EU261 or UK261 may offer, worded as "may".
 - Altitude, speed and time remaining; aircraft type, registration, age and seats.
@@ -58,7 +58,7 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 **Platforms**
 - Live Activities and Dynamic Island (countdown to departure or landing, gate, belt).
 - Home Screen, Lock Screen and StandBy widgets, with a refresh button on the medium widget and Smart Stack ranking around boarding and in the air. Edit the "Next flight" widget to follow your next flight, one flight you pick, or a friend's next flight.
-- Trip widgets: Today's trip (every leg of the day with gates and the time to the next step), a trip countdown, and your latest Contrail Print. Both trip widgets also come in Lock Screen sizes (circular, rectangular and inline).
+- Trip widgets: Today's trip (every leg of the day with gates and the time to the next step), a trip countdown, and your latest Keepsky Print. Both trip widgets also come in Lock Screen sizes (circular, rectangular and inline).
 - A "Next flight" control for Control Center, the Lock Screen and the Action button (iOS 18) that shows the gate or time and opens the flight.
 - A Focus filter that hides friends' flights or silences their alerts while a Focus is on. A Travel Focus can show only today's flights, start the next flight's Live Activity and keep alerts to urgent ones; a Sleep Focus can hold the morning-of brief until you wake up.
 - Arrival phrasebook (iOS 18): six phrases for the first hour in another country (baggage claim, a taxi to your hotel, the train into town, a connection, a missing bag, thank you), translated on the iPhone into the arrival country's main language and shown full screen to hand to someone. Long-press your flight notes to translate a pasted airline message.
@@ -74,7 +74,7 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - Impossible updates (arrival before departure, a schedule jumping to another day) are rejected and noted.
 - Over the ocean, the plane is dead-reckoned from its last ADS-B fix and clearly marked "Estimated".
 - Diversions are detected and shown on the map.
-- A forecast track record shows how close Contrail's delay forecasts were on your own flights.
+- A forecast track record shows how close Keepsky's delay forecasts were on your own flights.
 - "Gate not published yet" instead of blanks; predicted values are always labelled.
 
 **Light on battery and data**
@@ -87,7 +87,7 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 - Arrival forecast with taxi times; nearby traffic on the map; airport status map.
 - Passport: monthly charts, long layovers, travel reasons, aircraft report, shareable stickers, 2D/3D map.
 - Friends: alert level per person, reordering, shared air time, runway regulars podium, friends' connections.
-- Import from myFlightradar24, OpenFlights, App in the Air, FlightMemory, Logmyflight and JetLovers CSVs, and from TripIt or airline calendar feeds. A Shortcut can send an email's text to Contrail.
+- Import from myFlightradar24, OpenFlights, App in the Air, FlightMemory, Logmyflight and JetLovers CSVs, and from TripIt or airline calendar feeds. A Shortcut can send an email's text to Keepsky.
 - Apple Watch complications and Smart Stack, CarPlay Live Activity (iOS 26), iPad layout, Mac and Vision Pro (Designed for iPad), alternate icons.
 - A short first-run tour and in-context tips (gate badge, panel drag) that show once and then stay out of the way.
 - VoiceOver summaries everywhere, Dynamic Type layouts, status never shown by colour alone.
@@ -110,19 +110,19 @@ Contrail is a free, original flight tracker for iPhone, iPad and Apple Watch. Th
 
 ## Tests
 
-`ContrailTests` covers geodesy, gate normalisation, sanity checks, merge rules, codeshares, diversions, DST, dead-reckoning, boarding-pass parsing, notification policy, gate lookup, panel layout, airport delays, passport story, the forecast ledger and passenger rights. Run with ⌘U in Xcode.
+`KeepskyTests` covers geodesy, gate normalisation, sanity checks, merge rules, codeshares, diversions, DST, dead-reckoning, boarding-pass parsing, notification policy, gate lookup, panel layout, airport delays, passport story, the forecast ledger and passenger rights. Run with ⌘U in Xcode.
 
-`ContrailUITests` drives the app the way a person would, on demo data from the debug launch arguments in `Contrail/App/ScreenshotScenario.swift` (`-contrail.uitest 1 -contrail.uitest.reset YES` starts from a clean install): the welcome and demo trip, every card on a flight's details, adding a flight by number and from pasted text, Airports, Passport, Friends, each Settings page, the share sheet, the largest text size and, on iPad, the split view. CI runs them after the unit tests, on an iPhone and an iPad simulator.
+`KeepskyUITests` drives the app the way a person would, on demo data from the debug launch arguments in `Keepsky/App/ScreenshotScenario.swift` (`-keepsky.uitest 1 -keepsky.uitest.reset YES` starts from a clean install): the welcome and demo trip, every card on a flight's details, adding a flight by number and from pasted text, Airports, Passport, Friends, each Settings page, the share sheet, the largest text size and, on iPad, the split view. CI runs them after the unit tests, on an iPhone and an iPad simulator.
 
 ## Screenshots
 
-GitHub Actions also builds the app for an iPhone simulator, opens the main screens with demo data and saves them as the `contrail-screens` artifact on each run (`tools/screenshots.sh`). The launch arguments it uses (`ScreenshotScenario`) only work in Debug builds.
+GitHub Actions also builds the app for an iPhone simulator, opens the main screens with demo data and saves them as the `keepsky-screens` artifact on each run (`tools/screenshots.sh`). The launch arguments it uses (`ScreenshotScenario`) only work in Debug builds.
 
 ## Run it
 
-Requirements: Xcode 26+ to build (the app uses iOS 26 APIs behind availability checks), iOS 17+ to run. GitHub Actions builds it and runs `ContrailTests` and `ContrailUITests` on simulators for pull requests that are ready for review.
+Requirements: Xcode 26+ to build (the app uses iOS 26 APIs behind availability checks), iOS 17+ to run. GitHub Actions builds it and runs `KeepskyTests` and `KeepskyUITests` on simulators for pull requests that are ready for review.
 
-1. Open `Contrail.xcodeproj`.
+1. Open `Keepsky.xcodeproj`.
 2. Edit `Config/Base.xcconfig`: set `BUNDLE_PREFIX` to something unique (e.g. `com.yourname`) and set `DEVELOPMENT_TEAM`, or pick a team in Signing & Capabilities.
 3. Choose an iPhone simulator or device and press Run.
 
@@ -142,7 +142,7 @@ Every external service the app, widgets, watch app and server call, with its ter
 - [adsb.fi](https://adsb.fi) open data, asked first for live positions (community receivers; personal, non-commercial use only, credited with a link as its terms ask). API: https://github.com/adsbfi/opendata
 - [adsb.lol](https://adsb.lol), asked second (same format; off by default because it states no terms for this use).
 - [OpenSky Network](https://opensky-network.org), the last fallback for positions and the traffic layer (non-profit research and education terms).
-- [adsbdb](https://www.adsbdb.com): the aircraft (maker, model, owner) of planes in What's that plane?, by transponder address (switch off under Settings > Plane details). Routes by callsign aren't looked up: the route data behind adsbdb may not be used in Contrail.
+- [adsbdb](https://www.adsbdb.com): the aircraft (maker, model, owner) of planes in What's that plane?, by transponder address (switch off under Settings > Plane details). Routes by callsign aren't looked up: the route data behind adsbdb may not be used in Keepsky.
 - [Open-Meteo](https://open-meteo.com) forecasts at the arrival airport (CC BY 4.0), credited "Weather data by Open-Meteo.com" with a link beside each forecast.
 - [Nager.Date](https://github.com/nager/Nager.Date) public holidays.
 - NOAA [Aviation Weather Center](https://aviationweather.gov) (METAR, TAF, hazards), [FAA NAS Status](https://nasstatus.faa.gov) and the FAA NOTAM API (your own free keys): US government.
@@ -153,15 +153,15 @@ Every external service the app, widgets, watch app and server call, with its ter
 
 ### Airport data licence
 
-`Contrail/Resources/airports.json` (and `backend/src/airports.ts`, generated from it) holds fields from the OpenFlights airport database, so that file is offered under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/), with its contents under the Database Contents License, whatever [LICENSE](LICENSE) says about the rest of the repository. Contents © OpenFlights contributors and OurAirports (public domain). The rest of Contrail is not affected.
+`Keepsky/Resources/airports.json` (and `backend/src/airports.ts`, generated from it) holds fields from the OpenFlights airport database, so that file is offered under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/), with its contents under the Database Contents License, whatever [LICENSE](LICENSE) says about the rest of the repository. Contents © OpenFlights contributors and OurAirports (public domain). The rest of Keepsky is not affected.
 
 ## The web app
 
-[`web/`](web/README.md) is Contrail in the browser: your flights and their map, the sky view, Passport and the flight feed, in Safari, Chrome, Edge and Firefox on phones and computers. It shares the feed account, the synced flights and the plan with the phone app.
+[`web/`](web/README.md) is Keepsky in the browser: your flights and their map, the sky view, Passport and the flight feed, in Safari, Chrome, Edge and Firefox on phones and computers. It shares the feed account, the synced flights and the plan with the phone app.
 
 ## Updating the airport list
 
-`Contrail/Resources/airports.json` is generated. To refresh it from the latest OurAirports data:
+`Keepsky/Resources/airports.json` is generated. To refresh it from the latest OurAirports data:
 
 ```
 pip install timezonefinder
@@ -174,11 +174,11 @@ The script downloads `airports.csv` and `countries.csv`, keeps airports with an 
 
 - No server needed: alerts come from background refresh plus local notifications. iOS decides the timing (usually 15-60 minutes), so they are not instant push. The optional self-hosted server in [`backend/`](backend/README.md) checks flights on a schedule so every device reads one fresh copy, but it still isn't instant push (that needs Apple's push service and a paid developer account).
 - Delay forecasts are heuristic models built on public signals, not guarantees.
-- CarPlay shows Contrail through its Live Activity (iOS 26); there is no separate CarPlay app.
+- CarPlay shows Keepsky through its Live Activity (iOS 26); there is no separate CarPlay app.
 - Mac and Vision Pro run the iPad app (Designed for iPad). Any computer or phone with a browser can use the [web app](web/README.md).
 - Translations were machine-assisted; native-speaker review welcome.
 - Gate zoom only works where OpenStreetMap has the airport's gates mapped with gate numbers.
-- Schedule watch looks the flight up by number and date: a flight renumbered under a different number, or moved to another day, shows up as not found rather than as a change. Notice is measured from when Contrail saw the change; the airline may have told you sooner.
+- Schedule watch looks the flight up by number and date: a flight renumbered under a different number, or moved to another day, shows up as not found rather than as a change. Notice is measured from when Keepsky saw the change; the airline may have told you sooner.
 - Holding and go-around detection needs fixes every minute or so near the arrival, which mostly means the app is open; background refresh is too infrequent to see a hold.
 - The airport guide is only as good as OpenStreetMap at that airport: many terminals have few places mapped, few say whether a place is before or after security, and checkpoints are rarely mapped, so the walk from security starts at the middle of the terminal.
 
@@ -188,4 +188,4 @@ Everything stays on your device. Shared links strip seat and PNR. If you deploy 
 
 ## Licence and AI use
 
-Contrail is proprietary: all rights reserved (see [LICENSE](LICENSE)). Copying, redistributing or making derivative works needs written permission. Using any part of this repository to train or evaluate AI models, adding it to datasets or retrieval indexes, or letting AI agents and crawlers read or reproduce it is not allowed, except for work done for the copyright holder. Third-party data keeps its own licence (see Data sources & credits), and third-party code notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Keepsky is proprietary: all rights reserved (see [LICENSE](LICENSE)). Copying, redistributing or making derivative works needs written permission. Using any part of this repository to train or evaluate AI models, adding it to datasets or retrieval indexes, or letting AI agents and crawlers read or reproduce it is not allowed, except for work done for the copyright holder. Third-party data keeps its own licence (see Data sources & credits), and third-party code notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -1,4 +1,4 @@
-// Airline codes and names, from the app's Contrail/Data/AirlineDirectory.swift.
+// Airline codes and names, from the app's Keepsky/Data/AirlineDirectory.swift.
 
 /** [IATA, ICAO, name] */
 export const AIRLINES: readonly (readonly [string, string, string])[] = [

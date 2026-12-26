@@ -68,7 +68,7 @@ export function sameTrip(a: Flight, b: Flight): boolean {
 export function addFlight(f: Flight): Flight {
   const dupe = flights.get().own.find((x) => sameTrip(x, f));
   if (dupe) return dupe;
-  const added: Flight = { ...f, events: [...f.events, { id: uuid(), date: now(), kind: "added", message: "Added to Contrail" }] };
+  const added: Flight = { ...f, events: [...f.events, { id: uuid(), date: now(), kind: "added", message: "Added to Keepsky" }] };
   setOwn([...flights.get().own, added]);
   return added;
 }

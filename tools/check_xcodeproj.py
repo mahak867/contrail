@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Sanity-check Contrail.xcodeproj: parse with `pbxproj`, verify every ID reference resolves."""
+"""Sanity-check Keepsky.xcodeproj: parse with `pbxproj`, verify every ID reference resolves."""
 import os, re, sys
 from pbxproj import XcodeProject
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-path = os.path.join(root, "Contrail.xcodeproj", "project.pbxproj")
+path = os.path.join(root, "Keepsky.xcodeproj", "project.pbxproj")
 proj = XcodeProject.load(path)
 objs = proj.objects
 ids = set(objs.get_keys())

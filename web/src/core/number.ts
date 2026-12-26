@@ -1,4 +1,4 @@
-// Flight numbers as people type them (FlightNumber in Contrail/Data/FlightDataProvider.swift).
+// Flight numbers as people type them (FlightNumber in Keepsky/Data/FlightDataProvider.swift).
 
 export function parseNumber(raw: string): { airline: string; number: string } | null {
   const s = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");

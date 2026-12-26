@@ -6,7 +6,7 @@ import { SCENES, type SceneName } from "./scenes";
 const MIN = 60_000, H = 60 * MIN, D = 24 * H;
 /** Ids look like the server's: 22 letters, digits, dashes and underscores. */
 export const id = (name: string): string => name.padEnd(22, "0").slice(0, 22);
-const ORIGIN = "https://contrail.example", SIGNED = "?exp=4102444800&sig=" + "0".repeat(64);
+const ORIGIN = "https://keepsky.example", SIGNED = "?exp=4102444800&sig=" + "0".repeat(64);
 const url = (scene: SceneName, copy: "full" | "thumb") => `${ORIGIN}/ph/${id(scene)}/${copy}${SIGNED}`;
 const photo = (scene: SceneName): Photo => ({ url: url(scene, "full"), thumbURL: url(scene, "thumb"), width: SCENES[scene].width, height: SCENES[scene].height, tint: SCENES[scene].tint });
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);

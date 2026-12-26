@@ -1,4 +1,4 @@
-// The logbook's numbers from past flights, the same way the phone app counts them (Contrail/Services/Passport.swift).
+// The logbook's numbers from past flights, the same way the phone app counts them (Keepsky/Services/Passport.swift).
 import { landing, takeoff } from "../core/clock";
 import { distanceKm } from "../core/geo";
 import { localDay } from "../core/format";

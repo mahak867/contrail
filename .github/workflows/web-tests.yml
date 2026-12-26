@@ -10,7 +10,7 @@ on:
       - 'web/**'
       - 'backend/src/**'
       - 'backend/migrations/**'
-      - 'Contrail/Resources/airports.json'
+      - 'Keepsky/Resources/airports.json'
       - '.github/workflows/web-tests.yml'
   push:
     branches: [main]
@@ -21,6 +21,10 @@ on:
     inputs:
       shots:
         description: Only take the pictures whose names match this pattern (such as ^05-feed); empty takes them all
+        type: string
+        default: ''
+      tests:
+        description: Only run the browser tests in files whose names match this (such as launch); empty runs them all
         type: string
         default: ''
 
@@ -73,7 +77,9 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit firefox
       - run: npm run build
-      - run: npx playwright test --project=chromium --project=webkit --project=firefox --project=iphone-webkit --project=android-chromium
+      - env:
+          TESTS: ${{ inputs.tests }}
+        run: npx playwright test $TESTS --project=chromium --project=webkit --project=firefox --project=iphone-webkit --project=android-chromium
 
   screens:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && (github.event.action != 'labeled' || github.event.label.name == 'web-screens') && contains(github.event.pull_request.labels.*.name, 'web-screens'))

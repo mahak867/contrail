@@ -8,7 +8,7 @@ import type { Env } from "../src/env";
 import { newId } from "../src/photos";
 import { FOLLOWING_WALK_MIN, FOLLOWING_WINDOW, type FeedFilter, feedQuery, postSelect } from "../src/social";
 
-const BASE = "https://contrail.example.workers.dev";
+const BASE = "https://keepsky.example.workers.dev";
 const E = env as unknown as Env;
 const ACCOUNTS = 2000;
 const POSTS = 10000;

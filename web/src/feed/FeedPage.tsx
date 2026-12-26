@@ -53,7 +53,7 @@ export default function FeedPage() {
       { label: "Blocked people", icon: "block", onPick: () => open({ kind: "blocked" }) },
     ] as MenuItem[] : [
       { label: "Pick a name", icon: "user", onPick: () => open({ kind: "join", why: "use the feed", then: () => undefined }) },
-      { label: "I already use Contrail on my phone", icon: "phone", onPick: () => go("/link") },
+      { label: "I already use Keepsky on my phone", icon: "phone", onPick: () => go("/link") },
     ] as MenuItem[]),
     { label: "Feed rules", icon: "info", onPick: () => open({ kind: "rules" }) },
     { label: "Settings", icon: "settings", onPick: () => go("/settings") },
@@ -106,5 +106,5 @@ export default function FeedPage() {
 function Freshness({ saved, at, online, has }: { saved: boolean; at: number; online: boolean; has: boolean }) {
   const t = useNow(30);
   if (!has || (online && !saved)) return null;
-  return <Notice icon="offline" action={online ? <button type="button" className="feed-text-btn" onClick={() => void load(true)}>Try again</button> : undefined}><b>{online ? "Contrail can't be reached." : "You're offline."}</b> {saved ? `These are saved posts from ${fmt.ago(at / 1000, t)}. Photos may be missing.` : `Last updated ${fmt.ago(at / 1000, t)}.`}</Notice>;
+  return <Notice icon="offline" action={online ? <button type="button" className="feed-text-btn" onClick={() => void load(true)}>Try again</button> : undefined}><b>{online ? "Keepsky can't be reached." : "You're offline."}</b> {saved ? `These are saved posts from ${fmt.ago(at / 1000, t)}. Photos may be missing.` : `Last updated ${fmt.ago(at / 1000, t)}.`}</Notice>;
 }

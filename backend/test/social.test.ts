@@ -4,7 +4,7 @@ import { handleFetch } from "../src/api";
 import type { Env } from "../src/env";
 import { cleanupSocial } from "../src/social";
 
-const BASE = "https://contrail.example.workers.dev";
+const BASE = "https://keepsky.example.workers.dev";
 const E = env as unknown as Env;
 const D1_ONLY: Env = { ...E, PHOTOS: undefined };
 
@@ -87,7 +87,7 @@ describe("accounts", () => {
   });
 
   it("files a feed key under the same id the app expects", async () => {
-    // ContrailTests/FlightFeedTests.swift checks the same key and id.
+    // KeepskyTests/FlightFeedTests.swift checks the same key and id.
     const t = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
     const made = await j(call("PUT", "/v1/social/me", { token: t, body: { displayName: "Vector" } }));
     const row = await E.DB.prepare("SELECT account_id FROM account_keys WHERE key_id = ?1")

@@ -8,7 +8,7 @@ import { LINK_ALPHABET, LINK_TTL_MS, MAX_DEVICES, cleanDeviceName, deviceId, lin
 import { windowStart } from "../src/ratelimit";
 import { cleanupSocial } from "../src/social";
 
-const BASE = "https://contrail.example.workers.dev";
+const BASE = "https://keepsky.example.workers.dev";
 const E = env as unknown as Env;
 const SECRET = E.FEED_SECRET!;
 

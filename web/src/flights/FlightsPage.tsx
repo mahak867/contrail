@@ -33,7 +33,7 @@ export function FlightsPage({ id }: { id?: string }) {
     return (id && !wide && open ? [open] : shown).map((f) => { const r = toRoute(f, t); return open && f !== open && r.style !== "quiet" ? { ...r, style: "quiet" as const, plane: undefined } : r; });
   }, [all, t, open, id, wide]);
 
-  if (state.failed) return <div className="page"><div className="page-inner"><h1>Flights</h1><Empty icon="offline" title="Contrail couldn't load" actions={<Button onClick={() => void start()}>Try again</Button>}>The airport list didn't arrive. Check your connection.</Empty></div></div>;
+  if (state.failed) return <div className="page"><div className="page-inner"><h1>Flights</h1><Empty icon="offline" title="Keepsky couldn't load" actions={<Button onClick={() => void start()}>Try again</Button>}>The airport list didn't arrive. Check your connection.</Empty></div></div>;
   if (!state.ready) return <div className="page" aria-busy="true"><div className="page-inner"><h1>Flights</h1><span className="vh" role="status">Loading your flights</span><Skeleton h={220} r={18} /><Skeleton h={92} r={18} /><Skeleton h={92} r={18} /></div></div>;
   if (id && !open) return <div className="page"><div className="page-inner"><h1 className="vh">Flight not found</h1><Empty icon="flights" title="This flight isn't on this browser" actions={<><Button onClick={() => go("/")}>See your flights</Button><Button kind="quiet" onClick={() => go("/link")}>Connect your phone</Button></>}>It may have been removed, or it's saved on another device.</Empty></div></div>;
 
