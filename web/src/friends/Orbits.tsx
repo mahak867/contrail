@@ -5,7 +5,7 @@ import { land, loadLand } from "../map/land";
 import { EARTH_ROUND_KM } from "../passport/stats";
 import { PLANE_PATH } from "../ui/icons";
 
-const W = 640, H = 330, CX = W / 2, CY = H / 2, R = 88, INNER = 128, OUTER = 292, FLAT = 0.4, STEP = 8, TAU = 360;
+const W = 640, H = 330, CX = W / 2, CY = H / 2, R = 88, INNER = 128, OUTER = 292, FLAT = 0.4, STEP = 3, TAU = 360;
 interface Bit { d: string; w: number; front: boolean }
 interface Trail { bits: Bit[]; x: number; y: number; turn: number; front: boolean }
 
@@ -38,7 +38,7 @@ export function Orbits({ km, label }: { km: [number, number]; label: string }) {
   const side = (front: boolean) => lines.map((t, who) => (
     <g key={who} className={who ? "fr-them" : "fr-me"} strokeLinecap="round" fill="none">
       {t.bits.filter((x) => x.front === front).map((x, i) => <path key={i} d={x.d} strokeWidth={x.w} />)}
-      {t.front === front && <g transform={`translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) rotate(${t.turn.toFixed(1)}) scale(1.25) translate(-12 -11)`}><path className="fr-plane" d={PLANE_PATH} /></g>}
+      {t.front === front && <g transform={`translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) rotate(${t.turn.toFixed(1)}) scale(1.7) translate(-12 -11)`}><path className="fr-plane" d={PLANE_PATH} /></g>}
     </g>
   ));
   return (

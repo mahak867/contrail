@@ -20,7 +20,8 @@ export function friendsAnswer(path: string, now: number): FriendsList | Comparis
 
 /** Swaps the web page's own bars for the iPhone's. A drawing, not the app. */
 export async function iphone(p: Page): Promise<void> {
-  await p.addStyleTag({ content: `
+  // The page only allows its own style files, so the drawing adds its rules as an object, not as a tag.
+  await p.evaluate((css) => { const sheet = new CSSStyleSheet(); sheet.replaceSync(css); document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]; }, `
     .preview-strip, .tabbar, .page-head .phone-only { display: none !important; }
     .page { padding-top: 62px !important; }
     .page-head h1 { font-size: 2.125rem; letter-spacing: -0.02em; } .fr-title h1 { font-size: 1.375rem; }
@@ -31,11 +32,12 @@ export async function iphone(p: Page): Promise<void> {
     .ip-tabs span { display: grid; justify-items: center; gap: 3px; padding: 7px 0 6px; border-radius: 999px; font: 600 11px/1.2 var(--font); } .ip-tabs .on { background: var(--sky-soft); color: var(--sky); }
     .ip-find { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--card); border: 1px solid var(--hairline); box-shadow: var(--shadow); }
     .ip-home { position: fixed; z-index: 91; bottom: 8px; left: 50%; width: 136px; height: 5px; margin-left: -68px; border-radius: 9px; background: var(--ink); }
-    .dialog .ip-none { display: none; }` });
+`);
   await p.evaluate(() => {
     const icon = (to: string) => document.querySelector(`.tabs a[href="${to}"] svg`)?.outerHTML ?? "";
     const box = document.createElement("div");
     box.innerHTML = `<div class="ip-status"><span>9:41</span><i></i></div><div class="ip-bar"><div class="ip-tabs"><span>${icon("/")}My Flights</span><span class="on">${icon("/friends")}Friends</span><span>${icon("/passport")}Passport</span></div><div class="ip-find"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 4.5 4.5"/></svg></div></div><div class="ip-home"></div>`;
     document.body.append(box);
   });
+  await p.waitForTimeout(2500);
 }

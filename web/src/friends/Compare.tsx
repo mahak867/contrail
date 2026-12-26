@@ -5,6 +5,7 @@ import * as fmt from "../core/format";
 import { Avatar, Failure } from "../feed/parts";
 import { problem, type Problem } from "../feed/problems";
 import { call } from "../feed/request";
+import { loadAccount } from "../feed/store";
 import { account } from "../store/account";
 import { EARTH_ROUND_KM } from "../passport/stats";
 import { settings } from "../store/settings";
@@ -19,6 +20,7 @@ export function Compare({ id }: { id: string }) {
   const miles = useStore(settings, (s) => s.miles), me = useStore(account, (s) => s.me), wide = useWide();
   const load = () => { setBad(null); call<Comparison>("GET", `/friends/${id}/compare`).then(setC, (e: unknown) => setBad(problem(e))); };
   useEffect(load, [id]);
+  useEffect(() => void loadAccount(), []);
   if (bad) return <Failure problem={bad} retry={load} />;
   if (!c) return <div className="stack" aria-busy="true"><span className="vh" role="status">Loading the comparison</span><Skeleton h={360} r={24} /><Skeleton h={300} r={18} /></div>;
 
@@ -48,10 +50,9 @@ export function Compare({ id }: { id: string }) {
           return (
             <div key={key} className="fr-row">
               <h3>{label}</h3>
-              <b className="num"><span className="vh">You: </span>{show(a)}</b>
+              <b className="num"><span className="vh">You: </span>{show(a)}</b><b className="num"><span className="vh">{name}: </span>{show(b)}</b>
               <span className="fr-wing fr-me" aria-hidden="true"><i style={{ width: `${(a / most) * 100}%` }} /></span>
               <span className="fr-wing fr-them" aria-hidden="true"><i style={{ width: `${(b / most) * 100}%` }} /></span>
-              <b className="num"><span className="vh">{name}: </span>{show(b)}</b>
             </div>
           );
         })}
