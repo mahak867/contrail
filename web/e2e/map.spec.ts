@@ -6,7 +6,10 @@ test.use({ serviceWorkers: "block" });
 
 /** How many different colours the map's own canvas shows: a blank map has one or two. */
 const colours = (page: Page) => page.locator(".rmap canvas").first().evaluate((c: HTMLCanvasElement) => { const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data, s = new Set<number>(); for (let i = 0; i < d.length; i += 1600) s.add((d[i]! << 16) | (d[i + 1]! << 8) | d[i + 2]!); return s.size; });
-const pick = (page: Page, kind: "Globe" | "Map" | "Satellite") => page.getByRole("radiogroup", { name: "Kind of map" }).getByRole("radio", { name: kind }).click();
+/** On a phone an open flight shows its window first, with the map behind a button. */
+const toMap = async (page: Page) => { if (page.url().includes("/flights/")) await expect(page.locator("[data-flight]")).toBeVisible(); const b = page.getByRole("button", { name: "Show the map" }); if (await b.isVisible()) await b.click(); };
+const choose = (page: Page, kind: "Globe" | "Map" | "Satellite") => page.getByRole("radiogroup", { name: "Kind of map" }).getByRole("radio", { name: kind }).click();
+const pick = async (page: Page, kind: "Globe" | "Map" | "Satellite") => { await toMap(page); await choose(page, kind); };
 const open = (page: Page) => pick(page, "Map");
 
 test("switches a flight's globe to the detailed map and back, and remembers it", async ({ page, browserName }) => {
@@ -23,6 +26,8 @@ test("switches a flight's globe to the detailed map and back, and remembers it",
   expect(page.url()).toBe(flight);
   expect(asked.some((x) => /^\/data\/map\/[0246]\/\d+-\d+\.json$/.test(x))).toBe(true);
   await page.reload();
+  await expect(page.getByRole("heading", { name: "London to New York" })).toBeVisible();
+  await toMap(page);
   await expect(page.getByRole("application", { name: /^Detailed map/ })).toBeVisible();
   await pick(page, "Globe");
   await expect(page.getByRole("application", { name: /^Globe/ })).toBeVisible();
@@ -35,6 +40,7 @@ test("moves and zooms with the keyboard and the pointer, asking for closer tiles
   await page.goto("/");
   // Over India, since open sea has no tiles to ask for.
   await page.getByRole("link", { name: /CB 515/ }).first().click();
+  await expect(page).toHaveURL(/\/flights\//);
   await open(page);
   const map = page.getByRole("application", { name: /^Detailed map/ });
   await map.focus();

@@ -19,9 +19,9 @@
 .fl-panel { position: absolute; top: 20px; left: 20px; bottom: 20px; width: 400px; max-width: calc(100% - 40px); overflow-y: auto; overscroll-behavior: contain; padding: var(--s5); border-radius: 24px; background: var(--sheet); border: 1px solid var(--hairline); box-shadow: var(--lift); scrollbar-width: thin; }
 
 /* A flight open on a phone: the window takes the top, and the page scrolls over it. */
-.fl-one .fl-stage { height: min(54dvh, 480px); max-height: none; min-height: 300px; }
-.fl-one .fl-stage .win { padding: calc(20px + env(safe-area-inset-top)) 0 34px; }
-.fl-one .fl-sheet { min-height: calc(46dvh + 26px); }
+.fl-one .fl-stage { height: min(43dvh, 430px); max-height: none; min-height: 280px; }
+.fl-one .fl-stage .win { padding: calc(8px + env(safe-area-inset-top)) 0 30px; }
+.fl-one .fl-sheet { min-height: calc(57dvh + 26px); }
 /* Room for the map's own button when the map is showing. */
 .fl-one .fl-stage:has(> .fl-map) .fl-over > :last-child { margin-right: 54px; }
 /* On a computer the row of windows heads the panel. */

@@ -5,12 +5,16 @@ import { stubFeed } from "./stub";
 const only = process.env.SHOTS ? new RegExp(process.env.SHOTS) : /./;
 const PLAN = { enabled: true, plan: "free", features: [], state: "none", source: null, period: null, expiresAt: null, renews: false, offlineUntil: null, badge: false, test: true };
 type Shot = [name: string, path: string, act?: (p: Page) => Promise<unknown>];
+/** On a phone an open flight shows its window; the map is behind this button. */
+const toMap = async (p: Page) => { const b = p.getByRole("button", { name: "Show the map" }); if (await b.isVisible()) await b.click(); };
 const SHOTS: Shot[] = [
   ["01-flights", "/"],
   ["02-flight", "/", async (p) => { await p.getByRole("link", { name: /VL 12/ }).first().click(); await p.waitForTimeout(1600); }],
-  ["02-flight-map", "/", async (p) => { await p.getByRole("link", { name: /VL 12/ }).first().click(); const b = p.getByRole("button", { name: "Show the map" }); if (await b.isVisible()) await b.click(); await p.waitForTimeout(1600); }],
+  ["02-flight-map", "/", async (p) => { await p.getByRole("link", { name: /VL 12/ }).first().click(); await toMap(p); await p.waitForTimeout(1600); }],
   ["02-flight-shade", "/", async (p) => { await p.getByRole("link", { name: /VL 12/ }).first().click(); await p.getByRole("button", { name: /^Window shade/ }).click(); await p.waitForTimeout(900); }],
   ["02-flight-ahead", "/", async (p) => { await p.getByRole("link", { name: /HY 88/ }).first().click(); await p.waitForTimeout(900); }],
+  ["03-pass", "/", async (p) => { await p.getByRole("link", { name: /VL 12/ }).first().click(); await p.getByRole("button", { name: /^Keepsake pass/ }).click(); await p.waitForTimeout(1500); }],
+  ["03-pass-stamped", "/", async (p) => { await p.getByRole("link", { name: /CB 907/ }).first().click(); await p.getByRole("button", { name: /^Keepsake pass/ }).click(); await p.waitForTimeout(1500); }],
   ["03-boarding", "/", async (p) => { await p.getByRole("link", { name: /HY 431/ }).first().click(); await p.waitForTimeout(1600); }],
   ["04-add", "/?add=1", async (p) => { const d = p.getByRole("dialog"); await d.getByLabel("Flight number").fill("AI 302"); await d.getByRole("combobox", { name: "From" }).fill("del"); }],
   ["05-feed", "/feed"], ["05b-feed-further", "/feed", async (p) => { await p.locator("article").nth(1).scrollIntoViewIfNeeded(); await p.evaluate(() => document.querySelectorAll("article")[2]!.scrollIntoView()); await p.waitForTimeout(1500); }], ["05c-feed-words", "/feed", async (p) => { await p.getByRole("radio", { name: "Everyone" }).click(); await p.waitForTimeout(800); await p.locator("article.words").first().scrollIntoViewIfNeeded(); await p.waitForTimeout(800); }], ["05d-feed-loading", "/feed", async (p) => { await p.route("**/v1/social/feed**", () => undefined); await p.evaluate(() => { localStorage.removeItem("contrail.feed"); sessionStorage.clear(); }); await p.reload(); await p.waitForTimeout(1200); }], ["06-post", "/feed/POST"], ["07-profile", "/people/PROFILE"], ["08-activity", "/activity"],
@@ -24,15 +28,15 @@ const SHOTS: Shot[] = [
     await p.getByLabel("Your list key").fill("x"); await p.getByRole("button", { name: "Open the list" }).click(); await p.getByText("want early access").waitFor();
   }],
   ["20-map", "/", async (p) => { await p.getByRole("radio", { name: "Map" }).click(); await p.waitForTimeout(1500); }],
-  ["21-map-flight", "/", async (p) => { await p.getByRole("link", { name: /VL 12/ }).first().click(); await p.getByRole("radio", { name: "Map" }).click(); await p.waitForTimeout(1800); }],
-  ["22-map-close", "/", async (p) => { await p.getByRole("link", { name: /HY 702/ }).first().click(); await p.getByRole("radio", { name: "Map" }).click(); await p.locator(".rmap-top").focus(); await p.keyboard.press("+"); await p.keyboard.press("+"); await p.waitForTimeout(2200); }],
+  ["21-map-flight", "/", async (p) => { await p.getByRole("link", { name: /VL 12/ }).first().click(); await toMap(p); await p.getByRole("radio", { name: "Map" }).click(); await p.waitForTimeout(1800); }],
+  ["22-map-close", "/", async (p) => { await p.getByRole("link", { name: /HY 702/ }).first().click(); await toMap(p); await p.getByRole("radio", { name: "Map" }).click(); await p.locator(".rmap-top").focus(); await p.keyboard.press("+"); await p.keyboard.press("+"); await p.waitForTimeout(2200); }],
   ["23-satellite", "/", async (p) => { await p.getByRole("radio", { name: "Satellite" }).click(); await p.waitForTimeout(4000); }],
   ["24-satellite-me", "/", async (p) => { await p.getByRole("radio", { name: "Satellite" }).click(); await p.waitForTimeout(1500); await p.getByRole("button", { name: "Show where I am" }).click(); await p.waitForTimeout(5000); }],
   ["25-satellite-refused", "/", async (p) => { await p.evaluate(() => Object.defineProperty(navigator, "geolocation", { value: { getCurrentPosition: (_: unknown, no: (e: unknown) => void) => no({ code: 1 }) } })); await p.getByRole("radio", { name: "Satellite" }).click(); await p.waitForTimeout(1500); await p.getByRole("button", { name: "Show where I am" }).click(); await p.waitForTimeout(1500); }],
   // The same view a while apart, to show that it turns.
   ["27-turning-a", "/", async (p) => { await p.emulateMedia({ reducedMotion: "no-preference" }); await p.getByRole("radio", { name: "Satellite" }).click(); await p.waitForTimeout(1500); }],
   ["28-turning-b", "/", async (p) => { await p.emulateMedia({ reducedMotion: "no-preference" }); await p.getByRole("radio", { name: "Satellite" }).click(); await p.waitForTimeout(16_000); }],
-  ["26-satellite-flight", "/", async (p) => { await p.getByRole("link", { name: /CB 515/ }).first().click(); await p.getByRole("radio", { name: "Satellite" }).click(); await p.waitForTimeout(5000); }],
+  ["26-satellite-flight", "/", async (p) => { await p.getByRole("link", { name: /CB 515/ }).first().click(); await toMap(p); await p.getByRole("radio", { name: "Satellite" }).click(); await p.waitForTimeout(5000); }],
   ["15-empty", "/", async (p) => { await p.evaluate(() => localStorage.setItem("contrail.settings", JSON.stringify({ samplesHidden: true }))); await p.reload(); await p.waitForTimeout(600); }],
 ];
 const SIZES = { phone: { width: 390, height: 844, scale: 2, touch: true }, computer: { width: 1440, height: 900, scale: 1, touch: false } } as const;
@@ -81,16 +85,25 @@ for (const [size, s] of Object.entries(LAUNCH)) if (only.test(`30-launch-${size}
   console.log(`LAUNCH ${size}: ${await p.evaluate(() => `${document.documentElement.scrollWidth - innerWidth} px too wide, ${document.documentElement.className}`)}`);
 });
 
-// Opening a flight and going back, filmed at normal speed: the mark, the window, the shade.
-for (const [size, s] of Object.entries(SIZES)) if (only.test(`40-open-${size}`)) test(`40-open-${size}`, async ({ browser }) => {
-  const view = { width: s.width, height: s.height };
-  const c = await browser.newContext({ baseURL: "http://localhost:8787", viewport: view, hasTouch: s.touch, isMobile: s.touch, colorScheme: "light", locale: "en-GB", timezoneId: "Asia/Kolkata", serviceWorkers: "block", recordVideo: { dir: "screens/film", size: view } });
+// Opening a flight, one frame at a time. The test machines have no graphics card and manage a few frames a second, so
+// every animation is held and moved on by a thirtieth of a second between pictures: this shows the motion as designed,
+// and says nothing about how smooth it is on a phone.
+for (const [size, s] of Object.entries(SIZES)) for (const scheme of ["light", "dark"] as const) if (only.test(`40-open-${size}-${scheme}`)) test(`40-open-${size}-${scheme}`, async ({ browser }) => {
+  test.setTimeout(240_000);
+  const c = await browser.newContext({ baseURL: "http://localhost:8787", viewport: { width: s.width, height: s.height }, deviceScaleFactor: s.touch ? 2 : 1, hasTouch: s.touch, isMobile: s.touch, colorScheme: scheme, locale: "en-GB", timezoneId: "Asia/Kolkata", serviceWorkers: "block" });
   const p = await c.newPage(); await stubFeed(p, true);
-  await p.goto("/"); await expect(p.locator(".fl-hero")).toBeVisible(); await p.waitForTimeout(2500);
-  // How many frames the browser managed while it played.
-  const seen = await p.evaluate(async () => { const at: number[] = []; let on = true; const f = (n: number) => { at.push(n); if (on) requestAnimationFrame(f); }; requestAnimationFrame(f); document.querySelectorAll<HTMLElement>(".fl-row")[1]!.click(); await new Promise((r) => setTimeout(r, 1500)); on = false; const gaps = at.slice(1).map((x, i) => x - at[i]!); return { frames: at.length, longest: Math.round(Math.max(...gaps)) }; });
-  console.log(`FILM ${size}: ${seen.frames} frames in 1.5 s, longest gap ${seen.longest} ms`);
-  await p.waitForTimeout(900);
-  if (s.touch) { await p.getByRole("button", { name: "Back to flights" }).click(); await p.waitForTimeout(1500); }
-  const film = p.video(); await c.close(); await film?.saveAs(`screens/40-open-${size}.webm`);
+  await p.goto("/"); await expect(p.locator(".fl-hero")).toBeVisible(); await p.waitForTimeout(3000);
+  await p.evaluate(() => {
+    const held = new WeakSet<Animation>(), w = window as unknown as { step: (ms: number) => void };
+    const hold = () => { for (const a of document.getAnimations()) if (!held.has(a) && a.playState !== "finished") { held.add(a); a.pause(); a.currentTime = 0; } };
+    w.step = (ms) => { for (const a of document.getAnimations()) if (held.has(a) && a.playState === "paused") { const end = Number(a.effect?.getComputedTiming().endTime), to = Number(a.currentTime) + ms; if (to >= end) a.finish(); else a.currentTime = to; } };
+    setInterval(hold, 1);
+    document.querySelectorAll<HTMLElement>(".fl-row")[1]!.click(); hold();
+  });
+  for (let i = 0; i < 52; i++) {
+    await p.screenshot({ path: `screens/40-open-${size}-${scheme}-${String(i).padStart(3, "0")}.jpg`, type: "jpeg", quality: 74 });
+    await p.evaluate(() => (window as unknown as { step: (ms: number) => void }).step(1000 / 30));
+    await p.waitForTimeout(30);
+  }
+  await c.close();
 });

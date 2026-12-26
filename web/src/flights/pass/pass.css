@@ -1,0 +1,33 @@
+/* The keepsake pass: one print on a canvas, given thickness, a shadow and foil that catches the light. Only transforms
+   and opacity move. --x and --y run from -1 to 1 and are where the pass leans. */
+.pass-strip { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s4); width: 100%; padding: 0 var(--s4) 0 var(--s5); overflow: hidden; text-align: left; color: var(--ink); }
+.pass-strip-words { display: grid; gap: 2px; padding-block: var(--s4); min-width: 0; }
+.pass-pocket { position: relative; display: block; width: 84px; height: 92px; align-self: end; }
+.pass-pocket canvas { position: absolute; left: 0; top: 16px; width: 100%; height: auto; transform: rotate(-5deg); transform-origin: 50% 90%; filter: drop-shadow(0 6px 10px #0b152c47); transition: transform var(--smooth); }
+.pass-strip:active .pass-pocket canvas { transform: rotate(-3deg) translateY(-4px); }
+@media (hover: hover) { .pass-strip:hover .pass-pocket canvas { transform: rotate(-2deg) translateY(-8px); } }
+
+.pass-page { display: grid; gap: var(--s5); justify-items: center; }
+.pass-do { display: grid; gap: var(--s3); width: 100%; align-content: center; }
+.pass-stage { display: grid; place-items: center; width: 100%; padding: var(--s4) 0 var(--s8); perspective: 1100px; touch-action: pan-y; cursor: grab; }
+.pass-in { transform-style: preserve-3d; animation: pass-in 720ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.pass-body { --x: -0.42; --y: 0.34; position: relative; width: min(272px, 72vw, 40dvh); aspect-ratio: 1000 / 1400; transform-style: preserve-3d; transform: rotateX(calc(var(--y) * 13deg)) rotateY(calc(var(--x) * 20deg)) rotateZ(calc(var(--x) * 1.5deg)); transition: transform 620ms cubic-bezier(0.2, 0.9, 0.25, 1); }
+.pass-body.held, .pass-body.held * { transition-duration: 110ms; }
+.pass-body canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Three sheets behind the print are the card's thickness. */
+.pass-edge { position: absolute; inset: 0; background: #cdbd9f; mask: url("./cut.svg") center / 100% 100% no-repeat; transform: translateZ(-1px); }
+.pass-edge + .pass-edge { transform: translateZ(-2px); background: #bda985; }
+.pass-edge + .pass-edge + .pass-edge { transform: translateZ(-3px); background: #a8936d; }
+.pass-shadow { position: absolute; inset: 5% 4% -3%; border-radius: 24px; background: #0a1226; opacity: 0.42; filter: blur(22px); transform: translate3d(calc(var(--x) * -16px), calc(20px + var(--y) * 10px), -46px); transition: transform 620ms cubic-bezier(0.2, 0.9, 0.25, 1); }
+.pass-foil, .pass-shine { position: absolute; inset: 0; overflow: hidden; pointer-events: none; transform: translateZ(0.6px); }
+.pass-foil { mask: url("./foil.svg") center / 100% 100% no-repeat; }
+.pass-shine { mask: url("./cut.svg") center / 100% 100% no-repeat; }
+.pass-foil i, .pass-shine i { position: absolute; inset: 0 -100%; transform: translateX(calc(var(--x) * 30% + var(--y) * 12%)); transition: transform 620ms cubic-bezier(0.2, 0.9, 0.25, 1); }
+.pass-foil i { background: repeating-linear-gradient(106deg, #b98d5200 0, #b98d52b3 5%, #fffdf6 10%, #fff3d6 12%, #c39a5f99 17%, #b98d5200 24%); }
+.pass-shine i { background: linear-gradient(112deg, transparent 40%, #ffffff38 49%, #ffffff57 51%, transparent 61%); }
+@keyframes pass-in { from { transform: translateY(70px) rotateX(-38deg) scale(0.9); opacity: 0; } }
+@media (min-width: 700px) {
+  .pass-page { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--s6); }
+  .pass-body { width: min(310px, 44dvh); }
+}
+@media (prefers-reduced-motion: reduce) { .pass-in { animation: none; } .pass-body, .pass-body * { transition: none; } }

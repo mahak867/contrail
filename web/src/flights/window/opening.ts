@@ -73,9 +73,9 @@ export async function openFlight(id: string, from?: Element | null): Promise<voi
       );
       // The mark is now the window's own shade, in the same place and size, so the one that floated here can go.
       host.remove();
-      setTimeout(() => win.classList.remove("shut"), 370);
+      const lift = win.animate([{ opacity: 1 }, { opacity: 1 }], 370); lift.finished.then(() => win.classList.remove("shut"), () => undefined);
       await grow;
-      win.classList.remove("shut");
+      lift.cancel(); win.classList.remove("shut");
     } finally { host.remove(); }
   });
 }

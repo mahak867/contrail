@@ -29,11 +29,28 @@ test("opens on sample trips, clearly marked, and shows one with its map", async 
   await expect(page.getByRole("heading", { name: "London to New York" })).toBeVisible();
   await expect(page.getByText("Estimated position")).toBeVisible();
   await expect(page.getByText("This is a sample trip.")).toBeAttached();
+  // On a phone the window is up first and the map is behind its button.
+  await expect(page.getByRole("button", { name: /^Window shade/ })).toBeVisible();
+  const toMap = page.getByRole("button", { name: "Show the map" });
+  if (await toMap.isVisible()) await toMap.click();
   // The map has drawn something: the canvas is not one flat colour.
   const drawn = await page.locator(".rmap canvas").first().evaluate((c: HTMLCanvasElement) => { const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data; const s = new Set<number>(); for (let i = 0; i < d.length; i += 4000) s.add((d[i]! << 16) | (d[i + 1]! << 8) | d[i + 2]!); return s.size; });
   expect(drawn).toBeGreaterThan(5);
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
+});
+
+test("a flight has a keepsake pass that says what it is, and can be saved", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: /CB 907/ }).first().click();
+  await page.getByRole("button", { name: /^Keepsake pass/ }).click();
+  const d = page.getByRole("dialog", { name: "Keepsake pass" });
+  await expect(d.getByRole("img", { name: /Singapore to Sydney.*Arrived.*Not valid for travel/ })).toBeVisible();
+  await expect(d.getByText("A souvenir, not a boarding pass")).toBeVisible();
+  const [file] = await Promise.all([page.waitForEvent("download"), d.getByRole("button", { name: "Save picture" }).click()]);
+  expect(file.suggestedFilename()).toBe("keepsky-CB907.png");
+  await page.keyboard.press("Escape");
+  await expect(d).toBeHidden();
 });
 
 /** Without a graphics card, as on the test machines, WebKit takes a second or more to put the globe on screen, and every step below redraws it. */
@@ -124,7 +141,7 @@ test("light, dark and units are remembered", async ({ page }) => {
   await page.getByRole("switch", { name: "Miles instead of kilometres" }).click();
   await page.reload();
   await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(7, 11, 18)");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(8, 9, 11)");
   await expect(page.getByRole("switch", { name: "Miles instead of kilometres" })).toBeChecked();
 });
 
