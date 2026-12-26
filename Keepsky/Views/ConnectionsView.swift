@@ -464,6 +464,12 @@ struct AgreeSheet: View {
             .safeAreaInset(edge: .bottom) { buttons }
             .navigationTitle(Text("Compare with \(friend.firstName)?"))
             .navigationBarTitleDisplayMode(.inline)
+            // Leaves the question open, unlike "No thanks".
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close", systemImage: "xmark") { dismiss() }.disabled(friends.isWorking)
+                }
+            }
             .interactiveDismissDisabled(friends.isWorking)
         }
         .onAppear { friends.clearMessages() }
