@@ -16,7 +16,7 @@ enum WidgetFlightPick {
         case flight(Flight)
         /// `next`: none of your flights is in the air, upcoming or just landed.
         case nothingUpcoming
-        /// `chosen`: no flight picked yet, or the picked one was deleted from Contrail.
+        /// `chosen`: no flight picked yet, or the picked one was deleted from Keepsky.
         case flightRemoved
         /// `friend`: the friend has no flight in the air, upcoming or just landed.
         case friendQuiet(String)
@@ -64,7 +64,7 @@ enum WidgetFlightPick {
             .max { $0.arrival.best < $1.arrival.best }
     }
 
-    /// Friends with at least one flight in Contrail, in alphabetical order, each once.
+    /// Friends with at least one flight in Keepsky, in alphabetical order, each once.
     static func friends(in flights: [Flight]) -> [String] {
         var seen = Set<String>()
         var out: [String] = []

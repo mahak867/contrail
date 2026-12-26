@@ -1,4 +1,4 @@
-// Requests to the Contrail server for the feed, profiles and the plan. The Worker adds this browser's key from its
+// Requests to the Keepsky server for the feed, profiles and the plan. The Worker adds this browser's key from its
 // cookie, so nothing here handles a secret.
 
 export class ApiError extends Error {
@@ -49,6 +49,6 @@ export function explain(e: unknown): string {
     case "account_suspended": return "This account has been suspended.";
     case "social_disabled": return "The flight feed isn't switched on.";
     case "text_not_allowed": case "links_not_allowed": return "That text can't be posted. Remove links or offensive words.";
-    default: return e.status >= 500 ? "Contrail's server had a problem. Try again in a minute." : "That didn't work. Try again.";
+    default: return e.status >= 500 ? "Keepsky's server had a problem. Try again in a minute." : "That didn't work. Try again.";
   }
 }

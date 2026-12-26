@@ -1,6 +1,6 @@
 import Foundation
 
-/// The newest Contrail Print, drawn small for the "Latest print" widget. The widget extension can't see the app's
+/// The newest Keepsky Print, drawn small for the "Latest print" widget. The widget extension can't see the app's
 /// print code, so this is the same print reduced to what a widget can draw: the route's shape on the same projection,
 /// the skies along the flight (by the sun's elevation, in the same bands and colours), the holding loops for a
 /// delay and the logbook number. The full print, with weather and traits, opens in the app.

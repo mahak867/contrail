@@ -1,6 +1,6 @@
-# Contrail on the web
+# Keepsky on the web
 
-Contrail in Safari, Chrome, Edge and Firefox, on phones and computers: flights with a live map, What's that plane?, Passport, the flight feed with profiles and activity, and Premium. It installs to a Home Screen or Dock and opens without a connection.
+Keepsky in Safari, Chrome, Edge and Firefox, on phones and computers: flights with a live map, What's that plane?, Passport, the flight feed with profiles and activity, and Premium. It installs to a Home Screen or Dock and opens without a connection.
 
 It uses the same server as the phone app ([../backend](../backend/README.md)), so one person can have the same feed account, flights and plan on both.
 
@@ -27,17 +27,33 @@ Two steps, because public posts and private flights are kept apart on purpose:
 
 `src/app/preview.ts` has one switch. While it is on, every page says the site is a preview and nothing is for sale, whatever the server answers. Turn it off for the real launch, and change the title in `index.html`.
 
-## The coming-soon page
+## The launch page
 
-`/early-access` (`early-access.html`, `src/early`) says what Contrail is, what works in the preview and what doesn't yet, and collects emails for first access and a founder discount. It loads none of the app, sets no cookie and works without the app being signed in to anything. The server keeps the email, the answer to what they'd pay, and when; an email is deleted after a year, or at once when its owner asks on the page.
+`/early-access` (`early-access.html`, `src/early`) says what Keepsky is, what works in the preview and what doesn't yet, and collects emails for first access and a founder discount. It loads none of the app, sets no cookie and works without the app being signed in to anything. The server keeps the email, the answer to what they'd pay, and when; an email is deleted after a year, or at once when its owner asks on the page.
+
+The name, web address and contact email are in one file, [src/early/brand.ts](src/early/brand.ts). Change them there and the pages, their titles and what a shared link shows all follow. Three things sit apart from it: the symbol (drawn once in `early-access.html`, plus its colour version in the loader), the pictures of the app, and the shared link's own picture, `public/early/share.jpg`, which is retaken with `SHOTS=30-launch-share npx playwright test screens`.
+
+`page.ts` runs the parts that always work: sign-up (`join.ts`), the menu, the cards, the feature list and the motion switch. `story.ts` is the moving part, loaded only where it will run: the page scrolls natively with [Lenis](https://lenis.dev) smoothing the wheel, [GSAP](https://gsap.com) turns the scroll into one story, and [three.js](https://threejs.org) draws the phone (`phone.ts`) with real pictures of the app on its screen. Scenes hold gently: the story runs slower around each scene's best moment, and once you've stopped close to one it eases in. A fast wheel, keys, the markers and the menu go straight through. With less motion asked for, the page's own switch off, no WebGL, a very low window, no script or a slow connection, the same page is laid out as ordinary sections (class `still`).
+
+`e2e/launch.spec.ts` checks all of that, `npx playwright test smooth --workers=1` measures weight and frame times, and `SHOTS=30-launch` takes pictures from top to bottom. Pictures and libraries, with their licences: [../docs/IMAGE-SOURCES.md](../docs/IMAGE-SOURCES.md) and `public/early/licences.txt`.
 
 1. Apply `../backend/migrations/0013_early_access.sql` and deploy the server. Until then the form says something went wrong.
 2. Give the server a list key of your own, 32 characters or more: in the Cloudflare dashboard, **contrail-backend > Settings > Variables and Secrets > Add**, type Secret, name `EARLY_LIST_KEY`. A password manager can make one and keep it.
 3. Join once yourself, then look in the database's `rate` table: the `early:ip:` row must hold your own network's address. If it holds the same one for everybody, raise `RATE_EARLY_JOINS_PER_HOUR_PER_IP` and `RATE_EARLY_JOINS_PER_DAY_PER_IP` before posting the link, or the 41st person in an hour is turned away.
 4. Open `/early-access-list` on your site and type the key: the count, what people would pay, the emails, and a download for a spreadsheet.
-5. Tell the build your address so shared links show a picture: in Cloudflare, **contrail-web > Settings > Build > Variables**, add `SITE_URL` as `https://<your address>` and deploy again. From a terminal: `SITE_URL=https://<your address> npm run deploy`.
+5. Shared links point at the address in `src/early/brand.ts`. To point one build elsewhere, set `SITE_URL` to `https://<address>`: in Cloudflare, **contrail-web > Settings > Build > Variables**. If it is set there, it wins, so change or remove it when the address changes.
 
 Emails aren't confirmed, because nothing here sends mail, so expect a few with typing mistakes.
+
+## The old address
+
+The site was called Contrail and lived at `contrail.mahakf.xyz`. That address stays on the same Worker as `keepsky.mahakf.xyz`, for good:
+
+- `public/address.js` opens the same page, search and `#` part at the new address. Live pages (`/s/`), photos and the server's own routes answer at both, so shared links and installed apps keep working.
+- A browser keeps its data per address, so on the first visit the new one opens a hidden page from the old one (`move.html`, `src/move`) and takes over its flights, settings, sync key and feed account. It adds and never replaces, goes from page to page inside the browser, and leaves the old copy where it was. The account comes over with an ordinary five-minute device code. For 90 days it asks again on each visit, for flights an old copy of the app saved meanwhile.
+- Some names stay as they were on purpose, because changing them would lose data or need a new setup: what the browser saves (`contrail.flights` and so on), the cookie, the labels inside the encryption (`contrail-sync-v1` and so on), the Workers `contrail-web` and `contrail-backend`, the database and the photo store.
+
+Add the new address in Cloudflare before publishing this, or the old one would send people to a page that isn't there. `e2e/move.spec.ts` tests it with both real addresses. A copy of the site at any other address never moves anyone.
 
 ## Live data
 

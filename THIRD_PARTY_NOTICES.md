@@ -2,11 +2,11 @@
 
 ## OSIRIS
 
-The route plausibility check in `Contrail/Services/SkyRouteCheck.swift` (the 30 km floor, the 1.5x reach test and the
+The route plausibility check in `Keepsky/Services/SkyRouteCheck.swift` (the 30 km floor, the 1.5x reach test and the
 corridor test with its 1.15x plus 150 km allowance) follows OSIRIS's flight-route check and `onCorridor`:
 https://github.com/simplifaisoul/osiris
 
-The plane groups in `Contrail/Services/SkyPlaneGroup.swift` follow OSIRIS's `classifyFlight`: the order of the tests
+The plane groups in `Keepsky/Services/SkyPlaneGroup.swift` follow OSIRIS's `classifyFlight`: the order of the tests
 (military by adsb.fi's `dbFlags` bit 1, type or callsign first, then helicopters, business jets and private planes),
 the military callsign starts, the fractional jet operators that file like airlines, and the tests for an airline
 callsign and a registration callsign. `web/src/sky/logic.ts` follows the same order for the web app.

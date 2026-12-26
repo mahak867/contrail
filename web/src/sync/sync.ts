@@ -1,4 +1,4 @@
-// Keeps this browser's flights in step with the person's phones through the Contrail server.
+// Keeps this browser's flights in step with the person's phones through the Keepsky server.
 import { loadAirports } from "../core/airports";
 import { localDay } from "../core/format";
 import { now, type Flight, type Secs } from "../core/models";
@@ -46,7 +46,7 @@ async function connect(id: Identity): Promise<void> {
   sync.set({ connected: true, last: undefined, problem: null });
   await syncNow(true);
 }
-/** Joins the devices that share this key. False when the text isn't a whole Contrail sync key. */
+/** Joins the devices that share this key. False when the text isn't a whole Keepsky sync key. */
 export async function join(text: string): Promise<boolean> {
   const id = await parseIdentity(text);
   if (id) await connect(id);

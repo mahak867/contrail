@@ -1,4 +1,4 @@
-// The flight feed: a public feed of flight photos with captions, likes and comments, tied to Contrail flights.
+// The flight feed: a public feed of flight photos with captions, likes and comments, tied to Keepsky flights.
 // Off until the FEED_SECRET Worker secret is set (see README.md, "Flight feed").
 //
 // Accounts. Sign in with Apple needs the paid Apple Developer Program, so for now each device makes its own random

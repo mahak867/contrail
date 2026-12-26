@@ -62,7 +62,7 @@ struct WatchHapticStep: Hashable {
 
 /// Short haptic "words", distinct enough to tell apart without looking: a gate change goes up then down (you're
 /// moving), boarding is a start, a worse delay is a failure and a better one a success, landing is two successes.
-/// They play only while Contrail is in front (the app or its long-look notification); the system's own
+/// They play only while Keepsky is in front (the app or its long-look notification); the system's own
 /// notification tap can't be replaced.
 enum WatchHaptics {
     /// Gap between taps: long enough to feel as two, short enough to feel like one word.

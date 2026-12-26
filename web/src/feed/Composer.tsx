@@ -44,7 +44,7 @@ export function Composer() {
           {(p) => <textarea {...p} className="input" rows={3} placeholder="Say something about the flight" value={d.caption} disabled={busy} onChange={(e) => write({ caption: e.target.value })} />}
         </Field>
 
-        <Field label="Flight" hint={!choices.length ? "Flights you add to Contrail show here, so a post can say where it was taken." : tag ? <>{tag.number}, {[tag.aircraft, flightDay(tag.date)].filter(Boolean).join(", ")} goes with the post. Your seat, booking code and notes never do.</> : "The post won't say which flight it is from."}>
+        <Field label="Flight" hint={!choices.length ? "Flights you add to Keepsky show here, so a post can say where it was taken." : tag ? <>{tag.number}, {[tag.aircraft, flightDay(tag.date)].filter(Boolean).join(", ")} goes with the post. Your seat, booking code and notes never do.</> : "The post won't say which flight it is from."}>
           {(p) => (
             <select {...p} className="input" value={f?.id ?? ""} disabled={busy || !choices.length} onChange={(e) => write({ flightId: e.target.value || null })}>
               <option value="">No flight</option>

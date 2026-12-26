@@ -65,7 +65,7 @@ struct TodayTripFace: View {
                 }
                 Spacer(minLength: 0)
                 if shown.count < day.legs.count {
-                    Text("\(day.legs.count - shown.count) more legs in Contrail").font(.caption2).foregroundStyle(WidgetPalette.muted)
+                    Text("\(day.legs.count - shown.count) more legs in Keepsky").font(.caption2).foregroundStyle(WidgetPalette.muted)
                 }
             }
             .foregroundStyle(.white)
@@ -73,7 +73,7 @@ struct TodayTripFace: View {
             VStack(alignment: .leading, spacing: 6) {
                 Image(systemName: "suitcase.rolling").font(.title2).foregroundStyle(WidgetPalette.route).widgetAccentable()
                 Text("No trip coming up").font(.headline)
-                Text("Add a flight in Contrail and today's legs, connections and leave time show here.")
+                Text("Add a flight in Keepsky and today's legs, connections and leave time show here.")
                     .font(.caption).foregroundStyle(WidgetPalette.muted)
                 Spacer(minLength: 0)
             }
@@ -290,7 +290,7 @@ struct PrintSketchFace: View {
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Contrail Print number \(s.sealLabel): \(s.number) from \(s.fromCode) to \(s.toCode), \(Fmt.dayYear(s.date, tz: s.timeZone))."))
+            .accessibilityLabel(Text("Keepsky Print number \(s.sealLabel): \(s.number) from \(s.fromCode) to \(s.toCode), \(Fmt.dayYear(s.date, tz: s.timeZone))."))
         } else {
             VStack(alignment: .leading, spacing: 6) {
                 Image(systemName: "photo.artframe").font(.title3).foregroundStyle(WidgetPalette.route).widgetAccentable()

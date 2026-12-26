@@ -17,10 +17,10 @@ struct RefreshFlightsIntent: LiveActivityIntent {
     init() {}
 }
 
-/// Opens Contrail on the current or next flight (Control Center, the Lock Screen and the Action button).
+/// Opens Keepsky on the current or next flight (Control Center, the Lock Screen and the Action button).
 struct OpenNextFlightIntent: AppIntent {
     static var title: LocalizedStringResource = "Open next flight"
-    static var description = IntentDescription("Opens Contrail on your current or next flight.")
+    static var description = IntentDescription("Opens Keepsky on your current or next flight.")
     static var openAppWhenRun: Bool = true
 
     init() {}

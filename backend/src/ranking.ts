@@ -77,7 +77,7 @@ export const DECADE_MS = 45_000_000;
 
 /**
  * Affinity and diversity weights, in hot_score units (1.0 = ten times the engagement = 12.5 hours of age).
- * The app's FeedRanking (Contrail/Services/FeedRanking.swift) uses the same numbers for its made-up feed.
+ * The app's FeedRanking (Keepsky/Services/FeedRanking.swift) uses the same numbers for its made-up feed.
  */
 export const WEIGHTS = {
   /** You follow the author. */

@@ -1,5 +1,5 @@
 // Finds flights in the text of a forwarded booking email. A port of ImportParser.parseText in the app
-// (Contrail/Services/ImportParser.swift): the same flight-number, airport, seat and booking-code rules.
+// (Keepsky/Services/ImportParser.swift): the same flight-number, airport, seat and booking-code rules.
 // Dates: the app uses Apple's NSDataDetector; here a small reader covers the formats booking emails use
 // (2025-01-15, 15 Jan 2025, 15JAN25, Jan 15, 2025, Wednesday 15 January, 15/01/2025).
 // Times are kept as local wall-clock "HH:MM"; the app turns them into instants with the airport's time zone.

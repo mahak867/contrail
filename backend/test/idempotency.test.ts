@@ -8,7 +8,7 @@ import { IDEMPOTENCY_STALE, IDEMPOTENCY_TTL } from "../src/idempotency";
 import { cleanup } from "../src/poller";
 import { allow, enforce } from "../src/ratelimit";
 
-const BASE = "https://contrail.example.workers.dev";
+const BASE = "https://keepsky.example.workers.dev";
 const E = env as unknown as Env;
 
 let counter = 0;

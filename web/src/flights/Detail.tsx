@@ -63,7 +63,7 @@ export function Detail({ flight: f, all, t }: { flight: Flight; all: Flight[]; t
         </div>
       </header>
 
-      {p === "cancelled" && <Notice icon="warn" tone="warn">Ask the airline for a refund or another flight. The Contrail phone app shows what the rules where you're flying may offer.</Notice>}
+      {p === "cancelled" && <Notice icon="warn" tone="warn">Ask the airline for a refund or another flight. The Keepsky phone app shows what the rules where you're flying may offer.</Notice>}
       {before && <Card title="Connection before" icon="clock"><ConnectionRow c={before} />{before.changeTerminal && <p className="foot muted">You land at terminal {before.from.arrival.terminal} and leave from terminal {before.to.departure.terminal}.</p>}</Card>}
       {p === "enRoute" && <Position f={f} t={t} miles={miles} />}
       {ahead && f.forecast && (early ? <Forecast f={f} /> : <Locked feature="early_warnings" title="Delay forecast">How likely a delay is, and why, before the airline says so.</Locked>)}

@@ -1,5 +1,5 @@
 // "What's that plane?": where each plane is in the sky over a place, and how the chart draws it. The same maths and
-// tables as the phone app (SkyGeometry, SkyChart and SkyPlaneGroup in Contrail/Services), with no browser parts.
+// tables as the phone app (SkyGeometry, SkyChart and SkyPlaneGroup in Keepsky/Services), with no browser parts.
 import { AIRLINES } from "../core/airlines";
 import { phase, positionEstimate, telemetry } from "../core/clock";
 import { bearing, destination, distanceKm, EARTH_KM, sunAltitude, type Coord } from "../core/geo";
@@ -102,7 +102,7 @@ const airlineLetters = (callsign: string): string | undefined => /^([A-Z]{3})\d[
 
 /** Military first (it may also be a helicopter), then helicopters, business jets, the type's size, what the
  *  transponder says it is, and last the callsign. The order follows OSIRIS's classifyFlight (MIT, see
- *  THIRD_PARTY_NOTICES.md); the type lists are Contrail's own. */
+ *  THIRD_PARTY_NOTICES.md); the type lists are Keepsky's own. */
 export function kindOf(p: Pick<Plane, "type" | "category" | "callsign" | "military">): Kind {
   const type = clean(p.type), cat = clean(p.category), call = clean(p.callsign).replace(/\s/g, ""), op = airlineLetters(call);
   if (p.military || MILITARY.has(type) || /^(RCH|REACH|EVAC|KING|DUKE|JAKE|CONVOY)\d/.test(call)) return "military";

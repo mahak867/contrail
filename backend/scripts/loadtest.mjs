@@ -30,7 +30,7 @@ import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 // Requests go to Miniflare's own loopback server; the host name is never resolved.
-const ORIGIN = "http://contrail.loadtest.local";
+const ORIGIN = "http://keepsky.loadtest.local";
 const DAY = 86_400_000;
 
 // MARK: Options
@@ -106,7 +106,7 @@ function keyFrom(rand) {
 }
 
 function tokenFor(i) {
-  return createHash("sha256").update(`contrail-loadtest-token-${i}`).digest("hex");
+  return createHash("sha256").update(`keepsky-loadtest-token-${i}`).digest("hex");
 }
 
 /** What the Worker stores for a bearer token: SHA-256 of its 32 bytes (src/crypto.ts idForToken). */
@@ -117,7 +117,7 @@ function keyIdFor(token) {
 // MARK: Worker
 
 async function startWorker(opt) {
-  const dir = mkdtempSync(join(tmpdir(), "contrail-loadtest-"));
+  const dir = mkdtempSync(join(tmpdir(), "keepsky-loadtest-"));
   await build({
     entryPoints: [join(ROOT, "scripts/loadtest-worker.mjs")],
     bundle: true,

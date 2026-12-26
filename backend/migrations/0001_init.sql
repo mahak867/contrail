@@ -1,4 +1,4 @@
--- Contrail backend schema (Cloudflare D1). Ids are hex SHA-256 of a device auth token, never the sync key.
+-- Keepsky backend schema (Cloudflare D1). Ids are hex SHA-256 of a device auth token, never the sync key.
 
 -- One end-to-end encrypted document per sync key: the tracked flights and settings, sealed on the device.
 CREATE TABLE IF NOT EXISTS sync_docs (

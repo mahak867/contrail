@@ -1,4 +1,4 @@
-# The real Contrail server, run beside the web app for the browser tests with a throwaway local database. Never deployed.
+# The real Keepsky server, run beside the web app for the browser tests with a throwaway local database. Never deployed.
 name = "contrail-backend"
 main = "../../../backend/src/index.ts"
 compatibility_date = "2026-12-01"

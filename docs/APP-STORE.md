@@ -1,4 +1,4 @@
-# Releasing Contrail on the App Store
+# Releasing Keepsky on the App Store
 
 A checklist for the first public release, written for building without owning a Mac. Work top to bottom. Items marked **(code)** need a change in the app before you submit; everything else is setup or typing into App Store Connect.
 
@@ -8,14 +8,14 @@ Apple's rules change; links to the source pages are at the end. Re-check anythin
 
 These would most likely get the app rejected, or are needed for the public feed to work.
 
-- [x] **(code) Privacy policy inside the app.** Guideline 5.1.1(i) wants the link in App Store Connect *and* "within the app in an easily accessible manner". Settings › About › Privacy policy, the feed's account menu and the feed rules open a native Privacy policy screen (`Contrail/Views/PrivacyPolicyView.swift`, the same policy in plain language), which links to the online copy.
+- [x] **(code) Privacy policy inside the app.** Guideline 5.1.1(i) wants the link in App Store Connect *and* "within the app in an easily accessible manner". Settings › About › Privacy policy, the feed's account menu and the feed rules open a native Privacy policy screen (`Keepsky/Views/PrivacyPolicyView.swift`, the same policy in plain language), which links to the online copy.
 - [x] **(code) Contact details for the feed.** Guideline 1.2 requires "published contact information so users can easily reach you" in apps with user posts. Settings › About has Contact the developer and Support website; the feed's account menu has Contact or report a problem (a new mail).
 - [x] **(code) Feed rules people agree to.** Before a first post, comment or display name, the feed shows its rules (section 9) with an I agree button. The agreed version is kept per device (`FeedAgreement.rulesVersion`; bump it when the rules change and everyone is asked again). The rules can be read again from the feed's account menu.
-- [ ] **Fill in `Contrail/App/AppLinks.swift`.** The privacy policy URL, support URL and contact address the app shows. Publish PRIVACY.md (placeholders filled in) and a support page at those addresses, and use the same URLs in App Store Connect.
+- [ ] **Fill in `Keepsky/App/AppLinks.swift`.** The privacy policy URL, support URL and contact address the app shows. Publish PRIVACY.md (placeholders filled in) and a support page at those addresses, and use the same URLs in App Store Connect.
 - [ ] **A public feed server.** The app has no built-in server: the feed, sync and live pages work only after someone types a server address in Settings › Sync and email import. For a public release, deploy one Worker for everyone ([backend/README.md](../backend/README.md)), set `FEED_SECRET` and `MOD_TOKEN`, and either **(code)** fill its address in by default or tell people the address in the description and support page. A free D1 database holds roughly 1,500 feed photos; bind an R2 bucket before launch if you expect more.
 - [ ] **Answer reports quickly.** Guideline 1.2 asks for "timely responses". Check `GET /v1/mod/queue` at least daily (Apple reviewers commonly expect action within 24 hours) and suspend accounts that post abuse.
-- [ ] **Permission to use the data feeds (guideline 5.2.2).** adsb.fi open data and OpenSky allow personal, non-commercial use; adsb.lol's terms for apps aren't confirmed (it is off by default). Keep Contrail free with no ads or purchases, keep the credits and links, and ideally get a short written OK from adsb.fi and OpenSky that a free App Store app is fine. AeroDataBox and the FAA NOTAM API use each person's own key, so their terms apply to that person.
-- [ ] **App name.** Names are unique on the App Store. Check "Contrail" is free when you create the app record; have a fallback ready, such as "Contrail Flight Tracker".
+- [ ] **Permission to use the data feeds (guideline 5.2.2).** adsb.fi open data and OpenSky allow personal, non-commercial use; adsb.lol's terms for apps aren't confirmed (it is off by default). Keep Keepsky free with no ads or purchases, keep the credits and links, and ideally get a short written OK from adsb.fi and OpenSky that a free App Store app is fine. AeroDataBox and the FAA NOTAM API use each person's own key, so their terms apply to that person.
+- [ ] **App name.** Names are unique on the App Store. Check "Keepsky" is free when you create the app record; have a fallback ready, such as "Keepsky Flight Tracker".
 - [ ] **Watch app.** The default project doesn't embed the watch app. To ship it, generate with `--with-watch` (section 3) and provide Apple Watch screenshots. Otherwise leave it out for 1.0.
 
 Already in place (verified in the code): in-app account deletion for the feed (Flight feed › account menu › Delete my feed account, guideline 5.1.1(v)); report and block from every post (its ••• menu) and every comment (touch and hold, or swipe to report); a word filter on the server plus automatic hiding after 3 reports; airlines shown as two-letter code tiles, never logos; no ads, analytics, tracking SDKs or in-app purchases; privacy manifests for every target; usage descriptions for every permission the app asks for.
@@ -33,13 +33,13 @@ Already in place (verified in the code): in-app account deletion for the feed (F
 
    | Target | Bundle ID |
    | --- | --- |
-   | iPhone/iPad app | `<prefix>.contrail` |
-   | Widgets | `<prefix>.contrail.widgets` |
-   | Watch app (optional) | `<prefix>.contrail.watchkitapp` |
-   | Watch complications (optional) | `<prefix>.contrail.watchkitapp.widgets` |
+   | iPhone/iPad app | `<prefix>.keepsky` |
+   | Widgets | `<prefix>.keepsky.widgets` |
+   | Watch app (optional) | `<prefix>.keepsky.watchkitapp` |
+   | Watch complications (optional) | `<prefix>.keepsky.watchkitapp.widgets` |
 
-   Turn on **App Groups** for each and create the group `group.<prefix>.contrail`. Turn on **Time Sensitive Notifications** for the app.
-3. Generate the project for a paid account (no `--free-apple-id`): `python3 tools/gen_xcodeproj.py`, or `python3 tools/gen_xcodeproj.py --with-watch` to ship the watch app. This uses `Config/Contrail.entitlements` (App Group plus Time Sensitive).
+   Turn on **App Groups** for each and create the group `group.<prefix>.keepsky`. Turn on **Time Sensitive Notifications** for the app.
+3. Generate the project for a paid account (no `--free-apple-id`): `python3 tools/gen_xcodeproj.py`, or `python3 tools/gen_xcodeproj.py --with-watch` to ship the watch app. This uses `Config/Keepsky.entitlements` (App Group plus Time Sensitive).
 4. Version and build: `MARKETING_VERSION` (1.0) and `CURRENT_PROJECT_VERSION` (1) live in `tools/gen_xcodeproj.py` and `project.yml`. Every upload needs a higher build number; in CI pass `CURRENT_PROJECT_VERSION=<run number>` to `xcodebuild` instead of editing files.
 5. **Mac and Vision Pro.** The iPhone app is set to run on Apple silicon Macs and Vision Pro ("Designed for iPad"), so App Store Connect offers it there automatically. Untick those in Pricing and Availability if you haven't tested them. The native Mac app (`--with-mac`) has its own bundle ID, so it would need its own App Store listing; leave it for later.
 
@@ -63,8 +63,8 @@ Already in place (verified in the code): in-app account deletion for the feed (F
      - run: |
          AUTH="-allowProvisioningUpdates -authenticationKeyPath $RUNNER_TEMP/key.p8 \
                -authenticationKeyID ${{ secrets.ASC_KEY_ID }} -authenticationKeyIssuerID ${{ secrets.ASC_ISSUER_ID }}"
-         xcodebuild archive -project Contrail.xcodeproj -scheme Contrail -configuration Release \
-           -destination 'generic/platform=iOS' -archivePath build/Contrail.xcarchive \
+         xcodebuild archive -project Keepsky.xcodeproj -scheme Keepsky -configuration Release \
+           -destination 'generic/platform=iOS' -archivePath build/Keepsky.xcarchive \
            CURRENT_PROJECT_VERSION=${{ github.run_number }} $AUTH
          cat > build/ExportOptions.plist <<'EOF'
          <?xml version="1.0" encoding="UTF-8"?>
@@ -75,7 +75,7 @@ Already in place (verified in the code): in-app account deletion for the feed (F
            <key>signingStyle</key><string>automatic</string>
          </dict></plist>
          EOF
-         xcodebuild -exportArchive -archivePath build/Contrail.xcarchive \
+         xcodebuild -exportArchive -archivePath build/Keepsky.xcarchive \
            -exportOptionsPlist build/ExportOptions.plist -exportPath build/export $AUTH
    ```
 
@@ -83,7 +83,7 @@ Already in place (verified in the code): in-app account deletion for the feed (F
 
 **Option B: a borrowed Mac.** Sign in to Xcode with your paid account, regenerate as in section 3, then Product › Archive › Distribute App › App Store Connect › Upload. Before uploading, use Organizer's **Validate App**, and right-click the archive › **Generate Privacy Report** to check the privacy manifests were picked up.
 
-Either way, create the app record first: App Store Connect › Apps › + › New App (platform iOS, the bundle ID above, a SKU such as `contrail-ios`). This works from a browser.
+Either way, create the app record first: App Store Connect › Apps › + › New App (platform iOS, the bundle ID above, a SKU such as `keepsky-ios`). This works from a browser.
 
 ## 5. TestFlight
 
@@ -97,7 +97,7 @@ Either way, create the app record first: App Store Connect › Apps › + › Ne
 
 | Field | Value |
 | --- | --- |
-| Name (30) | Contrail |
+| Name (30) | Keepsky |
 | Subtitle (30) | Flight tracker, gates & delays |
 | Primary category | Travel |
 | Secondary category | Navigation |
@@ -119,7 +119,7 @@ plane,airport,boarding pass,live activity,ADS-B,arrivals,departures,airline,trip
 
 **Description (4000):**
 
-> Contrail is a calm, honest flight tracker. Add a flight by number, by scanning your boarding pass, from your calendar or by pasting the confirmation email, and Contrail follows it from check-in to the baggage belt.
+> Keepsky is a calm, honest flight tracker. Add a flight by number, by scanning your boarding pass, from your calendar or by pasting the confirmation email, and Keepsky follows it from check-in to the baggage belt.
 >
 > EVERY STEP OF THE FLIGHT
 > • Check-in, boarding, gate closed, gate departure, takeoff, landing, gate arrival and bags on belt, in each airport's local time
@@ -175,7 +175,7 @@ Answer the questionnaire like this (Apple works out the rating from the answers;
 
 ### App Privacy (the "nutrition label")
 
-This must match `Contrail/PrivacyInfo.xcprivacy`. "Collected" means sent off the device to you (your server) and kept longer than it takes to answer the request. Calls the app makes straight to adsb.fi, OpenSky, Open-Meteo and the other public services are not collection by you under Apple's definition, but they are listed in the privacy policy.
+This must match `Keepsky/PrivacyInfo.xcprivacy`. "Collected" means sent off the device to you (your server) and kept longer than it takes to answer the request. Calls the app makes straight to adsb.fi, OpenSky, Open-Meteo and the other public services are not collection by you under Apple's definition, but they are listed in the privacy policy.
 
 - **If you run a public feed server** (the manifest is written for this case), answer **Yes, we collect data**, then:
 
@@ -187,11 +187,11 @@ This must match `Contrail/PrivacyInfo.xcprivacy`. "Collected" means sent off the
   | Other Data › Other Data Types (flight number, date and airports for server flight checks) | Yes | No | App Functionality |
 
   Not collected: location (never sent to your server), contacts, health, financial, browsing, search history, diagnostics, usage data. Synced flights, email imports and live pages are encrypted on the device with keys the server never has, so the server can't read them.
-- **If you don't run a server for the public,** nobody's data reaches you: answer **No, we do not collect data**, and remove the four entries from `NSPrivacyCollectedDataTypes` in `Contrail/PrivacyInfo.xcprivacy` so the two match.
+- **If you don't run a server for the public,** nobody's data reaches you: answer **No, we do not collect data**, and remove the four entries from `NSPrivacyCollectedDataTypes` in `Keepsky/PrivacyInfo.xcprivacy` so the two match.
 
 ### Export compliance
 
-`Config/Contrail-Info.plist` already sets `ITSAppUsesNonExemptEncryption` to `NO`, so App Store Connect won't ask. That is accurate as long as Contrail uses only encryption built into Apple's operating system: HTTPS through URLSession, and CryptoKit (AES-GCM, X25519, HKDF) for sync, email import and live pages. It bundles no encryption library of its own and no proprietary algorithm. If App Store Connect asks anyway, the matching answer is that the app uses only the encryption in Apple's operating system. Apple's page notes some apps using exempt encryption may still owe the US government a year-end self-classification report; check the linked BIS page once.
+`Config/Keepsky-Info.plist` already sets `ITSAppUsesNonExemptEncryption` to `NO`, so App Store Connect won't ask. That is accurate as long as Keepsky uses only encryption built into Apple's operating system: HTTPS through URLSession, and CryptoKit (AES-GCM, X25519, HKDF) for sync, email import and live pages. It bundles no encryption library of its own and no proprietary algorithm. If App Store Connect asks anyway, the matching answer is that the app uses only the encryption in Apple's operating system. Apple's page notes some apps using exempt encryption may still owe the US government a year-end self-classification report; check the linked BIS page once.
 
 ### App Review information
 
@@ -199,7 +199,7 @@ This must match `Contrail/PrivacyInfo.xcprivacy`. "Collected" means sent off the
 - Contact: your name, phone and email.
 - Notes (draft):
 
-> Contrail needs no account. On first launch it runs in demo mode with simulated flights, so every screen can be tried without any key: open a demo flight to see the map, delay forecast, connection check, "Your rights" card and Live Activity.
+> Keepsky needs no account. On first launch it runs in demo mode with simulated flights, so every screen can be tried without any key: open a demo flight to see the map, delay forecast, connection check, "Your rights" card and Live Activity.
 >
 > Live schedules need the person's own free AeroDataBox key (Settings › Flight data); this is optional. Live aircraft positions and "What's that plane?" (the nearby traffic button on a flight's map) come from community ADS-B networks (adsb.fi, and OpenSky for tracked flights) and work without a key. Please allow location to see planes overhead.
 >
@@ -221,7 +221,7 @@ Required sizes (up to 10 per size, PNG or JPEG, no transparency):
 
 Apple scales the largest set down for smaller devices, so one 6.9" set and one 13" set are enough.
 
-**From the existing CI job.** `ios-tests` › Run workflow (it only runs on `workflow_dispatch`) has a `screenshots` job that builds a Debug simulator app and runs `tools/screenshots.sh` with demo data, then uploads the `contrail-screens` artifact. Today it picks the newest iPhone whose name ends in "Pro", for example iPhone 17 Pro at 1206×2622, which App Store Connect **does not accept**. To get store sizes:
+**From the existing CI job.** `ios-tests` › Run workflow (it only runs on `workflow_dispatch`) has a `screenshots` job that builds a Debug simulator app and runs `tools/screenshots.sh` with demo data, then uploads the `keepsky-screens` artifact. Today it picks the newest iPhone whose name ends in "Pro", for example iPhone 17 Pro at 1206×2622, which App Store Connect **does not accept**. To get store sizes:
 
 1. Run the workflow with **store_sizes** ticked. The screenshots job then picks the newest iPhone Pro Max (iPhone 17 Pro Max and 16 Pro Max give 1320×2868, 15 Pro Max 1290×2796) and its log reports the pixel size and whether App Store Connect accepts it. Without it, the job keeps using the iPhone Pro.
 2. For iPad, copy the pick and capture steps for a simulator whose name starts with `iPad Pro 13-inch` (2064×2752) and run `tools/screenshots.sh` with that UDID into a separate folder. The script takes any simulator; check the iPad shots by eye, since the iPad shows a sidebar.
@@ -241,7 +241,7 @@ Apple scales the largest set down for smaller devices, so one 6.9" set and one 1
 
 ## 9. Community rules (draft for the in-app agreement and support page)
 
-The in-app wording is in `FeedAgreement.rules` (`Contrail/Services/FeedAgreement.swift`); change `FeedAgreement.rulesVersion` with it so everyone agrees again.
+The in-app wording is in `FeedAgreement.rules` (`Keepsky/Services/FeedAgreement.swift`); change `FeedAgreement.rulesVersion` with it so everyone agrees again.
 
 > **Flight feed rules.** Post your own photos from your own flights. No hate, harassment, threats, nudity, violence, spam, or other people's personal details, boarding passes or booking codes. We have zero tolerance for objectionable content and abusive users: we remove posts that break these rules and ban the accounts that post them, usually within 24 hours of a report. Report a post or comment from its ••• menu, and block anyone you don't want to see. Contact: [CONTACT EMAIL].
 

@@ -1,4 +1,4 @@
-// Contrail's optional backend: one Worker on the Cloudflare Workers free plan.
+// Keepsky's optional backend: one Worker on the Cloudflare Workers free plan.
 //   fetch     the app's API (encrypted sync, flight-status feed, email inbox, flight feed of photos)
 //   scheduled Cron Trigger that checks watched flights and cleans up
 //   email     Email Routing hands booking emails sent to trips+<code>@<domain> to this handler

@@ -2,5 +2,5 @@
 // Pick a unique prefix (e.g. com.yourname) and set your Apple Developer Team ID
 // (or leave DEVELOPMENT_TEAM empty and choose a team in Signing & Capabilities).
 BUNDLE_PREFIX = com.example
-CONTRAIL_APP_GROUP = group.$(BUNDLE_PREFIX).contrail
+KEEPSKY_APP_GROUP = group.$(BUNDLE_PREFIX).keepsky
 DEVELOPMENT_TEAM =
