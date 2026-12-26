@@ -5,7 +5,7 @@
     <script src="/address.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{{name}}: get early access</title>
-    <meta name="description" content="A flight tracker and logbook for people who pick the window. It isn't finished yet. Join early for free, or for Premium at the early price." />
+    <meta name="description" content="A flight tracker and logbook for people who pick the window. It isn't finished yet. Join early for free, or for {{off}} off your first year of Premium." />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#0b0b0c" />
     <!--share-->
@@ -183,7 +183,7 @@
             <li><span>A Premium mark, and more posts a day</span><small>You can hide the mark</small></li>
           </ul></section>
           </div>
-          <div class="offer"><p><b>Join early, pay less.</b> People on the list get Premium at the {{early}}. You pay nothing now, and only when Premium opens, if you still want it.</p><button class="pill" type="button" data-join="premium">Get the early price<svg aria-hidden="true"><use href="#go" /></svg></button></div>
+          <div class="offer"><p><b>{{off}} off your first year of Premium.</b> For everyone on the early Premium list. The standard price isn't set yet: you'd pay {{off}} less than it for one year, then the standard price. You pay nothing now, and only when Premium opens, if you still want it.</p><button class="pill" type="button" data-join="premium">Join early Premium<svg aria-hidden="true"><use href="#go" /></svg></button></div>
         </section>
 
         <section class="faq rule" id="questions">
@@ -191,9 +191,9 @@
           <div><p class="count">Short answers, and what happens to your email</p><div id="faqs">
           <details name="faq"><summary>What works today?</summary><p>The web preview: flights you add by hand, the globe and map, the logbook, the feed and linked devices. The iPhone app is built and the Android app runs in testing, but neither is in a store yet.</p></details>
           <details name="faq"><summary>Can it follow my flight live?</summary><p>Not yet. Live positions and finding a flight by its number need a paid flight data source, and it isn't switched on. Check with your airline before you travel.</p></details>
-          <details name="faq"><summary>What does it cost?</summary><p>The web preview is free, and there will always be a free version. A Premium plan is planned. Nothing is on sale yet and no price is set. People who join early can have Premium at the {{early}}, and joining costs nothing.</p></details>
-          <details name="faq"><summary>Can I switch from Free to Premium?</summary><p>Yes, any time before Premium opens, and you keep the {{early}}. Sign up again here with the same email and pick Premium. You only pay once Premium opens, if you still want it.</p></details>
-          <details name="faq"><summary>What happens to my email?</summary><p>We only write about early access and the early price. It goes no further than the person who makes {{name}}, and you can <a href="#your-email">remove it on this page</a> at any time.</p></details>
+          <details name="faq"><summary>What does it cost?</summary><p>The web preview is free, and there will always be a free version. A Premium plan is planned. Nothing is on sale yet and no price is set. People on the early Premium list get {{off}} off the standard price for their first year, then pay the standard price. Joining costs nothing.</p></details>
+          <details name="faq"><summary>Can I switch from Free to Premium?</summary><p>Yes, any time before Premium opens, and you still get {{off}} off your first year. Sign up again here with the same email and pick Premium. You only pay once Premium opens, if you still want it.</p></details>
+          <details name="faq"><summary>What happens to my email?</summary><p>We only write about early access and Premium. It goes no further than the person who makes {{name}}, and you can <a href="#your-email">remove it on this page</a> at any time.</p></details>
           <details name="faq"><summary>Who makes {{name}}?</summary><p>One student. This page has no ads and no trackers.</p></details>
           </div></div>
         </section>
@@ -201,7 +201,7 @@
         <section class="mail rule" id="your-email">
           <h2 data-split>Your email.</h2>
           <div>
-            <p>We use it to tell you when {{name}} and Premium are ready and to send your early price. We keep it with the version you picked and your answer to the price question, if you gave one.</p>
+            <p>We use it to tell you when {{name}} and Premium are ready and to give you your {{off}} off. We keep it with the version you picked and your answer to the price question, if you gave one.</p>
             <p>Only the person who makes {{name}} can read the list. We don't share or sell it. It's stored on our server at Cloudflare and deleted after a year at the latest, or as soon as you ask here.</p>
             <form id="remove-form" novalidate>
               <label for="remove-email">Remove my email</label>
@@ -245,17 +245,17 @@
         <fieldset class="plans">
           <legend>Which version?</legend>
           <label><input type="radio" name="plan" value="free" checked /><span><b>Free</b>First in when it's ready. You can switch to Premium later.</span></label>
-          <label><input type="radio" name="plan" value="premium" /><span><b>Premium, {{early}}</b>Everything in Free, and the Premium features. Nothing to pay now.</span></label>
+          <label><input type="radio" name="plan" value="premium" /><span><b>Premium, {{off}} off the first year</b>Everything in Free, and the Premium features. Nothing to pay now.</span></label>
         </fieldset>
         <div class="trap" aria-hidden="true"><label>Leave this empty<input name="zq" type="text" tabindex="-1" autocomplete="off" /></label></div>
         <p class="error-text" id="join-error" role="alert"></p>
         <button class="send" type="submit" disabled>I want early access</button>
-        <p class="hint" id="join-hint">You pay only when Premium opens, if you still want it. We only write about early access, and <a href="#your-email">you can remove your email any time</a>.</p>
+        <p class="hint" id="join-hint">You pay only when Premium opens, if you still want it. Its standard price isn't set yet. We only write about early access, and <a href="#your-email">you can remove your email any time</a>.</p>
       </form>
       <div class="joined" id="joined" hidden>
         <h2 id="joined-title" tabindex="-1">You're on the list</h2>
         <p id="joined-text">We'll email you when {{name}} is ready.</p>
-        <div class="switch" id="switch"><p class="hint">Want Premium at the {{early}}? You pay nothing now, and only when it opens, if you still want it.</p><button class="send quiet" type="button" id="go-premium">Switch to early Premium</button><p class="error-text" id="switch-error" role="alert"></p></div>
+        <div class="switch" id="switch"><p class="hint">Want {{off}} off your first year of Premium? You pay nothing now, and only when it opens, if you still want it.</p><button class="send quiet" type="button" id="go-premium">Switch to early Premium</button><p class="error-text" id="switch-error" role="alert"></p></div>
         <form id="price-form">
           <fieldset>
             <legend>One question, if you have a moment. What would you pay a month for Premium?</legend>

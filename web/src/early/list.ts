@@ -31,7 +31,7 @@ function show(l: List): void {
   people = l.people;
   $("key-form").hidden = true; $("list").hidden = false;
   $("count").textContent = l.count.toLocaleString(); $("count-label").textContent = l.count === 1 ? "person wants early access" : "people want early access";
-  $("plans").textContent = `${l.plans.free.toLocaleString()} for the free version, ${l.plans.premium.toLocaleString()} for Premium at the early price. Nobody has paid anything.`;
+  $("plans").textContent = `${l.plans.free.toLocaleString()} for the free version, ${l.plans.premium.toLocaleString()} for early Premium. Nobody has paid anything.`;
   const order = ["high", "mid", "low", "free", null], rows = [...l.answers].sort((a, b) => (a.currency ?? "~").localeCompare(b.currency ?? "~") || order.indexOf(a.price) - order.indexOf(b.price));
   $("answers").replaceChildren(...rows.map((a) => {
     const li = document.createElement("li"), bar = document.createElement("meter");

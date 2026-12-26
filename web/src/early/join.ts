@@ -1,6 +1,7 @@
 // The launch page (early-access.html): joining the list, the price question and removing an email. Plain
 // scripts, so the page stays small for someone arriving from a post. The server side is backend/src/early.ts.
 import { ApiError, post, sayWhy } from "./api";
+import { EARLY_OFF } from "./brand";
 import { PRICES, type Currency } from "./prices";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -23,7 +24,7 @@ function send(form: HTMLFormElement, error: HTMLElement, field: HTMLInputElement
 function showJoined(plan: "free" | "premium"): void {
   joinedPlan = plan; const premium = plan === "premium";
   $("joined-title").textContent = premium ? "You're on the early Premium list" : "You're on the list";
-  $("joined-text").textContent = premium ? "We'll email you when Premium opens, with your early price. You pay nothing now, and only then if you still want it." : $("joined-text").dataset.free!;
+  $("joined-text").textContent = premium ? `We'll email you when Premium opens. Your first year is ${EARLY_OFF}% off the standard price, which isn't set yet. After that you'd pay the standard price. You pay nothing now, and only then if you still want it.` : $("joined-text").dataset.free!;
   $("switch").hidden = premium; showPrices(priceForm.dataset.currency as Currency);
   joinForm.hidden = true; $("joined").hidden = false; $("joined-title").focus();
 }

@@ -1,6 +1,6 @@
 // The launch page's sign-up against the real server: joining, the price question, the owner's list and removing an email.
 import { expect, test, type Page } from "@playwright/test";
-import { NAME } from "../src/early/brand";
+import { EARLY_OFF, NAME } from "../src/early/brand";
 
 const KEY = "browser-tests-only-browser-tests-only";
 async function openForm(page: Page): Promise<void> {
@@ -51,12 +51,12 @@ test("someone joins, says what they'd pay, shows up in the owner's list and remo
   await expect(owner.getByText(email)).toHaveCount(0);
 });
 
-test("the early price button picks Premium, and joining says nothing is paid now", async ({ page }) => {
+test("the early Premium button picks Premium, and joining says nothing is paid now", async ({ page }) => {
   await page.goto("/early-access"); await expect(page.locator("html")).not.toHaveClass(/loading/, { timeout: 60_000 });
   await page.getByRole("banner").getByRole("button", { name: "Early access" }).click(); await expect(page.getByRole("radio", { name: /^Free/ })).toBeChecked(); await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Get the early price" }).click(); await expect(page.getByRole("radio", { name: /^Premium/ })).toBeChecked();
+  await page.getByRole("button", { name: "Join early Premium" }).click(); await expect(page.getByRole("radio", { name: /^Premium/ })).toBeChecked();
   const email = someone(); await page.getByLabel(/Leave your email/).fill(email); await page.getByRole("button", { name: "I want early access" }).click();
-  await expect(page.getByRole("heading", { name: "You're on the early Premium list" })).toBeFocused(); await expect(page.locator("#joined-text")).toContainText("You pay nothing now"); await expect(page.getByRole("button", { name: "Switch to early Premium" })).toBeHidden();
+  await expect(page.getByRole("heading", { name: "You're on the early Premium list" })).toBeFocused(); await expect(page.locator("#joined-text")).toContainText(`${EARLY_OFF}% off the standard price, which isn't set yet`); await expect(page.locator("#joined-text")).toContainText("You pay nothing now"); await expect(page.getByRole("button", { name: "Switch to early Premium" })).toBeHidden();
   await page.keyboard.press("Escape"); await page.getByLabel("Remove my email").fill(email); await page.getByRole("button", { name: "Remove it" }).click(); await expect(page.getByText("it's gone now")).toBeVisible();
 });
 
