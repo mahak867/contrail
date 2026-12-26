@@ -154,7 +154,9 @@ extension FlightFeedClient {
 
     /// Like `send`, with the link routes' errors. A wait after a 429 here stays here: it says nothing about reading or
     /// posting, so the feed's own clock (FeedRateLimitClock) isn't told.
-    func sendLink<T: Decodable>(_ r: URLRequest, as type: T.Type) async throws -> T {
+    /// `failing` reads another route's errors (Friends.swift).
+    func sendLink<T: Decodable>(_ r: URLRequest, as type: T.Type,
+                                failing: (Int, String?, String?) -> Error = { FeedLinkError.from(status: $0, code: $1, retryAfter: $2) }) async throws -> T {
         let data: Data, response: URLResponse
         do {
             (data, response) = try await HTTP.session.data(for: r)
@@ -167,7 +169,7 @@ extension FlightFeedClient {
         let status = http?.statusCode ?? 0
         guard (200..<300).contains(status) else {
             let reason = (try? JSONDecoder().decode(LinkErrorBody.self, from: data))?.error
-            throw FeedLinkError.from(status: status, code: reason, retryAfter: http?.value(forHTTPHeaderField: "Retry-After"))
+            throw failing(status, reason, http?.value(forHTTPHeaderField: "Retry-After"))
         }
         do { return try JSONDecoder().decode(T.self, from: data) } catch { throw BackendError.decoding }
     }

@@ -111,3 +111,52 @@ test("flights travel between two browsers, encrypted", async ({ page, browser })
   await other.goto("/");
   await expect(other.getByRole("link", { name: /QF 9/ }).first()).toBeVisible();
 });
+
+test("two people connect with a link, compare after both say yes, and stop", async ({ page, browser }) => {
+  const asha = name(), bilal = name(), first = (n: string) => n.split(" ")[0]!;
+  const flown = (from: [string, string, string, number, number, string], to: [string, string, string, number, number, string], n: number) => Array.from({ length: n }, (_, i) => {
+    const place = ([iata, city, country, lat, lon, tz]: typeof from) => ({ iata, icao: "", name: city, city, country, lat, lon, tz }), dep = Math.floor(Date.now() / 1000) - (i + 3) * 86_400;
+    return { id: crypto.randomUUID(), number: `VL ${12 + i}`, airlineIATA: "VL", airlineName: "Velair", departure: { airport: place(from), scheduled: dep }, arrival: { airport: place(to), scheduled: dep + 9 * 3600 }, phase: "scheduled", phaseIsReported: false, events: [], source: "manual" };
+  });
+  const DEL: Parameters<typeof flown>[0] = ["DEL", "Delhi", "India", 28.5665, 77.1031, "Asia/Kolkata"], LHR: typeof DEL = ["LHR", "London", "United Kingdom", 51.4706, -0.4619, "Europe/London"], SIN: typeof DEL = ["SIN", "Singapore", "Singapore", 1.3592, 103.989, "Asia/Singapore"];
+  const save = (p: Page, list: unknown) => p.evaluate((l) => localStorage.setItem("contrail.flights", JSON.stringify(l)), list);
+
+  await signUp(page, asha); await save(page, flown(DEL, LHR, 2));
+  const other = await (await browser.newContext({ baseURL: "http://localhost:8787" })).newPage();
+  await signUp(other, bilal); await save(other, flown(DEL, SIN, 3));
+
+  // Nobody is connected yet, so the way to connect is on the page.
+  await page.goto("/friends");
+  const code = page.locator(".fr-ticket-text .code");
+  await expect(code).toHaveText(/^[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/);
+  await other.goto(`/f/${(await code.textContent())!.replace("-", "")}`);
+  await expect(other.getByRole("heading", { name: `Connect with ${asha}?` })).toBeVisible();
+  await other.getByRole("button", { name: "Ask to connect" }).click();
+  await expect(other.getByRole("heading", { name: `Waiting for ${first(asha)}` })).toBeVisible();
+
+  await page.reload();
+  await page.getByRole("button", { name: `Accept ${bilal}` }).click();
+  await page.getByRole("button", { name: `Compare with ${first(bilal)}` }).click();
+  await expect(page.getByRole("dialog")).toContainText("The names of countries you've both flown to");
+  await expect(page.getByRole("dialog")).toContainText("Counted from the 2 flights");
+  await page.getByRole("button", { name: `Ask ${first(bilal)}` }).click();
+  await expect(page.getByText(`Waiting for ${first(bilal)} to say yes`)).toBeVisible();
+
+  await other.goto("/friends");
+  await other.getByRole("button", { name: `Look at what ${first(asha)} asks` }).click();
+  await other.getByRole("dialog").getByRole("button", { name: "Compare" }).click();
+  await other.getByRole("link", { name: /2 flights, 2 countries/ }).click();
+  await expect(other.getByRole("heading", { level: 1, name: `You and ${first(asha)}` })).toBeVisible();
+  await expect(other.getByText("1 country you've both flown to")).toBeVisible();
+  await expect(other.locator(".fr-both p")).toHaveText("India");
+
+  await page.reload();
+  await page.getByRole("link", { name: /3 flights, 2 countries/ }).click();
+  await expect(page.locator(".fr-row", { hasText: "Flights" })).toContainText("3");
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Stop comparing" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Stop comparing" }).click();
+  await other.reload();
+  await expect(other.getByText(/km/)).toHaveCount(0);
+  expect(await other.evaluate(async (id) => (await fetch(`/v1/social/friends/${id}/compare`)).status, new URL(other.url()).pathname.split("/").pop())).toBe(404);
+});

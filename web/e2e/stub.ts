@@ -1,6 +1,7 @@
 // Answers the feed's requests with made-up people and drawn pictures, for the accessibility checks and pictures.
 import type { Page } from "@playwright/test";
 import { ANA, answer, feedData, pictureFor } from "./fixtures/feed";
+import { friendsAnswer } from "./fixtures/friends";
 
 export async function stubFeed(page: Page, signedIn: boolean, plan?: object): Promise<{ profile: string; post: string }> {
   const data = feedData(Date.now());
@@ -12,6 +13,7 @@ export async function stubFeed(page: Page, signedIn: boolean, plan?: object): Pr
     return r.fulfill({ status: a?.status ?? 404, contentType: "application/json", body: JSON.stringify(a?.body ?? { error: "not_found" }) });
   });
   await page.route("**/v1/social/links", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(r.request().method() === "POST" ? { code: "K7QM-3XVD", expiresAt: Date.now() + 292_000 } : { devices: [{ id: "a", name: "First device", kind: "device", createdAt: Date.now() - 5e9, current: false }, { id: "b", name: "Safari on Mac", kind: "linked", createdAt: Date.now() - 6e7, current: true }] }) }));
+  await page.route(/\/v1\/social\/friends(\/|\?|$)/, (r) => { const q = r.request(); return r.fulfill({ status: signedIn ? 200 : 403, contentType: "application/json", body: JSON.stringify(signedIn ? friendsAnswer(new URL(q.url()).pathname, Date.now(), q.method()) : { error: "no_account" }) }); });
   if (plan) {
     await page.route("**/v1/plan", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(plan) }));
     await page.route("**/v1/plan/offers", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ offers: [{ provider: "razorpay", period: "yearly", amount: 99900, currency: "INR" }, { provider: "razorpay", period: "monthly", amount: 9900, currency: "INR" }] }) }));

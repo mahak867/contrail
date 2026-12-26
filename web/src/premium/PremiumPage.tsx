@@ -15,6 +15,7 @@ const GAINS: { id: Feature; title: string; body: string }[] = [
   { id: "plane_history", title: "Your plane's day", body: "The plane's earlier flights, and how often this flight is on time." },
   { id: "full_replays", title: "Every replay", body: "Replay all your recorded flights in the phone app, not only the latest." },
   { id: "detailed_stats", title: "Detailed statistics", body: "Delays, aircraft, routes and monthly charts in your passport." },
+  { id: "compare_friends", title: "Compare with friends", body: "See your distance, flights, countries and airports beside a friend's. Your friend needs no Premium to say yes." },
   { id: "feed_extras", title: "Feed extras", body: "A Premium mark beside your name, if you want it, and more posts a day." },
 ];
 const PAYS = { stripe: "Stripe", razorpay: "Razorpay" };

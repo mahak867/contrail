@@ -15,17 +15,20 @@ const PostPage = lazy(() => import("../feed/PostPage"));
 const ProfilePage = lazy(() => import("../feed/ProfilePage"));
 const ActivityPage = lazy(() => import("../feed/ActivityPage"));
 const PassportPage = lazy(() => import("../passport/PassportPage"));
+const FriendsPage = lazy(() => import("../friends/FriendsPage"));
+const InvitePage = lazy(() => import("../friends/InvitePage"));
 const SettingsPage = lazy(() => import("../settings/SettingsPage"));
 const PremiumPage = lazy(() => import("../premium/PremiumPage"));
 const LinkPage = lazy(() => import("../settings/LinkPage"));
 
 const TABS: { to: string; label: string; icon: IconName }[] = [
   { to: "/", label: "Flights", icon: "flights" },
+  { to: "/friends", label: "Friends", icon: "users" },
   { to: "/feed", label: "Feed", icon: "feed" },
   { to: "/sky", label: "Sky", icon: "sky" },
   { to: "/passport", label: "Passport", icon: "passport" },
 ];
-const section = (p: string) => (p === "/" || p.startsWith("/flights") ? "/" : p.startsWith("/feed") || p.startsWith("/people") || p.startsWith("/activity") ? "/feed" : "/" + (p.split("/")[1] ?? ""));
+const section = (p: string) => (p.startsWith("/f/") ? "/friends" : p === "/" || p.startsWith("/flights") ? "/" : p.startsWith("/feed") || p.startsWith("/people") || p.startsWith("/activity") ? "/feed" : "/" + (p.split("/")[1] ?? ""));
 
 function screen(path: string): ReactNode {
   let m: Record<string, string> | null;
@@ -37,6 +40,9 @@ function screen(path: string): ReactNode {
   if ((m = match("/people/:id", path))) return <ProfilePage key={m.id} id={m.id!} />;
   if (path === "/activity") return <ActivityPage />;
   if (path === "/passport") return <PassportPage />;
+  if (path === "/friends") return <FriendsPage />;
+  if ((m = match("/friends/:id", path))) return <FriendsPage id={m.id} />;
+  if ((m = match("/f/:code", path))) return <InvitePage key={m.code} code={m.code!} />;
   if (path === "/settings") return <SettingsPage />;
   if (path === "/premium") return <PremiumPage />;
   if (path === "/link") return <LinkPage />;

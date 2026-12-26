@@ -277,7 +277,7 @@ private struct FeedLinkedDeviceRow: View {
 }
 
 /// What went wrong, with a wait that counts down by itself after a 429.
-private struct FeedLinkFailureLabel: View {
+struct FeedLinkFailureLabel: View {
     let failure: FeedFailure
 
     var body: some View {

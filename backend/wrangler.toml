@@ -32,6 +32,8 @@ DAILY_POLL_BUDGET = "25"
 ALLOWED_SENDERS = ""
 # Flight feed: different people's reports that hide a post or comment until it is reviewed.
 REPORT_HIDE_THRESHOLD = "3"
+# Where your web app is. Friends' invite links open there; empty = the iPhone app shows only the code.
+WEB_APP_URL = "https://keepsky.mahakf.xyz"
 # Flight feed, optional (defaults in brackets; see README.md, "Scaling the flight feed"):
 # FEED_CACHE_SECONDS = "30"        # seconds the first page of "Everyone" stays in the edge cache; "0" turns it off
 # RATE_POSTS_PER_HOUR = "10"       # any limit in src/ratelimit.ts (LIMITS) or src/social.ts (SOCIAL_LIMITS),

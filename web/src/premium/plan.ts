@@ -4,7 +4,7 @@ import { api } from "../data/api";
 import { account } from "../store/account";
 import { createStore, readJSON, useStore, writeJSON } from "../store/store";
 
-export const FEATURES = ["early_warnings", "plane_history", "full_replays", "detailed_stats", "feed_extras"] as const;
+export const FEATURES = ["early_warnings", "plane_history", "full_replays", "detailed_stats", "feed_extras", "compare_friends"] as const;
 export type Feature = (typeof FEATURES)[number];
 export interface Plan {
   enabled: boolean;
