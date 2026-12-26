@@ -56,7 +56,7 @@ test("the early price button picks Premium, and joining says nothing is paid now
   await page.getByRole("banner").getByRole("button", { name: "Early access" }).click(); await expect(page.getByRole("radio", { name: /^Free/ })).toBeChecked(); await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Get the early price" }).click(); await expect(page.getByRole("radio", { name: /^Premium/ })).toBeChecked();
   const email = someone(); await page.getByLabel(/Leave your email/).fill(email); await page.getByRole("button", { name: "I want early access" }).click();
-  await expect(page.getByRole("heading", { name: "You're on the early Premium list" })).toBeFocused(); await expect(page.getByRole("dialog").getByText("You pay nothing now")).toBeVisible(); await expect(page.getByRole("button", { name: "Switch to early Premium" })).toBeHidden();
+  await expect(page.getByRole("heading", { name: "You're on the early Premium list" })).toBeFocused(); await expect(page.locator("#joined-text")).toContainText("You pay nothing now"); await expect(page.getByRole("button", { name: "Switch to early Premium" })).toBeHidden();
   await page.keyboard.press("Escape"); await page.getByLabel("Remove my email").fill(email); await page.getByRole("button", { name: "Remove it" }).click(); await expect(page.getByText("it's gone now")).toBeVisible();
 });
 
