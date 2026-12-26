@@ -62,7 +62,7 @@ struct SkyWorldView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var position: MapCameraPosition
-    @State private var camera: SkyCamera?
+    @State private var camera: SkyMapCamera?
 
     init(sightings: [SkySighting], trails: SkyTrails, observer: Coord, facing: Double?, now: Date, focusID: String?, onSelect: @escaping (String) -> Void) {
         self.sightings = sightings; self.trails = trails; self.observer = observer; self.facing = facing; self.now = now
@@ -70,8 +70,8 @@ struct SkyWorldView: View {
         _position = State(initialValue: .camera(MapCamera(centerCoordinate: observer.cl, distance: 96_000, heading: facing ?? 0, pitch: 58)))
     }
 
-    private func place(_ s: SkySighting) -> SkyCamera.Point {
-        SkyCamera.place(s.plane.coordinate, up: max(0.1, (s.plane.altitudeFt ?? 0) * 0.000_304_8), from: observer)
+    private func place(_ s: SkySighting) -> SkyMapCamera.Point {
+        SkyMapCamera.place(s.plane.coordinate, up: max(0.1, (s.plane.altitudeFt ?? 0) * 0.000_304_8), from: observer)
     }
 
     var body: some View {
@@ -94,7 +94,7 @@ struct SkyWorldView: View {
                     SkyAirScene(camera: camera, planes: sightings.map { s in
                         SkyAirScene.Craft(id: s.id, at: place(s), track: s.plane.trackDeg ?? 0, climb: climb(s.plane), model: SkyPlaneModel.name(s.plane.typeCode),
                                           chosen: s.id == focusID, yours: s.route?.isYours == true,
-                                          trail: trails.trail(for: s.id, now: now).map { SkyCamera.place($0.coordinate, up: max(0.1, ($0.altitudeFt ?? 0) * 0.000_304_8), from: observer) })
+                                          trail: trails.trail(for: s.id, now: now).map { SkyMapCamera.place($0.coordinate, up: max(0.1, ($0.altitudeFt ?? 0) * 0.000_304_8), from: observer) })
                     }, sun: sun, weather: weather)
                     .allowsHitTesting(false)
                     if weather.rain > 0.02 { SkyRainGlass(rain: weather.rain, still: reduceMotion || ScreenshotScenario.calmMotion).allowsHitTesting(false) }
@@ -112,7 +112,7 @@ struct SkyWorldView: View {
     }
 
     /// The map's own camera, with its lens measured from where the map puts a known point.
-    private func measured(_ c: MapCamera, _ proxy: MapProxy, _ size: CGSize) -> SkyCamera {
+    private func measured(_ c: MapCamera, _ proxy: MapProxy, _ size: CGSize) -> SkyMapCamera {
         let center = Coord(lat: c.centerCoordinate.latitude, lon: c.centerCoordinate.longitude), km = c.distance / 1_000, across = km * 0.12
         let side = GeoMath.destination(from: center, bearingDeg: c.heading + 90, distanceKm: across)
         var focal = Double(size.height) / 2 / tan(15 * .pi / 180)
@@ -120,7 +120,7 @@ struct SkyWorldView: View {
             let f = Double(hypot(b.x - a.x, b.y - a.y)) * km / across
             if f > focal * 0.4, f < focal * 2.5 { focal = f }
         }
-        return SkyCamera(origin: observer, center: center, distance: km, heading: c.heading, pitch: c.pitch, focal: focal, size: size)
+        return SkyMapCamera(origin: observer, center: center, distance: km, heading: c.heading, pitch: c.pitch, focal: focal, size: size)
     }
 }
 
@@ -129,14 +129,14 @@ struct SkyWorldView: View {
 /// Each plane's callsign and height beside it, white with a dark edge like the names on the satellite map.
 private struct SkyNames: View {
     var sightings: [SkySighting]
-    var camera: SkyCamera
+    var camera: SkyMapCamera
     var focusID: String?
-    var place: (SkySighting) -> SkyCamera.Point
+    var place: (SkySighting) -> SkyMapCamera.Point
     var onSelect: (String) -> Void
 
     var body: some View {
         let seen: [(s: SkySighting, at: CGPoint)] = sightings.compactMap { s in camera.project(place(s)).map { (s, $0.at) } }
-        let ordered = seen.sorted { a, _ in a.s.id == focusID }
+        let ordered = seen.sorted { a, b in a.s.id == focusID && b.s.id != focusID }
         let spots = layout(ordered)
         ZStack(alignment: .topLeading) {
             ForEach(ordered, id: \.s.id) { item in
@@ -183,9 +183,9 @@ private struct SkyNames: View {
 /// A clear layer over the map with the same camera, so what it draws sits in the map's own space.
 struct SkyAirScene: UIViewRepresentable {
     struct Craft: Equatable {
-        var id: String, at: SkyCamera.Point, track: Double, climb: Double, model: String?, chosen: Bool, yours: Bool, trail: [SkyCamera.Point]
+        var id: String, at: SkyMapCamera.Point, track: Double, climb: Double, model: String?, chosen: Bool, yours: Bool, trail: [SkyMapCamera.Point]
     }
-    var camera: SkyCamera
+    var camera: SkyMapCamera
     var planes: [Craft]
     var sun: (azimuthDeg: Double, elevationDeg: Double)
     var weather: SkyWeather
@@ -223,8 +223,8 @@ struct SkyAirScene: UIViewRepresentable {
 
         func show(_ s: SkyAirScene) {
             let f = s.camera.frame
-            func v(_ p: SkyCamera.Point) -> SCNVector3 { SCNVector3(p.east, p.up, -p.north) }
-            func simd(_ p: SkyCamera.Point) -> SIMD4<Float> { SIMD4(Float(p.east), Float(p.up), Float(-p.north), 0) }
+            func v(_ p: SkyMapCamera.Point) -> SCNVector3 { SCNVector3(p.east, p.up, -p.north) }
+            func simd(_ p: SkyMapCamera.Point) -> SIMD4<Float> { SIMD4(Float(p.east), Float(p.up), Float(-p.north), 0) }
             var m = simd_float4x4()
             m.columns = (simd(f.right), simd(f.above), -simd(f.into), SIMD4(Float(f.eye.east), Float(f.eye.up), Float(-f.eye.north), 1))
             eye.simdTransform = m
@@ -274,7 +274,7 @@ struct SkyAirScene: UIViewRepresentable {
         }
 
         /// The way it has come, fading at the old end, and a thin line down to the place under it.
-        private func line(_ n: SCNNode, _ p: Craft, _ v: (SkyCamera.Point) -> SCNVector3) {
+        private func line(_ n: SCNNode, _ p: Craft, _ v: (SkyMapCamera.Point) -> SCNVector3) {
             let pts = p.trail + [p.at]
             var at: [SCNVector3] = [], colour: [SIMD4<Float>] = [], ix: [Int32] = []
             for (i, q) in pts.enumerated() {

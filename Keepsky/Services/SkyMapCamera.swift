@@ -3,7 +3,7 @@ import Foundation
 
 /// Where things in the air land on the screen, for a map camera looking at a point on the ground. Kilometres east, up
 /// and north of `origin`. MapKit can only place things on the ground, so the sky view works the rest out from its camera.
-struct SkyCamera: Equatable {
+struct SkyMapCamera: Equatable {
     struct Point: Equatable { var east: Double, up: Double, north: Double }
 
     var origin: Coord
