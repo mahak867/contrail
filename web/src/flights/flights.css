@@ -22,8 +22,8 @@
 .fl-one .fl-stage { height: min(43dvh, 430px); max-height: none; min-height: 280px; }
 .fl-one .fl-stage .win { padding: calc(8px + env(safe-area-inset-top)) 0 30px; }
 .fl-one .fl-sheet { min-height: calc(57dvh + 26px); }
-/* Room for the map's own button when the map is showing. */
-.fl-one .fl-stage:has(> .fl-map) .fl-over > :last-child { margin-right: 54px; }
+/* The map has its own switch along the top, so the way back to the window goes under it. */
+.fl-one .fl-stage:has(> .fl-map) .fl-over > :last-child { transform: translateY(58px); }
 /* On a computer the row of windows heads the panel. */
 .fl-panel-window { height: 248px; margin: calc(-1 * var(--s5)) calc(-1 * var(--s5)) var(--s5); border-radius: 23px 23px 0 0; overflow: hidden; }
 

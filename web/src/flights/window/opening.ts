@@ -69,7 +69,7 @@ export async function openFlight(id: string, from?: Element | null): Promise<voi
         [win.querySelector(".win-wall"), [{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 160, easing: "ease-out" }],
         ...[...win.querySelectorAll(".win-rim")].map((r): [Element, Keyframe[], KeyframeAnimationOptions] => [r, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 50, easing: "ease-out" }]),
         ...[...win.querySelectorAll('[data-window="side"]')].map((r): [Element, Keyframe[], KeyframeAnimationOptions] => [r, [{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 190 }]),
-        ...[...text].map((r, i): [Element, Keyframe[], KeyframeAnimationOptions] => [r, [{ opacity: 0, transform: "translateY(22px)" }, { opacity: 1, transform: "none" }], { duration: 340, delay: 250 + i * 40, easing: OUT }]),
+        ...[...text].map((r, i): [Element, Keyframe[], KeyframeAnimationOptions] => [r, [{ opacity: 0, transform: "translateY(22px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: 110 + i * 60, easing: OUT }]),
       );
       // The mark is now the window's own shade, in the same place and size, so the one that floated here can go.
       host.remove();

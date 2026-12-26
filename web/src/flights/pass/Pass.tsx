@@ -65,7 +65,7 @@ export function PassDialog({ flight: f, t, onClose }: { flight: Flight; t: Secs;
         <div className="pass-do">
           <p>{facts.stamp ? `${facts.number} is done, so its pass has been stamped.` : "Times, gate and sky change with the flight. It gets a stamp when you arrive."}</p>
           {canShare && <Button icon="share" busy={busy} onClick={() => void share()}>Share</Button>}
-          <Button kind={canShare ? "quiet" : "primary"} icon="down" disabled={!file} onClick={save}>Save picture</Button>
+          <Button kind={canShare ? "quiet" : "primary"} icon="image" disabled={!file} onClick={save}>Save picture</Button>
           {failed && <p className="foot" role="alert">The picture couldn't be made in this browser. A screenshot of the pass works too.</p>}
           <p className="foot muted">A souvenir, not a boarding pass: an airport can't scan it. {seat ? "The picture you share leaves out your seat." : "It never shows a booking code."} Made on this device.</p>
         </div>

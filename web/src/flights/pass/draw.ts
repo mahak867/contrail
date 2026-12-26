@@ -6,7 +6,7 @@ import type { PassEnd, PassFacts } from "./facts";
 export const PASS = { w: 1000, h: 1400, sky: 392, fold: 1034, notch: 27, round: 46 } as const;
 export const SHARE = { w: 1080, h: 1350 } as const;
 /** The trail of the Keepsky mark, in the pass's own units. foil.svg holds the same shape for the light that moves on it. */
-export const TRAIL = "M-20 344C300 296 620 200 930 40L955 46C690 236 370 352 -20 412Z";
+export const TRAIL = "M-20 356C300 322 640 254 930 134L955 140C700 292 370 376 -20 420Z";
 const PAPER = "#fbf6ec", INK = "#15171c", SOFT = "#6a6459", BLUE = "#1a4ca8", RULE = "#ddd3c2", BAD = "#b82a2a";
 const FACE = `"Hanken Grotesk", system-ui, sans-serif`;
 const SKIES: Record<Sky, [number, string][]> = {
@@ -53,7 +53,7 @@ export function drawPass(canvas: HTMLCanvasElement, f: PassFacts, o: { scale: nu
   paintSky(g, f.sky, w, sky);
   const dark = (f.sky.under === "night" ? 1 - f.sky.mix : 0);
   if (dark > 0.1) { g.fillStyle = "#ffffff"; for (let i = 0; i < 46; i++) { g.globalAlpha = dark * (0.25 + ((i * 37) % 60) / 100); g.beginPath(); g.arc((i * 389) % w, (i * 211) % (sky * 0.8), 1 + (i % 3) * 0.6, 0, 7); g.fill(); } g.globalAlpha = 1; }
-  const foil = g.createLinearGradient(0, 380, 940, 40);
+  const foil = g.createLinearGradient(0, 390, 940, 130);
   for (const [at, c] of [[0, "#c9a87a"], [0.22, "#fff3dc"], [0.4, "#e0c08f"], [0.58, "#fffaf0"], [0.78, "#d3b07e"], [1, "#fff6e4"]] as const) foil.addColorStop(at, c);
   g.shadowColor = "#0a1c4466"; g.shadowBlur = 16 * o.scale; g.shadowOffsetY = 7 * o.scale;
   g.fillStyle = foil; g.fill(new Path2D(TRAIL)); g.shadowColor = "transparent";

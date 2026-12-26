@@ -13,6 +13,8 @@ import { AirlineTile, Button, Card, Countdown, cx, Dialog, Field, GateTile, Icon
 import { connectionAfter, shareText, steps } from "./logic";
 import { Arc, ConnectionRow, Fact, Facts } from "./parts";
 import { PassStrip } from "./pass/Pass";
+import { hasModel } from "./plane/models";
+import { PlaneView } from "./plane/PlaneView";
 import { outside } from "./window/light";
 
 function End({ e, side }: { e: FlightEndpoint; side: "from" | "to" }) {
@@ -156,6 +158,7 @@ function Aircraft({ f }: { f: Flight }) {
   const a = f.aircraft, miles = useStore(settings, (s) => s.miles);
   return (
     <Card title="Aircraft" icon="plane">
+      {hasModel(a?.typeCode) && <PlaneView key={a.typeCode} type={a.typeCode} name={a.model ?? "The aircraft"} airline={f.airlineIATA} />}
       {a?.photoURL && f.source === "live" && <figure className="fl-photo"><img src={a.photoURL} alt={`${a.model ?? "The aircraft"}${a.registration ? `, ${a.registration}` : ""}`} loading="lazy" referrerPolicy="no-referrer" />{a.photoCredit && <figcaption className="caption muted">Photo: {a.photoCredit}</figcaption>}</figure>}
       <Facts>
         <Fact name="Type">{a?.model ?? "Not known yet"}</Fact><Fact name="Registration">{a?.registration ?? "Not assigned yet"}</Fact>

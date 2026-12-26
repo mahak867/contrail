@@ -20,6 +20,7 @@ const pick = <T,>(xs: readonly T[], n: number): T => xs[n % xs.length]!;
 export function makeFlight(number: string, airlineName: string, a: AirportRef, b: AirportRef, dep: Secs, delay: number, now: Secs): Flight {
   const seed = hash(number), km = distanceKm(a, b), block = typicalBlockMinutes(km) * 60, wide = km > 4500;
   const p = parseNumber(number);
+  const [model, typeCode] = wide ? pick([["Boeing 787-9", "B789"], ["Airbus A350-900", "A359"], ["Boeing 777-300ER", "B77W"]] as const, seed) : pick([["Airbus A321neo", "A21N"], ["Boeing 737 MAX 8", "B38M"], ["Airbus A320neo", "A20N"]] as const, seed);
   const f: Flight = {
     id: sampleId(`${number}${a.iata}${b.iata}`), number, airlineName, airlineIATA: p?.airline ?? "CT", callsign: `${p?.airline ?? "CT"}${p?.number ?? ""}`,
     departure: { airport: a, scheduled: dep, terminal: `${1 + (seed % 3)}`, gate: `${pick(["A", "B", "C", "D", "E"], seed)}${2 + (seed % 40)}` },
@@ -30,8 +31,7 @@ export function makeFlight(number: string, airlineName: string, a: AirportRef, b
     phase: "scheduled", phaseIsReported: false, events: [], source: "demo", lastUpdated: now,
     aircraft: {
       registration: `N${100 + (seed % 899)}${pick(["CT", "DM", "QX"], seed)}`,
-      model: wide ? pick(["Boeing 787-9", "Airbus A350-900", "Boeing 777-300ER"], seed) : pick(["Airbus A321neo", "Boeing 737 MAX 8", "Airbus A320neo"], seed),
-      typeCode: wide ? "B789" : "A21N", ageYears: 1.4 + (seed % 18), seats: wide ? 296 : 190, operatorName: airlineName,
+      model, typeCode, ageYears: 1.4 + (seed % 18), seats: wide ? 296 : 190, operatorName: airlineName,
     },
   };
   if (delay > 0) { f.departure.revised = dep + delay * 60; f.arrival.revised = dep + block + Math.max(0, delay - 8) * 60; }

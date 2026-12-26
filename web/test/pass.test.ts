@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
 import { passFacts } from "../src/flights/pass/facts";
+import { hasModel } from "../src/flights/plane/models";
+import { modelFor } from "../src/sky/scene/planes";
 import { flight, T } from "./helpers";
 
 const f = { ...flight({ dep: T }), seat: "32A", bookingCode: "QX7ABC", notes: "aisle" };
@@ -23,4 +25,8 @@ test("only a flight that arrived is stamped", () => {
 });
 test("a pass holds nothing private: no seat, booking code or notes", () => {
   for (const at of [-30 * H, 0, 9 * H]) { const all = JSON.stringify(passFacts(f, T + at)); for (const secret of ["32A", "QX7ABC", "aisle"]) expect(all).not.toContain(secret); expect(all).toContain("Not valid for travel"); }
+});
+test("the aircraft card offers a 3D plane exactly for the types that have one", () => {
+  for (const type of ["B789", "A21N", "A321", "B739", "A359", "B77W", "B38M", "E75L", "E75S", "A20N", "A388", "C172"]) expect(hasModel(type), type).toBe(modelFor(type) !== null);
+  expect(hasModel(undefined)).toBe(false);
 });
