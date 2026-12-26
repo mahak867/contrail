@@ -321,7 +321,7 @@ struct AirlinerIllustration: View {
             AirlinerEngine().fill(LinearGradient(colors: [Color(hex: 0xF4F6FA), Color(hex: 0xB4BDD0)], startPoint: .top, endPoint: .bottom))
             AirlinerFuselage().fill(LinearGradient(colors: [Color.white, Color(hex: 0xF1EEF6), Color(hex: 0xD6DBE8)], startPoint: .top, endPoint: .bottom))
             AirlinerFuselage().stroke(Color.black.opacity(0.07), lineWidth: 0.8)
-            AirlinerStripe().fill(Color(hex: 0xC2187A).opacity(0.55))
+            AirlinerStripe().fill(Color(hex: 0x1A4CA8).opacity(0.55))
             AirlinerWindows().fill(Color(hex: 0x39455C).opacity(0.85))
             AirlinerCockpit().fill(Color(hex: 0x2A3448).opacity(0.9))
         }

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { go, Link } from "../app/router";
 import { gateProgress, landing, nextMilestone, phase, positionEstimate, telemetry } from "../core/clock";
 import * as fmt from "../core/format";
-import { distanceKm, sunAltitude } from "../core/geo";
+import { distanceKm } from "../core/geo";
 import { best, code, delayMinutes, hasDeparted, type Flight, type FlightEndpoint, type Secs, type TrackedField } from "../core/models";
 import { useFeature } from "../premium/plan";
 import { Locked } from "../premium/Locked";
@@ -12,13 +12,17 @@ import { useStore } from "../store/store";
 import { AirlineTile, Button, Card, Countdown, cx, Dialog, Field, GateTile, Icon, MenuButton, Notice, SampleTag, StatusPill, toast, type MenuItem } from "../ui";
 import { connectionAfter, shareText, steps } from "./logic";
 import { Arc, ConnectionRow, Fact, Facts } from "./parts";
+import { PassStrip } from "./pass/Pass";
+import { hasModel } from "./plane/models";
+import { PlaneView } from "./plane/PlaneView";
+import { outside } from "./window/light";
 
 function End({ e, side }: { e: FlightEndpoint; side: "from" | "to" }) {
   const late = delayMinutes(e), moved = Math.abs(late) >= 5;
   return (
     <div className={cx("fl-end", side)}>
-      <span className={cx("fl-end-time num", moved && (late > 0 ? "late" : "early"))}><span className="vh">{side === "from" ? "Departs" : "Arrives"} </span>{fmt.time(best(e), e.airport.tz)}</span>
-      <span className="fl-end-code"><b className="code">{code(e.airport)}</b>{moved && <s className="num muted"><span className="vh">instead of </span>{fmt.time(e.scheduled, e.airport.tz)}</s>}</span>
+      <b className="fl-end-code code">{code(e.airport)}</b>
+      <span className="fl-end-time"><span className="vh">{side === "from" ? "Departs" : "Arrives"} </span><b className={cx("num", moved && (late > 0 ? "late" : "early"))}>{fmt.time(best(e), e.airport.tz)}</b>{moved && <s className="num muted"><span className="vh">instead of </span>{fmt.time(e.scheduled, e.airport.tz)}</s>}</span>
       <span className="foot muted">{fmt.day(best(e), e.airport.tz)}, {fmt.zone(best(e), e.airport.tz, e.airport.city)}</span>
     </div>
   );
@@ -49,7 +53,7 @@ export function Detail({ flight: f, all, t }: { flight: Flight; all: Flight[]; t
 
   return (
     <div className="fl-detail">
-      <header className="stack">
+      <header className="stack" data-rise>
         <div className="spread">
           <div className="row" style={{ minWidth: 0 }}><AirlineTile code={f.airlineIATA} size={40} /><div style={{ minWidth: 0 }}><div className="row"><b>{f.number}</b>{sample && <SampleTag />}</div><div className="foot muted truncate">{f.friendName ? `${f.friendName}, ${f.airlineName}` : f.airlineName}</div></div></div>
           <div className="row"><StatusPill flight={f} t={t} /><MenuButton label="More for this flight" look="filled" items={items} /></div>
@@ -64,6 +68,8 @@ export function Detail({ flight: f, all, t }: { flight: Flight; all: Flight[]; t
       </header>
 
       {p === "cancelled" && <Notice icon="warn" tone="warn">Ask the airline for a refund or another flight. The Keepsky phone app shows what the rules where you're flying may offer.</Notice>}
+      <div className="fl-rest" data-rise>
+      <PassStrip flight={f} t={t} />
       {before && <Card title="Connection before" icon="clock"><ConnectionRow c={before} />{before.changeTerminal && <p className="foot muted">You land at terminal {before.from.arrival.terminal} and leave from terminal {before.to.departure.terminal}.</p>}</Card>}
       {p === "enRoute" && <Position f={f} t={t} miles={miles} />}
       {ahead && f.forecast && (early ? <Forecast f={f} /> : <Locked feature="early_warnings" title="Delay forecast">How likely a delay is, and why, before the airline says so.</Locked>)}
@@ -78,20 +84,21 @@ export function Detail({ flight: f, all, t }: { flight: Flight; all: Flight[]; t
       </Card>}
       {f.events.length > 0 && <Card title="What changed" icon="bell"><ul className="fl-events">{[...f.events].sort((a, b) => b.date - a.date).slice(0, 12).map((e) => <li key={e.id}><span>{e.message}</span><time className="foot muted" dateTime={new Date(e.date * 1000).toISOString()}>{fmt.ago(e.date, t)}</time></li>)}</ul></Card>}
       <Source f={f} t={t} />
+      </div>
       {editing && <EditDetails f={f} onClose={() => setEditing(false)} />}
     </div>
   );
 }
 
 function Position({ f, t, miles }: { f: Flight; t: Secs; miles: boolean }) {
-  const e = positionEstimate(f, t), v = telemetry(f, t), left = distanceKm(e.coord, f.arrival.airport), sun = sunAltitude(e.coord, t);
+  const e = positionEstimate(f, t), v = telemetry(f, t), left = distanceKm(e.coord, f.arrival.airport);
   const speed = miles ? `${fmt.number(v.speedKt * 1.15078)} mph` : `${fmt.number(v.speedKt * 1.852)} km/h`;
   return (
     <Card title={e.isLive ? "Live position" : "Estimated position"} icon="locate">
       <Facts>
         <Fact name="Altitude">{fmt.number(Math.round(v.altitudeFt / 100) * 100)} ft</Fact><Fact name="Ground speed">{speed}</Fact>
         <Fact name="Distance left">{fmt.distance(left, miles)}</Fact><Fact name="Lands">{fmt.relative(landing(f), t)}</Fact>
-        <Fact name={`Time in ${f.arrival.airport.city}`}>{fmt.time(t, f.arrival.airport.tz)}</Fact><Fact name="Outside">{sun > 6 ? "Daylight" : sun > -6 ? "Twilight" : "Dark"}</Fact>
+        <Fact name={`Time in ${f.arrival.airport.city}`}>{fmt.time(t, f.arrival.airport.tz)}</Fact><Fact name="Outside">{outside(f, t).words}</Fact>
       </Facts>
       <p className="foot muted">{e.isLive ? `From ${f.position?.source}, ${fmt.ago(f.position!.reportedAt, t)}.` : e.isDeadReckoned ? `Carried on from the last signal, ${fmt.ago(f.position!.reportedAt, t)}.` : "No signal from the plane, so this is worked out from its times and route."}</p>
     </Card>
@@ -151,6 +158,7 @@ function Aircraft({ f }: { f: Flight }) {
   const a = f.aircraft, miles = useStore(settings, (s) => s.miles);
   return (
     <Card title="Aircraft" icon="plane">
+      {hasModel(a?.typeCode) && <PlaneView key={a.typeCode} type={a.typeCode} name={a.model ?? "The aircraft"} airline={f.airlineIATA} />}
       {a?.photoURL && f.source === "live" && <figure className="fl-photo"><img src={a.photoURL} alt={`${a.model ?? "The aircraft"}${a.registration ? `, ${a.registration}` : ""}`} loading="lazy" referrerPolicy="no-referrer" />{a.photoCredit && <figcaption className="caption muted">Photo: {a.photoCredit}</figcaption>}</figure>}
       <Facts>
         <Fact name="Type">{a?.model ?? "Not known yet"}</Fact><Fact name="Registration">{a?.registration ?? "Not assigned yet"}</Fact>

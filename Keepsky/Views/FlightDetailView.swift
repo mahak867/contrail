@@ -7,6 +7,11 @@ struct FlightDetailView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var flightID: UUID
+    /// Set when the flight was opened from the list, so the page plays its half of the opening.
+    var opener: FlightOpener? = nil
+    /// The window heads the page; the map is a button away.
+    @State private var showsMap = ScreenshotScenario.opensMap
+    @State private var opening: OpeningStage = .open
     @State private var editing = false
     @State private var confirmDelete = false
     @State private var calendarMessage: String?
@@ -26,6 +31,27 @@ struct FlightDetailView: View {
     @State private var replayOpen = false
     /// Where the panel's Cards, Flight day and Alerts rotors find their stops.
     @Namespace private var rotorSpace
+
+    /// waiting: only the mark. growing: the window coming in, shade down. open: at rest.
+    enum OpeningStage { case waiting, growing, open }
+
+    init(flightID: UUID, opener: FlightOpener? = nil) {
+        self.flightID = flightID
+        self.opener = opener
+        _opening = State(initialValue: opener?.arriving == flightID ? .waiting : .open)
+    }
+
+    private func playOpening() {
+        guard let opener, opening == .waiting else { return }
+        Task {
+            // One turn of the run loop, so this page is on screen before the mark above it goes.
+            try? await Task.sleep(nanoseconds: 40_000_000)
+            guard opener.landed(flightID) else { opening = .open; return }
+            withAnimation(.timingCurve(0.65, 0, 0.2, 1, duration: 0.38)) { opening = .growing }
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            withAnimation(.timingCurve(0.3, 0, 0.15, 1, duration: 0.42)) { opening = .open }
+        }
+    }
 
     var body: some View {
         if let f = model.flight(flightID) {
@@ -49,6 +75,7 @@ struct FlightDetailView: View {
                 let departed = FlightClock.phase(f).hasDeparted
                 if let g = departed ? f.arrival.gate : f.departure.gate {
                     chosenDetent = .collapsed
+                    showsMap = true
                     focusGate = g
                 }
             }
@@ -71,7 +98,7 @@ struct FlightDetailView: View {
             .sensoryFeedback(trigger: editing) { _, opened in
                 opened ? SensoryFeedback.impact(weight: .light) : nil
             }
-            .onAppear { liveOn = LiveActivities.isRunning(f); alertLevel = Notifier.alertLevel(f.id) }
+            .onAppear { liveOn = LiveActivities.isRunning(f); alertLevel = Notifier.alertLevel(f.id); playOpening() }
             .confirmationDialog("Delete \(f.number)?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete flight", role: .destructive) { model.delete(f); dismiss() }
             } message: { Text("It will also leave your Passport stats.") }
@@ -181,15 +208,30 @@ struct FlightDetailView: View {
                                              strip: stripHeight, topReserve: wide ? 0 : DetailPanelMetrics.toolbarReserve)
             ZStack(alignment: wide ? .topLeading : .bottom) {
                 // The route stays clear of the panel: the map's safe area shrinks by what the panel covers.
-                FlightMapView(flight: f, now: now, focusGate: $focusGate)
-                    // Keep the map's own buttons and badges below the floating close, share and more buttons.
-                    .safeAreaPadding(.top, top + DetailPanelMetrics.toolbarReserve)
-                    .safeAreaPadding(wide ? Edge.Set.leading : Edge.Set.bottom, wide ? 392 : metrics.height(current))
-                    .frame(width: geo.size.width, height: geo.size.height)
+                if wide || showsMap {
+                    FlightMapView(flight: f, now: now, focusGate: $focusGate)
+                        // Keep the map's own buttons and badges below the floating close, share and more buttons.
+                        .safeAreaPadding(.top, top + DetailPanelMetrics.toolbarReserve)
+                        .safeAreaPadding(wide ? Edge.Set.leading : Edge.Set.bottom, wide ? 392 : metrics.height(current))
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .transition(.opacity)
+                } else {
+                    WindowBackdrop(flight: f, now: now, size: geo.size, safeTop: top, panel: metrics.height(.half),
+                                   grown: opening != .waiting, arriving: opening != .open)
+                        .transition(.opacity)
+                }
+                if !wide && current != .full {
+                    lookSwitch
+                        .padding(.leading, 16)
+                        .padding(.bottom, metrics.height(current) + 12)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                        .opacity(opening == .open ? 1 : 0)
+                }
                 DetailPanel(detent: current, metrics: metrics, sidebar: wide,
                             onDetent: choose, onStripHeight: { stripHeight = $0 },
                             scrollTarget: ScreenshotScenario.card.map(AnyHashable.init)) {
                     DetailStrip(flight: f, now: now) { gate in
+                        showsMap = true
                         focusGate = gate
                         // Lower the panel so the gate on the map is not hidden behind it.
                         if !wide && current != .collapsed {
@@ -199,6 +241,9 @@ struct FlightDetailView: View {
                 } content: {
                     cardList(f, now: now, ph: ph, bottomInset: bottom)
                 }
+                // The details come up under the window as it settles.
+                .opacity(opening == .waiting ? 1 - FlightOpener.veil : 1)
+                .offset(y: opening == .waiting ? 14 : 0)
                 .padding(.top, wide ? sidebarTop(safeTop: top) : 0)
                 .padding(.bottom, wide ? bottom + 8 : 0)
                 .padding(.leading, wide ? 12 : 0)
@@ -207,6 +252,21 @@ struct FlightDetailView: View {
         }
         .ignoresSafeArea()
         .background(Theme.sheet)
+    }
+
+    /// The way between the window and the map.
+    private var lookSwitch: some View {
+        Button {
+            withAnimation(Theme.Motion.resolve(Theme.Motion.smooth, reduceMotion: reduceMotion)) { showsMap.toggle() }
+        } label: {
+            Label(showsMap ? String(localized: "Show the window") : String(localized: "Show the map"), systemImage: showsMap ? "sun.horizon.fill" : "map.fill")
+                .labelStyle(.iconOnly)
+                .font(.body.weight(.semibold))
+                .frame(width: 44, height: 44)
+                .keepskyGlass(in: Circle(), interactive: true)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("detail.look")
     }
 
     /// Where the side panel starts: below the navigation bar and its floating close, share and more buttons. A split
@@ -223,6 +283,10 @@ struct FlightDetailView: View {
         let kinds = DetailLayout.cards(for: ph, flight: f, hasIncomingConnection: before != nil, hasOutgoingConnection: after != nil,
                                        predictedGate: predicted, now: now)
         return VStack(spacing: 14) {
+            // Beside the map on an iPad there is room for a row of windows at the top of the panel.
+            if sizeClass == .regular {
+                CabinWindow(flight: f, now: now, count: 3).frame(height: 190).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            }
             if let mins = AccuracyBridge.unconfirmedMinutes(f, now: now) {
                 UnconfirmedBanner(minutes: mins)
             }
@@ -231,6 +295,8 @@ struct FlightDetailView: View {
                 ScheduleChangeCard(flight: f, change: change)
             }
             ForEach(kinds, id: \.self) { kind in
+                // The keepsake pass sits right under the flight's own card.
+                if kind == kinds.first(where: { $0 != .header }) { KeepsakePassCard(flight: f, now: now, surface: Theme.card) }
                 card(kind, f, now: now, ph: ph, before: before, after: after)
                     // One container per card, so UI tests (and VoiceOver's rotor) can find each card as a whole.
                     .accessibilityElement(children: .contain)

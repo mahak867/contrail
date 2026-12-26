@@ -21,6 +21,7 @@ extension EnvironmentValues {
 /// A row that opens a flight: a navigation link on iPhone, a selectable row beside the open flight on iPad.
 struct FlightLink<Label: View>: View {
     @Environment(\.flightPicker) private var picker
+    @Environment(\.openFlight) private var openFlight
     var id: UUID
     @ViewBuilder var label: Label
 
@@ -35,6 +36,15 @@ struct FlightLink<Label: View>: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(selected ? [.isSelected] : [])
+        } else if let openFlight {
+            // Through the window (FlightOpening.swift).
+            Button { openFlight(id) } label: {
+                label
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .rowHover()
+            }
+            .buttonStyle(.plain)
         } else {
             NavigationLink(value: id) { label.rowHover() }
         }

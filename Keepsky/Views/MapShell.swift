@@ -26,6 +26,9 @@ enum ShellDetent: String {
     case peek, full
 }
 
+/// A flight to show, apart from plain ids so that it has a destination of its own.
+struct OpenedFlight: Hashable, Identifiable { var id: UUID }
+
 // MARK: - Shell
 
 /// Map-first iPhone shell: full-screen map backdrop, a draggable sheet with the selected section,
@@ -49,6 +52,9 @@ struct MapShell: View {
     @State private var now = Date()
     @State private var showSearch = false
     @State private var showSettings = false
+    /// The flight opened from the list, through the window.
+    @State private var opened: OpenedFlight?
+    @StateObject private var opener = FlightOpener()
     @GestureState private var dragY: CGFloat = 0
     @Namespace private var tabNS
     /// Which airports print their code on the map, and how many nearby airports each code stands for. Nil until the
@@ -111,7 +117,9 @@ struct MapShell: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: UUID.self) { FlightDetailView(flightID: $0) }
+            .navigationDestination(item: $opened) { FlightDetailView(flightID: $0.id, opener: opener) }
         }
+        .overlay { FlightOpeningOverlay(opener: opener) }
         .sensoryFeedback(.selection, trigger: tab)
         .sheet(isPresented: $showSearch) {
             AddFlightView().presentationDetents([.large])
@@ -171,6 +179,9 @@ struct MapShell: View {
             grabber(metrics: m)
             content
                 .environment(\.shell, actions)
+                .environment(\.openFlight, tab == .flights ? { id in
+                    opener.open(id, still: reduceMotion || ScreenshotScenario.isActive) { opened = OpenedFlight(id: $0) }
+                } : nil)
                 // The end of the content stops clear of the bar and of the fade above it.
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     Color.clear.frame(height: barLift(bottomInset: bottomInset) + barHeight + 24)
@@ -492,7 +503,7 @@ private struct ShellAirportDot: View {
     var body: some View {
         VStack(spacing: 2) {
             Circle().fill(Theme.card).frame(width: 12, height: 12)
-                .overlay(Circle().stroke(Theme.route, lineWidth: 3))
+                .overlay(Circle().stroke(Theme.mapLine, lineWidth: 3))
             // A hidden label keeps its space, so the dot stays exactly where it was.
             Text(label).font(.caption2.weight(.bold)).foregroundStyle(.white)
                 .lineLimit(1).fixedSize()

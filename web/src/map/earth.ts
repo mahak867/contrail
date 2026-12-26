@@ -50,6 +50,8 @@ export class Earth {
   private sharp: WebGLTexture | null = null;
   private roomy: boolean;
   gone = false;
+  /** The whole Earth has been put on the chip, so there is something to see. */
+  get ready(): boolean { return this.whole !== null; }
 
   /** Throws where the browser has no WebGL 2. `drawn` is called when there is more to show, `lost` when it can't go on. */
   constructor(canvas: HTMLCanvasElement, private drawn: () => void, lost: () => void) {

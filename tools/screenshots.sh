@@ -39,6 +39,14 @@ shot() {
 # The first launch seeds the demo flights and lets map tiles load.
 WAIT=20 shot 01-my-flights dark -keepsky.shot.tab flights
 shot 02-in-the-air dark -keepsky.shot.tab flights -keepsky.shot.flight "VL 12"
+# The keepsake pass, and the plane in 3D on its aircraft card.
+shot look-01-window light -keepsky.shot.tab flights -keepsky.shot.flight "VL 12" -keepsky.shot.detent half
+shot look-02-window-ahead dark -keepsky.shot.tab flights -keepsky.shot.flight "HY 88" -keepsky.shot.detent half
+shot look-03-pass light -keepsky.shot.tab flights -keepsky.shot.flight "CB 907" -keepsky.shot.pass YES
+shot look-04-pass-in-the-air dark -keepsky.shot.tab flights -keepsky.shot.flight "VL 12" -keepsky.shot.pass YES
+shot look-05-plane light -keepsky.shot.tab flights -keepsky.shot.flight "VL 12" -keepsky.shot.detent full -keepsky.shot.card aircraft
+shot look-06-plane-dark dark -keepsky.shot.tab flights -keepsky.shot.flight "VL 12" -keepsky.shot.detent full -keepsky.shot.card aircraft
+shot look-07-map light -keepsky.shot.tab flights -keepsky.shot.flight "VL 12" -keepsky.shot.detent half -keepsky.shot.look map
 shot 03-long-delay-your-rights dark -keepsky.shot.tab flights -keepsky.shot.flight "HY 702" -keepsky.shot.detent full
 shot 04-cancelled-your-rights dark -keepsky.shot.tab flights -keepsky.shot.flight "CB 515" -keepsky.shot.detent full -keepsky.shot.card rights
 shot 09-other-nonstop-flights dark -keepsky.shot.tab flights -keepsky.shot.flight "CB 515" -keepsky.shot.detent full -keepsky.shot.card alternates

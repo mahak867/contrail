@@ -66,7 +66,7 @@ interface Live {
   frame: number; globeStale: boolean; moving: boolean; settle: ReturnType<typeof setTimeout> | undefined;
   flight: { from: Camera; to: Camera; start: number; time: number } | null;
   /** The person has moved the map, so new data no longer moves it. */
-  touched: boolean; framedFor: string; focus: string | undefined; flat: boolean; earth: Earth | null; me: Me | null;
+  touched: boolean; framedFor: string; focus: string | undefined; flat: boolean; earth: Earth | null; me: Me | null; /** The outlines have come, or won't. */ tried: boolean;
   /** Turning by itself: when it last moved, and how long the last frames took. */
   spin: boolean; spunAt: number; slow: number; /** It has faced its first side, so it stays where it has turned to. */ faced: boolean;
   /** Draw now, however soon after the last frame. */ now: boolean; wait: ReturnType<typeof setTimeout> | undefined; /** How often the person has taken hold of the map. */ holds: number;
@@ -86,7 +86,7 @@ export function RouteMap(p: Props): ReactElement {
   cur.current = { p, insets, scheme, calm, detailed, satellite, alone };
   const live = useRef<Live>({
     cam: null, size: { w: 0, h: 0 }, look: null, painted: { lines: [], planes: [] }, frame: 0, globeStale: true, moving: false, settle: undefined, flight: null,
-    touched: false, framedFor: "", focus: undefined, flat: detailed, earth: null, me: where.get().me, spin: false, spunAt: 0, slow: 0, faced: false, now: false, wait: undefined, holds: 0, pointers: new Map(), travelled: 0, lastTap: { t: 0, x: 0, y: 0 },
+    touched: false, framedFor: "", focus: undefined, flat: detailed, earth: null, me: where.get().me, tried: false, spin: false, spunAt: 0, slow: 0, faced: false, now: false, wait: undefined, holds: 0, pointers: new Map(), travelled: 0, lastTap: { t: 0, x: 0, y: 0 },
   });
 
   const middle = useCallback(() => { const f = frame(live.current.size, cur.current.insets); return { x: f.x + f.w / 2, y: f.y + f.h / 2 }; }, []);
@@ -104,7 +104,9 @@ export function RouteMap(p: Props): ReactElement {
       s.cam = by().between(f.from, f.to, ease(t)); s.globeStale = true;
       if (t >= 1) { s.flight = null; s.moving = false; }
     }
-    if (s.spin && !s.flight) {
+    // It keeps still while a flight opens over it (flights/window/opening.ts).
+    if (s.spin && document.documentElement.hasAttribute("data-opening")) { s.spunAt = 0; s.frame = requestAnimationFrame(paint); if (!s.globeStale) return; }
+    else if (s.spin && !s.flight) {
       const t = performance.now(), gone = t - s.spunAt;
       // About 30 frames a second is smooth at this pace, and half the work.
       if (gone < 30 && !s.now) { s.frame = requestAnimationFrame(paint); return; }
@@ -129,6 +131,8 @@ export function RouteMap(p: Props): ReactElement {
         paintOver(under, v, busy ? (land.low ?? land.high) : (land.high ?? land.low), land.names, cur.current.p.routes, !busy);
       } else { paintGlobe(under, v, s.moving ? (land.low ?? land.high) : (land.high ?? land.low), now()); if (land.names && cur.current.p.controls !== false) nameGlobe(under, v, land.names, cur.current.p.routes); }
     }
+    // Nobody sees an Earth without its land: it fades in once there is something on it.
+    el.toggleAttribute("data-wait", !(s.flat || (cur.current.satellite ? s.earth?.ready : land.low || land.high || s.tried)));
     s.painted = paintRoutes(over, v, cur.current.p.routes, cur.current.p.focus);
     for (const ring of pulses.current?.children ?? []) {
       const at = s.painted.planes.find((x) => x.id === (ring as HTMLElement).dataset.id);
@@ -236,7 +240,11 @@ export function RouteMap(p: Props): ReactElement {
     const s = live.current, old = before.current;
     let on = true;
     const again = () => { if (on) ask(true); };
-    const back = (why: string) => { if (on) { changeSettings({ map: "globe" }); toast(why); } };
+    const back = (why: string) => {
+      if (!on) return;
+      // Someone who never chose satellite only gets the drawn globe, with no word about what they didn't ask for.
+      if (settings.get().mapPicked) { changeSettings({ map: "globe" }); toast(why); } else settings.set({ map: "globe" });
+    };
     if (old !== view) {
       const was = s.flight?.to ?? s.cam;
       before.current = view; s.flat = detailed; s.flight = null; s.moving = false; s.look = null;
@@ -255,7 +263,7 @@ export function RouteMap(p: Props): ReactElement {
       s.globeStale = true; s.now = true; cancelAnimationFrame(s.frame); paint();
       if (!cur.current.calm) globe.current?.animate?.([{ opacity: 0.2 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
     }
-    if (!detailed) void loadLand(again);
+    if (!detailed) void loadLand(again).then(() => { live.current.tried = true; again(); });
     else startMap(again).catch(() => back("The detailed map couldn't load. Try again when you're online."));
     return () => { on = false; s.earth?.end(); s.earth = null; };
   }, [view, detailed, satellite, ask, clamp, framing, paint]);
@@ -328,7 +336,7 @@ export function RouteMap(p: Props): ReactElement {
   const zoom = (times: number) => {
     const s = live.current, from = s.flight?.to ?? s.cam;
     if (!from) return;
-    if (satellite && times > 1 && from.k > CLOSEST * 0.98) { toast("The satellite pictures blur any closer. The map goes on.", { label: "Open the map", run: () => changeSettings({ map: "detailed" }) }); return; }
+    if (satellite && times > 1 && from.k > CLOSEST * 0.98) { toast("The satellite pictures blur any closer. The map goes on.", { label: "Open the map", run: () => changeSettings({ map: "detailed", mapPicked: true }) }); return; }
     hold(); s.touched = true; moveTo(by().zoomAt(from, times, 0, 0, s.size));
   };
   const keys = (e: KeyboardEvent) => {
@@ -345,7 +353,7 @@ export function RouteMap(p: Props): ReactElement {
 
   const said = here.trouble ? TROUBLE[here.trouble] : here.finding ? "Finding you" : here.me ? (here.place ?? "This is where you are") : "";
   return (
-    <div ref={root} className={cx("rmap", (p.controls || ((detailed || satellite) && p.controls === false)) && "rmap-free", p.controls === false && "rmap-phone", satellite && "rmap-sat", p.className)} role="group" aria-label={p.label}>
+    <div ref={root} className={cx("rmap", (p.controls || ((detailed || satellite) && p.controls === false)) && "rmap-free", p.controls === false && "rmap-phone", satellite && "rmap-sat", p.className)} role="group" aria-label={p.label} data-wait="">
       {satellite && <canvas ref={photo} aria-hidden="true" />}
       <canvas ref={globe} aria-hidden="true" />
       <div ref={pulses} aria-hidden="true">{p.routes.filter((r) => r.plane?.live).map((r) => <span key={r.id} data-id={r.id} className="rmap-pulse" hidden />)}</div>
@@ -360,7 +368,7 @@ export function RouteMap(p: Props): ReactElement {
           {alone && !calm && <IconButton icon={turning ? "pause" : "play"} label={turning ? "Stop the globe turning" : "Turn the globe slowly"} look="glass" size={20} onClick={() => { if (turning) setStill(true); else { live.current.touched = false; moveTo(framing()); setStill(false); } }} />}
         </div>
       )}
-      {offered && <div className={cx("rmap-views", p.controls !== false && "rmap-under")} style={p.controls === false ? undefined : middled(insets, 0)}><Segmented label="Kind of map" options={VIEWS} value={view} onChange={(map) => changeSettings({ map })} /></div>}
+      {offered && <div className={cx("rmap-views", p.controls !== false && "rmap-under")} style={p.controls === false ? undefined : middled(insets, 0)}><Segmented label="Kind of map" options={VIEWS} value={view} onChange={(map) => changeSettings({ map, mapPicked: true })} /></div>}
       {satellite && p.home && (
         <div ref={box} className="rmap-here rmap-under" style={middled(insets, p.controls === false ? 0 : 60)}>
           <div className={here.me ? "rmap-found" : undefined}>

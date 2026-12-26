@@ -6,16 +6,16 @@
 .preview-strip a { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; color: #fff; font: 500 var(--t-foot)/1.2 var(--font); text-decoration: none; }
 .preview-strip + main .page { padding-top: var(--s4); }
 .preview-strip a:focus-visible { outline-offset: -3px; }
-.preview-tag { padding: 3px 7px; border: 1px solid currentColor; border-radius: 999px; font: 700 0.625rem/1.2 var(--font); letter-spacing: 0.04em; color: var(--muted); }
+.preview-tag { padding: 3px 7px; border-radius: 6px; background: var(--sky-soft); font: 600 0.6875rem/1.2 var(--font); letter-spacing: 0; color: var(--sky); }
 @media (min-width: 1000px) { .preview-strip { display: none; } .preview-strip + main .page { padding-top: var(--s6); } }
 .tabbar { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; align-items: center; gap: 10px; padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); pointer-events: none; }
 .tabbar > * { pointer-events: auto; }
-.tabs { display: flex; flex: 1; max-width: 340px; padding: 5px; border-radius: 999px; background: color-mix(in oklab, var(--card) 97%, transparent); border: 1px solid var(--hairline); box-shadow: var(--shadow); backdrop-filter: blur(20px) saturate(1.5); }
+.tabs { display: flex; flex: 1; max-width: 340px; padding: 5px; border-radius: 999px; background: color-mix(in oklab, var(--card) 97%, transparent); border: 1px solid var(--hairline); box-shadow: var(--lift); backdrop-filter: blur(20px) saturate(1.5); }
 .tab { position: relative; flex: 1; display: grid; justify-items: center; gap: 2px; padding: 6px 4px 5px; min-width: 0; border-radius: 999px; color: var(--ink); text-decoration: none; font: 600 0.6875rem/1.2 var(--font); }
-.tab[aria-current="page"] { background: var(--sky-soft); color: var(--sky); }
-.badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--route-fill); color: #fff; font: 700 0.6875rem/1 var(--font); }
+.tab:not([aria-current="page"]) { color: var(--muted); } .tab[aria-current="page"] { background: var(--sky-soft); }
+.badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--route-fill); color: var(--on-fill); font: 700 0.6875rem/1 var(--font); }
 .tab .badge { position: absolute; top: 2px; left: calc(50% + 6px); }
-.tab-add { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--route-fill); color: #fff; box-shadow: var(--shadow); }
+.tab-add { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--route-fill); color: var(--on-fill); box-shadow: var(--edge), var(--lift); }
 
 .page { min-width: 0; padding: calc(var(--s4) + env(safe-area-inset-top)) var(--s4) calc(var(--tabbar) + var(--s6)); }
 .page-inner { max-width: 720px; margin-inline: auto; display: grid; gap: var(--s4); align-content: start; }
@@ -27,9 +27,10 @@
   .app { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); }
   .tabbar { display: none; }
   .rail { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 4px; padding: 20px 14px; border-right: 1px solid var(--hairline); background: var(--sheet); }
-  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 18px; font: 800 1.25rem/1 var(--round); letter-spacing: -0.02em; color: var(--ink); text-decoration: none; }
+  .brand img { border-radius: 9px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 18px; font: 700 1.375rem/1 var(--round); letter-spacing: -0.03em; color: var(--ink); text-decoration: none; }
   .rail-link { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 12px; color: var(--ink); text-decoration: none; font-weight: 600; transition: background var(--snappy); }
-  .rail-link[aria-current="page"] { background: var(--sky-soft); color: var(--sky); }
+  .rail-link[aria-current="page"] { background: var(--sky-soft); color: var(--ink); } .rail-link:not([aria-current="page"]) { color: var(--muted); }
   .rail-link .badge { margin-left: auto; }
   .rail-add { margin: 12px 0; }
   .rail-foot { margin-top: auto; display: grid; gap: 4px; }

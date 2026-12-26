@@ -899,6 +899,10 @@ struct AircraftCard: View {
                     .accessibilityLabel(String(localized: "Photo of \(a?.model ?? String(localized: "the aircraft"))"))
                 if let c = a?.photoCredit { Text("Photo: \(c)").font(.caption2).foregroundStyle(Theme.muted) }
             }
+            if let file = PlaneModel.file(for: a?.typeCode) {
+                PlaneStage(file: file, name: a?.model ?? String(localized: "the aircraft"), tail: PlaneModel.tail(flight.airlineIATA))
+                    .frame(height: 220).padding(.horizontal, -16)
+            }
             if let m = GateCard.nonEmpty(a?.model) {
                 Text(m).font(.headline)
             }

@@ -198,7 +198,7 @@ export function AirlineTile({ code, size = 36 }: { code: string; size?: number }
 }
 export function GateTile({ terminal, gate }: { terminal?: string; gate?: string }) {
   if (!terminal && !gate) return null;
-  return <span className="gate">{terminal && <span><small>Term</small><b>{terminal}</b></span>}{gate && <span><small>Gate</small><b>{gate}</b></span>}</span>;
+  return <span className="gate">{terminal && <span><small>Terminal</small><b>{terminal}</b></span>}{gate && <span><small>Gate</small><b>{gate}</b></span>}</span>;
 }
 /** A ticking countdown that a screen reader hears once in words, not every second. */
 export function Countdown({ to, className }: { to: Secs; className?: string }) {

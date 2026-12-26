@@ -256,7 +256,7 @@ struct FeedProfileHeader: View {
     }
 
     private var ring: LinearGradient {
-        LinearGradient(colors: [Color(hex: 0xFF4FB8), Color(hex: 0x4FD2FF)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        LinearGradient(colors: [Color(hex: 0x8BB7F0), Color(hex: 0xF7DCBE)], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
     private func homeChip(_ code: String) -> some View {

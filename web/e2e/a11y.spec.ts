@@ -16,3 +16,15 @@ for (const scheme of ["light", "dark"] as const) for (const [name, path] of PAGE
     expect(violations.map((v) => `${v.id}: ${v.nodes.slice(0, 4).map((n) => `${n.target.join(" ")} ${n.any[0]?.message ?? ""}`).join(" | ")}`)).toEqual([]);
   });
 }
+
+for (const scheme of ["light", "dark"] as const) test(`an open flight and its pass, ${scheme}`, async ({ page }) => {
+  await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("link", { name: /VL 12/ }).first().click();
+  for (const step of ["flight", "pass"]) {
+    if (step === "pass") await page.getByRole("button", { name: /^Keepsake pass/ }).click();
+    await page.waitForTimeout(900);
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"]).analyze();
+    expect(violations.map((v) => `${step}, ${v.id}: ${v.nodes.slice(0, 4).map((n) => `${n.target.join(" ")} ${n.any[0]?.message ?? ""}`).join(" | ")}`)).toEqual([]);
+  }
+});

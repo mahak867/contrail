@@ -56,6 +56,13 @@ enum ScreenshotScenario {
         }
     }
 
+    /// The map instead of the window over an open flight: `-keepsky.shot.look map`, and the shots about the map.
+    static var opensMap: Bool {
+        guard isActive else { return false }
+        let d = UserDefaults.standard
+        return d.string(forKey: "keepsky.shot.look") == "map" || d.bool(forKey: "keepsky.shot.hazardmap")
+    }
+
     /// Card of the flight details to scroll to, e.g. "rights".
     static var card: DetailCardKind? {
         guard isActive else { return nil }

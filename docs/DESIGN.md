@@ -24,6 +24,14 @@ The choices live in `AdaptiveLayout` (pure and unit-tested); the views only meas
 - **Reading width.** Passport, Friends, Settings and the airport and friend screens stop at 720 points and centre on wide windows.
 - **Keyboard and pointer.** Command-N adds a flight, Command-F finds in your flights (opens search in the iPhone shell), Command-R refreshes everything; they show in the Command-hold overlay and the Mac menu bar. Rows highlight under the pointer, and every flight row (past ones too) has the long-press menu: share, copy number, open either airport in Maps, add to Calendar, delete. The split view's list also has a refresh button, since pull to refresh is awkward with a pointer.
 
+## The window (web first, December 2026)
+
+The app's accent is the blue of the mark. Magenta and cyan stay on the map and the sky chart. Colour comes from content, controls stay quiet, and one thing on a screen may be rich.
+
+- **The window.** An open flight is seen through a cabin window with the mark's own shape. Its sky is worked out from the sun at the plane's place and time (`web/src/flights/window/light.ts`). The surround, skies and sunlight are small pictures rendered from our own 3D models.
+- **Opening.** The mark comes in from the row, grows into the window and its face lifts like a shade, in about a second. Any press ends it. Going back on a phone reverses it. Reduced motion changes the page plainly.
+- **Letters.** Names, codes and figures use Hanken Grotesk, the letters of the Keepsky name.
+
 ## Night Sector palette
 
 Hero surfaces turn the navigation-display accents into deep gradients (`Theme.Hero`), each readable with white text at 4.5:1 or better:

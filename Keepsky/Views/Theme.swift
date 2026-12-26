@@ -1,8 +1,9 @@
 import SwiftUI
 import UIKit
 
-/// Visual language: an airliner's navigation display. The active route is drawn in the magenta
-/// that flight-management systems use for it; everything else stays quiet and legible.
+/// Visual language: the view from a window seat. One accent, the blue of the Keepsky mark, for what you can press and
+/// where you are; everything else is ink, grey and white, and colour comes from what a screen shows. Amber, green and
+/// red only ever mean something. Routes on a map keep the magenta that flight-management systems use for them.
 enum Theme {
     static func dyn(_ light: UInt32, _ dark: UInt32) -> Color {
         Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
@@ -17,23 +18,24 @@ enum Theme {
         })
     }
 
-    static let route = dyn(0xC2187A, 0xFF4FB8)      // FMS magenta
-    /// Magenta for filled buttons and badges that carry white text. Bright `route` stays for lines, icons and text;
-    /// white on it is only 3.0:1 in dark mode. White on this: light 5.7:1, dark 4.8:1 (Increase Contrast 7.4:1, 5.7:1).
-    static let routeFill = dyn(0xC2187A, 0xD81B7F, highContrast: 0xA3126A, 0xC2187A)
-    static let sky = dyn(0x0B7DA3, 0x4FD2FF)        // altitude / live data cyan
-    static let ok = dyn(0x1A7F4B, 0x3CCF8E)
-    static let warn = dyn(0x9A5B00, 0xFFB547)  // light: 5.4:1 on white, 4.8:1 on ground (WCAG AA for small text)
-    static let bad = dyn(0xC62F2F, 0xFF6B6B)
-    static let card = dyn(0xFFFFFF, 0x111A27)
-    static let ground = dyn(0xEEF1F5, 0x070B12)
+    static let route = dyn(0x1A4CA8, 0x8BB7F0, highContrast: 0x123A86, 0xB4D1F8)
+    /// The line of a route on a map: FMS magenta, which no map colour comes near.
+    static let mapLine = dyn(0xC2187A, 0xFF4FB8)
+    /// The accent for filled buttons and badges that carry white text. The dark `route` is too light for that.
+    /// White on this: light 8.1:1, dark 5.6:1.
+    static let routeFill = dyn(0x1A4CA8, 0x2E63C6, highContrast: 0x123A86, 0x24509F)
+    static let sky = route                          // altitude and live data
+    static let ok = dyn(0x17683F, 0x66CF99)
+    static let warn = dyn(0x94480A, 0xF1B27A)
+    static let bad = dyn(0xB82A2A, 0xFF6B6B)
+    static let card = dyn(0xFFFFFF, 0x16181C)
+    static let ground = dyn(0xEEF1F5, 0x08090B)
     // Increase Contrast: darker (light mode) or brighter (dark mode) secondary text and dividers.
-    static let line = dyn(0xD5DBE3, 0x223044, highContrast: 0x9AA5B4, 0x4A5D78)
-    static let muted = dyn(0x5A6678, 0x8B98AB, highContrast: 0x38424F, 0xC3CCD8)
-    /// Gate tile: near-black on light; in dark mode a raised navy tile with a cyan edge (`GateBadge`), so it stands
-    /// apart from the cards without the glare of a white block at night.
-    /// Contrast of `gateInk` on `gateTile`: light 0xFFFFFF on 0x0B1220 = 18.8:1; dark 0xFFFFFF on 0x1B2738 = 15.1:1.
-    static let gateTile = dyn(0x0B1220, 0x1B2738)
+    static let line = dyn(0xD3D9E1, 0x30353D, highContrast: 0x9AA5B4, 0x5D6878)
+    static let muted = dyn(0x566070, 0x98A2B1, highContrast: 0x38424F, 0xC3CCD8)
+    /// Gate tile: near-black on light; in dark mode a raised tile with a pale edge (`GateBadge`), so it stands apart
+    /// from the cards without the glare of a white block at night. White on it is over 14:1 in both.
+    static let gateTile = dyn(0x0C0D0F, 0x262A31)
     static let gateInk = dyn(0xFFFFFF, 0xFFFFFF)
 
     static func color(for phase: FlightPhase, delay: Int) -> Color {

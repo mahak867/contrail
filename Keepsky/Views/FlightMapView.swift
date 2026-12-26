@@ -626,15 +626,15 @@ private struct FlownTrackLine: MapContent {
 
     var body: some MapContent {
         MapPolyline(coordinates: coordinates)
-            .stroke(Theme.route.opacity(dimmed ? 0.10 : 0.25), style: StrokeStyle(lineWidth: 10, lineCap: .round, lineJoin: .round))
+            .stroke(Theme.mapLine.opacity(dimmed ? 0.10 : 0.25), style: StrokeStyle(lineWidth: 10, lineCap: .round, lineJoin: .round))
         MapPolyline(coordinates: coordinates)
-            .stroke(Theme.route.opacity(dimmed ? 0.5 : 1), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+            .stroke(Theme.mapLine.opacity(dimmed ? 0.5 : 1), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
     }
 }
 
 private struct AirportDot: View {
     var dimmed = false
-    var tint: Color = Theme.route
+    var tint: Color = Theme.mapLine
 
     var body: some View {
         Circle().fill(Theme.card).frame(width: 12, height: 12)
@@ -654,11 +654,11 @@ private struct GatePinView: View {
                 .font(.caption.weight(.bold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 8).padding(.vertical, 4)
-                .background(Theme.routeFill, in: Capsule())
+                .background(Theme.mapLine, in: Capsule())
                 .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
             Image(systemName: "arrowtriangle.down.fill")
                 .font(.system(size: 9))
-                .foregroundStyle(Theme.routeFill)
+                .foregroundStyle(Theme.mapLine)
                 .offset(y: -1)
         }
         .accessibilityHidden(true)
