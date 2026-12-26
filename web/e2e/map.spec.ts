@@ -21,7 +21,8 @@ test("switches a flight's globe to the detailed map and back, and remembers it",
   await expect(page.getByRole("application", { name: /^Detailed map/ })).toBeVisible();
   await expect.poll(() => colours(page)).toBeGreaterThan(12);
   expect(page.url()).toBe(flight);
-  expect(asked.some((x) => /^\/data\/map\/[0246]\/\d+-\d+\.json$/.test(x))).toBe(true);
+  // The night alone gives a map many colours, before its tiles are asked for.
+  await expect.poll(() => asked.some((x) => /^\/data\/map\/[0246]\/\d+-\d+\.json$/.test(x))).toBe(true);
   await page.reload();
   await expect(page.getByRole("application", { name: /^Detailed map/ })).toBeVisible();
   await pick(page, "Globe");
