@@ -1,5 +1,6 @@
 /* The route map. The canvas reads these colours, so the globe follows the appearance like everything else. */
 .rmap {
+  --route: light-dark(#b5166f, #ff4fb8); --sky: light-dark(#096a8b, #4fd2ff); --sheet: light-dark(#f5f7fa, #0b111b); --ink: light-dark(#0b1220, #f4f6fa); --muted: light-dark(#5a6678, #8b98ab);
   --rmap-space: light-dark(#e4eaf2, #04070d); --rmap-space-2: light-dark(#f4f7fb, #0a1220);
   --rmap-sea: light-dark(#c3d9ea, #071222); --rmap-sea-lit: light-dark(#e2eef7, #0e2440);
   --rmap-land: light-dark(#ffffff, #243b5a); --rmap-coast: light-dark(#8fabc4, #55799f); --rmap-border: light-dark(#a3b4c7, #6785a8);

@@ -1,0 +1,36 @@
+/* The cabin window. The surround is a small rendered picture with the opening left clear; sky, glass and shade sit
+   behind it, clipped to the opening. Its proportions and shape are the Keepsky mark's. */
+.win {
+  --wall-hi: light-dark(#d3d5d7, #374860); --wall: light-dark(#c9cbcd, #2b3a50); --wall-lo: light-dark(#c0c3c6, #1e2939);
+  position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border-radius: inherit;
+}
+.win-wall { position: absolute; inset: 0; background: linear-gradient(180deg, var(--wall-hi), var(--wall) 45%, var(--wall-lo)); }
+.win:focus-visible { outline-offset: -4px; }
+.win-unit { position: relative; display: block; flex: none; aspect-ratio: 750 / 920; height: min(100%, 470px); will-change: transform; }
+.win-rim, .win-sunlight { position: absolute; inset: 0; background: url("./rim-light.webp") center / 100% 100% no-repeat; pointer-events: none; }
+.win-sunlight { background-image: url("./sunlight.webp"); mix-blend-mode: screen; transition: opacity 1.2s linear; }
+.win-pane { position: absolute; left: 20.4%; top: 16.8%; width: 59.2%; height: 66.4%; overflow: hidden; mask: url("./pane.svg") center / 100% 100% no-repeat; background: #6aa0dd; }
+.win-sky { position: absolute; height: 128%; width: auto; max-width: none; top: -14%; left: 50%; transform: translateX(-66%); }
+/* Two soft panes of light on the glass, and the shadow the surround throws on it. */
+.win-glass { position: absolute; inset: 0; background: linear-gradient(112deg, transparent 30%, #ffffff1f 30.5%, #ffffff0a 44%, transparent 44.5%, transparent 50%, #ffffff14 50.5%, #ffffff05 56%, transparent 56.5%); box-shadow: inset 0 14px 22px -8px #04102259, inset 0 0 14px #04102240; border-radius: 42%; }
+.win-shade { position: absolute; inset: 0; transform: translateY(-101%); transition: transform 420ms cubic-bezier(0.3, 0, 0.15, 1); box-shadow: 0 8px 18px #04102273; }
+.win-shade::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2.2%; background: linear-gradient(180deg, #ffffffe6, #cbd8e8); }
+.win-shade img { width: 100%; height: 100%; }
+.win:is(.down, .shut, .shutting) .win-shade { transform: none; }
+.win.shut .win-shade { transition: none; }
+.win.shutting .win-shade { transition-duration: 180ms; transition-delay: 0s; }
+@media (hover: hover) { .win:not(.down, .shut, .shutting):hover .win-shade { transform: translateY(-93%); } }
+/* Three in a row, as beside three seats; the wing shows in the last one. */
+.win-row { grid-auto-flow: column; grid-auto-columns: max-content; justify-content: center; }
+.win-row .win-unit { height: 86%; margin-inline: 3px; }
+.win-row .win-sky { transform: translateX(calc(-24% - var(--i) * 25%)); }
+.win-row .win-shade { transition-delay: calc(var(--i) * 45ms); }
+:root[data-theme="dark"] .win-rim { background-image: url("./rim-dark.webp"); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .win-rim { background-image: url("./rim-dark.webp"); } }
+
+/* A flight opening: the mark comes in over the list and becomes this window (opening.ts). */
+.open-host { position: fixed; z-index: 40; inset: 0; pointer-events: auto; }
+.open-host > i { position: absolute; inset: 0; background: var(--sheet); opacity: 0; }
+.open-mark { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform, opacity; }
+.open-mark::before { content: ""; position: absolute; inset: 4% 3% -5%; border-radius: 40%; box-shadow: 0 18px 40px #0e1c3c59; }
+.open-mark img { position: absolute; inset: 0; width: 100%; height: 100%; mask: url("./pane.svg") center / 100% 100% no-repeat; }

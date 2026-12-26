@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { gateProgress, nextMilestone, phase } from "../core/clock";
 import * as fmt from "../core/format";
 import { best, code, delayMinutes, hasDeparted, type Flight, type FlightEndpoint, type Secs } from "../core/models";
@@ -7,6 +7,10 @@ import { isSample } from "../store/flights";
 import { AirlineTile, Countdown, cx, Icon, SampleTag, StatusPill } from "../ui";
 import { PLANE_PATH } from "../ui/icons";
 import { lead, type Connection } from "./logic";
+import { openFlight } from "./window/opening";
+
+/** An ordinary press opens the flight through the window; a new tab still works as for any link. */
+const through = (id: string) => (e: MouseEvent<HTMLAnchorElement>) => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); void openFlight(id, e.currentTarget); };
 
 /** The route as a shallow arc: solid behind the plane, dotted ahead. The plane turns with the curve. */
 export function Arc({ progress, label }: { progress: number; label: string }) {
@@ -23,20 +27,20 @@ export function Arc({ progress, label }: { progress: number; label: string }) {
   );
 }
 
-/** The flight that matters now, large, with a running countdown. */
+/** The flight that matters now, raised above the list, with a running countdown. */
 export function NextUp({ flight: f, t, open }: { flight: Flight; t: Secs; open?: boolean }) {
-  const next = nextMilestone(f, t), p = phase(f, t);
+  const next = nextMilestone(f, t), p = phase(f, t), way = Math.round(gateProgress(f, t) * 100);
   return (
-    <Link to={`/flights/${f.id}`} className="fl-hero on-dark" aria-current={open ? "true" : undefined}>
-      <span className="spread"><span className="fl-hero-tag">{hasDeparted(p) ? "On now" : "Next up"}<b>{f.number}</b>{isSample(f) && <SampleTag />}</span><StatusPill flight={f} t={t} /></span>
-      <span className="fl-hero-ends">
-        {([[f.departure, "start"], [f.arrival, "end"]] as const).map(([e, side]) => (
-          <span key={side} className={side}><span className="code">{code(e.airport)}</span><span className="fl-hero-time num">{fmt.time(best(e), e.airport.tz)} {fmt.zone(best(e), e.airport.tz, e.airport.city)}</span></span>
-        ))}
+    <Link to={`/flights/${f.id}`} className="fl-hero" onClick={through(f.id)} aria-current={open ? "true" : undefined}>
+      <span className="spread"><span className="fl-hero-cities">{f.departure.airport.city} <span className="muted">to</span> {f.arrival.airport.city}</span><StatusPill flight={f} t={t} /></span>
+      <span className="spread fl-hero-line">
+        {next ? <span className="fl-hero-count"><span>{next.label}</span> <Countdown to={next.at} /></span> : <span />}
+        <span className="fl-hero-number">{isSample(f) && <><SampleTag /> </>}{f.number}</span>
       </span>
-      <Arc progress={gateProgress(f, t)} label={`${Math.round(gateProgress(f, t) * 100)}% of the way`} />
-      {next && <span className="fl-hero-count"><span>{next.label}</span><Countdown to={next.at} /></span>}
-      {!hasDeparted(p) && f.departure.gate && <span className="fl-hero-gate">Terminal {f.departure.terminal ?? "–"}, gate <b>{f.departure.gate}</b></span>}
+      <span className="fl-hero-way" role="img" aria-label={`${way}% of the way`}><i style={{ transform: `scaleX(${Math.max(0.015, way / 100)})` }} /></span>
+      <span className="spread fl-hero-line">
+        {([[f.departure, "Departs"], [f.arrival, "Arrives"]] as const).map(([e, side]) => <span key={side}><span className="vh">{side} </span><b>{code(e.airport)}</b> <span className="num">{fmt.time(best(e), e.airport.tz)}</span>{side === "Departs" && !hasDeparted(p) && e.gate && <>, gate <b>{e.gate}</b></>}</span>)}
+      </span>
     </Link>
   );
 }
@@ -48,7 +52,7 @@ function RowTime({ e, side }: { e: FlightEndpoint; side: string }) {
 export function FlightRow({ flight: f, t, open, showDay }: { flight: Flight; t: Secs; open: boolean; showDay?: boolean }) {
   const l = lead(f, t), p = phase(f, t);
   return (
-    <Link to={`/flights/${f.id}`} className={cx("fl-row", open && "open", p === "arrived" && "done")} aria-current={open ? "true" : undefined}>
+    <Link to={`/flights/${f.id}`} className={cx("fl-row", open && "open", p === "arrived" && "done")} onClick={through(f.id)} aria-current={open ? "true" : undefined}>
       <span className="fl-lead" aria-hidden={l ? undefined : true}>{l ? <><b className="num">{l.big}</b><small>{l.small}</small></> : <AirlineTile code={f.airlineIATA} size={38} />}</span>
       <span className="fl-row-main">
         <span className="fl-row-top"><span className="truncate">{f.number}{f.friendName ? ` · ${f.friendName}` : ""}</span>{isSample(f) && <SampleTag />}{showDay && <span className="fl-row-day">{fmt.day(best(f.departure), f.departure.airport.tz)}</span>}</span>

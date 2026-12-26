@@ -107,3 +107,5 @@
   .sky-facts { grid-template-columns: repeat(4, 1fr); }
 }
 @media (min-width: 1000px) and (max-width: 1340px) { .sky-facts { grid-template-columns: 1fr 1fr; } }
+/* The chart and its list keep their own colours: magenta for your plane, cyan for the rest. */
+.sky-grid, .sky-panel, .dialog .sky-panel { --route: light-dark(#b5166f, #ff4fb8); --sky: light-dark(#096a8b, #4fd2ff); --sky-soft: light-dark(#0b7da31a, #4fd2ff24); }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { SettingsButton } from "../app/App";
 import { go, Link, useScreen } from "../app/router";
 import { featured, phase } from "../core/clock";
@@ -14,12 +14,15 @@ import { Detail } from "./Detail";
 import "./flights.css";
 import { connectionAfter, group, matches, toRoute } from "./logic";
 import { ConnectionRow, FlightRow, NextUp } from "./parts";
+import { closeFlight, openFlight, warmUp } from "./window/opening";
+import { CabinWindow, WINDOW_PICTURES } from "./window/Window";
 
 /** My flights, and one of them open: beside each other on a computer, one at a time on a phone. */
 export function FlightsPage({ id }: { id?: string }) {
   const t = useNow(20), wide = useWide(), online = useOnline();
   const state = useStore(flights, (s) => s), hidden = useStore(settings, (s) => s.samplesHidden), satellite = useStore(settings, (s) => s.map === "satellite"), link = useStore(sync, (s) => s);
-  const [query, setQuery] = useState(""), [older, setOlder] = useState(false);
+  const [query, setQuery] = useState(""), [older, setOlder] = useState(false), [mapped, setMapped] = useState(false);
+  useEffect(() => warmUp(WINDOW_PICTURES), []);
   const all = visible(state, hidden), top = featured(all, t);
   // Beside the list the next flight opens by itself, except on satellite, where the whole Earth comes first.
   const open = id ? all.find((f) => f.id === id) : wide && !satellite ? top : undefined;
@@ -38,11 +41,11 @@ export function FlightsPage({ id }: { id?: string }) {
   if (id && !open) return <div className="page"><div className="page-inner"><h1 className="vh">Flight not found</h1><Empty icon="flights" title="This flight isn't on this browser" actions={<><Button onClick={() => go("/")}>See your flights</Button><Button kind="quiet" onClick={() => go("/link")}>Connect your phone</Button></>}>It may have been removed, or it's saved on another device.</Empty></div></div>;
 
   const map = <RouteMap className="fl-map" routes={routes} focus={open?.id} controls={wide} switcher home={!id} label={open ? `Map of ${open.number}, ${open.departure.airport.city} to ${open.arrival.airport.city}` : "Map of your flights"}
-    insets={wide ? { top: 24, right: 72, bottom: 24, left: open ? 448 : 24 } : { top: id ? 64 : 20, right: 16, bottom: 44, left: 16 }} onPick={(x) => go(`/flights/${x}`)} />;
+    insets={wide ? { top: 24, right: 72, bottom: 24, left: open ? 448 : 24 } : { top: id ? 64 : 20, right: 16, bottom: 44, left: 16 }} onPick={(x) => void openFlight(x)} />;
 
   if (id && open && !wide) return (
-    <div className="fl-phone">
-      <div className="fl-stage">{map}<div className="fl-over"><IconButton icon="back" label="Back to flights" look="glass" onClick={() => go("/")} /></div></div>
+    <div className="fl-phone fl-one" data-flight={open.id}>
+      <div className="fl-stage">{mapped ? map : <CabinWindow flight={open} t={t} count={1} />}<div className="fl-over"><IconButton icon="back" label="Back to flights" look="glass" onClick={() => void closeFlight()} /><IconButton icon={mapped ? "sun" : "globe"} label={mapped ? "Show the window" : "Show the map"} look="glass" onClick={() => setMapped((x) => !x)} /></div></div>
       <div className="fl-sheet"><Detail key={open.id} flight={open} all={all} t={t} /></div>
     </div>
   );
@@ -82,7 +85,7 @@ export function FlightsPage({ id }: { id?: string }) {
   return (
     <div className="fl-wide">
       <div className="fl-side fl-list">{body}</div>
-      <div className="fl-stage">{map}{open && <section className="fl-panel" aria-label={`${open.number}, ${code(open.departure.airport)} to ${code(open.arrival.airport)}`}><Detail key={open.id} flight={open} all={all} t={t} /></section>}</div>
+      <div className="fl-stage">{map}{open && <section className="fl-panel" data-flight={open.id} aria-label={`${open.number}, ${code(open.departure.airport)} to ${code(open.arrival.airport)}`}><div className="fl-panel-window"><CabinWindow key={open.id} flight={open} t={t} count={3} /></div><Detail key={open.id} flight={open} all={all} t={t} /></section>}</div>
     </div>
   );
 }

@@ -8,6 +8,9 @@ type Shot = [name: string, path: string, act?: (p: Page) => Promise<unknown>];
 const SHOTS: Shot[] = [
   ["01-flights", "/"],
   ["02-flight", "/", async (p) => { await p.getByRole("link", { name: /VL 12/ }).first().click(); await p.waitForTimeout(1600); }],
+  ["02-flight-map", "/", async (p) => { await p.getByRole("link", { name: /VL 12/ }).first().click(); const b = p.getByRole("button", { name: "Show the map" }); if (await b.isVisible()) await b.click(); await p.waitForTimeout(1600); }],
+  ["02-flight-shade", "/", async (p) => { await p.getByRole("link", { name: /VL 12/ }).first().click(); await p.getByRole("button", { name: /^Window shade/ }).click(); await p.waitForTimeout(900); }],
+  ["02-flight-ahead", "/", async (p) => { await p.getByRole("link", { name: /HY 88/ }).first().click(); await p.waitForTimeout(900); }],
   ["03-boarding", "/", async (p) => { await p.getByRole("link", { name: /HY 431/ }).first().click(); await p.waitForTimeout(1600); }],
   ["04-add", "/?add=1", async (p) => { const d = p.getByRole("dialog"); await d.getByLabel("Flight number").fill("AI 302"); await d.getByRole("combobox", { name: "From" }).fill("del"); }],
   ["05-feed", "/feed"], ["05b-feed-further", "/feed", async (p) => { await p.locator("article").nth(1).scrollIntoViewIfNeeded(); await p.evaluate(() => document.querySelectorAll("article")[2]!.scrollIntoView()); await p.waitForTimeout(1500); }], ["05c-feed-words", "/feed", async (p) => { await p.getByRole("radio", { name: "Everyone" }).click(); await p.waitForTimeout(800); await p.locator("article.words").first().scrollIntoViewIfNeeded(); await p.waitForTimeout(800); }], ["05d-feed-loading", "/feed", async (p) => { await p.route("**/v1/social/feed**", () => undefined); await p.evaluate(() => { localStorage.removeItem("contrail.feed"); sessionStorage.clear(); }); await p.reload(); await p.waitForTimeout(1200); }], ["06-post", "/feed/POST"], ["07-profile", "/people/PROFILE"], ["08-activity", "/activity"],
@@ -76,4 +79,18 @@ for (const [size, s] of Object.entries(LAUNCH)) if (only.test(`30-launch-${size}
     if (size === "share") break;
   }
   console.log(`LAUNCH ${size}: ${await p.evaluate(() => `${document.documentElement.scrollWidth - innerWidth} px too wide, ${document.documentElement.className}`)}`);
+});
+
+// Opening a flight and going back, filmed at normal speed: the mark, the window, the shade.
+for (const [size, s] of Object.entries(SIZES)) if (only.test(`40-open-${size}`)) test(`40-open-${size}`, async ({ browser }) => {
+  const view = { width: s.width, height: s.height };
+  const c = await browser.newContext({ baseURL: "http://localhost:8787", viewport: view, hasTouch: s.touch, isMobile: s.touch, colorScheme: "light", locale: "en-GB", timezoneId: "Asia/Kolkata", serviceWorkers: "block", recordVideo: { dir: "screens/film", size: view } });
+  const p = await c.newPage(); await stubFeed(p, true);
+  await p.goto("/"); await expect(p.locator(".fl-hero")).toBeVisible(); await p.waitForTimeout(2500);
+  // How many frames the browser managed while it played.
+  const seen = await p.evaluate(async () => { const at: number[] = []; let on = true; const f = (n: number) => { at.push(n); if (on) requestAnimationFrame(f); }; requestAnimationFrame(f); document.querySelectorAll<HTMLElement>(".fl-row")[1]!.click(); await new Promise((r) => setTimeout(r, 1500)); on = false; const gaps = at.slice(1).map((x, i) => x - at[i]!); return { frames: at.length, longest: Math.round(Math.max(...gaps)) }; });
+  console.log(`FILM ${size}: ${seen.frames} frames in 1.5 s, longest gap ${seen.longest} ms`);
+  await p.waitForTimeout(900);
+  if (s.touch) { await p.getByRole("button", { name: "Back to flights" }).click(); await p.waitForTimeout(1500); }
+  const film = p.video(); await c.close(); await film?.saveAs(`screens/40-open-${size}.webm`);
 });

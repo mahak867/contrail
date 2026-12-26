@@ -105,7 +105,8 @@ jobs:
       - name: Print the pictures into the log
         if: ${{ !cancelled() }}
         run: |
-          for f in screens/*.jpg; do
+          for f in screens/*.jpg screens/*.webm; do
+            [ -f "$f" ] || continue
             n=$(basename "$f")
             echo "=====BEGIN $n====="
             base64 -w 76 "$f"

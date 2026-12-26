@@ -51,5 +51,7 @@ The built site contains these packages, unchanged:
   THIS SOFTWARE.
 
 - Map outlines from Natural Earth (public domain), through the world-atlas package.
+- The Hanken Grotesk typeface, Copyright 2021 The Hanken Grotesk Project Authors. SIL Open Font License 1.1, copy in
+  web/src/styles/fonts/HankenGrotesk-OFL.txt.
 - The Inter typeface, Copyright The Inter Project Authors, and the Nunito typeface, Copyright The Nunito Project
   Authors, both under the SIL Open Font License 1.1 (https://openfontlicense.org).

@@ -132,7 +132,7 @@
 .feed-body > .feed-line { margin-top: var(--s3); }
 .feed-actions { display: flex; align-items: center; gap: var(--s2); min-height: 44px; margin-inline: -8px; }
 .feed-act { display: inline-flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 8px; border-radius: 12px; color: var(--ink); text-decoration: none; font-size: var(--t-foot); font-weight: 650; }
-.feed-act.liked svg { color: var(--route); animation: feed-pop 320ms cubic-bezier(0.2, 1.6, 0.4, 1); }
+.feed-act.liked svg { color: var(--like); animation: feed-pop 320ms cubic-bezier(0.2, 1.6, 0.4, 1); }
 @keyframes feed-pop { from { transform: scale(0.7); } }
 .feed-share { margin-left: auto; }
 @media (hover: hover) { .feed-act:hover { background: color-mix(in oklab, var(--ink) 6%, transparent); } }
@@ -272,7 +272,7 @@
 .feed-faces { position: relative; flex: none; width: 44px; height: 44px; }
 .feed-faces .feed-avatar + .feed-avatar { position: absolute; right: 0; bottom: 0; box-shadow: 0 0 0 2px var(--card); }
 .feed-sign { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--card); background: var(--card); color: var(--sky); }
-.feed-sign.like { color: var(--route); }
+.feed-sign.like { color: var(--like); }
 .feed-act-text { flex: 1; display: grid; gap: 2px; min-width: 0; line-height: 1.35; }
 .feed-quote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: var(--t-foot); color: var(--muted); }
 .feed-act-photo { flex: none; width: 48px; height: 48px; border-radius: 10px; object-fit: cover; background: var(--hairline); }
