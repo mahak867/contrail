@@ -61,7 +61,7 @@ test("an edit is saved the moment Save is pressed", async ({ page, browserName }
   // Read at once and again after a reload, so an edit that only shows on screen would be noticed.
   expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).toContain("12A");
   await page.reload();
-  await expect(page.getByText("12A")).toBeVisible();
+  await expect(page.getByText("12A", { exact: true })).toBeVisible();
 });
 
 test("a flight that has landed is no longer on now", async ({ page, browserName }) => {

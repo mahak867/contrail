@@ -56,7 +56,7 @@ export function drawYear(canvas: HTMLCanvasElement, r: YearRecap, routes: FlownR
   text(String(r.year), X - 8, 1118, 268, 900, ROUND, c.ink);
   text(`${plural(r.flights, "flight")}, my year in the air`, X, 1184, 44, 700, PLAIN, c.soft);
   const col = (w - X * 2) / 3;
-  r.totals.forEach((x, i) => { const left = X + (i % 3) * col, y = 1316 + Math.floor(i / 3) * 134; text(x.value, left, y, 60, 800, ROUND, c.ink, col - 24); text(x.label, left, y + 38, 28, 600, PLAIN, c.soft, col - 24); });
+  r.totals.forEach((x, i) => { const left = X + (i % 3) * col, y = 1316 + Math.floor(i / 3) * 134; text(x.value, left, y, 60, 800, ROUND, c.ink, col - 46); text(x.label, left, y + 38, 28, 600, PLAIN, c.soft, col - 24); });
   const rows = [...r.records, ...(r.fresh ? [{ label: "New this year", value: r.fresh }] : [])];
   g.strokeStyle = c.line; g.lineWidth = 2;
   rows.forEach((x, i) => { const y = 1590 + i * 62; g.beginPath(); g.moveTo(X, y - 42); g.lineTo(w - X, y - 42); g.stroke(); text(x.label, X, y, 28, 600, PLAIN, c.soft, 300); text(x.value, w - X, y, 30, 700, PLAIN, c.ink, w - X * 2 - 320, "right"); });

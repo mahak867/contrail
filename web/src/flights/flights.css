@@ -92,8 +92,8 @@
 .sun { --sun-l: light-dark(#d98200, #ffb547); --sun-r: light-dark(#7a5fd6, #a996ff); --sun-o: light-dark(#d9dfe7, #33425a); --sun-d: light-dark(#26344a, #0a0f18); }
 .sun-cabin { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: 14px; overflow: hidden; background: light-dark(#f2f5f9, #0c1420); }
 .sun-cabin::before, .sun-cabin::after { content: ""; position: absolute; inset-block: -30%; width: 58%; pointer-events: none; }
-.sun-cabin::before { left: -8%; background: radial-gradient(closest-side at 0% 50%, var(--sun-l), transparent); opacity: calc(var(--l) * 0.5); }
-.sun-cabin::after { right: -8%; background: radial-gradient(closest-side at 100% 50%, var(--sun-r), transparent); opacity: calc(var(--r) * 0.5); }
+.sun-cabin::before { left: -8%; background: radial-gradient(ellipse 100% 60% at 0% 50%, var(--sun-l), transparent); opacity: calc(var(--l) * 0.5); }
+.sun-cabin::after { right: -8%; background: radial-gradient(ellipse 100% 60% at 100% 50%, var(--sun-r), transparent); opacity: calc(var(--r) * 0.5); }
 .sun-cabin > * { position: relative; z-index: 1; } .sun-cabin svg { fill: var(--ink); }
 .sun-side { display: grid; gap: 2px; } .sun-side.right { justify-items: end; text-align: right; }
 .sun-side b { white-space: nowrap; font: 800 1.25rem/1.1 var(--round); letter-spacing: -0.02em; } .sun-side:not(.main) b { color: var(--muted); }

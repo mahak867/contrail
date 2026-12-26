@@ -109,7 +109,7 @@ export function yearRecap(all: Flight[], year: number, say: { km: (n: number) =>
   const lines: YearRecap["records"] = [];
   if (rec.longest) lines.push({ label: "Longest flight", value: `${legs(rec.longest)}, ${say.km(kmOf(rec.longest))}` });
   if (worst) lines.push({ label: "Most delayed", value: `${legs(worst)}, ${say.delay(delayMinutes(worst.arrival))}` });
-  if (route) lines.push({ label: "Top route", value: `${route.name.replace(" – ", " and ")}, ${say.plural(route.count, "flight")}` });
+  if (route && route.count > 1) lines.push({ label: "Top route", value: `${route.name.replace(" – ", " and ")}, ${say.plural(route.count, "flight")}` });
   const was = totals(before), seen = { a: new Set(before.flatMap((f) => [code(f.departure.airport), code(endOf(f))])), c: new Set(was.countries), l: new Set(before.map(airlineOf)) };
   const news: [number, string, string][] = [
     [new Set(mine.flatMap((f) => [code(f.departure.airport), code(endOf(f))]).filter((x) => !seen.a.has(x))).size, "new airport", "new airports"],
