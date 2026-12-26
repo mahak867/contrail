@@ -44,6 +44,8 @@ export default function FeedPage() {
     compose();
   }, [wants, flight]);
 
+  // The tabs stay in reach while scrolling, so another list starts at its own top.
+  const show = (id: Scope) => { pickScope(id); scrollTo(0, 0); };
   const refresh = () => { scrollTo(0, 0); void load(true); void loadSide(true); void checkUnread(true); };
   const extra: Scope[] = ["routes", "mine"], segments = extra.includes(scope) ? [...MAIN, scope] : MAIN;
   const menu: MenuItem[] = [
@@ -76,8 +78,8 @@ export default function FeedPage() {
           {shut ? <Failure problem={{ kind: "off", text: "" }} busy={l.loading} retry={() => void load(true).then(() => { if (!feed.get().lists[listKey(scope, topic)]?.problem) account.set({ status: account.get().me ? "ready" : "none" }); })} /> : (
             <>
               <div className="feed-scopes">
-                <Segmented label="Which posts to show" value={scope} options={segments.map((id) => ({ id, label: SCOPE_LABEL[id] }))} onChange={pickScope} />
-                <MenuButton label="More feeds" icon="filter" items={extra.map((id) => ({ label: SCOPE_LABEL[id], icon: id === "routes" ? "flights" : "user", onPick: () => pickScope(id) }))} />
+                <Segmented label="Which posts to show" value={scope} options={segments.map((id) => ({ id, label: SCOPE_LABEL[id] }))} onChange={show} />
+                <MenuButton label="More feeds" icon="filter" items={extra.map((id) => ({ label: SCOPE_LABEL[id], icon: id === "routes" ? "flights" : "user", onPick: () => show(id) }))} />
               </div>
               {scope === "foryou" && !aside && <TrendingChips />}
               {scope === "foryou" && topic && aside && <p className="feed-topic"><span>Posts about <b className="code">{topic.key}</b></span><button type="button" className="feed-text-btn" onClick={() => pickTopic(topic)}>Show all posts</button></p>}
