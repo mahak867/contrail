@@ -111,7 +111,7 @@ struct SkyView: View {
     /// The clock the list, the card and the heads-up go by: ticks each second while the screen is in front.
     @State private var clock = Date()
     /// Sample runs stand still at the moment they opened, so screenshots are steady.
-    @State private var sampleNow = Date()
+    @State private var sampleNow = SkyShot.day ?? Date()
     /// The plane about to pass over you, while its banner shows.
     @State private var headsUp: SkyPass?
     @State private var headsUpShownAt = Date.distantPast
@@ -1181,6 +1181,13 @@ enum SkyShot {
 
     static var showList: Bool {
         ScreenshotScenario.isActive && UserDefaults.standard.bool(forKey: "keepsky.shot.skylist")
+    }
+
+    /// `-keepsky.shot.skyday YES` puts the sample sky in the middle of the local afternoon, whatever the time is.
+    static var day: Date? {
+        guard ScreenshotScenario.isActive, UserDefaults.standard.bool(forKey: "keepsky.shot.skyday") else { return nil }
+        let start = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 / 86_400).rounded(.down) * 86_400)
+        return (0..<48).map { start.addingTimeInterval(Double($0) * 1_800) }.last { SkyChart.sun(observer: SkySample.observer, date: $0).elevationDeg > 21 }
     }
 
     /// `-keepsky.shot.skygroup military` (or airliner, business, private, helicopter) picks that filter chip.

@@ -67,7 +67,13 @@ struct SkyWorldView: View {
     init(sightings: [SkySighting], trails: SkyTrails, observer: Coord, facing: Double?, now: Date, focusID: String?, onSelect: @escaping (String) -> Void) {
         self.sightings = sightings; self.trails = trails; self.observer = observer; self.facing = facing; self.now = now
         self.focusID = focusID; self.onSelect = onSelect
-        _position = State(initialValue: .camera(MapCamera(centerCoordinate: observer.cl, distance: 96_000, heading: facing ?? 0, pitch: 58)))
+        _position = State(initialValue: .camera(MapCamera(centerCoordinate: observer.cl, distance: Self.far, heading: facing ?? 0, pitch: 72)))
+    }
+
+    /// Metres from the middle: near enough for the map to lean back, far enough to see the planes about.
+    private static var far: Double {
+        let set = ScreenshotScenario.isActive ? UserDefaults.standard.double(forKey: "keepsky.shot.skyfar") : 0
+        return set > 0 ? set : 70_000
     }
 
     private func place(_ s: SkySighting) -> SkyMapCamera.Point {
@@ -79,22 +85,23 @@ struct SkyWorldView: View {
         GeometryReader { box in
             MapReader { proxy in
                 Map(position: $position, interactionModes: [.pan, .zoom, .rotate, .pitch]) {
-                    Annotation(String(localized: "You"), coordinate: observer.cl, anchor: .center) {
-                        Circle().fill(Color(red: 0.12, green: 0.53, blue: 1)).frame(width: 15, height: 15)
-                            .overlay(Circle().stroke(.white, lineWidth: 3)).shadow(color: .black.opacity(0.35), radius: 4)
-                    }
-                    .annotationTitles(.hidden)
                 }
                 .mapStyle(.imagery(elevation: .realistic))
                 .mapControlVisibility(.hidden)
-                .onMapCameraChange(frequency: .continuous) { c in camera = measured(c.camera, proxy, box.size) }
+                .onMapCameraChange(frequency: .continuous) { c in
+                    // The same camera comes round again while it rests: only a real move redraws the layers over it.
+                    let next = measured(c.camera, proxy, box.size)
+                    if next != camera { camera = next }
+                }
             }
             .overlay {
                 if let camera {
+                    // Apple's pictures are always taken by day, so evening and night are laid over them.
+                    Color(red: 0.01, green: 0.03, blue: 0.1).opacity(0.62 * max(0, min(1, (4 - sun.elevationDeg) / 14))).allowsHitTesting(false)
+                    SkyTrailLines(sightings: sightings, trails: trails, camera: camera, now: now, focusID: focusID, place: place).allowsHitTesting(false)
                     SkyAirScene(camera: camera, planes: sightings.map { s in
                         SkyAirScene.Craft(id: s.id, at: place(s), track: s.plane.trackDeg ?? 0, climb: climb(s.plane), model: SkyPlaneModel.name(s.plane.typeCode),
-                                          chosen: s.id == focusID, yours: s.route?.isYours == true,
-                                          trail: trails.trail(for: s.id, now: now).map { SkyMapCamera.place($0.coordinate, up: max(0.1, ($0.altitudeFt ?? 0) * 0.000_304_8), from: observer) })
+                                          chosen: s.id == focusID, yours: s.route?.isYours == true)
                     }, sun: sun, weather: weather)
                     .allowsHitTesting(false)
                     if weather.rain > 0.02 { SkyRainGlass(rain: weather.rain, still: reduceMotion || ScreenshotScenario.calmMotion).allowsHitTesting(false) }
@@ -120,7 +127,41 @@ struct SkyWorldView: View {
             let f = Double(hypot(b.x - a.x, b.y - a.y)) * km / across
             if f > focal * 0.4, f < focal * 2.5 { focal = f }
         }
-        return SkyMapCamera(origin: observer, center: center, distance: km, heading: c.heading, pitch: c.pitch, focal: focal, size: size)
+        return SkyMapCamera(origin: observer, center: center, distance: km, heading: c.heading, pitch: c.pitch, focal: focal.rounded(), size: size)
+    }
+}
+
+// MARK: - Trails
+
+/// The way each plane has come, thinning and fading at the old end, and a fine line down to the place under it.
+private struct SkyTrailLines: View {
+    var sightings: [SkySighting]
+    var trails: SkyTrails
+    var camera: SkyMapCamera
+    var now: Date
+    var focusID: String?
+    var place: (SkySighting) -> SkyMapCamera.Point
+
+    var body: some View {
+        Canvas { g, _ in
+            for s in sightings {
+                let here = place(s), chosen = s.id == focusID
+                guard let end = camera.project(here)?.at else { continue }
+                if let foot = camera.project(.init(east: here.east, up: 0, north: here.north))?.at {
+                    var p = Path(); p.move(to: end); p.addLine(to: foot)
+                    g.stroke(p, with: .color(.white.opacity(chosen ? 0.7 : 0.28)), lineWidth: 1)
+                }
+                let way = trails.trail(for: s.id, now: now).compactMap { t in
+                    camera.project(SkyMapCamera.place(t.coordinate, up: max(0.1, (t.altitudeFt ?? 0) * 0.000_304_8), from: camera.origin))?.at
+                } + [end]
+                for i in 1..<max(1, way.count) {
+                    let k = Double(i) / Double(way.count)
+                    var p = Path(); p.move(to: way[i - 1]); p.addLine(to: way[i])
+                    g.stroke(p, with: .color((chosen ? Color(red: 0.6, green: 0.84, blue: 1) : .white).opacity(k * k * (chosen ? 0.95 : 0.7))), style: StrokeStyle(lineWidth: (chosen ? 4 : 2.6) * k, lineCap: .butt))
+                }
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -139,6 +180,10 @@ private struct SkyNames: View {
         let ordered = seen.sorted { a, b in a.s.id == focusID && b.s.id != focusID }
         let spots = layout(ordered)
         ZStack(alignment: .topLeading) {
+            if let you = camera.project(.init(east: 0, up: 0, north: 0))?.at {
+                Circle().fill(Color(red: 0.12, green: 0.53, blue: 1)).frame(width: 15, height: 15)
+                    .overlay(Circle().stroke(.white, lineWidth: 3)).shadow(color: .black.opacity(0.35), radius: 4).position(you)
+            }
             ForEach(ordered, id: \.s.id) { item in
                 Button { onSelect(item.s.id) } label: { Color.clear.contentShape(Circle()) }
                     .buttonStyle(.plain).frame(width: 56, height: 56).position(item.at)
@@ -183,7 +228,7 @@ private struct SkyNames: View {
 /// A clear layer over the map with the same camera, so what it draws sits in the map's own space.
 struct SkyAirScene: UIViewRepresentable {
     struct Craft: Equatable {
-        var id: String, at: SkyMapCamera.Point, track: Double, climb: Double, model: String?, chosen: Bool, yours: Bool, trail: [SkyMapCamera.Point]
+        var id: String, at: SkyMapCamera.Point, track: Double, climb: Double, model: String?, chosen: Bool, yours: Bool
     }
     var camera: SkyMapCamera
     var planes: [Craft]
@@ -208,7 +253,7 @@ struct SkyAirScene: UIViewRepresentable {
     @MainActor final class Stage {
         let scene = SCNScene(), eye = SCNNode()
         private let sun = SCNNode(), clouds = SCNNode()
-        private var crafts: [String: (body: SCNNode, shade: SCNNode, lines: SCNNode, model: String?, length: Double)] = [:]
+        private var crafts: [String: (body: SCNNode, shade: SCNNode, model: String?, length: Double)] = [:]
         private var lit = "", cloudy = -1.0
 
         init() {
@@ -237,12 +282,12 @@ struct SkyAirScene: UIViewRepresentable {
             hangClouds(s.weather)
 
             for id in crafts.keys where !s.planes.contains(where: { $0.id == id }) {
-                if let c = crafts.removeValue(forKey: id) { c.body.removeFromParentNode(); c.shade.removeFromParentNode(); c.lines.removeFromParentNode() }
+                if let c = crafts.removeValue(forKey: id) { c.body.removeFromParentNode(); c.shade.removeFromParentNode() }
             }
             for p in s.planes {
                 var c = crafts[p.id] ?? {
-                    let new = (body: SCNNode(), shade: SCNNode(), lines: SCNNode(), model: String?.none, length: 60.0)
-                    for n in [new.body, new.shade, new.lines] { scene.rootNode.addChildNode(n) }
+                    let new = (body: SCNNode(), shade: SCNNode(), model: String?.none, length: 60.0)
+                    for n in [new.body, new.shade] { scene.rootNode.addChildNode(n) }
                     return new
                 }()
                 if c.model != p.model, let name = p.model, let made = SkyPlaneModel.node(name, accent: Self.accent(p)) {
@@ -263,7 +308,6 @@ struct SkyAirScene: UIViewRepresentable {
                 let lift = p.at.up / max(to.y, 0.34)
                 c.shade.position = SCNVector3(p.at.east - to.x * lift, 0.05, -p.at.north - to.z * lift); c.shade.scale = SCNVector3(k, 1, k)
                 c.shade.eulerAngles.y = Float(turn); c.shade.opacity = CGFloat(0.5 * day); c.shade.isHidden = c.model == nil || day < 0.04
-                line(c.lines, p, v)
             }
         }
 
@@ -273,22 +317,6 @@ struct SkyAirScene: UIViewRepresentable {
             return list[Int(p.id.utf8.reduce(0) { ($0 &* 31 &+ Int($1)) & 0xffff }) % list.count]
         }
 
-        /// The way it has come, fading at the old end, and a thin line down to the place under it.
-        private func line(_ n: SCNNode, _ p: Craft, _ v: (SkyMapCamera.Point) -> SCNVector3) {
-            let pts = p.trail + [p.at]
-            var at: [SCNVector3] = [], colour: [SIMD4<Float>] = [], ix: [Int32] = []
-            for (i, q) in pts.enumerated() {
-                let a = pow(Float(i) / Float(max(1, pts.count - 1)), 2) * (p.chosen ? 0.95 : 0.6)
-                at.append(v(q)); colour.append(SIMD4(a, a, a, a)); if i > 0 { ix += [Int32(i - 1), Int32(i)] }
-            }
-            let low = Int32(at.count), g = Float(p.chosen ? 0.75 : 0.22)
-            at += [v(p.at), v(.init(east: p.at.east, up: 0, north: p.at.north))]; colour += [SIMD4(g, g, g, g), SIMD4(g, g, g, g)]; ix += [low, low + 1]
-            let data = colour.withUnsafeBufferPointer { Data(buffer: $0) }
-            let src = SCNGeometrySource(data: data, semantic: .color, vectorCount: colour.count, usesFloatComponents: true, componentsPerVector: 4, bytesPerComponent: 4, dataOffset: 0, dataStride: 16)
-            let geo = SCNGeometry(sources: [SCNGeometrySource(vertices: at), src], elements: [SCNGeometryElement(indices: ix, primitiveType: .line)]), m = SCNMaterial()
-            m.lightingModel = .constant; m.diffuse.contents = UIColor.white; m.blendMode = .alpha; m.writesToDepthBuffer = false; geo.materials = [m]; n.geometry = geo
-        }
-
         private func light(up: Double, towards to: SIMD3<Double>, rain: Double) {
             let key = "\(Int(up))|\(Int(to.x * 20))|\(Int(to.z * 20))|\(Int(rain * 10))"
             guard key != lit else { return }
@@ -296,14 +324,14 @@ struct SkyAirScene: UIViewRepresentable {
             let low = max(0, min(1, up / 18)), bright = max(0, min(1, (up + 4) / 12)), clear = 1 - rain * 0.86
             sun.simdLook(at: -SIMD3<Float>(to), up: [0, 1, 0], localFront: [0, 0, -1])
             sun.light?.color = UIColor(red: 1, green: 0.78 + 0.18 * low, blue: 0.55 + 0.36 * low, alpha: 1)
-            sun.light?.intensity = CGFloat(1_500 * bright * clear)
+            sun.light?.intensity = CGFloat(1_500 * bright * clear + 130)
             scene.lightingEnvironment.contents = Self.air(up: up, towards: to, rain: rain)
-            scene.lightingEnvironment.intensity = CGFloat(0.5 + 1.0 * bright)
+            scene.lightingEnvironment.intensity = CGFloat(1.1 + 0.9 * bright)
         }
 
         /// What the paint and windows give back: the sky above, the ground below, and a soft sun.
         private static func air(up: Double, towards to: SIMD3<Double>, rain: Double) -> UIImage {
-            let w = 128, h = 64, day = max(0.06, min(1, (up + 6) / 16)), warm = max(0, 1 - abs(up - 2) / 14) * (1 - rain)
+            let w = 128, h = 64, day = max(0.22, min(1, (up + 6) / 16)), warm = max(0, 1 - abs(up - 2) / 14) * (1 - rain)
             var px = [UInt8](repeating: 255, count: w * h * 4)
             for y in 0..<h { for x in 0..<w {
                 let el = (0.5 - (Double(y) + 0.5) / Double(h)) * .pi, az = ((Double(x) + 0.5) / Double(w) - 0.5) * 2 * .pi
@@ -336,7 +364,7 @@ struct SkyAirScene: UIViewRepresentable {
                 for y in 0..<n { for x in 0..<n {
                     let v = noise[y * n + x], edge = max(0, min(1, (v - cut) / 0.06)), a = edge * edge * (3 - 2 * edge) * 0.46
                     guard a > 0 else { continue }
-                    let to = noise[((y + 4) % n) * n + (x + 3) % n], lit = max(0, min(1, 0.6 + (v - to) * 3.4 + up * 0.5)), base = 0.52 + 0.46 * lit, grey = 0.3 + 0.36 * up, c = base * (1 - w.rain * 0.85) + grey * w.rain * 0.85, i = (y * n + x) * 4
+                    let to = noise[((y + 4) % n) * n + (x + 3) % n], lit = max(0, min(1, 0.6 + (v - to) * 3.4 + up * 0.5)), base = 0.52 + 0.46 * lit, grey = 0.4 + 0.46 * up, c = base * (1 - w.rain * 0.85) + grey * w.rain * 0.85, i = (y * n + x) * 4
                     px[i] = UInt8(c * a * 250); px[i + 1] = UInt8(c * a * 252); px[i + 2] = UInt8(min(1, c * 1.02) * a * 255); px[i + 3] = UInt8(a * 255)
                 } }
                 let g = SCNPlane(width: 150, height: 150), m = SCNMaterial()
@@ -379,7 +407,7 @@ struct SkyRainGlass: View {
         TimelineView(.animation(minimumInterval: 1.0 / 40, paused: still)) { t in
             Canvas(rendersAsynchronously: false) { g, size in
                 pane.step(to: t.date, size: size, rain: rain, still: still)
-                g.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(Gradient(colors: [Color(red: 0.45, green: 0.52, blue: 0.58).opacity(0.62 * rain), Color(red: 0.2, green: 0.25, blue: 0.3).opacity(0.46 * rain)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+                g.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(Gradient(colors: [Color(red: 0.45, green: 0.52, blue: 0.58).opacity(0.42 * rain), Color(red: 0.2, green: 0.25, blue: 0.3).opacity(0.4 * rain)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
                 for s in pane.streaks {
                     var p = Path(); p.move(to: s.at); p.addLine(to: CGPoint(x: s.at.x - s.length * pane.slant, y: s.at.y - s.length))
                     g.stroke(p, with: .linearGradient(Gradient(colors: [.white.opacity(s.alpha * rain), .white.opacity(0)]), startPoint: s.at, endPoint: CGPoint(x: s.at.x - s.length * pane.slant, y: s.at.y - s.length)), lineWidth: s.width)
