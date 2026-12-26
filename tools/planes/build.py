@@ -49,7 +49,12 @@ SPECS = {
         engine=dict(y=4.1, x=10.6, z=-1.5, r=.79, length=2.6, core=1.2, chevrons=0), doors=[4.4, 23.4], windows=(5.6, 22.6, .4), window=(.25, .38)),
 }
 
-def smooth(t): return t * t * (3 - 2 * t)
+# The same wings and tail on an older or longer sister.
+def shift(st, at, by): return [tuple(v + by if i == at else v for i, v in enumerate(q)) for q in st]
+SPECS["A321"] = {**SPECS["A21N"], "engine": dict(y=5.75, x=15.0, z=-1.85, r=1.03, length=3.6, core=1.4, chevrons=0)}
+_m = SPECS["B38M"]
+SPECS["B739"] = {**_m, "length": 42.1, "tail_from": 28.98, "wing": shift([w for w in _m["wing"] if w[0] < 17] + [(17.1, 22.6, 1.4, 1.0, .09), (17.3, 23.2, 1.0, 2.1, .09), (17.5, 23.9, .5, 3.1, .09)], 1, 1.4),
+                 "stab": shift(_m["stab"], 1, 2.58), "fin": shift(_m["fin"], 1, 2.58), "doors": [4.4, 33.8], "windows": (5.8, 32.8, .45), "engine": dict(y=4.85, x=14.0, z=-1.62, r=.96, length=3.3, core=1.3, chevrons=0)}
 
 def outline(s, x):
     """Top, bottom and half width of the fuselage at x."""
@@ -272,6 +277,13 @@ def paint_wing(s, stations, path, size=1024, slats=True):
         for y in range(3, int(far), 2): line([P(min(y, far), .16, half), P(min(y, far), .58, half)], (181, 187, 194) if half == 0 else (168, 174, 181), 2)
     im.resize((size, size), Image.LANCZOS).save(path)
 
+def shadow_picture(o, length, path, n=256, r=44.0):
+    """The plane from above as a soft black shape on nothing, 88 m across, nose to the left."""
+    im = Image.new("L", (n * 2, n * 2), 0); d = ImageDraw.Draw(im); k = n / r
+    vs = [(n + (v.co.x - length / 2) * k, n - v.co.y * k) for v in o.data.vertices]
+    for p in o.data.polygons: d.polygon([vs[i] for i in p.vertices], fill=255)
+    a = im.resize((n, n), Image.LANCZOS).filter(ImageFilter.GaussianBlur(2.4)); out = Image.new("RGBA", (n, n), (0, 3, 8, 0)); out.putalpha(a); out.save(path)
+
 def material(name, colour=(1, 1, 1), rough=.4, metal=0.0, image=None, coat=0.0):
     m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = (*colour, 1); b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal
@@ -311,5 +323,6 @@ if __name__ == "__main__":
     o = build(code, out); tris = sum(len(p.vertices) - 2 for p in o.data.polygons)
     glb = os.path.join(out, f"{code}.glb")
     bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_image_format="WEBP", export_image_quality=84, export_yup=True, export_apply=True, export_tangents=False)
-    bpy.ops.wm.usd_export(filepath=os.path.join(out, f"{code}.usdz"), export_materials=True, generate_preview_surface=True, export_textures_mode="NEW")
+    bpy.ops.wm.usd_export(filepath=os.path.join(out, f"{code}.usdz"), convert_orientation=True, export_global_up_selection="Y", export_global_forward_selection="NEGATIVE_Z", export_materials=True, generate_preview_surface=True, export_textures_mode="NEW")
+    shadow_picture(o, SPECS[code]["length"], os.path.join(out, f"{code}-shadow.png"))
     print(code, tris, "triangles", os.path.getsize(glb), "bytes glb", os.path.getsize(os.path.join(out, f"{code}.usdz")), "bytes usdz")

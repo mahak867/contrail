@@ -90,6 +90,7 @@ shot follow-02-airdropped-flight-light light -keepsky.shot.tab flights -keepsky.
 # "What's that plane?": the planes over you on the sky chart and the list, with made-up planes over San Francisco.
 shot sky-01-whats-that-plane dark -keepsky.shot.tab flights -keepsky.shot.sky YES
 shot sky-02-whats-that-plane-light light -keepsky.shot.tab flights -keepsky.shot.sky YES
+shot sky-08-rain light -keepsky.shot.tab flights -keepsky.shot.sky YES -keepsky.shot.skyrain 0.8
 # A plane's details from the sky view (the camera view needs a real camera and motion sensors, so it isn't shot here).
 shot sky-03-plane-details dark -keepsky.shot.tab flights -keepsky.shot.sky YES -keepsky.shot.skydetail VLA12
 shot sky-04-plane-details-light light -keepsky.shot.tab flights -keepsky.shot.sky YES -keepsky.shot.skydetail VLA12

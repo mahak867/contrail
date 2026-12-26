@@ -444,6 +444,14 @@ struct SkyView: View {
             TimelineView(.animation(minimumInterval: 1.0 / 20, paused: chartPaused)) { ctx in
                 let t = frameTime(ctx.date)
                 let shown: [SkySighting] = SkyPlaneFilter.apply(sightings(at: t), group: shownGroup)
+                if let o = observer {
+                    SkyWorldView(sightings: shown, trails: shownTrails, observer: o, facing: heading, now: t, focusID: focus?.id) { id in
+                        withAnimation(Theme.Motion.resolve(Theme.Motion.snappy, reduceMotion: reduceMotion)) {
+                            selectedID = selectedID == id ? nil : id
+                        }
+                        detail = list.first { $0.id == id }
+                    }
+                } else {
                 SkyDome(sightings: shown, trails: shownTrails, observer: observer,
                         observerAltitudeM: observerAltitudeM, now: t,
                         chartHeading: chartHeading, facing: heading, focusID: focus?.id, miles: miles) { id in
@@ -452,8 +460,9 @@ struct SkyView: View {
                     }
                     detail = list.first { $0.id == id }
                 }
+                }
             }
-            .frame(maxWidth: 440)
+            .frame(maxWidth: 560)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(String(localized: "Sky chart"))
             .accessibilityValue(SkyText.chartValue(count: list.count, miles: miles, phase: phase))
